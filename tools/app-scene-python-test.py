@@ -1,0 +1,156 @@
+"""Behavioral scene-adapter checks using live Tk widgets, not source assertions."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import tkinter as tk
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'runtime/install/System'))
+from infinity_app_scene import load, resolve, ScreenBindings
+
+
+class SceneTests(unittest.TestCase):
+    # ------------------------=
+    # FUNC: setUp
+    # DESC: Creates a bounded saved screen and real application widgets with a retained action.
+    # ------------------=
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(dir=ROOT / 'build/tmp')
+        self.path = Path(self.temp.name) / 'screen.json'
+        self.document = {'version': 1, 'apps': [{'id': 'fixture', 'screens': [{
+            'id': 'workspace', 'width': 640, 'height': 480, 'elements': [{
+                'id': 'panel', 'kind': 'panel', 'frame': dict(x=16, y=36, width=608, height=428),
+                'anchors': ['left', 'right', 'top', 'bottom'], 'children': [{
+                    'id': 'save', 'kind': 'button', 'frame': dict(x=492, y=380, width=100, height=32),
+                    'anchors': ['right', 'bottom'], 'children': []}]}]}]}]}
+        self.registry = {'panel': (None, 'panel'), 'save': ('panel', 'button')}
+        self.root = tk.Tk()
+        self.root.geometry('640x480')
+        self.panel = tk.Frame(self.root)
+        self.panel.pack(fill='both', expand=True)
+        self.actions = []
+        self.button = tk.Button(self.panel, command=lambda: self.actions.append(1))
+        self.button.pack()
+        self.root.update()
+        self.adapter = None
+
+    # ------------------------=
+    # FUNC: tearDown
+    # DESC: Releases callbacks, windows and temporary screen documents.
+    # ------------------=
+    def tearDown(self):
+        if self.adapter is not None:
+            self.adapter.close()
+        self.root.destroy()
+        self.temp.cleanup()
+
+    # ------------------------=
+    # FUNC: records
+    # DESC: Exercises the actual disk loader for each edited scene revision.
+    # ------------------=
+    def records(self):
+        self.path.write_text(json.dumps(self.document))
+        return load('fixture', 'workspace', self.registry, str(self.path))
+
+    # ------------------------=
+    # FUNC: test_saved_edit_resize_and_action
+    # DESC: Moves a saved control, resizes its live parent and invokes its original action.
+    # ------------------=
+    def test_saved_edit_resize_and_action(self):
+        self.document['apps'][0]['screens'][0]['elements'][0]['children'][0]['frame']['x'] = 460
+        records = self.records()
+        self.adapter = ScreenBindings(self.root, records, {'panel': self.panel, 'save': self.button})
+        self.root.update()
+        self.assertEqual((self.button.winfo_x(), self.button.winfo_y()), (460, 380))
+        self.root.geometry('800x600')
+        self.root.update()
+        self.assertEqual((self.panel.winfo_width(), self.panel.winfo_height()), (768, 548))
+        self.assertEqual((self.button.winfo_x(), self.button.winfo_y()), (620, 500))
+        self.assertEqual((self.button.winfo_width(), self.button.winfo_height()), (100, 32))
+        self.button.invoke()
+        self.assertEqual(self.actions, [1])
+        for _ in range(100):
+            self.adapter.schedule()
+        pending = self.adapter.pending
+        self.assertIsNotNone(pending)
+        self.root.update()
+        self.assertIsNone(self.adapter.pending)
+        self.adapter.close()
+        self.assertFalse(self.root.tk.call('after', 'info'))
+
+    # ------------------------=
+    # FUNC: test_invalid_binding_leaves_layout_intact
+    # DESC: Rejects detached, missing, out-of-bounds and mistyped bindings before touching widgets.
+    # ------------------=
+    def test_invalid_binding_leaves_layout_intact(self):
+        child = self.document['apps'][0]['screens'][0]['elements'][0]['children'][0]
+        for key, value in [('id', 'unknown'), ('kind', 'field'), ('anchors', ['right', 'right'])]:
+            original = child[key]
+            child[key] = value
+            with self.assertRaises(ValueError):
+                self.records()
+            child[key] = original
+        child['frame']['width'] = 900
+        with self.assertRaises(ValueError):
+            self.records()
+        self.assertEqual(self.button.winfo_manager(), 'pack')
+        self.assertEqual(self.panel.winfo_manager(), 'pack')
+        self.button.invoke()
+        self.assertEqual(self.actions, [1])
+
+    # ------------------------=
+    # FUNC: test_density_and_small_window_clipping
+    # DESC: Verifies odd physical dimensions and compact clipping follow the native resolver.
+    # ------------------=
+    def test_density_and_small_window_clipping(self):
+        record = self.records()['save']
+        self.assertEqual(resolve(record, 1217, 857, 2), dict(x=985, y=761, width=200, height=64))
+        self.assertEqual(resolve(record, 20, 10), dict(x=0, y=0, width=20, height=10))
+        self.assertIsNone(resolve(record, 0, 10))
+
+    # ------------------------=
+    # FUNC: test_adapter_preserves_application_events
+    # DESC: Detaches its own resize callback while retaining the application's existing event handler.
+    # ------------------=
+    def test_adapter_preserves_application_events(self):
+        events = []
+        self.root.bind('<Configure>', lambda event: events.append(event.width), add='+')
+        self.adapter = ScreenBindings(self.root, self.records(), {'panel': self.panel, 'save': self.button})
+        self.root.update()
+        self.adapter.schedule()
+        self.adapter.close()
+        self.assertIsNone(self.adapter.pending)
+        events.clear()
+        self.root.geometry('810x610')
+        self.root.update()
+        self.assertIn(810, events)
+
+    # ------------------------=
+    # FUNC: test_bad_live_hierarchy_is_atomic
+    # DESC: Rejects an incorrectly parented live control without removing any existing geometry manager.
+    # ------------------=
+    def test_bad_live_hierarchy_is_atomic(self):
+        unrelated = tk.Button(self.root)
+        unrelated.pack()
+        with self.assertRaises(ValueError):
+            ScreenBindings(self.root, self.records(), {'panel': self.panel, 'save': unrelated})
+        self.assertEqual(self.panel.winfo_manager(), 'pack')
+        self.assertEqual(unrelated.winfo_manager(), 'pack')
+
+    # ------------------------=
+    # FUNC: test_malformed_catalogs
+    # DESC: Reports corrupt schema as rejected input rather than an unhandled attribute error.
+    # ------------------=
+    def test_malformed_catalogs(self):
+        for document in ([], {'version': 2}, {'version': 1, 'apps': None},
+                         {'version': 1, 'apps': [None]},
+                         {'version': 1, 'apps': [{'id': 'fixture', 'screens': [None]}]}):
+            self.document = document
+            with self.assertRaises(ValueError):
+                self.records()
+
+
+if __name__ == '__main__':
+    unittest.main()

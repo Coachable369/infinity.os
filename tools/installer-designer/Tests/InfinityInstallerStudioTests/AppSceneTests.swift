@@ -61,6 +61,10 @@ final class AppSceneTests: XCTestCase {
             AppSceneRect(x: 1400, y: 820, width: 140, height: 40))
         XCTAssertEqual(menu.resolved(from: screen.size, to: screen.size), menu.frame)
         XCTAssertEqual(button.fontSize, 16)
+        XCTAssertEqual(button.resolved(from: CGSize(width: 968, height: 580),
+            to: CGSize(width: 20, height: 10)), AppSceneRect(x: 0, y: 0, width: 20, height: 10))
+        XCTAssertEqual(menu.resolved(from: screen.size, to: CGSize(width: 20, height: 10)),
+            AppSceneRect(x: 0, y: 0, width: 20, height: 10))
     }
 
     // ------------------------=

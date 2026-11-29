@@ -22,8 +22,34 @@ valid design. Changes are validated before application and saved atomically.
 
 The current scene model is in Studio's `AppScene.swift`. The Text Editor pilot
 consumes its bounded geometry projection through `kernel/ui/app_scene.rs`; this
-is not yet a universal application runtime API. Do not generate applications that
-import hypothetical scene APIs. Use the actual APIs in the packaged references.
+is not yet a universal application runtime API. Python applications can use the
+geometry adapter `infinity_app_scene` described below; their screen registrations
+and native Studio previews still require migration. Use actual packaged APIs.
+
+### Python widget geometry adapter
+
+`infinity_app_scene.load(app_id, screen_id, bindings, path)` reads the installed
+`/System/app-screens.json`. `bindings` maps each permanent element ID to
+`(parent_element_id, kind)`; root children use `None` as the parent. Missing,
+duplicate, unknown, reparented or out-of-bounds elements reject the entire screen.
+It returns validated parent-first records, without executing callbacks or code.
+
+`ScreenBindings(root, records, widgets, scale=1)` applies those records to existing
+widgets; `widgets` maps the same IDs to real application controls. Their master
+hierarchy must match. The adapter changes placement and hit bounds together,
+retains callbacks and UIKit styling, coalesces root resize events, and cancels
+pending work when destroyed. Keep the adapter alive for the screen lifetime.
+Call `close()` when replacing a screen. It removes only its own event handlers.
+Do not attach it to widgets owned by a PanedWindow or Notebook geometry manager;
+bind their containing region instead. Applications should report rejected designs
+through their existing error path and retain the factory layout.
+
+This adapter does not create widgets, implement domain actions, override materials,
+or establish WYSIWYG acceptance by itself. Each migrated application still needs
+registered scenes, a production-rendered Studio preview, and installed OS checks.
+`tools/app-scene-python-test.py` exercises real Tk controls, saved edits, resize,
+action retention, invalid bindings and callback cleanup; it is host interaction
+evidence, not installed OS evidence.
 
 ## Standard window composition
 

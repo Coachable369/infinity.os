@@ -40,6 +40,11 @@ struct AppSceneElement: Codable, Equatable, Identifiable {
             if anchors.contains("top") { rect.height = max(1, rect.height + dy) }
             else { rect.y += dy }
         }
+        let width = max(1, Int(size.width)), height = max(1, Int(size.height))
+        rect.x = min(max(0, rect.x), width - 1)
+        rect.y = min(max(0, rect.y), height - 1)
+        rect.width = min(max(1, rect.width), width - rect.x)
+        rect.height = min(max(1, rect.height), height - rect.y)
         return rect
     }
 }

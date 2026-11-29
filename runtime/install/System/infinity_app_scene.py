@@ -1,0 +1,177 @@
+"""Geometry-only Studio bindings for existing native Python application widgets.
+
+The application owns widgets and callbacks. A scene never executes code or creates
+controls. Invalid documents leave the application's factory layout untouched.
+"""
+import json
+
+MAX_BYTES = 4 * 1024 * 1024
+
+
+# ------------------------=
+# FUNC: load
+# DESC: Validates a bounded registered screen before any live widget is repositioned.
+# ------------------=
+def load(app_id, screen_id, bindings, path='/System/app-screens.json'):
+    with open(path, 'r') as stream:
+        raw = stream.read(MAX_BYTES + 1)
+    if len(raw.encode('utf-8')) > MAX_BYTES:
+        raise ValueError('Screen document exceeds its size limit')
+    document = json.loads(raw)
+    if type(document) is not dict or document.get('version') != 1:
+        raise ValueError('Unsupported screen document')
+    catalog = document.get('apps')
+    if type(catalog) is not list or any(type(app) is not dict for app in catalog):
+        raise ValueError('Invalid application catalog')
+    apps = [app for app in catalog if app.get('id') == app_id]
+    if len(apps) != 1:
+        raise ValueError('Application screen registration is missing or duplicated')
+    catalog = apps[0].get('screens')
+    if type(catalog) is not list or any(type(screen) is not dict for screen in catalog):
+        raise ValueError('Invalid screen catalog')
+    screens = [screen for screen in catalog if screen.get('id') == screen_id]
+    if len(screens) != 1:
+        raise ValueError('Screen registration is missing or duplicated')
+    screen = screens[0]
+    for key in ('width', 'height'):
+        if type(screen.get(key)) is not int or not 1 <= screen[key] <= 16384:
+            raise ValueError('Invalid screen dimensions')
+    records = {}
+
+    # ------------------------=
+    # FUNC: visit
+    # DESC: Validates hierarchy and geometry against the application's immutable widget registry.
+    # ------------------=
+    def visit(elements, parent, width, height, depth):
+        if type(elements) is not list or depth > 8:
+            raise ValueError('Invalid screen hierarchy')
+        for item in elements:
+            if type(item) is not dict:
+                raise ValueError('Invalid screen element')
+            key = item.get('id')
+            if type(key) is not str or key in records or key not in bindings or len(records) >= 512:
+                raise ValueError('Unknown or duplicate screen binding')
+            expected_parent, expected_kind = bindings[key]
+            if parent != expected_parent or item.get('kind') != expected_kind:
+                raise ValueError('Screen binding hierarchy or type changed')
+            frame = item.get('frame', {})
+            if type(frame) is not dict or any(type(frame.get(k)) is not int for k in ('x', 'y', 'width', 'height')):
+                raise ValueError('Invalid element geometry')
+            x, y, w, h = (frame[k] for k in ('x', 'y', 'width', 'height'))
+            if x < 0 or y < 0 or w < 1 or h < 1 or x + w > width or y + h > height:
+                raise ValueError('Element exceeds its authored parent')
+            anchors = item.get('anchors', [])
+            if (type(anchors) is not list or any(type(a) is not str for a in anchors)
+                    or len(set(anchors)) != len(anchors)
+                    or not set(anchors).issubset({'left', 'right', 'top', 'bottom'})):
+                raise ValueError('Invalid element anchors')
+            records[key] = (parent, width, height, frame.copy(), tuple(anchors))
+            visit(item.get('children', []), key, w, h, depth + 1)
+
+    visit(screen.get('elements'), None, screen['width'], screen['height'], 0)
+    if set(records) != set(bindings):
+        raise ValueError('Required screen bindings are missing')
+    return records
+
+
+# ------------------------=
+# FUNC: resolve
+# DESC: Resolves fixed-size and stretched anchors using the native ISC1 clipping contract.
+# ------------------=
+def resolve(record, width, height, scale=1):
+    if width < 1 or height < 1:
+        return None
+    _, base_width, base_height, frame, anchors = record
+    scale = max(1, min(8, int(scale)))
+    x, y, w, h = (frame[k] * scale for k in ('x', 'y', 'width', 'height'))
+    if 'right' in anchors:
+        if 'left' in anchors:
+            w += width - base_width * scale
+        else:
+            x += width - base_width * scale
+    if 'bottom' in anchors:
+        if 'top' in anchors:
+            h += height - base_height * scale
+        else:
+            y += height - base_height * scale
+    x, y = max(0, min(x, width - 1)), max(0, min(y, height - 1))
+    return dict(x=x, y=y, width=max(1, min(w, width-x)), height=max(1, min(h, height-y)))
+
+
+class ScreenBindings:
+    # ------------------------=
+    # FUNC: __init__
+    # DESC: Attaches a validated scene to real widgets without replacing actions, fonts or materials.
+    # ------------------=
+    def __init__(self, root, records, widgets, scale=1):
+        if set(records) != set(widgets):
+            raise ValueError('Live widgets do not match screen bindings')
+        for key, record in records.items():
+            parent = root if record[0] is None else widgets[record[0]]
+            if widgets[key].master is not parent:
+                raise ValueError('Live widget parent does not match screen binding')
+            if widgets[key].winfo_manager() not in ('', 'place', 'pack', 'grid'):
+                raise ValueError('Screen contains an unsupported geometry manager')
+        self.root, self.records, self.widgets, self.scale = root, records, widgets, scale
+        self.pending = None
+        self.closed = False
+        self.last = {}
+        self.configure_binding = root.bind('<Configure>', self.schedule, add='+')
+        self.destroy_binding = root.bind('<Destroy>', self.destroy, add='+')
+        for widget in widgets.values():
+            manager = widget.winfo_manager()
+            if manager == 'pack':
+                widget.pack_forget()
+            elif manager == 'grid':
+                widget.grid_forget()
+        self.schedule()
+
+    # ------------------------=
+    # FUNC: schedule
+    # DESC: Coalesces resize events so a scene has at most one pending layout operation.
+    # ------------------=
+    def schedule(self, event=None):
+        if not self.closed and self.pending is None and (event is None or event.widget is self.root):
+            self.pending = self.root.after_idle(self.layout)
+
+    # ------------------------=
+    # FUNC: layout
+    # DESC: Places parents before children and skips unchanged geometry to prevent configure loops.
+    # ------------------=
+    def layout(self):
+        self.pending = None
+        if self.closed:
+            return
+        dimensions = {None: (self.root.winfo_width(), self.root.winfo_height())}
+        for key, record in self.records.items():
+            size = dimensions[record[0]]
+            rect = resolve(record, *size, self.scale)
+            if rect is None:
+                dimensions[key] = (0, 0)
+                continue
+            dimensions[key] = (rect['width'], rect['height'])
+            if self.last.get(key) != rect:
+                self.widgets[key].place(**rect)
+                self.last[key] = rect
+
+    # ------------------------=
+    # FUNC: destroy
+    # DESC: Cancels outstanding layout work when the application's root is destroyed.
+    # ------------------=
+    def destroy(self, event):
+        if event.widget is self.root:
+            self.close()
+
+    # ------------------------=
+    # FUNC: close
+    # DESC: Releases only this adapter's callbacks and leaves application event handlers intact.
+    # ------------------=
+    def close(self):
+        if self.closed:
+            return
+        self.closed = True
+        if self.pending is not None:
+            self.root.after_cancel(self.pending)
+            self.pending = None
+        self.root.unbind('<Configure>', self.configure_binding)
+        self.root.unbind('<Destroy>', self.destroy_binding)
