@@ -31,11 +31,17 @@ final class StudioCloseGuardTests: XCTestCase {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
         let documents = [InstallerStudioDocument.factoryBoot(), .factoryDefault(), .factoryConfiguration(), .factorySystemSettings(), .factoryLogin(), .factoryDesktop()]
-        let references = Set(documents.flatMap(\.screens).flatMap(\.elements).map(\.imageAsset))
-        for path in references where path.hasPrefix("assets/") {
+        let references = Set(documents.flatMap(\.screens).flatMap(\.elements).map(\.imageAsset)
+            .filter { !$0.isEmpty }.map { $0.hasPrefix("assets/") ? $0 : "assets/boot/" + $0 })
+        for path in references {
             let source = repository.appending(path: path), destination = root.appending(path: path)
             try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: source, to: destination)
+        }
+        for path in ["assets/ui-design-kit/default/app-screen-bindings.json", "runtime/install/System/app-screens.json"] {
+            let destination = root.appending(path: path)
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: repository.appending(path: path), to: destination)
         }
         return root
     }

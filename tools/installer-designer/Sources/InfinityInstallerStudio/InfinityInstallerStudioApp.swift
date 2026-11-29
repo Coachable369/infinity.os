@@ -12,6 +12,17 @@ struct InfinityInstallerStudioApp: App {
     // ------------------=
     init() {
         let arguments = CommandLine.arguments
+        if arguments.count == 3, arguments[1] == "--compile-app-screens" {
+            do {
+                let root = URL(fileURLWithPath: arguments[2], isDirectory: true)
+                let scenes = AppSceneStore(root: root)
+                try StudioFileTransaction.commit(scenes.prepareSave(root: root), root: root)
+                Darwin.exit(0)
+            } catch {
+                fputs("Application screen compilation failed: \(error)\n", stderr)
+                Darwin.exit(1)
+            }
+        }
         if arguments.count == 3, arguments[1] == "--export-desktop-default" {
             do {
                 let root = URL(fileURLWithPath: arguments[2], isDirectory: true)

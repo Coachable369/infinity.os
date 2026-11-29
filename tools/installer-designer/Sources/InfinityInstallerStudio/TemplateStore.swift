@@ -59,7 +59,10 @@ final class TemplateStore: ObservableObject {
     static let minimumZoom = 0.25
     static let maximumZoom = 3.0
     let appDesigns: AppDesignStore
+    let appScenes: AppSceneStore
+    private var sceneObservation: AnyCancellable?
     @Published var editingApps = false
+    @Published var editingAppAppearance = false
     private var appObservation: AnyCancellable?
     let uiKit: UIKitStore
     let isoUpdater: ISOUpdateService
@@ -110,7 +113,7 @@ final class TemplateStore: ObservableObject {
     private var savedProject: ProjectSnapshot?
 
     var hasUnsavedChanges: Bool {
-        appDesigns.isDirty || uiKit.isDirty || savedProject != ProjectSnapshot(desktop: desktopDocument, login: loginDocument, boot: bootDocument, installation: document,
+        appScenes.isDirty || appDesigns.isDirty || uiKit.isDirty || savedProject != ProjectSnapshot(desktop: desktopDocument, login: loginDocument, boot: bootDocument, installation: document,
             configuration: configurationDocument, systemSettings: settingsDocument)
     }
 
@@ -171,8 +174,8 @@ final class TemplateStore: ObservableObject {
         }.count > 1
     }
 
-    var canUndo: Bool { editingApps ? appDesigns.canUndo : editingUIKit ? uiKit.canUndo : !undoStack.isEmpty }
-    var canRedo: Bool { editingApps ? appDesigns.canRedo : editingUIKit ? uiKit.canRedo : !redoStack.isEmpty }
+    var canUndo: Bool { editingApps ? (editingAppAppearance ? appDesigns.canUndo : appScenes.canUndo) : editingUIKit ? uiKit.canUndo : !undoStack.isEmpty }
+    var canRedo: Bool { editingApps ? (editingAppAppearance ? appDesigns.canRedo : appScenes.canRedo) : editingUIKit ? uiKit.canRedo : !redoStack.isEmpty }
     var canAddScreen: Bool { ![.boot, .login, .desktop].contains(selectedCollection) && activeScreens.count < InstallerStudioDocument.maximumScreenCount }
     var canRemoveScreen: Bool { selectedCollection == .desktop ? selectedScreenID >= 4 : ![.boot, .login].contains(selectedCollection) && activeScreens.count > InstallerStudioDocument.minimumScreenCount }
     var resizeHandlesVisible: Bool {
@@ -227,6 +230,7 @@ final class TemplateStore: ObservableObject {
     init(projectRoot suppliedRoot: URL? = nil) {
         let root = suppliedRoot ?? Self.findProjectRoot()
         appDesigns = AppDesignStore(root: root)
+        appScenes = AppSceneStore(root: root)
         uiKit = UIKitStore(projectRoot: root)
         isoUpdater = ISOUpdateService(projectRoot: root)
         projectRoot = root
@@ -276,6 +280,7 @@ final class TemplateStore: ObservableObject {
             document = .factoryDefault()
         }
         appObservation = appDesigns.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
+        sceneObservation = appScenes.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         kitObservation = uiKit.objectWillChange.sink { [weak self] in
             self?.objectWillChange.send()
         }
@@ -1383,7 +1388,7 @@ final class TemplateStore: ObservableObject {
     // DESC: Restores the previous complete template document.
     // ------------------=
     func undo() {
-        if editingApps { appDesigns.undo(); return }
+        if editingApps { if editingAppAppearance { appDesigns.undo() } else { appScenes.undo() }; return }
         if editingUIKit { uiKit.undo(); return }
         guard let previous = undoStack.popLast() else { return }
         redoStack.append(projectSnapshot())
@@ -1406,7 +1411,7 @@ final class TemplateStore: ObservableObject {
     // DESC: Restores the next complete template document.
     // ------------------=
     func redo() {
-        if editingApps { appDesigns.redo(); return }
+        if editingApps { if editingAppAppearance { appDesigns.redo() } else { appScenes.redo() }; return }
         if editingUIKit { uiKit.redo(); return }
         guard let next = redoStack.popLast() else { return }
         undoStack.append(projectSnapshot())
@@ -1471,8 +1476,10 @@ final class TemplateStore: ObservableObject {
         if editingApps {
             guard let root = projectRoot else { status = "Choose a project first"; return }
             do {
-                try StudioFileTransaction.commit(appDesigns.prepareSave(root: root), root: root)
-                appDesigns.didSave(); status = "Saved application designs"
+                let writes = try editingAppAppearance ? appDesigns.prepareSave(root: root) : appScenes.prepareSave(root: root)
+                try StudioFileTransaction.commit(writes, root: root)
+                if editingAppAppearance { appDesigns.didSave() } else { appScenes.didSave() }
+                status = "Saved application design"
             } catch { validationIssues = [error.localizedDescription] }
             return
         }
@@ -1571,10 +1578,12 @@ final class TemplateStore: ObservableObject {
                 writes += try prepareSave(source, collection: section, root: root)
             }
             writes += try appDesigns.prepareSave(root: root)
+            writes += try appScenes.prepareSave(root: root)
             writes += try uiKit.prepareSave()
             try StudioFileTransaction.commit(writes, root: root)
             uiKit.didSave()
             appDesigns.didSave()
+            appScenes.didSave()
             savedProject = ProjectSnapshot(desktop: desktopDocument, login: loginDocument, boot: bootDocument, installation: document, configuration: configurationDocument,
                 systemSettings: settingsDocument)
             validationIssues = []

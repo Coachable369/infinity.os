@@ -25,9 +25,7 @@ struct StudioRootView: View {
                 ScreenSidebar(store: store, kit: kit)
                     .frame(minWidth: 220, idealWidth: 248, maxWidth: 290)
                 if store.editingApps {
-                    AppDesignWorkspace(store: store.appDesigns,
-                        openUIKit: { store.selectUIKit(category: "Surface Styles") },
-                        openSettings: { store.selectScreenCollection(.systemSettings) })
+                    AppSceneWorkspace(store: store, scenes: store.appScenes, designs: store.appDesigns)
                 } else if store.editingUIKit {
                     UIKitWorkspace(store: kit).frame(minWidth: 560)
                     UIKitInspector(store: kit).frame(minWidth: 280, idealWidth: 310, maxWidth: 360)
@@ -195,11 +193,17 @@ private struct ScreenSidebar: View {
             List {
                 DisclosureGroup(isExpanded: $appsExpanded) {
                     ForEach(AppDesign.catalog, id: \.0) { app in
-                        Button(app.1) {
-                            store.editingUIKit = false; store.editingMenu = false
-                            store.appDesigns.selectedID = app.0; store.editingApps = true
+                        if app.0 == "settings" {
+                            DisclosureGroup("System Settings") {
+                                screenRows(for: .systemSettings, screens: store.settingsDocument.screens)
+                            }
+                        } else {
+                            Button(app.1) {
+                                store.editingUIKit = false; store.editingMenu = false
+                                store.appDesigns.selectedID = app.0; store.editingApps = true; store.editingAppAppearance = false
+                            }
+                            .foregroundStyle(store.editingApps && store.appDesigns.selectedID == app.0 ? InfinityUIKit.Palette.nativeAccent : .primary)
                         }
-                        .foregroundStyle(store.editingApps && store.appDesigns.selectedID == app.0 ? InfinityUIKit.Palette.nativeAccent : .primary)
                     }
                 } label: { Label("APP DESIGN", systemImage: "macwindow").font(.caption.weight(.semibold)) }
                 DisclosureGroup(isExpanded: $uikitExpanded) {

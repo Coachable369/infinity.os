@@ -101,6 +101,49 @@ struct AppSceneDocument: Codable, Equatable {
     var apps: [AppSceneApplication]
 
     // ------------------------=
+    // FUNC: runtimeData
+    // DESC: Encodes parent-relative bindings for the allocation-free native geometry resolver.
+    // ------------------=
+    func runtimeData() throws -> Data {
+        try validate()
+        var records: [Data] = []
+        // ------------------------=
+        // FUNC: append
+        // DESC: Encodes nested controls against their authored parent while preserving stable identities.
+        // ------------------=
+        func append(_ items: [AppSceneElement], prefix: String, width: Int, height: Int) throws {
+            for item in items {
+                let key = Array((prefix + "." + item.id).utf8)
+                guard key.count <= 96, records.count < 8192 else {
+                    throw UIKitIssue.invalid("Native screen binding exceeds its bounded record capacity")
+                }
+                var record = Data(repeating: 0, count: 128)
+                record[0] = UInt8(key.count)
+                for (index, edge) in ["left", "right", "top", "bottom"].enumerated() {
+                    if item.anchors.contains(edge) { record[1] |= UInt8(1 << index) }
+                }
+                for (index, value) in [width, height, item.frame.x, item.frame.y, item.frame.width, item.frame.height].enumerated() {
+                    record[2 + index * 2] = UInt8(value & 255)
+                    record[3 + index * 2] = UInt8((value >> 8) & 255)
+                }
+                record.replaceSubrange(16..<(16 + key.count), with: key)
+                records.append(record)
+                try append(item.children, prefix: prefix, width: item.frame.width, height: item.frame.height)
+            }
+        }
+        for app in apps {
+            for screen in app.screens {
+                try append(screen.elements, prefix: app.id + "." + screen.id, width: screen.width, height: screen.height)
+            }
+        }
+        var result = Data("ISC1".utf8)
+        let count = UInt32(records.count)
+        for shift in [0, 8, 16, 24] { result.append(UInt8((count >> shift) & 255)) }
+        for record in records { result.append(record) }
+        return result
+    }
+
+    // ------------------------=
     // FUNC: validateCoverage
     // DESC: Prevents publishing a partial internal-app inventory as the universal screen catalog.
     // ------------------=
@@ -178,7 +221,9 @@ struct AppSceneDocument: Codable, Equatable {
             for binding in bindings {
                 guard let element = authored.first(where: { $0.id == binding.id }),
                       element.kind == binding.kind, element.locked == binding.locked,
-                      !binding.locked || element == binding else {
+                      !binding.locked || (element.frame == binding.frame && element.anchors == binding.anchors &&
+                        element.text == binding.text && element.fontSize == binding.fontSize &&
+                        element.hidden == binding.hidden && element.material == binding.material) else {
                     throw UIKitIssue.invalid("Required application structure changed: \(binding.id)")
                 }
                 try compare(element.children, binding.children)
@@ -201,6 +246,7 @@ struct AppSceneDocument: Codable, Equatable {
     @Published var selectedScreenID = ""
     @Published var selectedElementID: String?
     @Published private(set) var loadError: String?
+    @Published private(set) var editError: String?
     private var saved = AppSceneDocument(apps: [])
     private var undoStack: [AppSceneDocument] = []
     private var redoStack: [AppSceneDocument] = []
@@ -249,20 +295,25 @@ struct AppSceneDocument: Codable, Equatable {
               let s = document.apps[a].screens.firstIndex(where: { $0.id == screen }),
               document.apps[a].screens[s].element(element)?.locked == false else { return }
         let old = document
-        document.apps[a].screens[s].edit(element, change)
-        if old != document { undoStack.append(old); redoStack.removeAll() }
+        var candidate = document
+        candidate.apps[a].screens[s].edit(element, change)
+        do {
+            try candidate.validate()
+            editError = nil
+            if old != candidate { document = candidate; undoStack.append(old); redoStack.removeAll() }
+        } catch { editError = error.localizedDescription }
     }
 
     // ------------------------=
     // FUNC: undo
     // DESC: Restores a complete screen transaction.
     // ------------------=
-    func undo() { guard let item = undoStack.popLast() else { return }; redoStack.append(document); document = item }
+    func undo() { guard let item = undoStack.popLast() else { return }; redoStack.append(document); document = item; editError = nil }
     // ------------------------=
     // FUNC: redo
     // DESC: Reapplies a screen transaction.
     // ------------------=
-    func redo() { guard let item = redoStack.popLast() else { return }; undoStack.append(document); document = item }
+    func redo() { guard let item = redoStack.popLast() else { return }; undoStack.append(document); document = item; editError = nil }
 
     // ------------------------=
     // FUNC: prepareSave
@@ -277,10 +328,37 @@ struct AppSceneDocument: Codable, Equatable {
         let data = try Data(contentsOf: registryURL)
         guard data.count <= 4 * 1024 * 1024 else { throw UIKitIssue.invalid("App binding registry exceeds 4 MiB") }
         let registered = try JSONDecoder().decode(AppSceneDocument.self, from: data)
-        try registered.validateCoverage()
+        try registered.validate()
+        guard !registered.apps.isEmpty else { throw UIKitIssue.invalid("Runtime screen registry is empty") }
         try document.validateBindings(against: registered)
+        // The current native adapter encodes geometry only. Reject unsupported edits
+        // rather than saving a style or label which the OS would silently ignore.
+        for app in document.apps {
+            for screen in app.screens {
+                let reference = registered.apps.first { $0.id == app.id }!.screens.first { $0.id == screen.id }!
+                guard screen.width == reference.width, screen.height == reference.height else {
+                    throw UIKitIssue.invalid("Runtime viewport changes are not supported yet")
+                }
+                // ------------------------=
+                // FUNC: validateProjection
+                // DESC: Rejects properties not represented by the native geometry adapter.
+                // ------------------=
+                func validateProjection(_ elements: [AppSceneElement]) throws {
+                    for item in elements {
+                        guard let binding = reference.element(item.id), item.text == binding.text,
+                              item.fontSize == binding.fontSize, item.hidden == binding.hidden,
+                              item.material == binding.material else {
+                            throw UIKitIssue.invalid("This runtime binding supports geometry edits only: \(item.id)")
+                        }
+                        try validateProjection(item.children)
+                    }
+                }
+                try validateProjection(screen.elements)
+            }
+        }
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return [StudioFileWrite(url: root.appending(path: "runtime/install/System/app-screens.json"), data: try encoder.encode(document))]
+        return [StudioFileWrite(url: root.appending(path: "runtime/install/System/app-screens.json"), data: try encoder.encode(document)),
+            StudioFileWrite(url: root.appending(path: "assets/ui-design-kit/default/app-screens.bin"), data: try document.runtimeData())]
     }
     // ------------------------=
     // FUNC: didSave

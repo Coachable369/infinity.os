@@ -1,0 +1,434 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "id": "editor",
+      "screens": [
+        {
+          "id": "workspace",
+          "title": "Document workspace \u2014 menu, document and terminal controls",
+          "width": 1280,
+          "height": 800,
+          "elements": [
+            {
+              "id": "menu",
+              "title": "Menu bar",
+              "kind": "panel",
+              "frame": {
+                "x": 1,
+                "y": 48,
+                "width": 1278,
+                "height": 36
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Menu bar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "menu.file",
+                  "title": "File",
+                  "kind": "button",
+                  "frame": {
+                    "x": 8,
+                    "y": 2,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "File",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "menu.edit",
+                  "title": "Edit",
+                  "kind": "button",
+                  "frame": {
+                    "x": 60,
+                    "y": 2,
+                    "width": 44,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Edit",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "menu.selection",
+                  "title": "Selection",
+                  "kind": "button",
+                  "frame": {
+                    "x": 108,
+                    "y": 2,
+                    "width": 92,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Selection",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "menu.view",
+                  "title": "View",
+                  "kind": "button",
+                  "frame": {
+                    "x": 208,
+                    "y": 2,
+                    "width": 56,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "View",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "menu.save",
+                  "title": "Save",
+                  "kind": "button",
+                  "frame": {
+                    "x": 1200,
+                    "y": 3,
+                    "width": 72,
+                    "height": 30
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "locked": false,
+                  "text": "Save",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "document",
+              "title": "Document strip",
+              "kind": "panel",
+              "frame": {
+                "x": 1,
+                "y": 84,
+                "width": 1278,
+                "height": 38
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked": true,
+              "text": "Document strip",
+              "fontSize": 16,
+              "hidden": false,
+              "material": 0,
+              "children": [
+                {
+                  "id": "document.tab",
+                  "title": "Document tab",
+                  "kind": "tabs",
+                  "frame": {
+                    "x": 16,
+                    "y": 5,
+                    "width": 184,
+                    "height": 33
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "locked": false,
+                  "text": "Document tab",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "document.tab.close",
+                      "title": "Close document",
+                      "kind": "button",
+                      "frame": {
+                        "x": 156,
+                        "y": 0,
+                        "width": 28,
+                        "height": 33
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "locked": false,
+                      "text": "Close document",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "document.new",
+                  "title": "New document",
+                  "kind": "button",
+                  "frame": {
+                    "x": 208,
+                    "y": 5,
+                    "width": 28,
+                    "height": 33
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "locked": false,
+                  "text": "New document",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "terminal",
+              "title": "Terminal controls",
+              "kind": "panel",
+              "frame": {
+                "x": 1,
+                "y": 736,
+                "width": 1278,
+                "height": 32
+              },
+              "anchors": [
+                "left",
+                "right",
+                "bottom"
+              ],
+              "text": "Terminal controls",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "terminal.toggle",
+                  "title": "Terminal",
+                  "kind": "button",
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1054,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Terminal",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "terminal.run",
+                  "title": "Run",
+                  "kind": "button",
+                  "frame": {
+                    "x": 1054,
+                    "y": 3,
+                    "width": 68,
+                    "height": 26
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "text": "Run",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "terminal.stop",
+                  "title": "Stop",
+                  "kind": "button",
+                  "frame": {
+                    "x": 1126,
+                    "y": 3,
+                    "width": 68,
+                    "height": 26
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "text": "Stop",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "terminal.restart",
+                  "title": "Restart",
+                  "kind": "button",
+                  "frame": {
+                    "x": 1198,
+                    "y": 3,
+                    "width": 68,
+                    "height": 26
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "text": "Restart",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unsaved",
+          "title": "Unsaved changes",
+          "width": 1280,
+          "height": 800,
+          "elements": [
+            {
+              "id": "sheet",
+              "title": "Unsaved changes",
+              "kind": "panel",
+              "frame": {
+                "x": 360,
+                "y": 290,
+                "width": 560,
+                "height": 220
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "text": "Unsaved changes",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "sheet.cancel",
+                  "title": "Cancel",
+                  "kind": "button",
+                  "frame": {
+                    "x": 55,
+                    "y": 158,
+                    "width": 142,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Cancel",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "sheet.discard",
+                  "title": "Discard",
+                  "kind": "button",
+                  "frame": {
+                    "x": 209,
+                    "y": 158,
+                    "width": 142,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Discard",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "sheet.save",
+                  "title": "Save",
+                  "kind": "button",
+                  "frame": {
+                    "x": 363,
+                    "y": 158,
+                    "width": 142,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Save",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

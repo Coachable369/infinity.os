@@ -108,17 +108,18 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     // FUNC: capture
     // DESC: Captures unsaved editor state into the exact runtime contracts without saving or modifying any source document.
     // ------------------=
-    @MainActor static func capture(_ store: TemplateStore, width requestedWidth: Int? = nil, height requestedHeight: Int? = nil) throws -> Self {
+    @MainActor static func capture(_ store: TemplateStore, width requestedWidth: Int? = nil, height requestedHeight: Int? = nil, appScene: AppScene? = nil) throws -> Self {
+        let collection: ScreenCollection = appScene == nil ? store.selectedCollection : .desktop
         let width = requestedWidth ?? store.canvasViewport.width, height = requestedHeight ?? store.canvasViewport.height
         guard let root = store.projectRoot, (320...3840).contains(width), (240...2160).contains(height) else {
             throw NativePreviewIssue.invalid("A project and bounded native viewport are required")
         }
-        guard store.nativePreviewState.isSupported(in: store.selectedCollection) else {
+        guard appScene != nil || store.nativePreviewState.isSupported(in: collection) else {
             throw NativePreviewIssue.invalid("Settings has no native transition preview; choose Normal, Focused or Pressed.")
         }
         let document: InstallerStudioDocument
         let kind: String
-        switch store.selectedCollection {
+        switch collection {
         case .login: document = store.loginDocument; kind = "login"
         case .desktop: document = store.desktopDocument; kind = "desktop"
         case .boot: document = store.bootDocument; kind = "boot"
@@ -130,7 +131,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
               let glyphs = store.uiKit.previewAtlas(target: "assets/ui-design-kit/default/eclipse-access-glyphs-v1.rgba") else {
             throw NativePreviewIssue.invalid("The native UI artwork cannot be read")
         }
-        let backgroundPath = CanvasRuntimeBackdrop.assetPath(for: store.selectedCollection)
+        let backgroundPath = CanvasRuntimeBackdrop.assetPath(for: collection)
         let masterPath = (backgroundPath as NSString).deletingPathExtension + ".png"
         let backgroundOverride = store.uiKit.document.overrides.last {
             $0.target == backgroundPath || $0.target == masterPath
@@ -149,18 +150,31 @@ struct NativePreviewSnapshot: Equatable, Sendable {
         }
         for target in replacementSources.keys.sorted() {
             var names = [target]
-            if store.selectedCollection == .installation && (target == backgroundPath || target == masterPath) {
+            if collection == .installation && (target == backgroundPath || target == masterPath) {
                 names = [backgroundPath, masterPath]
             }
             assets.append(NativePreviewAsset(names: names,
                 bytes: try NativePreviewBitmapCache.read(UIKitAssetCatalog.resolvedURL(replacementSources[target]!, root: root))))
         }
-        return Self(projectRoot: root, template: try RuntimeTemplateCodec.encode(document, assetRoot: root, collection: store.selectedCollection, theme: store.uiKit.document),
-            kind: kind, screen: store.selectedScreenID, width: width, height: height, atlas: atlas, glyphs: glyphs,
+        return Self(projectRoot: root, template: try appScene == nil ? RuntimeTemplateCodec.encode(document, assetRoot: root, collection: collection, theme: store.uiKit.document) : store.appScenes.document.runtimeData(),
+            kind: appScene == nil ? kind : "editor", screen: appScene == nil ? store.selectedScreenID : (appScene?.id == "unsaved" ? 1 : 0), width: width, height: height, atlas: atlas, glyphs: glyphs,
             styles: try store.uiKit.document.runtimeStyles(), background: try NativePreviewBitmapCache.read(backgroundURL), assets: assets,
-            tokens: try store.uiKit.document.runtimeTokens(), state: store.nativePreviewState,
-            simulation: store.nativePreviewSimulation.resolved(collection: store.selectedCollection,
+            tokens: try store.uiKit.document.runtimeTokens(), state: appScene == nil ? store.nativePreviewState : .normal,
+            simulation: appScene != nil ? NativePreviewSimulation() : store.nativePreviewSimulation.resolved(collection: collection,
                 screen: store.selectedScreenID, rows: store.selectedScreen?.elements.filter { $0.role == .settingsRowLabel }.count ?? 0))
+    }
+
+    // ------------------------=
+    // FUNC: captureAppScene
+    // DESC: Combines unsaved application bindings and kit materials for the production native painter.
+    // ------------------=
+    @MainActor static func captureAppScene(_ store: TemplateStore, screen: AppScene,
+                                         viewport: NativePreviewViewport? = nil) throws -> Self {
+        guard store.appScenes.screens("editor").contains(screen) else {
+            throw NativePreviewIssue.invalid("This application has no native scene preview adapter yet")
+        }
+        return try capture(store, width: viewport?.width ?? screen.width,
+                           height: viewport?.height ?? screen.height, appScene: screen)
     }
 
     // ------------------------=

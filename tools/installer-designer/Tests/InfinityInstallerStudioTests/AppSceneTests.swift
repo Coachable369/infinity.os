@@ -120,16 +120,38 @@ final class AppSceneTests: XCTestCase {
         XCTAssertFalse(store.canUndo)
         store.edit(app: "memory", screen: "library", element: "library.save") { $0.frame.x = 720 }
         let edited = store.document
+        store.edit(app: "memory", screen: "library", element: "library.save") { $0.frame.width = 4000 }
+        XCTAssertEqual(store.document, edited)
+        XCTAssertNotNil(store.editError)
         XCTAssertTrue(store.isDirty)
         store.undo(); XCTAssertEqual(store.document, before)
         store.redo(); XCTAssertEqual(store.document, edited)
         let writes = try store.prepareSave(root: root)
-        XCTAssertEqual(writes.count, 1)
+        XCTAssertEqual(writes.count, 2)
         try writes[0].data.write(to: source)
         store.didSave()
         XCTAssertFalse(store.isDirty)
         XCTAssertEqual(AppSceneStore(root: root).document, edited)
+        store.edit(app: "memory", screen: "library", element: "library.save") { $0.text = "Unsupported label" }
+        XCTAssertThrowsError(try store.prepareSave(root: root))
+        store.undo()
+        XCTAssertNoThrow(try store.prepareSave(root: root))
         try FileManager.default.removeItem(at: registry)
         XCTAssertThrowsError(try store.prepareSave(root: root))
     }
+    // ------------------------=
+    // FUNC: testNativeBindingArtifact
+    // DESC: Writes the actual encoded layout for the native resolver integration test.
+    // ------------------=
+    func testNativeBindingArtifact() throws {
+        var document = fixture()
+        document.apps[0].screens[0].edit("library.save") { $0.frame.x = 720 }
+        let data = try document.runtimeData()
+        XCTAssertEqual(data.count, 8 + 3 * 128)
+        let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appending(path: "build/tmp")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try data.write(to: root.appending(path: "app-scene-integration.bin"))
+    }
+
 }

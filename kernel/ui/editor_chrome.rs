@@ -86,16 +86,12 @@ pub fn unsaved_dialog_geometry(content: Rect, scale: usize) -> UnsavedDialogGeom
         width: button_width as u32,
         height: (40 * scale) as u32,
     };
+    let sheet = Rect { x, y, width: width as u32, height: height as u32 };
     UnsavedDialogGeometry {
-        sheet: Rect {
-            x,
-            y,
-            width: width as u32,
-            height: height as u32,
-        },
-        cancel: button(0),
-        discard: button(button_width + gap),
-        save: button((button_width + gap) * 2),
+        sheet,
+        cancel: super::app_scene::geometry(b"editor.unsaved.sheet.cancel", sheet, scale, button(0)),
+        discard: super::app_scene::geometry(b"editor.unsaved.sheet.discard", sheet, scale, button(button_width + gap)),
+        save: super::app_scene::geometry(b"editor.unsaved.sheet.save", sheet, scale, button((button_width + gap) * 2)),
     }
 }
 
@@ -462,12 +458,13 @@ impl Layout {
     // DESC: Gives the single document tab a stable, shared icon and title gutter.
     // ------------------=
     pub fn document_tab(self) -> Rect {
-        box_at(
+        let fallback = box_at(
             self.document.x + 16 * self.scale as i32,
             self.document.y + 5 * self.scale as i32,
             (184 * self.scale as u32).min(self.document.width / 2),
             33 * self.scale as u32,
-        )
+        );
+        super::app_scene::geometry(b"editor.workspace.document.tab", self.document, self.scale, fallback)
     }
     // ------------------------=
     // FUNC: tab_close
@@ -475,12 +472,13 @@ impl Layout {
     // ------------------=
     pub fn tab_close(self) -> Rect {
         let tab = self.document_tab();
-        box_at(
+        let fallback = box_at(
             tab.right() - 28 * self.scale as i32,
             tab.y,
             28 * self.scale as u32,
             tab.height,
-        )
+        );
+        super::app_scene::geometry(b"editor.workspace.document.tab.close", tab, self.scale, fallback)
     }
     // ------------------------=
     // FUNC: new_document
@@ -488,12 +486,13 @@ impl Layout {
     // ------------------=
     pub fn new_document(self) -> Rect {
         let tab = self.document_tab();
-        box_at(
+        let fallback = box_at(
             tab.right() + 8 * self.scale as i32,
             tab.y,
             28 * self.scale as u32,
             tab.height,
-        )
+        );
+        super::app_scene::geometry(b"editor.workspace.document.new", self.document, self.scale, fallback)
     }
     // ------------------------=
     // FUNC: menu_button
@@ -507,12 +506,20 @@ impl Layout {
             Menu::View | Menu::Schemes | Menu::Fonts | Menu::Sizes => (208, 56),
             _ => (0, 0),
         };
-        box_at(
+        let fallback = box_at(
             self.menu_bar.x + x * self.scale as i32,
             self.menu_bar.y + 2 * self.scale as i32,
             w * self.scale as u32,
             32 * self.scale as u32,
-        )
+        );
+        let key: &[u8] = match menu {
+            Menu::File => b"editor.workspace.menu.file",
+            Menu::Edit | Menu::Actions => b"editor.workspace.menu.edit",
+            Menu::Selection => b"editor.workspace.menu.selection",
+            Menu::View | Menu::Schemes | Menu::Fonts | Menu::Sizes => b"editor.workspace.menu.view",
+            _ => return fallback,
+        };
+        super::app_scene::geometry(key, self.menu_bar, self.scale, fallback)
     }
     // ------------------------=
     // FUNC: toolbar_action
@@ -521,12 +528,15 @@ impl Layout {
     pub fn toolbar_action(self, index: usize) -> Rect {
         let s = self.scale as i32;
         let width = 72 * s;
-        box_at(
+        let fallback = box_at(
             self.menu_bar.right() - ((3 - index.min(2)) as i32 * width) - 6 * s,
             self.menu_bar.y + 3 * s,
             width as u32,
             30 * self.scale as u32,
-        )
+        );
+        if index == 2 {
+            super::app_scene::geometry(b"editor.workspace.menu.save", self.menu_bar, self.scale, fallback)
+        } else { fallback }
     }
     // ------------------------=
     // FUNC: popup

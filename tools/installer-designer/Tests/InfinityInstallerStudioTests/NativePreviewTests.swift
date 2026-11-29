@@ -38,6 +38,112 @@ private actor ControlledNativeRenderer: NativePreviewRunning {
 
 final class NativePreviewTests: XCTestCase {
     // ------------------------=
+    // FUNC: testApplicationResizePreviewPreservesDraft
+    // DESC: Renders a maximized native workspace and restores identical pixels without changing authored controls.
+    // ------------------=
+    @MainActor func testApplicationResizePreviewPreservesDraft() async throws {
+        let store = TemplateStore(); store.projectRoot = root
+        let screen = try XCTUnwrap(store.appScenes.selected("editor"))
+        let original = store.appScenes.document
+        let runner = NativePreviewRunner()
+        let normal = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: screen))
+        let enlarged = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: screen, viewport: .fullHD))
+        XCTAssertEqual(enlarged.width, 1920)
+        XCTAssertEqual(enlarged.height, 1080)
+        XCTAssertEqual(enlarged.pixels.count, 1920 * 1080 * 4)
+        let restored = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: screen))
+        XCTAssertEqual(normal.pixels, restored.pixels)
+        XCTAssertEqual(store.appScenes.document, original)
+        XCTAssertFalse(store.appScenes.isDirty)
+        let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(enlarged.image()))
+        let folder = root.appendingPathComponent("builds/validation/app-scene")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            .write(to: folder.appendingPathComponent("editor-maximized.png"))
+    }
+
+    // ------------------------=
+    // FUNC: testTerminalBindingChangesNativePixels
+    // DESC: Verifies a Studio terminal action edit changes the production-painted control at its authored destination.
+    // ------------------=
+    @MainActor func testTerminalBindingChangesNativePixels() async throws {
+        let store = TemplateStore(); store.projectRoot = root
+        let screen = try XCTUnwrap(store.appScenes.selected("editor"))
+        let runner = NativePreviewRunner()
+        let before = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: screen))
+        store.appScenes.edit(app: "editor", screen: screen.id, element: "terminal.run") { $0.frame.x -= 20 }
+        let changed = try XCTUnwrap(store.appScenes.selected("editor"))
+        let after = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changed))
+        XCTAssertNotEqual(before.pixels, after.pixels)
+        let a = [UInt8](before.pixels), b = [UInt8](after.pixels)
+        var escaped = 0
+        for offset in stride(from: 0, to: a.count, by: 4)
+            where a[offset..<(offset+4)] != b[offset..<(offset+4)] {
+            let pixel = offset / 4, x = pixel % screen.width, y = pixel / screen.width
+            if !(x >= 1035 && x < 1123 && y >= 739 && y < 765) { escaped += 1 }
+        }
+        XCTAssertEqual(escaped, 0)
+    }
+
+    // ------------------------=
+    // FUNC: testApplicationBindingChangesNativePixels
+    // DESC: Moves an actual editor menu binding and confines the production pixel changes to its old and new bounds.
+    // ------------------=
+    @MainActor func testApplicationBindingChangesNativePixels() async throws {
+        let store = TemplateStore(); store.projectRoot = root
+        let screen = try XCTUnwrap(store.appScenes.selected("editor"))
+        let runner = NativePreviewRunner()
+        let before = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: screen))
+        store.appScenes.edit(app: "editor", screen: screen.id, element: "menu.file") { $0.frame.x = 320 }
+        let changedScreen = try XCTUnwrap(store.appScenes.selected("editor"))
+        let after = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changedScreen))
+        XCTAssertNotEqual(before.pixels, after.pixels)
+        let first = [UInt8](before.pixels), second = [UInt8](after.pixels)
+        var escaped = 0
+        for offset in stride(from: 0, to: first.count, by: 4)
+            where first[offset..<(offset + 4)] != second[offset..<(offset + 4)] {
+            let pixel = offset / 4, x = pixel % screen.width, y = pixel / screen.width
+            if !(y >= 50 && y < 82 && ((x >= 9 && x < 57) || (x >= 321 && x < 369))) { escaped += 1 }
+        }
+        XCTAssertEqual(escaped, 0)
+        let folder = root.appendingPathComponent("builds/validation/app-scene")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (name, frame) in [("editor-before", before), ("editor-moved", after)] {
+            let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(frame.image()))
+            try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name + ".png"))
+        }
+    }
+
+    // ------------------------=
+    // FUNC: testUnsavedDialogBindingChangesNativePixels
+    // DESC: Moves a real confirmation action and verifies only its old and new painted bounds change.
+    // ------------------=
+    @MainActor func testUnsavedDialogBindingChangesNativePixels() async throws {
+        let store = TemplateStore(); store.projectRoot = root
+        store.appScenes.selectedScreenID = "unsaved"
+        let screen = try XCTUnwrap(store.appScenes.selected("editor"))
+        let runner = NativePreviewRunner()
+        let before = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: screen))
+        store.appScenes.edit(app: "editor", screen: screen.id, element: "sheet.cancel") { $0.frame.y -= 20 }
+        let changed = try XCTUnwrap(store.appScenes.selected("editor"))
+        let after = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changed))
+        XCTAssertNotEqual(before.pixels, after.pixels)
+        let a = [UInt8](before.pixels), b = [UInt8](after.pixels)
+        var escaped = 0
+        for offset in stride(from: 0, to: a.count, by: 4)
+            where a[offset..<(offset+4)] != b[offset..<(offset+4)] {
+            let pixel = offset / 4, x = pixel % screen.width, y = pixel / screen.width
+            if !(x >= 415 && x < 557 && y >= 428 && y < 488) { escaped += 1 }
+        }
+        XCTAssertEqual(escaped, 0)
+        let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(before.image()))
+        let folder = root.appendingPathComponent("builds/validation/app-scene")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            .write(to: folder.appendingPathComponent("editor-unsaved.png"))
+    }
+
+    // ------------------------=
     // FUNC: testSettingsRowFocusUsesNativeRange
     // DESC: Admits all bounded native row-focus identities and rejects values outside the shared control range.
     // ------------------=

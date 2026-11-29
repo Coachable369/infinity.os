@@ -1,10 +1,12 @@
 import AppKit
 import Foundation
 
-enum TemplateValidationIssue: Error, Equatable, CustomStringConvertible {
+enum TemplateValidationIssue: Error, LocalizedError, Equatable, CustomStringConvertible {
     case invalidDocument(String)
     case invalidScreen(Int, String)
     case invalidElement(Int, UUID, String)
+
+    var errorDescription: String? { description }
 
     var description: String {
         switch self {

@@ -174,11 +174,14 @@ final class EclipseAccessTests: XCTestCase {
     // DESC: Exercises runtime encoding with actual assets and verifies the alpha-sensitive built-in images are not embedded as converted payloads.
     // ------------------=
     func testFactoryBuiltInArtworkIsReferencedWithoutReencoding() throws {
-        let document = InstallerStudioDocument.factoryConfiguration()
+        var document = InstallerStudioDocument.factoryConfiguration()
+        // This assertion covers the built-in access artwork; biometric screens
+        // deliberately package their own custom sprite assets.
+        document.screens = Array(document.screens.prefix(8))
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let encoded = try RuntimeTemplateCodec.encode(document, assetRoot: root)
-        XCTAssertEqual(encoded, try RuntimeTemplateCodec.encode(document))
+        let encoded = try RuntimeTemplateCodec.encode(document, assetRoot: root, collection: .configuration, theme: UIKitDocument())
+        XCTAssertEqual(encoded, try RuntimeTemplateCodec.encode(document, collection: .configuration, theme: UIKitDocument()))
         XCTAssertEqual(try RuntimeTemplateCodec.decode(encoded, collection: .configuration), document)
         for screen in document.screens.prefix(8) {
             let images = screen.elements.filter { $0.kind == .image }

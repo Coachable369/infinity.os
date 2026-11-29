@@ -4,16 +4,34 @@ The required replacement is the [application screen and backend contract](applic
 It applies to every app and every screen. The adapters below are legacy appearance
 coverage, **not** evidence of WYSIWYG screen bindings.
 
-## Replacement foundation
+## Runtime-bound canvas pilot
 
-`AppScene.swift` now models versioned app/screen/element trees, anchored logical
-geometry, bounded validation, binding identity checks, and undo/redo transactions.
-The focused behavioral tests cover these model operations. The shared chrome
-composition is specified in `application-chrome-v2.md` in the design kit.
+Text Editor now has a native-rendered screen canvas for its File/Edit/Selection/View
+menu targets, Save action, document tab, tab close, New control and terminal actions.
+A separate unsaved-changes canvas binds the actual Save, Discard and Cancel controls. Studio edits
+parent-relative logical geometry and anchors, with drag, resize, snapping,
+inspector fields and undo/redo. Its locked menu/document rows preserve fixed
+header heights. Unsupported text/material/visibility changes are rejected rather
+than saved and silently ignored by the OS.
 
-Still outstanding: real screen inventories and runtime adapters, Studio canvas
-integration, common app-scoped command rows, native rendered verification and
-installed parity. No production screen registry is published by this foundation.
+`runtime/install/System/app-screens.json` and
+`assets/ui-design-kit/default/app-screens.bin` are written atomically. The native
+editor uses the bounded binary adapter for both painting and hit rectangles.
+`app-screen-bindings.json` defines the supported runtime binding inventory.
+Settings' existing eleven native screen canvases are also reachable under App
+Design; they retain their existing template runtime.
+
+Verification so far: transactional validation/save/reload tests; actual native
+pixel comparison after moving File; native menu hit rectangles at normal,
+maximized, doubled system scale and restored dimensions; native unsaved-dialog
+pixel changes and action hit regions after moving a button. The dialog explanation
+now wraps within its panel rather than overflowing the right border. These are not installed
+VM or complete command-dispatch verification. The native preview calls the
+production painter, not a SwiftUI imitation.
+
+This remains a partial migration. Text Editor document content and remaining secondary screens, and the
+other internal applications still need complete element adapters. No all-app
+WYSIWYG acceptance or updated ARM publication is claimed.
 
 Studio's left sidebar contains **App Design**. App identities are fixed; authored
 appearance is stored in `runtime/install/System/app-design.json` and a native
@@ -44,3 +62,15 @@ This is an incomplete implementation of the all-app editor request.
 
 No audio pipeline changes are part of this work. x86 publication remains on hold
 under the user's Fabric acceptance instruction.
+
+## Studio save regression verification
+
+The isolated project fixture normalizes artwork paths before deduplication and
+includes the runtime binding registry. Decorative-layer and accessibility fixtures
+now exercise the intended built-in screens without overwriting user-authored
+biometric screens. The full Studio suite passed 203 tests; subsequent scene and
+dialog changes passed their focused behavioral and native-pixel checks.
+
+Evidence: `builds/validation/app-scene/studio-save-final-suite.log`,
+`dialog-checks.log`, `dialog-wrap-check.log`, and `editor-unsaved.png`.
+These checks do not establish complete application coverage or installed-VM parity.

@@ -20,8 +20,9 @@ cannot detach controls, silently rename bindings, change their types or discard
 required structure. Unknown bindings produce a diagnostic and preserve the last
 valid design. Changes are validated before application and saved atomically.
 
-The current scene model is in Studio's `AppScene.swift`. Its validated tree is a
-foundation, not yet an installed runtime API. Do not generate applications that
+The current scene model is in Studio's `AppScene.swift`. The Text Editor pilot
+consumes its bounded geometry projection through `kernel/ui/app_scene.rs`; this
+is not yet a universal application runtime API. Do not generate applications that
 import hypothetical scene APIs. Use the actual APIs in the packaged references.
 
 ## Standard window composition

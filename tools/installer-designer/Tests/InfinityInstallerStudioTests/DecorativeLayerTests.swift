@@ -61,7 +61,7 @@ final class DecorativeLayerTests: XCTestCase {
         var noBackgrounds = decoded
         noBackgrounds.screens.removeLast()
         for index in noBackgrounds.screens.indices { noBackgrounds.screens[index].elements.removeAll { $0.role == .sceneBackground } }
-        let reopened = try RuntimeTemplateCodec.decode(RuntimeTemplateCodec.encode(noBackgrounds))
+        let reopened = try RuntimeTemplateCodec.decode(RuntimeTemplateCodec.encode(noBackgrounds, collection: .installation), collection: .installation)
         XCTAssertEqual(reopened, noBackgrounds)
         XCTAssertEqual(reopened.migratedForInstallerRuntimeParity(), reopened)
         let json = try JSONEncoder().encode(store.document)
