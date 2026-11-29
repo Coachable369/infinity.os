@@ -303,8 +303,15 @@ pub fn layout(content:Rect,toolbar:Rect,view:&View,scale:usize)->Layout {
         let count=if view.state.choice==2{3}else if view.state.tab==Tab::Services{2}else{5};
         let target=if view.state.choice==1{Target::Trigger}else{Target::RestartPolicy};
         let source=l.controls[..l.count].iter().find(|c|c.target==target).map(|c|c.bounds).unwrap_or(d);
-        let y=((source.y-d.y).max(0)as usize/s).max(count*28+8);
-        for i in 0..count {l.push(if view.state.choice==1{Target::TriggerOption(i as u8)}else{Target::RestartOption(i as u8)},rect(d,12,y-count*28-8+i*28,dw.saturating_sub(24),28,s),view.can_manage);}
+        // Resolve the popup from the authored control, including its width and horizontal position.
+        let row_height=28*s;
+        let popup_height=count*row_height;
+        let below=source.bottom()+4*s as i32;
+        let above=source.y-(popup_height+4*s)as i32;
+        let top=if below+popup_height as i32<=content.bottom(){below}else{above.max(content.y)};
+        let popup_width=source.width.min(content.width);
+        let left=source.x.max(content.x).min(content.right()-popup_width as i32);
+        for i in 0..count {l.push(if view.state.choice==1{Target::TriggerOption(i as u8)}else{Target::RestartOption(i as u8)},Rect{x:left,y:top+(i*row_height)as i32,width:popup_width,height:row_height as u32},view.can_manage);}
     }
     l
 }

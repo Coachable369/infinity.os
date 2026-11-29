@@ -142,6 +142,10 @@ fn verify_task_bindings() -> Result<(), String> {
     let record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==key.len()&&&r[16..16+key.len()]==key).ok_or("Missing task save binding")?;
     let old=u16::from_le_bytes([record[8],record[9]]);
     record[8..10].copy_from_slice(&old.saturating_sub(8).to_le_bytes());
+    let trigger_key=b"tasks.services-create.detail.trigger";
+    let trigger_record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==trigger_key.len()&&&r[16..16+trigger_key.len()]==trigger_key).ok_or("Missing trigger binding")?;
+    trigger_record[6..8].copy_from_slice(&24u16.to_le_bytes());
+    trigger_record[10..12].copy_from_slice(&200u16.to_le_bytes());
     ASSETS.set(PreviewAssets{values:Vec::new(),precision:None,background:Vec::new(),template:data}).map_err(|_|"Preview already initialized")?;
     for (width,height,scale) in [(1248,682,1),(1888,962,1),(2496,1364,2),(1248,682,1)] {
         let c=Rect{width,height,..content};let t=Rect{width:width+32,..toolbar};
@@ -151,6 +155,19 @@ fn verify_task_bindings() -> Result<(), String> {
         assert_eq!(layout.hit(Point{x:moved.x+2,y:moved.y+2}),Some(Target::Save));
         assert!(layout.detail.contains(Point{x:moved.x,y:moved.y}));
         if width==1248 {assert_eq!(moved.y,before.y-8);assert_ne!(layout.hit(Point{x:before.x+2,y:before.bottom()-2}),Some(Target::Save));}
+    }
+    view.state.choice=1;
+    for (width,height,scale) in [(1248,682,1),(1888,962,1),(2496,1364,2)] {
+        let c=Rect{width,height,..content};
+        let l=model::layout(c,toolbar,&view,scale);
+        let trigger=l.controls[..l.count].iter().find(|c|c.target==Target::Trigger).unwrap().bounds;
+        for option in l.controls[..l.count].iter().filter(|c|matches!(c.target,Target::TriggerOption(_))) {
+            assert_eq!(option.bounds.x,trigger.x);
+            assert_eq!(option.bounds.width,trigger.width);
+            assert!(c.contains(Point{x:option.bounds.x,y:option.bounds.y}));
+            assert!(c.contains(Point{x:option.bounds.right()-1,y:option.bounds.bottom()-1}));
+            assert_eq!(l.hit(Point{x:option.bounds.x+1,y:option.bounds.y+1}),Some(option.target));
+        }
     }
     assert_ne!(pixels,render_tasks(1280,800,1));
     Ok(())
