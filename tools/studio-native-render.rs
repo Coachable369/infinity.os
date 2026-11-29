@@ -146,6 +146,10 @@ fn verify_task_bindings() -> Result<(), String> {
     let trigger_record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==trigger_key.len()&&&r[16..16+trigger_key.len()]==trigger_key).ok_or("Missing trigger binding")?;
     trigger_record[6..8].copy_from_slice(&24u16.to_le_bytes());
     trigger_record[10..12].copy_from_slice(&200u16.to_le_bytes());
+    let heading_key=b"tasks.services-browse.detail.heading";
+    let heading_record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==heading_key.len()&&&r[16..16+heading_key.len()]==heading_key).ok_or("Missing heading binding")?;
+    let browse_before=render_tasks(1280,800,0);
+    heading_record[8..10].copy_from_slice(&12u16.to_le_bytes());
     ASSETS.set(PreviewAssets{values:Vec::new(),precision:None,background:Vec::new(),template:data}).map_err(|_|"Preview already initialized")?;
     for (width,height,scale) in [(1248,682,1),(1888,962,1),(2496,1364,2),(1248,682,1)] {
         let c=Rect{width,height,..content};let t=Rect{width:width+32,..toolbar};
@@ -156,6 +160,16 @@ fn verify_task_bindings() -> Result<(), String> {
         assert!(layout.detail.contains(Point{x:moved.x,y:moved.y}));
         if width==1248 {assert_eq!(moved.y,before.y-8);assert_ne!(layout.hit(Point{x:before.x+2,y:before.bottom()-2}),Some(Target::Save));}
     }
+    let browse_after=render_tasks(1280,800,0);
+    let mut changed=0;
+    for y in 0..800 {for x in 0..1280 {
+        let p=(y*1280+x)*4;
+        if browse_before[p..p+4]!=browse_after[p..p+4] {
+            changed+=1;
+            assert!((246..1238).contains(&x)&&(126..162).contains(&y));
+        }
+    }}
+    assert!(changed>0);
     view.state.choice=1;
     for (width,height,scale) in [(1248,682,1),(1888,962,1),(2496,1364,2)] {
         let c=Rect{width,height,..content};

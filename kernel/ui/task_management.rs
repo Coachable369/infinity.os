@@ -227,7 +227,7 @@ fn rect(base:Rect,x:usize,y:usize,w:usize,h:usize,s:usize)->Rect {Rect{x:base.x+
 // FUNC: scene_geometry
 // DESC: Resolves stable automation bindings shared by production paint, hit testing and Studio.
 // ------------------=
-fn scene_geometry(view:&View,compact:bool,id:&[u8],parent:Rect,scale:usize,fallback:Rect)->Rect {
+pub fn scene_geometry(view:&View,compact:bool,id:&[u8],parent:Rect,scale:usize,fallback:Rect)->Rect {
     let tab:&[u8]=if view.state.tab==Tab::Services{b"services"}else{b"scheduled"};
     let mode:&[u8]=match view.state.mode{Mode::Browse=>b"browse",Mode::Create=>b"create",Mode::Edit=>b"edit",Mode::Delete=>b"delete"};
     let mut key=[0u8;96];let mut length=0;

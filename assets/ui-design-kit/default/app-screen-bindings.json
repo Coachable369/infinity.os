@@ -1473,6 +1473,160 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 8,
+                        "width": 332,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.script",
+                      "title": "Python script",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 44,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Python script",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.state",
+                      "title": "State",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 68,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "State",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.policy",
+                      "title": "Start policy",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 92,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Start policy",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row3",
+                      "title": "Restart / next run",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 116,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Restart / next run",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row4",
+                      "title": "Next run / runs",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 140,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Next run / runs",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row5",
+                      "title": "Runs / exit",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 164,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Runs / exit",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -1534,6 +1688,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -1894,6 +2070,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 8,
+                        "width": 332,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -1955,6 +2153,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -2315,6 +2535,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 8,
+                        "width": 332,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -2376,6 +2618,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -2606,6 +2870,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 8,
+                        "width": 332,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -2667,6 +2953,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -3023,6 +3331,138 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 8,
+                        "width": 332,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.script",
+                      "title": "Python script",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 44,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Python script",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.state",
+                      "title": "State",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 68,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "State",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.policy",
+                      "title": "Start policy",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 92,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Start policy",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row3",
+                      "title": "Restart / next run",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 116,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Restart / next run",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row4",
+                      "title": "Next run / runs",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 140,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Next run / runs",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -3084,6 +3524,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -3424,6 +3886,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 8,
+                        "width": 332,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -3485,6 +3969,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -3825,6 +4331,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 8,
+                        "width": 332,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -3886,6 +4414,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -4116,6 +4666,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 8,
+                        "width": 332,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -4177,6 +4749,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -4533,6 +5127,160 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 4,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.script",
+                      "title": "Python script",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 36,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Python script",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.state",
+                      "title": "State",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 56,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "State",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.policy",
+                      "title": "Start policy",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 76,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Start policy",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row3",
+                      "title": "Restart / next run",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 96,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Restart / next run",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row4",
+                      "title": "Next run / runs",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 116,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Next run / runs",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row5",
+                      "title": "Runs / exit",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 136,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Runs / exit",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -4594,6 +5342,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -4954,6 +5724,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 4,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -5015,6 +5807,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -5375,6 +6189,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 4,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -5436,6 +6272,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -5666,6 +6524,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 4,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -5727,6 +6607,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -6083,6 +6985,138 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 4,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.script",
+                      "title": "Python script",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 36,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Python script",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.state",
+                      "title": "State",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 56,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "State",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.policy",
+                      "title": "Start policy",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 76,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Start policy",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row3",
+                      "title": "Restart / next run",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 96,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Restart / next run",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.row4",
+                      "title": "Next run / runs",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 116,
+                        "width": 332,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Next run / runs",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -6144,6 +7178,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -6484,6 +7540,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 4,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -6545,6 +7623,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -6885,6 +7985,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 4,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -6946,6 +8068,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,
@@ -7176,6 +8320,28 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.heading",
+                      "title": "Definition heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 4,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -7237,6 +8403,28 @@
                     "bottom"
                   ],
                   "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "list-heading",
+                  "title": "Catalog heading",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 188,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "Catalog heading",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,

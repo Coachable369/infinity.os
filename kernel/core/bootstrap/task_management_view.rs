@@ -81,31 +81,32 @@ impl DisplayDevice {
         let old=self.render_clip;
         self.intersect_render_clip(content.x.max(0)as usize,content.y.max(0)as usize,content.width as usize,content.height as usize);
         self.precision_surface(content,Surface::WindowFill,Material{fill:(9,15,38),edge:(134,199,255),opacity:245,edge_opacity:0,focus:0,pressed:false,scale:s});
-        self.app_label(Rect{x:layout.list.x,y:content.y+(16*s)as i32,width:layout.list.width,height:(28*s)as u32},if view.state.tab==Tab::Services{b"Daemon services"}else{b"Scheduled Python"},(255,255,255),true,s);
+        self.app_label(model::scene_geometry(view,layout.compact,b"list-heading",content,s,Rect{x:layout.list.x,y:content.y+(16*s)as i32,width:layout.list.width,height:(28*s)as u32}),if view.state.tab==Tab::Services{b"Daemon services"}else{b"Scheduled Python"},(255,255,255),true,s);
         self.precision_surface(layout.detail,Surface::Panel,Material{fill:(16,27,58),edge:(134,199,255),opacity:245,edge_opacity:170,focus:0,pressed:false,scale:s});
         let detail=inset(layout.detail,s);
         let heading=Rect{y:detail.y+((if layout.compact{4}else{8})*s)as i32,height:((if layout.compact{24}else{32})*s)as u32,..detail};
+        let heading=model::scene_geometry(view,layout.compact,b"detail.heading",layout.detail,s,heading);
         let selected_name=view.selected().map(|e|e.name);
         self.app_label(heading,match view.state.mode{Mode::Create=>b"New definition",Mode::Edit=>b"Edit definition",Mode::Delete=>b"Delete definition?",Mode::Browse=>selected_name.as_ref().map(|n|n.bytes()).unwrap_or(b"Automation")},(255,255,255),true,s);
         if view.count==0 {self.app_label(Rect{height:(72*s)as u32,..layout.list},if view.available{b"No definitions yet"}else{b"Service unavailable"},(174,197,221),false,s);}
         if view.state.mode==Mode::Browse {
             if let Some(entry)=view.selected() {
-                self.task_automation_detail_line(detail,44,b"Python script",entry.path.bytes(),s,layout.compact);
-                self.task_automation_detail_line(detail,68,b"State",state_label(entry.state),s,layout.compact);
+                self.task_automation_detail_line(view,layout.detail,detail,44,b"Python script",entry.path.bytes(),s,layout.compact);
+                self.task_automation_detail_line(view,layout.detail,detail,68,b"State",state_label(entry.state),s,layout.compact);
                 let timing=model::number(entry.timing);let mut policy=[0u8;64];
                 let prefix:&[u8]=match entry.trigger{1=>b"Boot + ",2=>b"Every ",3=>b"At UTC ",_=>b"Manual"};
                 policy[..prefix.len()].copy_from_slice(prefix);let mut len=prefix.len();
                 if matches!(entry.trigger,1..=3){policy[len..len+timing.len].copy_from_slice(timing.bytes());len+=timing.len;if entry.trigger<3{policy[len..len+2].copy_from_slice(b" s");len+=2;}}
-                self.task_automation_detail_line(detail,92,if entry.trigger==4{b"Cron (UTC)"}else if entry.trigger==3{b"Once (UTC)"}else{b"Start policy"},if entry.trigger>=3{entry.timing_text.bytes()}else{&policy[..len]},s,layout.compact);
-                if view.state.tab==Tab::Services{self.task_automation_detail_line(detail,116,b"Restart policy",restart_label(entry.restart),s,layout.compact);}
-                let next=next_label(entry);self.task_automation_detail_line(detail,if view.state.tab==Tab::Services{140}else{116},b"Next run (UTC)",next.bytes(),s,layout.compact);
+                self.task_automation_detail_line(view,layout.detail,detail,92,if entry.trigger==4{b"Cron (UTC)"}else if entry.trigger==3{b"Once (UTC)"}else{b"Start policy"},if entry.trigger>=3{entry.timing_text.bytes()}else{&policy[..len]},s,layout.compact);
+                if view.state.tab==Tab::Services{self.task_automation_detail_line(view,layout.detail,detail,116,b"Restart policy",restart_label(entry.restart),s,layout.compact);}
+                let next=next_label(entry);self.task_automation_detail_line(view,layout.detail,detail,if view.state.tab==Tab::Services{140}else{116},b"Next run (UTC)",next.bytes(),s,layout.compact);
                 let runs=model::number(entry.runs);let mut summary=[0u8;56];summary[..runs.len].copy_from_slice(runs.bytes());let mut length=runs.len;
                 if let Some(exit)=entry.exit {
                     let code=model::number(exit.unsigned_abs());let separator=if exit<0{b" / -".as_slice()}else{b" / "};
                     summary[length..length+separator.len()].copy_from_slice(separator);length+=separator.len();
                     summary[length..length+code.len].copy_from_slice(code.bytes());length+=code.len;
                 }
-                self.task_automation_detail_line(detail,if view.state.tab==Tab::Services{164}else{140},if entry.exit.is_some(){b"Runs / exit"}else{b"Runs"},&summary[..length],s,layout.compact);
+                self.task_automation_detail_line(view,layout.detail,detail,if view.state.tab==Tab::Services{164}else{140},if entry.exit.is_some(){b"Runs / exit"}else{b"Runs"},&summary[..length],s,layout.compact);
             } else {self.app_label(Rect{y:detail.y+(52*s)as i32,height:(52*s)as u32,..detail},if view.can_manage{b"Choose New to schedule a Python script."}else{b"No configured Python definitions to view."},(174,197,221),false,s);}
         } else if view.state.mode==Mode::Delete {
             if let Some(entry)=view.state.original {
@@ -164,12 +165,16 @@ impl DisplayDevice {
     // FUNC: task_automation_detail_line
     // DESC: Fits a named value into a clipped detail row using the shared type hierarchy.
     // ------------------=
-    fn task_automation_detail_line(&mut self,r:Rect,y:usize,label:&[u8],value:&[u8],s:usize,compact:bool) {
+    fn task_automation_detail_line(&mut self,view:&View,parent:Rect,r:Rect,y:usize,label:&[u8],value:&[u8],s:usize,compact:bool) {
+        let id:&[u8]=match y{44=>b"detail.script",68=>b"detail.state",92=>b"detail.policy",116=>b"detail.row3",140=>b"detail.row4",_=>b"detail.row5"};
         let height=if compact{20}else{24};
         let label_width=if y==44{0}else{r.width*45/100};
         let y=if compact{36+(y.saturating_sub(44)/24)*20}else{y};
         let key=Rect{y:r.y+(y*s)as i32,width:label_width,height:(height*s)as u32,..r};
-        let value_rect=Rect{x:r.x+label_width as i32,y:key.y,width:r.width-label_width,height:key.height};
+        let row=model::scene_geometry(view,compact,id,parent,s,Rect{width:r.width,..key});
+        let label_width=if label_width==0{0}else{row.width*45/100};
+        let key=Rect{width:label_width,..row};
+        let value_rect=Rect{x:row.x+label_width as i32,width:row.width-label_width,..row};
         if compact {
             if label_width>0{self.app_menu_label(key,label,(145,171,202),s);}
             self.app_menu_label(value_rect,value,(230,240,253),s);

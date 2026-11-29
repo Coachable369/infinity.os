@@ -102,8 +102,12 @@ and resize test after the minimum-width correction. The native harness checks
 relocated Save hit targets, clip parity, draft preservation and keyboard traversal.
 Captures are in `builds/validation/app-scene/tasks-{compact,maximized,normal,moved}.png`.
 These are production-painter host captures, not installed-OS verification.
-Processes dashboard bindings, individual read-only detail labels, shared full
-menu/search chrome, and complete all-app coverage remain outstanding.
+Catalog and definition headings plus read-only detail rows now use registered
+geometry as well. Native pixel checks confirm a moved heading changes only its
+bounded region; all six focused Studio save/undo/reload tests pass. The current
+production-painter capture is `builds/validation/app-scene/tasks-details.png`.
+Processes dashboard bindings, shared full menu/search chrome, and complete
+all-app coverage remain outstanding.
 
 Memory's collection and inspector regions now also expose their headings, record
 area, editor, category/metadata regions, pagination and action buttons through the
