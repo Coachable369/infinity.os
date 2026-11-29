@@ -38,6 +38,64 @@ private actor ControlledNativeRenderer: NativePreviewRunning {
 
 final class NativePreviewTests: XCTestCase {
     // ------------------------=
+    // FUNC: testSettingsTitleDraftIsClippedToHeader
+    // DESC: Verifies a maximum-length draft changes only the title band and cannot overwrite window controls.
+    // ------------------=
+    @MainActor func testSettingsTitleDraftIsClippedToHeader() async throws {
+        let store = TemplateStore(); store.projectRoot = root
+        store.settingsDocument = .factorySystemSettings()
+        store.selectScreenCollection(.systemSettings, screen: 1)
+        store.appDesigns.selectedID = "settings"
+        let runner = NativePreviewRunner()
+        let before = try await runner.render(NativePreviewSnapshot.capture(store, width: 1280, height: 800))
+        store.appDesigns.update { $0.enabled = true; $0.title = String(repeating: "W", count: 96) }
+        let after = try await runner.render(NativePreviewSnapshot.capture(store, width: 1280, height: 800))
+        let a = [UInt8](before.pixels), b = [UInt8](after.pixels)
+        var rows = Set<Int>()
+        for offset in stride(from: 0, to: a.count, by: 4) where a[offset..<(offset+4)] != b[offset..<(offset+4)] {
+            let pixel = offset / 4
+            rows.insert(pixel / 1280)
+            XCTAssertLessThan(pixel % 1280, 1160)
+        }
+        XCTAssertFalse(rows.isEmpty)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(rows.max()) - XCTUnwrap(rows.min()), 24)
+        let folder = root.appendingPathComponent("builds/validation/app-scene")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(after.image()))
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            .write(to: folder.appendingPathComponent("settings-long-header.png"))
+    }
+
+    // ------------------------=
+    // FUNC: testApplicationTitleDraftUsesNativeHeader
+    // DESC: Verifies authored titles repaint only the production title row and undo restores identical pixels.
+    // ------------------=
+    @MainActor func testApplicationTitleDraftUsesNativeHeader() async throws {
+        let store = TemplateStore(); store.projectRoot = root
+        let runner = NativePreviewRunner()
+        let folder = root.appendingPathComponent("builds/validation/app-scene")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for app in ["editor", "tasks"] {
+            store.appDesigns.selectedID = app
+            let screen = try XCTUnwrap(store.appScenes.selected(app))
+            let beforeSnapshot = try NativePreviewSnapshot.captureAppScene(store, screen: screen)
+            let before = try await runner.render(beforeSnapshot)
+            store.appDesigns.update { $0.enabled = true; $0.title = "Workspace review" }
+            let editedSnapshot = try NativePreviewSnapshot.captureAppScene(store, screen: screen)
+            XCTAssertNotEqual(beforeSnapshot, editedSnapshot)
+            let after = try await runner.render(editedSnapshot)
+            XCTAssertNotEqual(before.pixels, after.pixels)
+            XCTAssertEqual(before.pixels.dropFirst(screen.width * 48 * 4),
+                           after.pixels.dropFirst(screen.width * 48 * 4))
+            let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(after.image()))
+            try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                .write(to: folder.appendingPathComponent(app + "-header.png"))
+            store.appDesigns.undo()
+            XCTAssertEqual(try NativePreviewSnapshot.captureAppScene(store, screen: screen), beforeSnapshot)
+        }
+    }
+
+    // ------------------------=
     // FUNC: testTaskControlBindingChangesNativePixels
     // DESC: Moves a saved task action through Studio and captures production normal, compact and resized screens.
     // ------------------=

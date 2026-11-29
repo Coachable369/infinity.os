@@ -96,6 +96,16 @@ struct AppDesign: Codable, Equatable, Identifiable {
     func prepareSave(root: URL) throws -> [StudioFileWrite] {
         try validate()
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return [StudioFileWrite(url: root.appending(path: "runtime/install/System/app-design.json"),
+            data: try encoder.encode(Document(apps: designs))),
+            StudioFileWrite(url: root.appending(path: "assets/ui-design-kit/default/app-design.bin"), data: try runtimeData())]
+    }
+    // ------------------------=
+    // FUNC: runtimeData
+    // DESC: Shares the validated title projection between unsaved native previews and installed application headers.
+    // ------------------=
+    func runtimeData() throws -> Data {
+        try validate()
         var binary = Data()
         for entry in AppDesign.catalog {
             let app = designs.first { $0.id == entry.0 }!
@@ -111,9 +121,7 @@ struct AppDesign: Codable, Equatable, Identifiable {
             record.replaceSubrange(16..<(16 + title.count), with: title)
             binary.append(contentsOf: record)
         }
-        return [StudioFileWrite(url: root.appending(path: "runtime/install/System/app-design.json"),
-            data: try encoder.encode(Document(apps: designs))),
-            StudioFileWrite(url: root.appending(path: "assets/ui-design-kit/default/app-design.bin"), data: binary)]
+        return binary
     }
     // ------------------------=
     // FUNC: didSave

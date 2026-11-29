@@ -8,8 +8,12 @@ const DESIGNS: &[u8; 1536] = include_bytes!("../../assets/ui-design-kit/default/
 pub fn title(app: usize, fallback: &'static [u8]) -> &'static [u8] {
     if app >= 12 { return fallback; }
     let start = app * 128;
-    if DESIGNS[start + 6] == 0 { return fallback; }
-    let length = DESIGNS[start] as usize;
+    #[cfg(studio_native_preview)]
+    let designs = crate::studio_native_render::asset_override(b"app-design.bin").filter(|v| v.len() == DESIGNS.len()).unwrap_or(DESIGNS);
+    #[cfg(not(studio_native_preview))]
+    let designs = DESIGNS;
+    if designs[start + 6] == 0 { return fallback; }
+    let length = designs[start] as usize;
     if length == 0 || length > 96 { return fallback; }
-    &DESIGNS[start + 16..start + 16 + length]
+    &designs[start + 16..start + 16 + length]
 }

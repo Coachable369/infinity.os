@@ -115,7 +115,7 @@ fn render_tasks(width:usize,height:usize,screen:u8)->Vec<u8> {
     let mut pixels=vec![0u32;width*height];
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
     display.precision_surface(bounds,Surface::WindowFill,Material{fill:(9,15,38),edge:(134,199,255),opacity:255,edge_opacity:0,focus:0,pressed:false,scale:1});
-    display.app_label(Rect{x:54,y:12,width:220,height:24},b"Task Manager",(231,243,250),true,1);
+    display.app_label(Rect{x:54,y:12,width:220,height:24},crate::ui::app_design::title(3,b"Task Manager"),(231,243,250),true,1);
     for index in 0..3{display.window_control(width.saturating_sub(106-index*34),11,26,index,false);}
     display.render_task_management_toolbar(content,toolbar,1,&view,false);
     display.render_task_automation(content,toolbar,1,&view);
@@ -345,6 +345,8 @@ pub(crate) fn run()->Result<(),String> {
             if data.len()!=112*416*4 {return Err("Invalid assistant artwork dimensions".into());}
         }else if base==b"window-controls-v1.rgba" {
             if data.len()!=3*96*96*4 {return Err("Invalid window control artwork dimensions".into());}
+        }else if base==b"app-design.bin" {
+            if data.len()!=1536 || data.chunks_exact(128).any(|r|r[0]>96 || r[6]>1) {return Err("Invalid application title projection".into());}
         }else if base==b"uikit-styles.bin" {
             if crate::ui::panel_recipe::decode_styles(&data).is_none() {return Err("Invalid native style payload".into());}
         }else if base==b"uikit-tokens.bin" {

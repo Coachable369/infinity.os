@@ -63,6 +63,26 @@ This is an incomplete implementation of the all-app editor request.
 No audio pipeline changes are part of this work. x86 publication remains on hold
 under the user's Fabric acceptance instruction.
 
+## Header preview QA (2026-11-29)
+
+Unsaved application titles now travel to the native preview through the same
+validated binary projection used by installation. Changing a title invalidates
+the screen preview. Text Editor and Settings consume that projection rather than
+hard-coded captions; their labels are clipped before the window controls.
+The Settings title uses the same application-label typography as Text Editor.
+
+Native pixel checks cover title edits and undo for Text Editor and Task Manager,
+and maximum-length title clipping in Settings. Captures are under
+`builds/validation/app-scene/*-header.png`. These are production-painter previews,
+not installed-VM proof.
+
+Header acceptance remains open: Task Manager's preview omits the running app's
+File/Performance menus, Command Window and File Navigator still place menus in
+the title row, and the shared app-scoped command row is not integrated across
+all applications. Specialized Browser, World Shift and Holographic Desktop
+surfaces still lack title adapters. Do not interpret the title-preview checks as
+all-app chrome consistency or complete WYSIWYG coverage.
+
 ## Studio save regression verification
 
 The isolated project fixture normalizes artwork paths before deduplication and

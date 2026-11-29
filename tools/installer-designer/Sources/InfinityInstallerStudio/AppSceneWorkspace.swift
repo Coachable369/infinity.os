@@ -4,6 +4,7 @@ private struct AppScenePreviewKey: Equatable {
     let document: AppSceneDocument
     let app: String
     let screen: String
+    let designs: [AppDesign]
     let theme: UIKitDocument
     let viewport: NativePreviewViewport?
 }
@@ -29,7 +30,7 @@ struct AppSceneWorkspace: View {
             }
         } else if ["editor", "tasks"].contains(designs.selectedID), let screen = scenes.selected(designs.selectedID) {
             let previewKey = AppScenePreviewKey(document: scenes.document, app: designs.selectedID,
-                screen: screen.id, theme: store.uiKit.document, viewport: viewport)
+                screen: screen.id, designs: designs.designs, theme: store.uiKit.document, viewport: viewport)
             let canvasWidth = viewport?.width ?? screen.width
             let canvasHeight = viewport?.height ?? screen.height
             HSplitView {
