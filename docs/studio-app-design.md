@@ -74,3 +74,17 @@ dialog changes passed their focused behavioral and native-pixel checks.
 Evidence: `builds/validation/app-scene/studio-save-final-suite.log`,
 `dialog-checks.log`, `dialog-wrap-check.log`, and `editor-unsaved.png`.
 These checks do not establish complete application coverage or installed-VM parity.
+
+## Memory runtime binding progress
+
+Memory now consumes the shared scene registry for its menu, fact capture, search,
+collection region and status bar. Saved geometry updates real widgets and retains
+existing callbacks. Invalid reloads preserve the current scene. The shared placement
+adapter uses outer-box coordinates, independent of Tk frame padding. UIKit dropdowns
+now apply field padding once; the Memory workspace uses the kit's 18-pixel body font.
+
+Host behavioral checks exercise compact/normal/expanded bounds, menu actions, saved
+geometry reload, invalid-binding rejection, and sufficient dropdown text height.
+`builds/validation/sapphire-coverage/memory-host-uikit.png` records the host render.
+Inner collection/inspector controls, native Studio preview, and installed OS visual
+acceptance remain outstanding. Studio does not expose an unsupported Memory canvas.

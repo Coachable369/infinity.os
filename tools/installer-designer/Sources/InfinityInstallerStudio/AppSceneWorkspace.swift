@@ -26,7 +26,7 @@ struct AppSceneWorkspace: View {
                 AppDesignWorkspace(store: designs, openUIKit: { store.selectUIKit() },
                     openSettings: { store.selectScreenCollection(.systemSettings, screen: 1) })
             }
-        } else if let screen = scenes.selected(designs.selectedID) {
+        } else if designs.selectedID == "editor", let screen = scenes.selected(designs.selectedID) {
             let canvasWidth = viewport?.width ?? screen.width
             let canvasHeight = viewport?.height ?? screen.height
             HSplitView {
@@ -101,7 +101,7 @@ struct AppSceneWorkspace: View {
         } else {
             VStack(alignment: .leading, spacing: 16) {
                 Label("Runtime screen bindings pending", systemImage: "link.badge.plus").font(.title2)
-                Text("This application has not been migrated to the shared screen registry. Its appearance profile is not a WYSIWYG screen editor.")
+                Text("This application still needs complete runtime bindings and a production-rendered screen preview. Its appearance profile is not a WYSIWYG screen editor.")
                     .foregroundStyle(.secondary).frame(maxWidth: 520, alignment: .leading)
                 Button("Existing appearance settings") { store.editingAppAppearance = true }
                 if let error = scenes.loadError { Text(error).foregroundStyle(.orange) }

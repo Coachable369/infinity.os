@@ -38,9 +38,9 @@ class Browser:
     # FUNC: __init__
     # DESC: Creates the searchable collection and selected-record inspector in one native window.
     # ------------------=
-    def __init__(self, root):
+    def __init__(self, root, scene_path="/System/app-screens.json"):
         self.surfaces = {}
-        body_px = 17 if root.winfo_screenwidth() < 1500 else 20
+        body_px = 18
         body_font = ("Inter", -body_px)
         self.button_font = ("Inter", -max(14, body_px-3))
         root.option_add("*Font", body_font)
@@ -60,7 +60,7 @@ class Browser:
         style.map("TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("readonly", WHITE)])
         root.option_add("*TCombobox*Listbox.background", PANEL)
         root.option_add("*TCombobox*Listbox.foreground", WHITE)
-        self.control_images = workspace_controls(root,style,body_px/16)
+        self.control_images = workspace_controls(root,style)
         self.root = root
         root.title("Infinity Memory")
         width = min(1520, root.winfo_screenwidth() - 48, root.maxsize()[0])
@@ -93,6 +93,7 @@ class Browser:
                         padding=(14, 6), relief="flat")
         style.map("Library.TMenubutton", background=[("active", COLORS["accent"]), ("focus", COLORS["accent"])])
         self.menus = {}
+        self.scene_widgets = {"menu": menu_bar}
         for title, entries in (
             ("File", (("New memory", self.new, "Ctrl+N"), ("Save memory", self.save, "Ctrl+S"), ("Close", self.close, ""))),
             ("Edit", (("Undo typing", lambda: self.history(False), ""), ("Redo typing", lambda: self.history(True), ""),
@@ -106,6 +107,7 @@ class Browser:
             self.menus[title] = menu
             for label, action, shortcut in entries:
                 menu.add_command(label=label, command=action, accelerator=shortcut)
+            self.scene_widgets["menu." + title.lower()] = button
             workspace_menu(button,menu)
             button.pack(side="left",fill="y")
         self.recent_menu = tk.Menu(self.menus["View"], tearoff=False, bg=PANEL, fg=WHITE, activebackground=COLORS["accent"])
@@ -117,18 +119,21 @@ class Browser:
         self.fact_state = tk.StringVar(value="Autosave on")
         capture = tk.Frame(root, bg=PANEL, padx=12, pady=8, highlightthickness=1, highlightbackground=COLORS["border"], highlightcolor=COLORS["border"])
         capture.pack(fill="x", padx=18, pady=4)
-        tk.Label(capture, text="Add a fact", width=10, anchor="w", bg=PANEL, fg=WHITE, font=("Inter",-body_px,"bold")).pack(side="left", padx=(0,4))
+        fact_label = tk.Label(capture, text="Add a fact", width=10, anchor="w", bg=PANEL, fg=WHITE, font=("Inter",-body_px,"bold"))
+        fact_label.pack(side="left", padx=(0,4))
         field = ttk.Entry(capture, textvariable=self.fact, font=body_font)
         field.pack(side="left", expand=True, fill="x")
         field.bind("<ButtonPress-1>", lambda event: field.focus_force(), add="+")
         field.bind("<Return>", lambda event: self.finish_fact())
         field.bind("<FocusOut>", lambda event: self.finish_fact())
-        tk.Label(capture, textvariable=self.fact_state, bg=PANEL, fg=COLORS["success"], width=12).pack(side="right")
+        fact_state = tk.Label(capture, textvariable=self.fact_state, bg=PANEL, fg=COLORS["success"], width=12)
+        fact_state.pack(side="right")
         self.fact.trace_add("write", self.fact_changed)
         controls = tk.Frame(root, bg=NAVY, padx=13)
         controls.pack(fill="x", padx=18, pady=6)
-        tk.Label(controls, text="Search", width=10, anchor="w", bg=NAVY, fg=WHITE,
-                 font=("Inter",-body_px,"bold")).pack(side="left", padx=(0, 4))
+        search_label = tk.Label(controls, text="Search", width=10, anchor="w", bg=NAVY, fg=WHITE,
+                 font=("Inter",-body_px,"bold"))
+        search_label.pack(side="left", padx=(0, 4))
         self.search = ttk.Entry(controls, textvariable=self.query, font=body_font)
         self.search.bind("<ButtonPress-1>", lambda event: self.search.focus_force(), add="+")
         self.search.bind("<Return>", lambda event: self.remember_search())
@@ -138,6 +143,7 @@ class Browser:
             box = ttk.Combobox(controls, textvariable=var, values=options, width=11, state="readonly", font=body_font)
             box.pack(side="left", padx=(6, 0))
             box.bind("<<ComboboxSelected>>", self.changed)
+            self.scene_widgets["search.mode" if var is self.mode else "search.filter"] = box
         self.list_title = tk.StringVar(value="Memories")
         self.query.trace_add("write", self.changed)
         body = tk.PanedWindow(root, orient="horizontal", bg=NAVY, sashwidth=7, bd=0)
@@ -197,15 +203,52 @@ class Browser:
         buttons.pack(side="bottom", fill="x", padx=14, pady=(4, 9))
         self.editor.pack(fill="both", expand=True, padx=14, before=row)
         root.bind("<Escape>", lambda event: self.cancel_confirmation())
-        tk.Label(root, textvariable=self.status, bg=PANEL, fg=MUTED, anchor="w", padx=18, pady=5, font=("Inter",-14)).pack(fill="x")
+        status_bar = tk.Label(root, textvariable=self.status, bg=PANEL, fg=MUTED, anchor="w", padx=18, pady=5, font=("Inter",-14))
+        status_bar.pack(fill="x")
         from infinity_app_design import apply
         apply(root, "memory", menu=menu_bar, content=body)
+        self.scene_widgets.update({"capture": capture, "capture.label": fact_label,
+            "capture.field": field, "capture.state": fact_state, "search": controls,
+            "search.label": search_label, "search.field": self.search,
+            "library": body, "status": status_bar})
+        self.scene = None
+        self.scene_error = None
+        self.apply_scene(scene_path)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.bind("<Control-n>", lambda event: self.new())
         root.bind("<Control-s>", lambda event: self.save())
         root.bind("<Control-f>", lambda event: self.search.focus_force())
         root.after_idle(self.open_catalog)
         root.after_idle(field.focus_force)
+
+    # ------------------------=
+    # FUNC: apply_scene
+    # DESC: Applies validated Studio geometry to live controls while preserving memory actions and data.
+    # ------------------=
+    def apply_scene(self, path):
+        from infinity_app_scene import load, ScreenBindings
+        bindings = {"menu": (None, "panel"), "capture": (None, "panel"),
+                    "search": (None, "panel"), "library": (None, "panel"),
+                    "status": (None, "label")}
+        for key in ("file", "edit", "view"):
+            bindings["menu." + key] = ("menu", "button")
+        for key, kind in (("label", "label"), ("field", "field"), ("state", "label")):
+            bindings["capture." + key] = ("capture", kind)
+        for key, kind in (("label", "label"), ("field", "field"), ("mode", "field"), ("filter", "field")):
+            bindings["search." + key] = ("search", kind)
+        try:
+            records = load("memory", "workspace", bindings, path)
+            replacement = ScreenBindings(self.root, records, self.scene_widgets)
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError) as error:
+            self.scene_error = str(error)
+            return False
+        if self.scene is not None:
+            self.scene.close()
+        self.scene = replacement
+        self.scene_error = None
+        return True
 
     # ------------------------=
     # FUNC: remember_search

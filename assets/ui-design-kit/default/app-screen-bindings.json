@@ -429,6 +429,345 @@
           ]
         }
       ]
+    },
+    {
+      "id": "memory",
+      "screens": [
+        {
+          "id": "workspace",
+          "title": "Memory library \u2014 capture, search and workspace",
+          "width": 1280,
+          "height": 800,
+          "elements": [
+            {
+              "id": "menu",
+              "title": "Menu",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "width": 1280,
+                "height": 36
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "menu",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "menu.file",
+                  "title": "Menu File",
+                  "kind": "button",
+                  "frame": {
+                    "x": 12,
+                    "y": 0,
+                    "width": 68,
+                    "height": 36
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "menu.file",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "menu.edit",
+                  "title": "Menu Edit",
+                  "kind": "button",
+                  "frame": {
+                    "x": 84,
+                    "y": 0,
+                    "width": 68,
+                    "height": 36
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "menu.edit",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "menu.view",
+                  "title": "Menu View",
+                  "kind": "button",
+                  "frame": {
+                    "x": 156,
+                    "y": 0,
+                    "width": 68,
+                    "height": 36
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "menu.view",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "capture",
+              "title": "Capture",
+              "kind": "panel",
+              "frame": {
+                "x": 18,
+                "y": 48,
+                "width": 1244,
+                "height": 64
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "capture",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": false,
+              "material": 0,
+              "children": [
+                {
+                  "id": "capture.label",
+                  "title": "Capture Label",
+                  "kind": "label",
+                  "frame": {
+                    "x": 12,
+                    "y": 12,
+                    "width": 108,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "capture.label",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "capture.field",
+                  "title": "Capture Field",
+                  "kind": "field",
+                  "frame": {
+                    "x": 126,
+                    "y": 12,
+                    "width": 974,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "capture.field",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "capture.state",
+                  "title": "Capture State",
+                  "kind": "label",
+                  "frame": {
+                    "x": 1112,
+                    "y": 12,
+                    "width": 120,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "text": "capture.state",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "search",
+              "title": "Search",
+              "kind": "panel",
+              "frame": {
+                "x": 18,
+                "y": 124,
+                "width": 1244,
+                "height": 40
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "search",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": false,
+              "material": 0,
+              "children": [
+                {
+                  "id": "search.label",
+                  "title": "Search Label",
+                  "kind": "label",
+                  "frame": {
+                    "x": 12,
+                    "y": 0,
+                    "width": 108,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "search.label",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "search.field",
+                  "title": "Search Field",
+                  "kind": "field",
+                  "frame": {
+                    "x": 126,
+                    "y": 0,
+                    "width": 754,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "text": "search.field",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "search.mode",
+                  "title": "Search Mode",
+                  "kind": "field",
+                  "frame": {
+                    "x": 888,
+                    "y": 0,
+                    "width": 150,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "text": "search.mode",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "search.filter",
+                  "title": "Search Filter",
+                  "kind": "field",
+                  "frame": {
+                    "x": 1046,
+                    "y": 0,
+                    "width": 186,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "text": "search.filter",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "library",
+              "title": "Library",
+              "kind": "panel",
+              "frame": {
+                "x": 18,
+                "y": 176,
+                "width": 1244,
+                "height": 584
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "library",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "status",
+              "title": "Status",
+              "kind": "label",
+              "frame": {
+                "x": 0,
+                "y": 772,
+                "width": 1280,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "bottom"
+              ],
+              "text": "status",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": []
+            }
+          ]
+        }
+      ]
     }
   ]
 }

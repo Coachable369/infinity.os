@@ -151,7 +151,7 @@ class ScreenBindings:
                 continue
             dimensions[key] = (rect['width'], rect['height'])
             if self.last.get(key) != rect:
-                self.widgets[key].place(**rect)
+                self.widgets[key].place(bordermode="ignore", **rect)
                 self.last[key] = rect
 
     # ------------------------=

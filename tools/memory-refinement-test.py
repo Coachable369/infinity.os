@@ -1,7 +1,10 @@
 """Exercise the production Memory controls with real Tk and an isolated record."""
+import json
+import tempfile
 import runpy
 import sys
 import tkinter as tk
+from tkinter import font as tkfont
 import types
 from unittest.mock import patch
 from pathlib import Path
@@ -32,16 +35,27 @@ sys.modules["_infinity_media"] = types.SimpleNamespace(io=surface)
 root = tk.Tk()
 root.withdraw()
 try:
-    browser = runpy.run_path("runtime/install/System/infinity-memory.py")["Browser"](root)
+    browser = runpy.run_path("runtime/install/System/infinity-memory.py")["Browser"](root, scene_path="runtime/install/System/app-screens.json")
+    assert browser.scene is not None, browser.scene_error
     root.deiconify()
     root.update()
     menu_bar = root.winfo_children()[0]
     fixed_height = menu_bar.winfo_height()
     assert fixed_height >= 36
-    for width,height in ((900,650),(1250,850)):
+    for width,height in ((720,550),(900,650),(1250,850)):
         root.geometry(f"{width}x{height}")
         root.update()
         assert menu_bar.winfo_height() == fixed_height
+        for key, widget in browser.scene_widgets.items():
+            assert widget.winfo_width() > 0 and widget.winfo_height() > 0
+            assert widget.winfo_x() >= 0 and widget.winfo_y() >= 0
+            assert widget.winfo_x() + widget.winfo_width() <= widget.master.winfo_width(), key
+            assert widget.winfo_y() + widget.winfo_height() <= widget.master.winfo_height(), key
+    for key in ("search.mode", "search.filter"):
+        control = browser.scene_widgets[key]
+        rows = [y for y in range(control.winfo_height())
+                if control.identify(20, y) == "textarea"]
+        assert rows and len(rows) >= tkfont.Font(root, font=control.cget("font")).metrics("linespace"), (key, rows)
     button = menu_bar.winfo_children()[0]
     assert button.winfo_width() < 100, button.winfo_width()
     capture_row = root.winfo_children()[1]
@@ -73,8 +87,29 @@ try:
         browser.remember_search()
     browser.recent_menu.invoke(3)
     assert len(browser.recent_queries)==6 and browser.query.get()=="4"
+    with tempfile.TemporaryDirectory(dir="build/tmp") as temp:
+        path = Path(temp) / "scenes.json"
+        document = json.loads(Path("runtime/install/System/app-screens.json").read_text())
+        scene = next(app for app in document["apps"] if app["id"] == "memory")["screens"][0]
+        menu = next(item for item in scene["elements"] if item["id"] == "menu")
+        menu["children"][0]["frame"]["x"] += 8
+        path.write_text(json.dumps(document))
+        old_scene = browser.scene
+        before = button.winfo_x()
+        assert browser.apply_scene(str(path))
+        root.update()
+        assert old_scene.closed and button.winfo_x() == before + 8
+        browser.menus["File"].invoke(0)
+        assert browser.record == 0
+        current = browser.scene
+        menu["children"][0]["id"] = "unknown"
+        path.write_text(json.dumps(document))
+        assert not browser.apply_scene(str(path))
+        assert browser.scene is current and not current.closed
+        assert button.winfo_x() == before + 8
     if "--capture" in sys.argv:
         from PIL import ImageGrab
+        browser.cancel_confirmation()
         browser.query.set("")
         browser.show(42)
         root.update()

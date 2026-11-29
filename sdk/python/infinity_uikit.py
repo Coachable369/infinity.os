@@ -101,7 +101,7 @@ def workspace_controls(root, style, scale=1):
     style.layout("TEntry",[(f"UIKit{key}.Field",{"sticky":"nsew","children":[("Entry.textarea",{"sticky":"nsew"})]})])
     style.layout("TCombobox",[(f"UIKit{key}.Field",{"sticky":"nsew","children":[
         ("Combobox.downarrow",{"side":"right","sticky":"ns"}),
-        ("Combobox.padding",{"sticky":"nsew","children":[("Combobox.textarea",{"sticky":"nsew"})]})]})])
+        ("Combobox.textarea",{"sticky":"nsew"})]})])
     workspace_scrollbars(root,style,scale)
     return cache[key]
 

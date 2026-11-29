@@ -140,6 +140,21 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(unrelated.winfo_manager(), 'pack')
 
     # ------------------------=
+    # FUNC: test_parent_decoration_does_not_shift_scene
+    # DESC: Keeps authored outer-box coordinates exact even when an existing panel has padding and borders.
+    # ------------------=
+    def test_parent_decoration_does_not_shift_scene(self):
+        self.panel.configure(padx=13, pady=9, borderwidth=2, highlightthickness=1)
+        self.adapter = ScreenBindings(self.root, self.records(), {'panel': self.panel, 'save': self.button})
+        self.root.update()
+        self.assertEqual((self.button.winfo_x(), self.button.winfo_y()), (492, 380))
+        self.root.geometry('800x600')
+        self.root.update()
+        self.assertEqual((self.button.winfo_x(), self.button.winfo_y()), (652, 500))
+        self.button.invoke()
+        self.assertEqual(self.actions, [1])
+
+    # ------------------------=
     # FUNC: test_malformed_catalogs
     # DESC: Reports corrupt schema as rejected input rather than an unhandled attribute error.
     # ------------------=
