@@ -2092,6 +2092,72 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.label0",
+                      "title": "Name label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 36,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Name label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label1",
+                      "title": "Script path label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 102,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Script path label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label2",
+                      "title": "Timing label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 168,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Timing label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -2557,6 +2623,72 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.label0",
+                      "title": "Name label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 36,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Name label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label1",
+                      "title": "Script path label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 102,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Script path label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label2",
+                      "title": "Timing label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 168,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Timing label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -2887,6 +3019,72 @@
                         "top"
                       ],
                       "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-name",
+                      "title": "Definition name",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 48,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition name",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-path",
+                      "title": "Python script",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 74,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Python script",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-notice",
+                      "title": "Removal notice",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 100,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Removal notice",
                       "fontSize": 16,
                       "hidden": false,
                       "locked": false,
@@ -3908,6 +4106,72 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.label0",
+                      "title": "Name label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 36,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Name label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label1",
+                      "title": "Script path label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 102,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Script path label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label2",
+                      "title": "Timing label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 168,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Timing label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -4353,6 +4617,72 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.label0",
+                      "title": "Name label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 36,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Name label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label1",
+                      "title": "Script path label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 102,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Script path label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label2",
+                      "title": "Timing label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 168,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Timing label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -4683,6 +5013,72 @@
                         "top"
                       ],
                       "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-name",
+                      "title": "Definition name",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 48,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition name",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-path",
+                      "title": "Python script",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 74,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Python script",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-notice",
+                      "title": "Removal notice",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 100,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Removal notice",
                       "fontSize": 16,
                       "hidden": false,
                       "locked": false,
@@ -5746,6 +6142,72 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.label0",
+                      "title": "Name label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 28,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Name label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label1",
+                      "title": "Script path label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 84,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Script path label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label2",
+                      "title": "Timing label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 140,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Timing label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -6211,6 +6673,72 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.label0",
+                      "title": "Name label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 28,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Name label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label1",
+                      "title": "Script path label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 84,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Script path label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label2",
+                      "title": "Timing label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 140,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Timing label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -6541,6 +7069,72 @@
                         "top"
                       ],
                       "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-name",
+                      "title": "Definition name",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 48,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition name",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-path",
+                      "title": "Python script",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 74,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Python script",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-notice",
+                      "title": "Removal notice",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 100,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Removal notice",
                       "fontSize": 16,
                       "hidden": false,
                       "locked": false,
@@ -7562,6 +8156,72 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.label0",
+                      "title": "Name label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 28,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Name label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label1",
+                      "title": "Script path label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 84,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Script path label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label2",
+                      "title": "Timing label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 140,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Timing label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -8007,6 +8667,72 @@
                       "locked": false,
                       "material": 0,
                       "children": []
+                    },
+                    {
+                      "id": "detail.label0",
+                      "title": "Name label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 28,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Name label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label1",
+                      "title": "Script path label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 84,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Script path label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.label2",
+                      "title": "Timing label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 140,
+                        "width": 328,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Timing label",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
                     }
                   ]
                 },
@@ -8337,6 +9063,72 @@
                         "top"
                       ],
                       "text": "Definition heading",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-name",
+                      "title": "Definition name",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 48,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Definition name",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-path",
+                      "title": "Python script",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 74,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Python script",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete-notice",
+                      "title": "Removal notice",
+                      "kind": "label",
+                      "frame": {
+                        "x": 10,
+                        "y": 100,
+                        "width": 332,
+                        "height": 24
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Removal notice",
                       "fontSize": 16,
                       "hidden": false,
                       "locked": false,

@@ -35,7 +35,7 @@ fn next_label(entry:model::Entry)->model::Text {
 // DESC: Gives concise recovery instructions for typed errors, disabled controls and an empty catalog.
 // ------------------=
 fn feedback_label(reason:Feedback,view:&View)->&'static[u8] {match reason {
-    Feedback::None=>if !view.available{b"Automation storage is unavailable. Retry after recovery."}else if matches!(view.state.mode,Mode::Create|Mode::Edit){if view.state.trigger==4{b"Cron UTC: minute hour day month weekday. Use *, /, - or commas."}else{b"Tab / Shift+Tab: focus. Ctrl+A: select all. Ctrl+V: paste."}}else if view.total>=model::CAPACITY{b"16 definitions maximum. Delete one before choosing New."}else if view.selected().is_some_and(|e|matches!(e.state,1..=4)){b"Stop before editing or deleting. Kill ends a running job."}else{b"Start runs now. Disabled pauses automatic starts."},
+    Feedback::None=>if !view.available{b"Automation storage is unavailable. Retry after recovery."}else if matches!(view.state.mode,Mode::Create|Mode::Edit){if view.state.trigger==4{b"Cron UTC: minute hour day month weekday. Use *, /, - or commas."}else{b"Tab / Shift+Tab: focus. Ctrl+A: select all. Ctrl+V: paste."}}else if view.state.mode==Mode::Delete{b"Delete removes this definition. Cancel keeps it unchanged."}else if view.total>=model::CAPACITY{b"16 definitions maximum. Delete one before choosing New."}else if view.selected().is_some_and(|e|matches!(e.state,1..=4)){b"Stop before editing or deleting. Kill ends a running job."}else{b"Start runs now. Disabled pauses automatic starts."},
     Feedback::Saved=>b"Definition saved.",Feedback::Requested=>b"Request accepted. The lifecycle state shows progress.",Feedback::Deleted=>b"Definition deleted. Its Python file was kept.",
     Feedback::Failed=>b"Change failed. The saved definition was not changed.",Feedback::Invalid=>b"Check the definition fields and try Save again.",
     Feedback::InvalidName=>b"Name: use 1-48 letters, digits, hyphens, dots or underscores.",
@@ -110,10 +110,10 @@ impl DisplayDevice {
             } else {self.app_label(Rect{y:detail.y+(52*s)as i32,height:(52*s)as u32,..detail},if view.can_manage{b"Choose New to schedule a Python script."}else{b"No configured Python definitions to view."},(174,197,221),false,s);}
         } else if view.state.mode==Mode::Delete {
             if let Some(entry)=view.state.original {
-                self.app_label(Rect{y:detail.y+(48*s)as i32,height:(24*s)as u32,..detail},entry.name.bytes(),(255,255,255),true,s);
-                self.app_label(Rect{y:detail.y+(74*s)as i32,height:(24*s)as u32,..detail},entry.path.bytes(),(174,197,221),false,s);
+                self.app_label(model::scene_geometry(view,layout.compact,b"detail.delete-name",layout.detail,s,Rect{y:detail.y+(48*s)as i32,height:(24*s)as u32,..detail}),entry.name.bytes(),(255,255,255),true,s);
+                self.app_label(model::scene_geometry(view,layout.compact,b"detail.delete-path",layout.detail,s,Rect{y:detail.y+(74*s)as i32,height:(24*s)as u32,..detail}),entry.path.bytes(),(174,197,221),false,s);
             }
-            self.app_label(Rect{y:detail.y+(100*s)as i32,height:(24*s)as u32,..detail},b"Removal keeps the Python file.",(232,191,193),false,s);
+            self.app_label(model::scene_geometry(view,layout.compact,b"detail.delete-notice",layout.detail,s,Rect{y:detail.y+(100*s)as i32,height:(24*s)as u32,..detail}),b"Removal keeps the Python file.",(232,191,193),false,s);
         }
         let mut choice_panel=false;
         for c in &layout.controls[..layout.count] {
@@ -132,7 +132,7 @@ impl DisplayDevice {
                     self.app_label(Rect{y:r.y+(23*s)as i32,height:(18*s)as u32,..r},if !e.enabled&&e.state==2{b"Running / disabled"}else if !e.enabled{b"Disabled"}else{state_label(e.state)},(174,197,221),false,s);
                 },
                 Target::Field(index)=>{
-                    self.app_label(Rect{y:c.bounds.y-(24*s)as i32,height:(24*s)as u32,..c.bounds},match index{0=>if c.enabled{b"Name"}else{b"Name (fixed identifier)"},1=>b"Python script path",_=>match view.state.trigger{3=>b"UTC date / time: YYYY-MM-DD HH:MM[:SS]",4=>b"Cron: min hour day month weekday (UTC)",2=>b"Interval seconds",1=>b"Delay seconds",_=>b"Timing (unused for manual)"}},(174,197,221),false,s);
+                    self.app_label(model::scene_geometry(view,layout.compact,match index{0=>b"detail.label0",1=>b"detail.label1",_=>b"detail.label2"},layout.detail,s,Rect{y:c.bounds.y-(24*s)as i32,height:(24*s)as u32,..c.bounds}),match index{0=>if c.enabled{b"Name"}else{b"Name (fixed identifier)"},1=>b"Python script path",_=>match view.state.trigger{3=>b"UTC date / time: YYYY-MM-DD HH:MM[:SS]",4=>b"Cron: min hour day month weekday (UTC)",2=>b"Interval seconds",1=>b"Delay seconds",_=>b"Timing (unused for manual)"}},(174,197,221),false,s);
                     self.precision_surface(c.bounds,Surface::Field,Material{fill:(9,15,38),edge:(134,199,255),opacity:if c.enabled{255}else{130},edge_opacity:if c.enabled{255}else{130},focus:if focused&&c.enabled{255}else{0},pressed:false,scale:s});
                     let field=view.state.fields[index];let r=inset(c.bounds,s);let first=model::field_first(&field,r.width as usize,s);
                     if focused&&c.enabled&&field.selected {self.fill_rect_alpha(r.x.max(0)as usize,(r.y+5*s as i32).max(0)as usize,model::field_text_width(&field.bytes()[first..],s).min(r.width as usize),22*s,74,129,235,130);}

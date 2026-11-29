@@ -150,6 +150,10 @@ fn verify_task_bindings() -> Result<(), String> {
     let heading_record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==heading_key.len()&&&r[16..16+heading_key.len()]==heading_key).ok_or("Missing heading binding")?;
     let browse_before=render_tasks(1280,800,0);
     heading_record[8..10].copy_from_slice(&12u16.to_le_bytes());
+    let delete_before=render_tasks(1280,800,3);
+    let delete_key=b"tasks.services-delete.detail.delete-notice";
+    let delete_record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==delete_key.len()&&&r[16..16+delete_key.len()]==delete_key).ok_or("Missing deletion notice binding")?;
+    delete_record[8..10].copy_from_slice(&108u16.to_le_bytes());
     ASSETS.set(PreviewAssets{values:Vec::new(),precision:None,background:Vec::new(),template:data}).map_err(|_|"Preview already initialized")?;
     for (width,height,scale) in [(1248,682,1),(1888,962,1),(2496,1364,2),(1248,682,1)] {
         let c=Rect{width,height,..content};let t=Rect{width:width+32,..toolbar};
@@ -170,6 +174,16 @@ fn verify_task_bindings() -> Result<(), String> {
         }
     }}
     assert!(changed>0);
+    let delete_after=render_tasks(1280,800,3);
+    let mut deletion_changed=0;
+    for y in 0..800 {for x in 0..1280 {
+        let p=(y*1280+x)*4;
+        if delete_before[p..p+4]!=delete_after[p..p+4] {
+            deletion_changed+=1;
+            assert!((246..1238).contains(&x)&&(218..250).contains(&y));
+        }
+    }}
+    assert!(deletion_changed>0);
     view.state.choice=1;
     for (width,height,scale) in [(1248,682,1),(1888,962,1),(2496,1364,2)] {
         let c=Rect{width,height,..content};

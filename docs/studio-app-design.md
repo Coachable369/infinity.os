@@ -102,9 +102,10 @@ and resize test after the minimum-width correction. The native harness checks
 relocated Save hit targets, clip parity, draft preservation and keyboard traversal.
 Captures are in `builds/validation/app-scene/tasks-{compact,maximized,normal,moved}.png`.
 These are production-painter host captures, not installed-OS verification.
-Catalog and definition headings plus read-only detail rows now use registered
+Catalog and definition headings, form labels, deletion details and read-only rows use registered
 geometry as well. Native pixel checks confirm a moved heading changes only its
-bounded region; all six focused Studio save/undo/reload tests pass. The current
+bounded region. A second native check verifies relocated deletion guidance; the
+minimum-width deletion screen is captured in `tasks-delete.png`. All six focused Studio save/undo/reload tests pass. The current
 production-painter capture is `builds/validation/app-scene/tasks-details.png`.
 Processes dashboard bindings, shared full menu/search chrome, and complete
 all-app coverage remain outstanding.
