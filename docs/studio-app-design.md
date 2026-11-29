@@ -104,3 +104,12 @@ Captures are in `builds/validation/app-scene/tasks-{compact,maximized,normal,mov
 These are production-painter host captures, not installed-OS verification.
 Processes dashboard bindings, individual read-only detail labels, shared full
 menu/search chrome, and complete all-app coverage remain outstanding.
+
+Memory's collection and inspector regions now also expose their headings, record
+area, editor, category/metadata regions, pagination and action buttons through the
+scene registry. Scene geometry owns the split instead of a separate runtime sash.
+Action buttons use the shared stretchable UIKit states, avoiding fixed-size image
+edges when Studio changes a button's width. Host checks cover saved Save-button
+movement, retained draft data and clipboard actions after reload, in addition to
+minimum and expanded window bounds. Individual metadata/category children and the
+native Studio preview are still outstanding; this is not full Memory acceptance.

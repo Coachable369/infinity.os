@@ -62,9 +62,9 @@ try:
     capture_field = next(child for child in capture_row.winfo_children() if child.winfo_class() == "TEntry")
     assert capture_field.winfo_rootx() == browser.search.winfo_rootx()
     for action in (browser.prev, browser.next, browser.delete, browser.commit):
-        assert action.cget("background") == action.master.cget("background")
-        assert action.cget("activebackground") == action.master.cget("background")
-        assert int(action.cget("padx")) == int(action.cget("pady")) == 0
+        assert action.winfo_class() == "TButton"
+        assert action.cget("style") in ("TButton", "Accent.TButton")
+        assert action.winfo_height() == 40
     with patch.object(browser.menus["File"],"tk_popup") as post:
         button.event_generate("<ButtonPress-1>",x=8,y=8)
         root.update()
@@ -101,6 +101,23 @@ try:
         assert old_scene.closed and button.winfo_x() == before + 8
         browser.menus["File"].invoke(0)
         assert browser.record == 0
+        library = next(item for item in scene["elements"] if item["id"] == "library")
+        inspector = next(item for item in library["children"] if item["id"] == "library.inspector")
+        actions = next(item for item in inspector["children"] if item["id"] == "inspector.actions")
+        save = next(item for item in actions["children"] if item["id"] == "actions.save")
+        save["frame"]["x"] -= 8
+        path.write_text(json.dumps(document))
+        before_save = browser.commit.winfo_x()
+        browser.cancel_confirmation()
+        root.update()
+        browser.editor.delete("1.0", "end")
+        browser.editor.insert("1.0", "Draft stays here")
+        assert browser.apply_scene(str(path))
+        root.update()
+        assert browser.commit.winfo_x() == before_save - 8
+        assert browser.editor.get("1.0", "end-1c") == "Draft stays here"
+        browser.copy_fact()
+        assert root.clipboard_get() == "Draft stays here"
         current = browser.scene
         menu["children"][0]["id"] = "unknown"
         path.write_text(json.dumps(document))

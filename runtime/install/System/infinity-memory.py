@@ -39,7 +39,6 @@ class Browser:
     # DESC: Creates the searchable collection and selected-record inspector in one native window.
     # ------------------=
     def __init__(self, root, scene_path="/System/app-screens.json"):
-        self.surfaces = {}
         body_px = 18
         body_font = ("Inter", -body_px)
         self.button_font = ("Inter", -max(14, body_px-3))
@@ -146,13 +145,13 @@ class Browser:
             self.scene_widgets["search.mode" if var is self.mode else "search.filter"] = box
         self.list_title = tk.StringVar(value="Memories")
         self.query.trace_add("write", self.changed)
-        body = tk.PanedWindow(root, orient="horizontal", bg=NAVY, sashwidth=7, bd=0)
+        body = tk.Frame(root, bg=NAVY)
         body.pack(expand=True, fill="both", padx=18, pady=10)
         left, right = (tk.Frame(body, bg=PANEL, highlightthickness=1, highlightbackground=COLORS["border"], highlightcolor=COLORS["border"]) for _ in range(2))
-        body.add(left, minsize=200, width=int(width*.35), stretch="always")
-        body.add(right, minsize=290, width=int(width*.65), stretch="always")
-        tk.Label(left,textvariable=self.list_title,bg=PANEL,fg=WHITE,font=("Inter",-body_px-2,"bold")).pack(anchor="w", padx=14, pady=(10,8))
-        tk.Frame(left, height=1, bg=COLORS["border"]).pack(fill="x", padx=12)
+        left.pack(side="left", fill="both", expand=True)
+        right.pack(side="right", fill="both", expand=True)
+        list_heading = tk.Label(left,textvariable=self.list_title,anchor="w",bg=PANEL,fg=WHITE,font=("Inter",-body_px-2,"bold"))
+        list_heading.pack(anchor="w", padx=14, pady=(10,8))
         list_area = tk.Frame(left, bg=PANEL)
         list_area.pack(expand=True, fill="both", padx=8, pady=6)
         self.listbox = ttk.Treeview(list_area, show="tree", selectmode="browse", height=4, style="Library.Treeview")
@@ -169,8 +168,10 @@ class Browser:
         self.next.pack(side="right")
         tk.Label(nav, textvariable=self.page_label, bg=PANEL, fg=MUTED,
                  font=("Inter",-13)).pack(expand=True)
-        tk.Label(right, textvariable=self.heading, bg=PANEL, fg=WHITE, font=("Inter", -body_px-5, "bold")).pack(anchor="w", padx=14, pady=(12, 6))
-        tk.Label(right, text="Fact", bg=PANEL, fg=MUTED, font=("Inter",-14,"bold")).pack(anchor="w", padx=14, pady=(0,4))
+        detail_heading = tk.Label(right, textvariable=self.heading, anchor="w", bg=PANEL, fg=WHITE, font=("Inter", -body_px-5, "bold"))
+        detail_heading.pack(anchor="w", padx=14, pady=(12, 6))
+        fact_heading = tk.Label(right, text="Fact", anchor="w", bg=PANEL, fg=MUTED, font=("Inter",-14,"bold"))
+        fact_heading.pack(anchor="w", padx=14, pady=(0,4))
         self.editor = tk.Text(right, undo=True, maxundo=80, height=3, wrap="word", bg=NAVY, fg=WHITE, insertbackground=WHITE,
                               font=body_font, padx=12, pady=10, relief="flat", bd=0, highlightthickness=1,
                               highlightbackground=COLORS["border"], highlightcolor=COLORS["focus"])
@@ -180,7 +181,6 @@ class Browser:
         row.pack(fill="x", padx=14, pady=8)
         tk.Label(row, text="Category", bg=PANEL, fg=MUTED).pack(side="left")
         ttk.Combobox(row, values=CATEGORIES[1:], textvariable=self.category, state="readonly", width=14).pack(side="left", padx=8)
-        tk.Frame(right, height=1, bg=COLORS["border"]).pack(fill="x", padx=14, pady=(0,5))
         meta = tk.Frame(right, bg=PANEL)
         meta.pack(fill="x", padx=14, pady=(2,5))
         for i,label in enumerate(("Source", "Record", "Created", "Updated")):
@@ -196,7 +196,8 @@ class Browser:
         self.delete = self.button(buttons, "Delete", self.remove)
         self.delete.configure(state="disabled")
         self.delete.pack(side="left")
-        self.button(buttons, "Copy fact", self.copy_fact).pack(side="left", padx=6)
+        copy_button = self.button(buttons, "Copy fact", self.copy_fact)
+        copy_button.pack(side="left", padx=6)
         self.commit = self.button(buttons, "Save", self.save, True)
         self.commit.pack(side="right")
         # Reserve the actions and metadata before allocating the flexible editor.
@@ -210,7 +211,13 @@ class Browser:
         self.scene_widgets.update({"capture": capture, "capture.label": fact_label,
             "capture.field": field, "capture.state": fact_state, "search": controls,
             "search.label": search_label, "search.field": self.search,
-            "library": body, "status": status_bar})
+            "library": body, "status": status_bar,
+            "library.collection": left, "library.inspector": right,
+            "collection.heading": list_heading, "collection.records": list_area,
+            "collection.navigation": nav, "navigation.previous": self.prev, "navigation.next": self.next,
+            "inspector.heading": detail_heading, "inspector.fact-label": fact_heading, "inspector.editor": self.editor,
+            "inspector.category": row, "inspector.metadata": meta, "inspector.actions": buttons,
+            "actions.delete": self.delete, "actions.copy": copy_button, "actions.save": self.commit})
         self.scene = None
         self.scene_error = None
         self.apply_scene(scene_path)
@@ -236,6 +243,15 @@ class Browser:
             bindings["capture." + key] = ("capture", kind)
         for key, kind in (("label", "label"), ("field", "field"), ("mode", "field"), ("filter", "field")):
             bindings["search." + key] = ("search", kind)
+        for parent, children in (
+            ("library", (("library.collection", "panel"), ("library.inspector", "panel"))),
+            ("library.collection", (("collection.heading", "label"), ("collection.records", "panel"), ("collection.navigation", "panel"))),
+            ("collection.navigation", (("navigation.previous", "button"), ("navigation.next", "button"))),
+            ("library.inspector", (("inspector.heading", "label"), ("inspector.fact-label", "label"), ("inspector.editor", "field"), ("inspector.category", "panel"), ("inspector.metadata", "panel"), ("inspector.actions", "panel"))),
+            ("inspector.actions", (("actions.delete", "button"), ("actions.copy", "button"), ("actions.save", "button"))),
+        ):
+            for key, kind in children:
+                bindings[key] = (parent, kind)
         try:
             records = load("memory", "workspace", bindings, path)
             replacement = ScreenBindings(self.root, records, self.scene_widgets)
@@ -385,34 +401,12 @@ class Browser:
         return True
 
     # ------------------------=
-    # FUNC: surface
-    # DESC: Materializes each active UIKit state once, only when a button actually displays it.
-    # ------------------=
-    def surface(self, primary, state):
-        key = int(primary) + 2 * state
-        if key not in self.surfaces:
-            from _infinity_media import io
-            self.surfaces[key] = tk.PhotoImage(data=io(6, b"", key), format="PPM")
-        return self.surfaces[key]
-
-    # ------------------------=
     # FUNC: button
-    # DESC: Renders the active Infinity UIKit button recipe for normal, hover and pressed states.
+    # DESC: Uses shared stretchable UIKit button states and native press, focus and disabled behavior.
     # ------------------=
     def button(self, parent, label, action, primary=False):
-        try:
-            normal = self.surface(primary, 0)
-        except (ImportError, OSError, RuntimeError, tk.TclError):
-            # A missing optional skin must never prevent the database browser opening.
-            return ttk.Button(parent, text=label, command=action)
-        button = tk.Button(parent, text=label, command=action, image=normal, compound="center",
-                           fg=WHITE, activeforeground=WHITE, bg=parent.cget("background"),
-                           activebackground=parent.cget("background"), padx=0, pady=0,
-                           font=self.button_font, borderwidth=0, relief="flat", highlightthickness=0)
-        for event, state in (("<Enter>", 1), ("<Leave>", 0), ("<ButtonPress-1>", 2),
-                             ("<ButtonRelease-1>", 1), ("<FocusIn>", 1), ("<FocusOut>", 0)):
-            button.bind(event, lambda e, s=state: button.configure(image=self.surface(primary, s)), add="+")
-        return button
+        return ttk.Button(parent, text=label, command=action,
+                          style="Accent.TButton" if primary else "TButton")
 
     # ------------------------=
     # FUNC: changed

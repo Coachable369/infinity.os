@@ -741,7 +741,362 @@
               "hidden": false,
               "locked": false,
               "material": 0,
-              "children": []
+              "children": [
+                {
+                  "id": "library.collection",
+                  "title": "Library Collection",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 264,
+                    "height": 584
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "library.collection",
+                  "fontSize": 18,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "collection.heading",
+                      "title": "Collection Heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 12,
+                        "width": 240,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "collection.heading",
+                      "fontSize": 18,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "collection.records",
+                      "title": "Collection Records",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 8,
+                        "y": 52,
+                        "width": 248,
+                        "height": 472
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "text": "collection.records",
+                      "fontSize": 18,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "collection.navigation",
+                      "title": "Collection Navigation",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 8,
+                        "y": 536,
+                        "width": 248,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "bottom"
+                      ],
+                      "text": "collection.navigation",
+                      "fontSize": 18,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": [
+                        {
+                          "id": "navigation.previous",
+                          "title": "Navigation Previous",
+                          "kind": "button",
+                          "frame": {
+                            "x": 0,
+                            "y": 0,
+                            "width": 100,
+                            "height": 40
+                          },
+                          "anchors": [
+                            "left",
+                            "top"
+                          ],
+                          "text": "navigation.previous",
+                          "fontSize": 18,
+                          "hidden": false,
+                          "locked": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "navigation.next",
+                          "title": "Navigation Next",
+                          "kind": "button",
+                          "frame": {
+                            "x": 148,
+                            "y": 0,
+                            "width": 100,
+                            "height": 40
+                          },
+                          "anchors": [
+                            "right",
+                            "top"
+                          ],
+                          "text": "navigation.next",
+                          "fontSize": 18,
+                          "hidden": false,
+                          "locked": false,
+                          "material": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "library.inspector",
+                  "title": "Library Inspector",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 276,
+                    "y": 0,
+                    "width": 968,
+                    "height": 584
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "library.inspector",
+                  "fontSize": 18,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "inspector.heading",
+                      "title": "Inspector Heading",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 12,
+                        "width": 944,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "inspector.heading",
+                      "fontSize": 18,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "inspector.fact-label",
+                      "title": "Fact label",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 44,
+                        "width": 944,
+                        "height": 20
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Fact",
+                      "fontSize": 18,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "inspector.editor",
+                      "title": "Inspector Editor",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 64,
+                        "width": 944,
+                        "height": 312
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "text": "inspector.editor",
+                      "fontSize": 18,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "inspector.category",
+                      "title": "Inspector Category",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 12,
+                        "y": 388,
+                        "width": 944,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "bottom"
+                      ],
+                      "text": "inspector.category",
+                      "fontSize": 18,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "inspector.metadata",
+                      "title": "Inspector Metadata",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 12,
+                        "y": 440,
+                        "width": 944,
+                        "height": 72
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "bottom"
+                      ],
+                      "text": "inspector.metadata",
+                      "fontSize": 18,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "inspector.actions",
+                      "title": "Inspector Actions",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 12,
+                        "y": 532,
+                        "width": 944,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "bottom"
+                      ],
+                      "text": "inspector.actions",
+                      "fontSize": 18,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": [
+                        {
+                          "id": "actions.delete",
+                          "title": "Actions Delete",
+                          "kind": "button",
+                          "frame": {
+                            "x": 0,
+                            "y": 0,
+                            "width": 96,
+                            "height": 40
+                          },
+                          "anchors": [
+                            "left",
+                            "top"
+                          ],
+                          "text": "actions.delete",
+                          "fontSize": 18,
+                          "hidden": false,
+                          "locked": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "actions.copy",
+                          "title": "Actions Copy",
+                          "kind": "button",
+                          "frame": {
+                            "x": 104,
+                            "y": 0,
+                            "width": 112,
+                            "height": 40
+                          },
+                          "anchors": [
+                            "left",
+                            "top"
+                          ],
+                          "text": "actions.copy",
+                          "fontSize": 18,
+                          "hidden": false,
+                          "locked": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "actions.save",
+                          "title": "Actions Save",
+                          "kind": "button",
+                          "frame": {
+                            "x": 848,
+                            "y": 0,
+                            "width": 96,
+                            "height": 40
+                          },
+                          "anchors": [
+                            "right",
+                            "top"
+                          ],
+                          "text": "actions.save",
+                          "fontSize": 18,
+                          "hidden": false,
+                          "locked": false,
+                          "material": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             {
               "id": "status",
