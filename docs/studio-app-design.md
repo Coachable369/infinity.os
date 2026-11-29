@@ -88,3 +88,19 @@ geometry reload, invalid-binding rejection, and sufficient dropdown text height.
 `builds/validation/sapphire-coverage/memory-host-uikit.png` records the host render.
 Inner collection/inspector controls, native Studio preview, and installed OS visual
 acceptance remain outstanding. Studio does not expose an unsupported Memory canvas.
+
+## Task automation screen bindings
+
+Task Manager's Services and Scheduled Tasks each expose browse, create, edit and
+remove screens, including their compact variants. Studio previews call the native
+production painter. Saved control geometry is shared by painting, hit detection
+and choice-popup placement. The minimum-width layout keeps action buttons apart;
+resizing extends fields and preserves button heights.
+
+Verification: 205 Studio tests passed, followed by the focused native-pixel edit
+and resize test after the minimum-width correction. The native harness checks
+relocated Save hit targets, clip parity, draft preservation and keyboard traversal.
+Captures are in `builds/validation/app-scene/tasks-{compact,maximized,normal,moved}.png`.
+These are production-painter host captures, not installed-OS verification.
+Processes dashboard bindings, individual read-only detail labels, shared full
+menu/search chrome, and complete all-app coverage remain outstanding.

@@ -768,6 +768,6131 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tasks",
+      "screens": [
+        {
+          "id": "services-browse",
+          "title": "Services \u2014 Browse",
+          "width": 620,
+          "height": 800,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 682
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 570
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 618
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.edit",
+                      "title": "Edit",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 196,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Edit",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 196,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.start",
+                      "title": "Start",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 236,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Start",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.stop",
+                      "title": "Stop",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 236,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Stop",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.restart",
+                      "title": "Restart",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 276,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Restart",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.kill",
+                      "title": "Kill",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 276,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Kill",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete",
+                      "title": "Delete",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 316,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Delete",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.output",
+                      "title": "Output",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 316,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Output",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 644,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 594,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 594,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "services-create",
+          "title": "Services \u2014 Create",
+          "width": 620,
+          "height": 800,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 682
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 570
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 618
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.field0",
+                      "title": "Field0",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 60,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field0",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field1",
+                      "title": "Field1",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 126,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field1",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field2",
+                      "title": "Field2",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 192,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field2",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.trigger",
+                      "title": "Trigger",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 238,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Trigger",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 280,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.restart-policy",
+                      "title": "Restart Policy",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 280,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Restart-Policy",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.save",
+                      "title": "Save",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 326,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Save",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 326,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 644,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 594,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 594,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "services-edit",
+          "title": "Services \u2014 Edit",
+          "width": 620,
+          "height": 800,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 682
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 570
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 618
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.field0",
+                      "title": "Field0",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 60,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field0",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field1",
+                      "title": "Field1",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 126,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field1",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field2",
+                      "title": "Field2",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 192,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field2",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.trigger",
+                      "title": "Trigger",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 238,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Trigger",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 280,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.restart-policy",
+                      "title": "Restart Policy",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 280,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Restart-Policy",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.save",
+                      "title": "Save",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 326,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Save",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 326,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 644,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 594,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 594,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "services-delete",
+          "title": "Services \u2014 Delete",
+          "width": 620,
+          "height": 800,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 682
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 570
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 618
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.confirm",
+                      "title": "Confirm",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 128,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Confirm",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 128,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 644,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 594,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 594,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scheduled-browse",
+          "title": "Scheduled \u2014 Browse",
+          "width": 620,
+          "height": 800,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 682
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 570
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 618
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.edit",
+                      "title": "Edit",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 196,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Edit",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 196,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.start",
+                      "title": "Start",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 236,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Start",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.stop",
+                      "title": "Stop",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 236,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Stop",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.restart",
+                      "title": "Restart",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 276,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Restart",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.kill",
+                      "title": "Kill",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 276,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Kill",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete",
+                      "title": "Delete",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 316,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Delete",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.output",
+                      "title": "Output",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 316,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Output",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 644,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 594,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 594,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scheduled-create",
+          "title": "Scheduled \u2014 Create",
+          "width": 620,
+          "height": 800,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 682
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 570
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 618
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.field0",
+                      "title": "Field0",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 60,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field0",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field1",
+                      "title": "Field1",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 126,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field1",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field2",
+                      "title": "Field2",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 192,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field2",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.trigger",
+                      "title": "Trigger",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 238,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Trigger",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 280,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.save",
+                      "title": "Save",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 326,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Save",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 326,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 644,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 594,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 594,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scheduled-edit",
+          "title": "Scheduled \u2014 Edit",
+          "width": 620,
+          "height": 800,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 682
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 570
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 618
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.field0",
+                      "title": "Field0",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 60,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field0",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field1",
+                      "title": "Field1",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 126,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field1",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field2",
+                      "title": "Field2",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 192,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field2",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.trigger",
+                      "title": "Trigger",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 238,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Trigger",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 280,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.save",
+                      "title": "Save",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 326,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Save",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 326,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 644,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 594,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 594,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scheduled-delete",
+          "title": "Scheduled \u2014 Delete",
+          "width": 620,
+          "height": 800,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 682
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 570
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 618
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.confirm",
+                      "title": "Confirm",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 128,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Confirm",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 128,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 644,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 594,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 594,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "services-browse-compact",
+          "title": "Services \u2014 Browse (compact)",
+          "width": 620,
+          "height": 499,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 381
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 269
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 325
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.edit",
+                      "title": "Edit",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 168,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Edit",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 168,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.start",
+                      "title": "Start",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 208,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Start",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.stop",
+                      "title": "Stop",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 208,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Stop",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.restart",
+                      "title": "Restart",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 248,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Restart",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.kill",
+                      "title": "Kill",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 248,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Kill",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete",
+                      "title": "Delete",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 288,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Delete",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.output",
+                      "title": "Output",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 288,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Output",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 343,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 293,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 293,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "services-create-compact",
+          "title": "Services \u2014 Create (compact)",
+          "width": 620,
+          "height": 499,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 381
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 269
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 325
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.field0",
+                      "title": "Field0",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 52,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field0",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field1",
+                      "title": "Field1",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 108,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field1",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field2",
+                      "title": "Field2",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 164,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field2",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.trigger",
+                      "title": "Trigger",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 204,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Trigger",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 244,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.restart-policy",
+                      "title": "Restart Policy",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 244,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Restart-Policy",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.save",
+                      "title": "Save",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 284,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Save",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 284,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 343,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 293,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 293,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "services-edit-compact",
+          "title": "Services \u2014 Edit (compact)",
+          "width": 620,
+          "height": 499,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 381
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 269
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 325
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.field0",
+                      "title": "Field0",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 52,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field0",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field1",
+                      "title": "Field1",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 108,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field1",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field2",
+                      "title": "Field2",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 164,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field2",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.trigger",
+                      "title": "Trigger",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 204,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Trigger",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 244,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.restart-policy",
+                      "title": "Restart Policy",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 244,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Restart-Policy",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.save",
+                      "title": "Save",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 284,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Save",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 284,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 343,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 293,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 293,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "services-delete-compact",
+          "title": "Services \u2014 Delete (compact)",
+          "width": 620,
+          "height": 499,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 381
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 269
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 325
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.confirm",
+                      "title": "Confirm",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 128,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Confirm",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 128,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 343,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 293,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 293,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scheduled-browse-compact",
+          "title": "Scheduled \u2014 Browse (compact)",
+          "width": 620,
+          "height": 499,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 381
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 269
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 325
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.edit",
+                      "title": "Edit",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 168,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Edit",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 168,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.start",
+                      "title": "Start",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 208,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Start",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.stop",
+                      "title": "Stop",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 208,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Stop",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.restart",
+                      "title": "Restart",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 248,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Restart",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.kill",
+                      "title": "Kill",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 248,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Kill",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.delete",
+                      "title": "Delete",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 288,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Delete",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.output",
+                      "title": "Output",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 288,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Output",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 343,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 293,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 293,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scheduled-create-compact",
+          "title": "Scheduled \u2014 Create (compact)",
+          "width": 620,
+          "height": 499,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 381
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 269
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 325
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.field0",
+                      "title": "Field0",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 52,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field0",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field1",
+                      "title": "Field1",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 108,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field1",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field2",
+                      "title": "Field2",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 164,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field2",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.trigger",
+                      "title": "Trigger",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 204,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Trigger",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 244,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.save",
+                      "title": "Save",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 284,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Save",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 284,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 343,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 293,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 293,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scheduled-edit-compact",
+          "title": "Scheduled \u2014 Edit (compact)",
+          "width": 620,
+          "height": 499,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 381
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 269
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 325
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.field0",
+                      "title": "Field0",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 52,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field0",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field1",
+                      "title": "Field1",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 108,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field1",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.field2",
+                      "title": "Field2",
+                      "kind": "field",
+                      "frame": {
+                        "x": 12,
+                        "y": 164,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Field2",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.trigger",
+                      "title": "Trigger",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 204,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Trigger",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.enabled",
+                      "title": "Enabled",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 244,
+                        "width": 328,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "text": "Enabled",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.save",
+                      "title": "Save",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 284,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Save",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 284,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 343,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 293,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 293,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scheduled-delete-compact",
+          "title": "Scheduled \u2014 Delete (compact)",
+          "width": 620,
+          "height": 499,
+          "elements": [
+            {
+              "id": "toolbar",
+              "title": "Toolbar",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 620,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "text": "Toolbar",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "toolbar.new",
+                  "title": "New",
+                  "kind": "button",
+                  "frame": {
+                    "x": 10,
+                    "y": 6,
+                    "width": 94,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "New",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.processes",
+                  "title": "Processes",
+                  "kind": "button",
+                  "frame": {
+                    "x": 116,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Processes",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.services",
+                  "title": "Services",
+                  "kind": "button",
+                  "frame": {
+                    "x": 280,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Services",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "toolbar.scheduled",
+                  "title": "Scheduled",
+                  "kind": "button",
+                  "frame": {
+                    "x": 444,
+                    "y": 6,
+                    "width": 158,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "text": "Scheduled",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "title": "Content",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 102,
+                "width": 588,
+                "height": 381
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "text": "Content",
+              "fontSize": 16,
+              "hidden": false,
+              "locked": true,
+              "material": 0,
+              "children": [
+                {
+                  "id": "list",
+                  "title": "List",
+                  "kind": "table",
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 188,
+                    "height": 269
+                  },
+                  "anchors": [
+                    "left",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "List",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "detail",
+                  "title": "Detail",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 220,
+                    "y": 16,
+                    "width": 352,
+                    "height": 325
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "text": "Detail",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "detail.confirm",
+                      "title": "Confirm",
+                      "kind": "button",
+                      "frame": {
+                        "x": 12,
+                        "y": 128,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "text": "Confirm",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "detail.cancel",
+                      "title": "Cancel",
+                      "kind": "button",
+                      "frame": {
+                        "x": 180,
+                        "y": 128,
+                        "width": 160,
+                        "height": 32
+                      },
+                      "anchors": [
+                        "right",
+                        "top"
+                      ],
+                      "text": "Cancel",
+                      "fontSize": 16,
+                      "hidden": false,
+                      "locked": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "status",
+                  "title": "Status",
+                  "kind": "label",
+                  "frame": {
+                    "x": 16,
+                    "y": 343,
+                    "width": 556,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "text": "Status",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "previous",
+                  "title": "Previous",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 293,
+                    "width": 88,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Previous",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "next",
+                  "title": "Next",
+                  "kind": "button",
+                  "frame": {
+                    "x": 112,
+                    "y": 293,
+                    "width": 92,
+                    "height": 28
+                  },
+                  "anchors": [
+                    "left",
+                    "bottom"
+                  ],
+                  "text": "Next",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

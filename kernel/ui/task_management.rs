@@ -224,6 +224,35 @@ impl Layout {
 // ------------------=
 fn rect(base:Rect,x:usize,y:usize,w:usize,h:usize,s:usize)->Rect {Rect{x:base.x+(x*s)as i32,y:base.y+(y*s)as i32,width:(w*s)as u32,height:(h*s)as u32}}
 // ------------------------=
+// FUNC: scene_geometry
+// DESC: Resolves stable automation bindings shared by production paint, hit testing and Studio.
+// ------------------=
+fn scene_geometry(view:&View,compact:bool,id:&[u8],parent:Rect,scale:usize,fallback:Rect)->Rect {
+    let tab:&[u8]=if view.state.tab==Tab::Services{b"services"}else{b"scheduled"};
+    let mode:&[u8]=match view.state.mode{Mode::Browse=>b"browse",Mode::Create=>b"create",Mode::Edit=>b"edit",Mode::Delete=>b"delete"};
+    let mut key=[0u8;96];let mut length=0;
+    for part in [b"tasks.".as_slice(),tab,b"-",mode,if compact{b"-compact".as_slice()}else{b""},b".",id] {
+        if length+part.len()>key.len(){return fallback;}key[length..length+part.len()].copy_from_slice(part);length+=part.len();
+    }
+    super::app_scene::geometry(&key[..length],parent,scale,fallback)
+}
+// ------------------------=
+// FUNC: bind_controls
+// DESC: Moves actual controls and their hit regions together while preserving action authorization.
+// ------------------=
+fn bind_controls(layout:&mut Layout,view:&View,content:Rect,toolbar:Rect,scale:usize) {
+    for control in &mut layout.controls[..layout.count] {
+        let (id,parent):(&[u8],Rect)=match control.target {
+            Target::Tab(Tab::Processes)=>(b"toolbar.processes",toolbar),Target::Tab(Tab::Services)=>(b"toolbar.services",toolbar),Target::Tab(Tab::Scheduled)=>(b"toolbar.scheduled",toolbar),Target::New=>(b"toolbar.new",toolbar),
+            Target::Previous=>(b"previous",content),Target::Next=>(b"next",content),
+            Target::Field(0)=>(b"detail.field0",layout.detail),Target::Field(1)=>(b"detail.field1",layout.detail),Target::Field(2)=>(b"detail.field2",layout.detail),
+            Target::Trigger=>(b"detail.trigger",layout.detail),Target::RestartPolicy=>(b"detail.restart-policy",layout.detail),Target::Enabled=>(b"detail.enabled",layout.detail),Target::Save=>(b"detail.save",layout.detail),Target::Cancel=>(b"detail.cancel",layout.detail),Target::Confirm=>(b"detail.confirm",layout.detail),
+            Target::Edit=>(b"detail.edit",layout.detail),Target::Start=>(b"detail.start",layout.detail),Target::Stop=>(b"detail.stop",layout.detail),Target::Restart=>(b"detail.restart",layout.detail),Target::Kill=>(b"detail.kill",layout.detail),Target::Delete=>(b"detail.delete",layout.detail),Target::Output=>(b"detail.output",layout.detail),_=>continue,
+        };
+        control.bounds=scene_geometry(view,layout.compact,id,parent,scale,control.bounds);
+    }
+}
+// ------------------------=
 // FUNC: layout
 // DESC: Defines tabs, list, inline editor and action hit regions for both production paint and input.
 // ------------------=
@@ -233,6 +262,13 @@ pub fn layout(content:Rect,toolbar:Rect,view:&View,scale:usize)->Layout {
     let empty=Control{target:Target::None,bounds:Rect{x:0,y:0,width:0,height:0},enabled:false};
     let list_width=188.min(w/3);let dx=list_width+32;let dw=w.saturating_sub(dx+16);
     let mut l=Layout{controls:[empty;48],count:0,list:rect(content,16,56,list_width,h.saturating_sub(112),s),detail:rect(content,dx,16,dw,h.saturating_sub(if compact{56}else{64}),s),status:rect(content,16,h.saturating_sub(38),w.saturating_sub(32),32,s),rows:h.saturating_sub(152)/48,compact};
+    if view.state.tab!=Tab::Processes {
+        l.list=scene_geometry(view,compact,b"list",content,s,l.list);
+        l.detail=scene_geometry(view,compact,b"detail",content,s,l.detail);
+        l.status=scene_geometry(view,compact,b"status",content,s,l.status);
+        l.rows=(l.list.height as usize/s).saturating_sub(40)/48;
+    }
+    let list_width=l.list.width as usize/s;let dw=l.detail.width as usize/s;
     let tw=(toolbar.width as usize/s).saturating_sub(128)/3;
     for(i,tab)in[Tab::Processes,Tab::Services,Tab::Scheduled].into_iter().enumerate(){l.push(Target::Tab(tab),rect(toolbar,116+i*tw,6,tw.saturating_sub(6),32,s),true);}
     if view.state.tab==Tab::Processes{return l;}
@@ -262,9 +298,12 @@ pub fn layout(content:Rect,toolbar:Rect,view:&View,scale:usize)->Layout {
             Target::Restart=>view.state.tab==Tab::Services,_=>true,
         }));}
     }
+    bind_controls(&mut l,view,content,toolbar,s);
     if view.state.choice!=0 && matches!(view.state.mode,Mode::Create|Mode::Edit) {
         let count=if view.state.choice==2{3}else if view.state.tab==Tab::Services{2}else{5};
-        let y=if view.state.choice==1{if compact{204}else{238}}else if compact{244}else{280};
+        let target=if view.state.choice==1{Target::Trigger}else{Target::RestartPolicy};
+        let source=l.controls[..l.count].iter().find(|c|c.target==target).map(|c|c.bounds).unwrap_or(d);
+        let y=((source.y-d.y).max(0)as usize/s).max(count*28+8);
         for i in 0..count {l.push(if view.state.choice==1{Target::TriggerOption(i as u8)}else{Target::RestartOption(i as u8)},rect(d,12,y-count*28-8+i*28,dw.saturating_sub(24),28,s),view.can_manage);}
     }
     l

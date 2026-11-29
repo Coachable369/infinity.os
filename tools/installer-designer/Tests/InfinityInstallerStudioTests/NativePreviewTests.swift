@@ -38,6 +38,39 @@ private actor ControlledNativeRenderer: NativePreviewRunning {
 
 final class NativePreviewTests: XCTestCase {
     // ------------------------=
+    // FUNC: testTaskControlBindingChangesNativePixels
+    // DESC: Moves a saved task action through Studio and captures production normal, compact and resized screens.
+    // ------------------=
+    @MainActor func testTaskControlBindingChangesNativePixels() async throws {
+        let store = TemplateStore(); store.projectRoot = root
+        store.appScenes.selectedScreenID = "services-create"
+        let screen = try XCTUnwrap(store.appScenes.selected("tasks"))
+        let runner = NativePreviewRunner()
+        let before = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: screen))
+        store.appScenes.edit(app: "tasks", screen: screen.id, element: "detail.save") { $0.frame.y -= 8 }
+        let changed = try XCTUnwrap(store.appScenes.selected("tasks"))
+        let after = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changed))
+        XCTAssertNotEqual(before.pixels, after.pixels)
+        let a = [UInt8](before.pixels), b = [UInt8](after.pixels)
+        for offset in stride(from: 0, to: a.count, by: 4)
+            where a[offset..<(offset+4)] != b[offset..<(offset+4)] {
+            let pixel = offset / 4, x = pixel % screen.width, y = pixel / screen.width
+            XCTAssertTrue(x >= 248 && x < 408 && y >= 436 && y < 476)
+        }
+        let enlarged = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changed, viewport: .fullHD))
+        let restored = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changed))
+        XCTAssertEqual(after.pixels, restored.pixels)
+        store.appScenes.selectedScreenID = "services-create-compact"
+        let compact = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: try XCTUnwrap(store.appScenes.selected("tasks"))))
+        let folder = root.appendingPathComponent("builds/validation/app-scene")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (name, frame) in [("tasks-normal", before), ("tasks-moved", after), ("tasks-maximized", enlarged), ("tasks-compact", compact)] {
+            let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(frame.image()))
+            try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name + ".png"))
+        }
+    }
+
+    // ------------------------=
     // FUNC: testApplicationResizePreviewPreservesDraft
     // DESC: Renders a maximized native workspace and restores identical pixels without changing authored controls.
     // ------------------=

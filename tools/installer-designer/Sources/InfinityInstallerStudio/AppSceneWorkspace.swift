@@ -26,7 +26,7 @@ struct AppSceneWorkspace: View {
                 AppDesignWorkspace(store: designs, openUIKit: { store.selectUIKit() },
                     openSettings: { store.selectScreenCollection(.systemSettings, screen: 1) })
             }
-        } else if designs.selectedID == "editor", let screen = scenes.selected(designs.selectedID) {
+        } else if ["editor", "tasks"].contains(designs.selectedID), let screen = scenes.selected(designs.selectedID) {
             let canvasWidth = viewport?.width ?? screen.width
             let canvasHeight = viewport?.height ?? screen.height
             HSplitView {

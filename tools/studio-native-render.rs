@@ -98,6 +98,65 @@ fn render_editor(width:usize,height:usize,screen:u8)->Vec<u8> {
 }
 
 // ------------------------=
+// FUNC: render_tasks
+// DESC: Renders live task form painters with explicit design-time catalog values and installed scene bindings.
+// ------------------=
+fn render_tasks(width:usize,height:usize,screen:u8)->Vec<u8> {
+    use crate::ui::{geometry::Rect,task_management::{View,Tab,Mode,Entry,Text},panel_recipe::{Material,Surface}};
+    let mut view=View::new();view.available=true;view.can_manage=true;
+    view.state.tab=if screen%8<4{Tab::Services}else{Tab::Scheduled};
+    view.count=1;view.total=1;
+    view.entries[0]=Entry{name:Text::from_bytes(b"Workspace backup"),path:Text::from_bytes(b"/home/default/scripts/backup.py"),enabled:true,can_output:true,..Entry::empty()};
+    let mode=match screen%4{1=>Mode::Create,2=>Mode::Edit,3=>Mode::Delete,_=>Mode::Browse};
+    if mode!=Mode::Browse{view.state.begin(mode,view.selected());}
+    let bounds=Rect{x:0,y:0,width:width as u32,height:height as u32};
+    let toolbar=Rect{x:0,y:48,width:width as u32,height:42};
+    let content=Rect{x:16,y:102,width:width.saturating_sub(32)as u32,height:height.saturating_sub(118)as u32};
+    let mut pixels=vec![0u32;width*height];
+    let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
+    display.precision_surface(bounds,Surface::WindowFill,Material{fill:(9,15,38),edge:(134,199,255),opacity:255,edge_opacity:0,focus:0,pressed:false,scale:1});
+    display.app_label(Rect{x:54,y:12,width:220,height:24},b"Task Manager",(231,243,250),true,1);
+    for index in 0..3{display.window_control(width.saturating_sub(106-index*34),11,26,index,false);}
+    display.render_task_management_toolbar(content,toolbar,1,&view,false);
+    display.render_task_automation(content,toolbar,1,&view);
+    display.precision_window_frame(bounds,true,1);
+    let mut rgba=Vec::with_capacity(width*height*4);
+    for p in pixels{rgba.extend_from_slice(&[p as u8,(p>>8)as u8,(p>>16)as u8,255]);}rgba
+}
+
+// ------------------------=
+// FUNC: verify_task_bindings
+// DESC: Exercises saved task control relocation through production painting and hit testing.
+// ------------------=
+fn verify_task_bindings() -> Result<(), String> {
+    use crate::ui::{geometry::{Rect,Point},task_management::{self as model,View,Tab,Mode,Target}};
+    crate::task_management_native_render_tests::verify();
+    let content=Rect{x:16,y:102,width:1248,height:682};
+    let toolbar=Rect{x:0,y:48,width:1280,height:42};
+    let mut view=View::new();view.available=true;view.can_manage=true;view.state.tab=Tab::Services;view.state.begin(Mode::Create,None);
+    let original=model::layout(content,toolbar,&view,1);
+    let before=original.controls[..original.count].iter().find(|c|c.target==Target::Save).unwrap().bounds;
+    let pixels=render_tasks(1280,800,1);
+    let mut data=include_bytes!("../assets/ui-design-kit/default/app-screens.bin").to_vec();
+    let key=b"tasks.services-create.detail.save";
+    let record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==key.len()&&&r[16..16+key.len()]==key).ok_or("Missing task save binding")?;
+    let old=u16::from_le_bytes([record[8],record[9]]);
+    record[8..10].copy_from_slice(&old.saturating_sub(8).to_le_bytes());
+    ASSETS.set(PreviewAssets{values:Vec::new(),precision:None,background:Vec::new(),template:data}).map_err(|_|"Preview already initialized")?;
+    for (width,height,scale) in [(1248,682,1),(1888,962,1),(2496,1364,2),(1248,682,1)] {
+        let c=Rect{width,height,..content};let t=Rect{width:width+32,..toolbar};
+        let layout=model::layout(c,t,&view,scale);
+        let moved=layout.controls[..layout.count].iter().find(|c|c.target==Target::Save).unwrap().bounds;
+        assert_eq!(moved.height,before.height*scale as u32);
+        assert_eq!(layout.hit(Point{x:moved.x+2,y:moved.y+2}),Some(Target::Save));
+        assert!(layout.detail.contains(Point{x:moved.x,y:moved.y}));
+        if width==1248 {assert_eq!(moved.y,before.y-8);assert_ne!(layout.hit(Point{x:before.x+2,y:before.bottom()-2}),Some(Target::Save));}
+    }
+    assert_ne!(pixels,render_tasks(1280,800,1));
+    Ok(())
+}
+
+// ------------------------=
 // FUNC: verify_editor_bindings
 // DESC: Exercises production editor hit rectangles after Studio relocation, resize and restoration.
 // ------------------=
@@ -174,6 +233,7 @@ fn read_bounded(path:&Path,root:&Path,limit:u64)->Result<Vec<u8>,String> {
 // ------------------=
 pub(crate) fn run()->Result<(),String> {
     let args:Vec<String>=std::env::args().skip(1).collect();
+    if args == ["--verify-task-bindings"] { return verify_task_bindings(); }
     if args == ["--verify-editor-bindings"] { return verify_editor_bindings(); }
     let mut template=None;let mut output=None;let mut background=None;
     let mut kind=0u8;let mut screen=1u8;let mut width=1280usize;let mut height=800usize;
@@ -193,7 +253,7 @@ pub(crate) fn run()->Result<(),String> {
             "--template"=>template=Some(PathBuf::from(value)),
             "--output"=>output=Some(PathBuf::from(value)),
             "--background"=>background=Some(PathBuf::from(value)),
-            "--kind"=>kind=match value.as_str(){"installer"=>0,"configuration"=>1,"settings"=>2,"boot"=>3,"login"=>4,"desktop"=>5,"editor"=>6,_=>return Err("Unknown preview collection".into())},
+            "--kind"=>kind=match value.as_str(){"installer"=>0,"configuration"=>1,"settings"=>2,"boot"=>3,"login"=>4,"desktop"=>5,"editor"=>6,"tasks"=>7,_=>return Err("Unknown preview collection".into())},
             "--screen"=>screen=value.parse().map_err(|_|"Invalid preview screen")?,
             "--width"=>width=value.parse().map_err(|_|"Invalid preview width")?,
             "--height"=>height=value.parse().map_err(|_|"Invalid preview height")?,
@@ -258,7 +318,7 @@ pub(crate) fn run()->Result<(),String> {
     let background_data=read_bounded(&background,&root,128*1024*1024)?;
     if crate::ui::bitmap::RuntimeBitmap::parse(&background_data).is_none() {return Err("Invalid native preview background".into());}
     ASSETS.set(PreviewAssets{values,precision,background:background_data.clone(),template:bytes.clone()}).map_err(|_|"Preview process already initialized")?;
-    let rgba=if kind==6 { render_editor(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
+    let rgba=if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
     let output=output.ok_or("Missing output path")?;
     let parent=output.parent().ok_or("Output requires a parent directory")?.canonicalize().map_err(|error|error.to_string())?;
     if !(parent.starts_with(root.join("build")) || parent.starts_with(root.join("builds"))) || output.extension().and_then(|value|value.to_str())!=Some("rgba") {
@@ -269,7 +329,7 @@ pub(crate) fn run()->Result<(),String> {
     let pending=output.with_extension("rgba.partial");
     std::fs::write(&pending,rgba).map_err(|error|error.to_string())?;
     std::fs::rename(pending,&output).map_err(|error|error.to_string())?;
-    let geometry=if kind==6 { "[]".to_owned() } else { crate::configuration_wizard_render::draft_geometry(&bytes,kind,screen,width,height,state)? };
+    let geometry=if kind>=6 { "[]".to_owned() } else { crate::configuration_wizard_render::draft_geometry(&bytes,kind,screen,width,height,state)? };
     std::fs::write(output.with_extension("geometry.json"),geometry).map_err(|error|error.to_string())?;
     Ok(())
 }
