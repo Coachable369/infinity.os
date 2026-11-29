@@ -1,5 +1,20 @@
 # Studio App Design integration status
 
+The required replacement is the [application screen and backend contract](application-screen-contract.md).
+It applies to every app and every screen. The adapters below are legacy appearance
+coverage, **not** evidence of WYSIWYG screen bindings.
+
+## Replacement foundation
+
+`AppScene.swift` now models versioned app/screen/element trees, anchored logical
+geometry, bounded validation, binding identity checks, and undo/redo transactions.
+The focused behavioral tests cover these model operations. The shared chrome
+composition is specified in `application-chrome-v2.md` in the design kit.
+
+Still outstanding: real screen inventories and runtime adapters, Studio canvas
+integration, common app-scoped command rows, native rendered verification and
+installed parity. No production screen registry is published by this foundation.
+
 Studio's left sidebar contains **App Design**. App identities are fixed; authored
 appearance is stored in `runtime/install/System/app-design.json` and a native
 128-byte-per-app title projection in `assets/ui-design-kit/default/app-design.bin`.

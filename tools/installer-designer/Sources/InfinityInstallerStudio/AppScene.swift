@@ -1,0 +1,290 @@
+import Foundation
+import SwiftUI
+
+/// Coordinates are logical pixels, never fractions of a changing window size.
+struct AppSceneRect: Codable, Equatable {
+    var x: Int; var y: Int; var width: Int; var height: Int
+    var cgRect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
+}
+
+enum AppSceneKind: String, Codable, CaseIterable {
+    case panel, label, button, field, table, tabs, image
+}
+
+struct AppSceneElement: Codable, Equatable, Identifiable {
+    /// Stable application binding; this is not a user-editable callback or script.
+    var id: String
+    var title: String
+    var kind: AppSceneKind
+    var frame: AppSceneRect
+    var anchors: [String] = ["left", "top"]
+    var text: String = ""
+    var fontSize: Int = 16
+    var hidden = false
+    var locked = false
+    var material: Int = 0
+    var children: [AppSceneElement] = []
+
+    // ------------------------=
+    // FUNC: resolved
+    // DESC: Resolves edge anchors without scaling text, control heights or saved coordinates.
+    // ------------------=
+    func resolved(from base: CGSize, to size: CGSize) -> AppSceneRect {
+        var rect = frame
+        let dx = Int(size.width - base.width), dy = Int(size.height - base.height)
+        if anchors.contains("right") {
+            if anchors.contains("left") { rect.width = max(1, rect.width + dx) }
+            else { rect.x += dx }
+        }
+        if anchors.contains("bottom") {
+            if anchors.contains("top") { rect.height = max(1, rect.height + dy) }
+            else { rect.y += dy }
+        }
+        return rect
+    }
+}
+
+struct AppScene: Codable, Equatable, Identifiable {
+    var id: String
+    var title: String
+    var width: Int
+    var height: Int
+    var elements: [AppSceneElement]
+    var size: CGSize { CGSize(width: width, height: height) }
+
+    // ------------------------=
+    // FUNC: element
+    // DESC: Finds a nested runtime binding without changing its identity.
+    // ------------------=
+    func element(_ id: String) -> AppSceneElement? {
+        // ------------------------=
+        // FUNC: visit
+        // DESC: Searches descendants in their authored stacking order.
+        // ------------------=
+        func visit(_ elements: [AppSceneElement]) -> AppSceneElement? {
+            for item in elements {
+                if item.id == id { return item }
+                if let found = visit(item.children) { return found }
+            }
+            return nil
+        }
+        return visit(elements)
+    }
+
+    // ------------------------=
+    // FUNC: edit
+    // DESC: Changes one bound element while retaining its application callback and siblings.
+    // ------------------=
+    mutating func edit(_ id: String, _ change: (inout AppSceneElement) -> Void) {
+        // ------------------------=
+        // FUNC: visit
+        // DESC: Applies a nested layer edit exactly once.
+        // ------------------=
+        func visit(_ items: inout [AppSceneElement]) -> Bool {
+            for index in items.indices {
+                if items[index].id == id { change(&items[index]); return true }
+                if visit(&items[index].children) { return true }
+            }
+            return false
+        }
+        _ = visit(&elements)
+    }
+}
+
+struct AppSceneApplication: Codable, Equatable, Identifiable {
+    var id: String
+    var screens: [AppScene]
+}
+
+struct AppSceneDocument: Codable, Equatable {
+    var version = 1
+    var apps: [AppSceneApplication]
+
+    // ------------------------=
+    // FUNC: validateCoverage
+    // DESC: Prevents publishing a partial internal-app inventory as the universal screen catalog.
+    // ------------------=
+    func validateCoverage() throws {
+        try validate()
+        guard Set(apps.map(\.id)) == Set(AppDesign.catalog.map(\.0)) else {
+            throw UIKitIssue.invalid("Every internal application must register its editable screens before publishing")
+        }
+    }
+
+    // ------------------------=
+    // FUNC: validate
+    // DESC: Rejects invalid bindings, duplicate screens and unsafe geometry before publishing.
+    // ------------------=
+    func validate() throws {
+        guard version == 1, Set(apps.map(\.id)).count == apps.count,
+              apps.allSatisfy({ AppDesign.catalog.map(\.0).contains($0.id) }) else {
+            throw UIKitIssue.invalid("Invalid app screen catalog")
+        }
+        for app in apps {
+            guard !app.screens.isEmpty, Set(app.screens.map(\.id)).count == app.screens.count else {
+                throw UIKitIssue.invalid("Missing or duplicate screens for \(app.id)")
+            }
+            for screen in app.screens {
+                guard (320...4096).contains(screen.width), (200...4096).contains(screen.height) else {
+                    throw UIKitIssue.invalid("Invalid viewport for \(app.id)/\(screen.id)")
+                }
+                var ids = Set<String>()
+                // ------------------------=
+                // FUNC: validateElements
+                // DESC: Bounds a screen tree and requires unique native binding identities.
+                // ------------------=
+                func validateElements(_ elements: [AppSceneElement], depth: Int, bounds: CGSize) throws {
+                    guard depth <= 8 else { throw UIKitIssue.invalid("Screen is too complex") }
+                    for item in elements {
+                        guard ids.count < 512, !item.id.isEmpty, item.id.utf8.count <= 96, ids.insert(item.id).inserted,
+                              item.id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }),
+                              (1...4096).contains(item.frame.width), (1...4096).contains(item.frame.height),
+                              (0...4096).contains(item.frame.x), (0...4096).contains(item.frame.y),
+                              item.frame.x + item.frame.width <= Int(bounds.width),
+                              item.frame.y + item.frame.height <= Int(bounds.height),
+                              (12...48).contains(item.fontSize), item.text.utf8.count <= 4096,
+                              (0...255).contains(item.material),
+                              item.anchors.allSatisfy({ ["left", "right", "top", "bottom"].contains($0) }),
+                              Set(item.anchors).count == item.anchors.count else {
+                            throw UIKitIssue.invalid("Invalid element \(app.id)/\(screen.id)/\(item.id)")
+                        }
+                        try validateElements(item.children, depth: depth + 1,
+                            bounds: CGSize(width: item.frame.width, height: item.frame.height))
+                    }
+                }
+                try validateElements(screen.elements, depth: 0, bounds: screen.size)
+            }
+        }
+    }
+
+    // ------------------------=
+    // FUNC: validateBindings
+    // DESC: Requires an exact runtime-owned binding tree; design edits cannot invent or detach controls.
+    // ------------------=
+    func validateBindings(against registered: AppSceneDocument) throws {
+        try validate()
+        try registered.validate()
+        guard Set(apps.map(\.id)) == Set(registered.apps.map(\.id)) else {
+            throw UIKitIssue.invalid("Application screen coverage differs from the runtime registry")
+        }
+        // ------------------------=
+        // FUNC: compare
+        // DESC: Preserves parentage, control type and locked runtime structure while allowing visual edits.
+        // ------------------=
+        func compare(_ authored: [AppSceneElement], _ bindings: [AppSceneElement]) throws {
+            guard Set(authored.map(\.id)) == Set(bindings.map(\.id)) else {
+                throw UIKitIssue.invalid("Missing or unknown application control binding")
+            }
+            for binding in bindings {
+                guard let element = authored.first(where: { $0.id == binding.id }),
+                      element.kind == binding.kind, element.locked == binding.locked,
+                      !binding.locked || element == binding else {
+                    throw UIKitIssue.invalid("Required application structure changed: \(binding.id)")
+                }
+                try compare(element.children, binding.children)
+            }
+        }
+        for app in apps {
+            let reference = registered.apps.first { $0.id == app.id }!
+            guard Set(app.screens.map(\.id)) == Set(reference.screens.map(\.id)) else {
+                throw UIKitIssue.invalid("Screen coverage differs for \(app.id)")
+            }
+            for screen in app.screens {
+                try compare(screen.elements, reference.screens.first { $0.id == screen.id }!.elements)
+            }
+        }
+    }
+}
+
+@MainActor final class AppSceneStore: ObservableObject {
+    @Published private(set) var document = AppSceneDocument(apps: [])
+    @Published var selectedScreenID = ""
+    @Published var selectedElementID: String?
+    @Published private(set) var loadError: String?
+    private var saved = AppSceneDocument(apps: [])
+    private var undoStack: [AppSceneDocument] = []
+    private var redoStack: [AppSceneDocument] = []
+    let root: URL?
+    var isDirty: Bool { document != saved }
+    var canUndo: Bool { !undoStack.isEmpty }
+    var canRedo: Bool { !redoStack.isEmpty }
+
+    // ------------------------=
+    // FUNC: init
+    // DESC: Opens the runtime screen source without inventing unsupported app screens.
+    // ------------------=
+    init(root: URL?) {
+        self.root = root
+        guard let root else { return }
+        let file = root.appending(path: "runtime/install/System/app-screens.json")
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        do {
+            let data = try Data(contentsOf: file)
+            guard data.count <= 4 * 1024 * 1024 else { throw UIKitIssue.invalid("App screen source exceeds 4 MiB") }
+            document = try JSONDecoder().decode(AppSceneDocument.self, from: data)
+            try document.validate(); saved = document
+        } catch { loadError = error.localizedDescription; document = AppSceneDocument(apps: []) }
+    }
+
+    // ------------------------=
+    // FUNC: screens
+    // DESC: Lists only actual registered screens for the selected application.
+    // ------------------=
+    func screens(_ app: String) -> [AppScene] { document.apps.first { $0.id == app }?.screens ?? [] }
+
+    // ------------------------=
+    // FUNC: selected
+    // DESC: Resolves selection when switching between applications with different screen sets.
+    // ------------------=
+    func selected(_ app: String) -> AppScene? {
+        screens(app).first { $0.id == selectedScreenID } ?? screens(app).first
+    }
+
+    // ------------------------=
+    // FUNC: edit
+    // DESC: Commits one canvas gesture or inspector edit as one undo transaction.
+    // ------------------=
+    func edit(app: String, screen: String, element: String, change: (inout AppSceneElement) -> Void) {
+        guard let a = document.apps.firstIndex(where: { $0.id == app }),
+              let s = document.apps[a].screens.firstIndex(where: { $0.id == screen }),
+              document.apps[a].screens[s].element(element)?.locked == false else { return }
+        let old = document
+        document.apps[a].screens[s].edit(element, change)
+        if old != document { undoStack.append(old); redoStack.removeAll() }
+    }
+
+    // ------------------------=
+    // FUNC: undo
+    // DESC: Restores a complete screen transaction.
+    // ------------------=
+    func undo() { guard let item = undoStack.popLast() else { return }; redoStack.append(document); document = item }
+    // ------------------------=
+    // FUNC: redo
+    // DESC: Reapplies a screen transaction.
+    // ------------------=
+    func redo() { guard let item = redoStack.popLast() else { return }; undoStack.append(document); document = item }
+
+    // ------------------------=
+    // FUNC: prepareSave
+    // DESC: Produces the same screen source consumed by installed applications.
+    // ------------------=
+    func prepareSave(root: URL) throws -> [StudioFileWrite] {
+        if let loadError { throw UIKitIssue.invalid(loadError) }
+        let registryURL = root.appending(path: "assets/ui-design-kit/default/app-screen-bindings.json")
+        guard FileManager.default.fileExists(atPath: registryURL.path) else {
+            throw UIKitIssue.invalid("Runtime application screen bindings are not installed; scene publishing is unavailable")
+        }
+        let data = try Data(contentsOf: registryURL)
+        guard data.count <= 4 * 1024 * 1024 else { throw UIKitIssue.invalid("App binding registry exceeds 4 MiB") }
+        let registered = try JSONDecoder().decode(AppSceneDocument.self, from: data)
+        try registered.validateCoverage()
+        try document.validateBindings(against: registered)
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return [StudioFileWrite(url: root.appending(path: "runtime/install/System/app-screens.json"), data: try encoder.encode(document))]
+    }
+    // ------------------------=
+    // FUNC: didSave
+    // DESC: Clears dirty state only after the complete atomic file transaction succeeds.
+    // ------------------=
+    func didSave() { saved = document }
+}

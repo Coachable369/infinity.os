@@ -29,6 +29,12 @@ copy source into the user's workspace before editing. Never edit SDK originals.
 
 ## Native UI and AI contracts
 
+All application screens must follow `UIKit/ApplicationScreenContract.md`, including
+editable stable screen/control bindings and shared UI/backend responsibilities.
+An appearance settings form is not a WYSIWYG screen editor. The contract identifies
+migration requirements separately from APIs that are currently available; do not
+invent scene APIs or claim existing apps are migrated without runtime evidence.
+
 Use `UIKit/QuickStart.md` and the shipped Eclipse Precision design kit. Reuse
 the OS renderer, fonts, theme and compositor-owned window chrome. Do not draw
 competing borders or assume internal OS controls are public SDK factories.

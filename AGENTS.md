@@ -29,6 +29,12 @@ success and Studio/native sampler parity do not establish visual acceptance.
 
 ## Application workspace design and acceptance
 
+Every internal app and every screen must expose editable, stable screen bindings
+and follow `docs/application-screen-contract.md` for both UI and backend behavior.
+Studio must edit real runtime-bound screens, not appearance-only forms or mock
+canvases. Preserve shared action dispatch, lifecycle, authorization and persistence
+when editing visuals. Incomplete adapters must remain recorded as open acceptance.
+
 All new and updated application interfaces must follow
 `assets/ui-design-kit/default/application-workspace.md` and the associated
 component reference boards. Keep compositor title bars and application menu,
