@@ -145,17 +145,19 @@ final class AppSceneTests: XCTestCase {
     }
     // ------------------------=
     // FUNC: testNativeBindingArtifact
-    // DESC: Writes the actual encoded layout for the native resolver integration test.
+    // DESC: Verifies native binding geometry and anchors without leaving an unused binary in the source tree.
     // ------------------=
     func testNativeBindingArtifact() throws {
         var document = fixture()
         document.apps[0].screens[0].edit("library.save") { $0.frame.x = 720 }
         let data = try document.runtimeData()
         XCTAssertEqual(data.count, 8 + 3 * 128)
-        let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .appending(path: "build/tmp")
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try data.write(to: root.appending(path: "app-scene-integration.bin"))
+        let record = 8 + 2 * 128
+        XCTAssertEqual(data[record + 1], 10) // Right and bottom anchors.
+        let values = stride(from: record + 2, to: record + 14, by: 2).map {
+            Int(data[$0]) | (Int(data[$0 + 1]) << 8)
+        }
+        XCTAssertEqual(values, [968, 580, 720, 520, 140, 40])
     }
 
 }

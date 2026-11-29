@@ -86,7 +86,7 @@ now apply field padding once; the Memory workspace uses the kit's 18-pixel body 
 Host behavioral checks exercise compact/normal/expanded bounds, menu actions, saved
 geometry reload, invalid-binding rejection, and sufficient dropdown text height.
 `builds/validation/sapphire-coverage/memory-host-uikit.png` records the host render.
-Inner collection/inspector controls, native Studio preview, and installed OS visual
+Individual category/metadata children, native Studio preview, and installed OS visual
 acceptance remain outstanding. Studio does not expose an unsupported Memory canvas.
 
 ## Task automation screen bindings
@@ -118,3 +118,25 @@ edges when Studio changes a button's width. Host checks cover saved Save-button
 movement, retained draft data and clipboard actions after reload, in addition to
 minimum and expanded window bounds. Individual metadata/category children and the
 native Studio preview are still outstanding; this is not full Memory acceptance.
+
+## Studio consistency QA — 2026-11-29
+
+- Screen changes, geometry edits, theme changes and viewport changes now gate the
+  canvas image and editing handles on the matching completed native render.
+  Previous-screen pixels cannot be edited under a new screen's handles.
+- Save/reload, undo/redo, fixed-header anchoring, invalid binding rejection and
+  binary parent-relative geometry are covered by the focused AppScene suite.
+- Removed the unused `tools/installer-designer/build/tmp/app-scene-integration.bin`.
+  The test now inspects encoded geometry directly and no longer emits this orphan.
+- Appearance profiles and their runtime loaders remain active compatibility
+  consumers and are retained. Uploaded artwork and user-authored templates are
+  preserved. These are not obsolete just because migration is incomplete.
+- Full all-app WYSIWYG and installed sapphire visual acceptance remain open as
+  detailed above; this QA pass does not establish an all-screen visual match.
+
+Current verification: six AppScene tests and 24 NativePreview tests passed.
+Studio packaging manifest: `20261129T193048636304Z-95766.json`.
+Native-preview manifest: `20261129T193213713896Z-95969.json`.
+Reviewed refreshed `editor-maximized.png` and `tasks-compact.png` production
+captures. The compact Tasks screen still lacks the standard full menu/search
+header; the existing coverage gap remains open.

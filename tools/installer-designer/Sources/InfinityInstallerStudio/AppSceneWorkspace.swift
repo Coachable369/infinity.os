@@ -18,6 +18,7 @@ struct AppSceneWorkspace: View {
     @State private var zoom: Double = 0.8
     @State private var snap = true
     @State private var viewport: NativePreviewViewport?
+    @State private var displayedPreviewKey: AppScenePreviewKey?
 
     var body: some View {
         if store.editingAppAppearance {
@@ -27,6 +28,8 @@ struct AppSceneWorkspace: View {
                     openSettings: { store.selectScreenCollection(.systemSettings, screen: 1) })
             }
         } else if ["editor", "tasks"].contains(designs.selectedID), let screen = scenes.selected(designs.selectedID) {
+            let previewKey = AppScenePreviewKey(document: scenes.document, app: designs.selectedID,
+                screen: screen.id, theme: store.uiKit.document, viewport: viewport)
             let canvasWidth = viewport?.width ?? screen.width
             let canvasHeight = viewport?.height ?? screen.height
             HSplitView {
@@ -57,12 +60,12 @@ struct AppSceneWorkspace: View {
                     Divider()
                     ScrollView([.horizontal, .vertical]) {
                         ZStack(alignment: .topLeading) {
-                            if let image = preview.image {
+                            if displayedPreviewKey == previewKey, let image = preview.image {
                                 Image(decorative: image, scale: 1).resizable().interpolation(.none)
                             } else {
                                 Color.clear.overlay(ProgressView("Rendering OS screen"))
                             }
-                            if viewport == nil {
+                            if viewport == nil && displayedPreviewKey == previewKey {
                                 ForEach(screen.elements) { element in
                                     AppSceneLayer(scenes: scenes, app: designs.selectedID,
                                         screen: screen, element: element, parentSize: screen.size, snap: snap)
@@ -89,12 +92,14 @@ struct AppSceneWorkspace: View {
                 }.frame(minWidth: 560)
                 inspector(screen).disabled(viewport != nil).frame(minWidth: 280, idealWidth: 310, maxWidth: 360)
             }
-            .task(id: AppScenePreviewKey(document: scenes.document, app: designs.selectedID, screen: screen.id, theme: store.uiKit.document, viewport: viewport)) {
+            .task(id: previewKey) {
                 do {
                     previewFailure = nil
                     try await Task.sleep(for: .milliseconds(140))
                     let snapshot = try NativePreviewSnapshot.captureAppScene(store, screen: screen, viewport: viewport)
                     await preview.update(snapshot)
+                    try Task.checkCancellation()
+                    if preview.phase == .ready { displayedPreviewKey = previewKey }
                 } catch is CancellationError {} catch { previewFailure = error.localizedDescription }
             }
             .onDisappear { preview.cancel() }
