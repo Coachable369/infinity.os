@@ -17,6 +17,14 @@ use ui::{command_terminal::{State,Position},geometry::Rect,terminal_vt::Terminal
 fn main(){
     let mut s=Box::new(State::new());
     assert_eq!(s.appearance.font,2);
+    s.remote=true;s.input[..5].copy_from_slice(b"draft");s.input_length=5;
+    s.search=true;s.menu=command_terminal::Menu::Appearance;s.help_detail=true;s.help_selected=7;
+    s.help_query_length=3;s.help_scroll=4;s.dragging=true;
+    s.open_help();
+    assert!(s.help&&s.remote);assert!(!s.help_detail&&!s.search&&!s.dragging);
+    assert_eq!((s.help_selected,s.help_query_length,s.help_scroll),(0,0,0));
+    assert_eq!(s.menu,command_terminal::Menu::None);assert_eq!(&s.input[..s.input_length],b"draft");
+
     let mut font_pixels=std::collections::HashSet::new();
     for font in 0..4 {
         let p=preferences::Preferences{font,..s.appearance};

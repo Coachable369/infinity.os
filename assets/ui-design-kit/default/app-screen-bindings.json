@@ -10423,6 +10423,27 @@
                   "fontSize": 16,
                   "material": 0,
                   "text": "Performance"
+                },
+                {
+                  "id": "menu.help",
+                  "title": "Help",
+                  "kind": "button",
+                  "frame": {
+                    "x": 1200,
+                    "y": 0,
+                    "width": 64,
+                    "height": 36
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "locked": false,
+                  "children": [],
+                  "hidden": false,
+                  "fontSize": 16,
+                  "material": 0,
+                  "text": "Help"
                 }
               ],
               "hidden": false,

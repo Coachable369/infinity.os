@@ -311,7 +311,7 @@ fn verify_terminal_bindings()->Result<(),String> {
     use crate::ui::{command_terminal::{State,Layout},geometry::{Rect,Point}};
     let before=render_terminal(1280,800,2);
     let mut data=include_bytes!("../assets/ui-design-kit/default/app-screens.bin").to_vec();
-    for (key,x) in [(b"terminal.workspace.menu.file".as_slice(),340u16),(b"terminal.workspace.search.field",24u16)] {
+    for (key,x) in [(b"terminal.workspace.menu.file".as_slice(),340u16),(b"terminal.workspace.search.field",24u16),(b"terminal.workspace.menu.help",1184u16)] {
         let record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==key.len()&&&r[16..16+key.len()]==key).ok_or("Missing terminal binding")?;
         record[6..8].copy_from_slice(&x.to_le_bytes());
         if key.ends_with(b"field"){record[10..12].copy_from_slice(&1128u16.to_le_bytes());}
@@ -324,6 +324,9 @@ fn verify_terminal_bindings()->Result<(),String> {
         let layout=state.layout(body,toolbar,scale);
         let menu=Layout::header_menus(toolbar,scale)[0];
         assert_eq!(menu.x,340*scale as i32);assert_eq!(menu.height,36*scale as u32);
+        let help=Layout::help_menu(toolbar,scale);
+        assert_eq!(help.right(),toolbar.right()-32*scale as i32);assert_eq!(help.height,36*scale as u32);
+        assert!(help.contains(Point{x:help.x+1,y:help.y+1}));
         assert_eq!(layout.field.x,24*scale as i32);assert_eq!(layout.field.height,32*scale as u32);
         assert!(layout.field.contains(Point{x:layout.field.x+1,y:layout.field.y+1}));
         assert!(!layout.field.contains(Point{x:17*scale as i32,y:layout.field.y+1}));

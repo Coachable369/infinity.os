@@ -160,6 +160,7 @@ impl ConsoleRuntime {
         if !self.command_terminal_visible()||crate::ui::terminal_edit::inspect(|s|s.active)||self.app_window_dragging{return false;}
         let l=SystemLayout::new(self.system.framebuffer_width,self.system.framebuffer_height);let point=l.point(self.pointer_x,self.pointer_y);let g=self.command_terminal_layout();
         let headers=Layout::header_menus(g.toolbar,g.scale);
+        if clicked&&Layout::help_menu(g.toolbar,g.scale).contains(point){self.shell_menu=0;terminal::mutate(|s|s.open_help());return true;}
         if clicked&&headers[1].contains(point){self.shell_menu=0;terminal::mutate(|s|{s.search=false;s.menu=if s.menu==Menu::None{Menu::Appearance}else{Menu::None};s.menu_row=0;s.setting_edit=false;s.changed();});return true;}
         if terminal::inspect(|s|s.menu!=Menu::None)&&clicked {
             let hit=terminal::inspect(|s|g.preference_hit(s,point));

@@ -31,6 +31,11 @@ impl super::DisplayDevice {
             if active {self.app_dropdown_row(Rect{y:rect.y+2*s as i32,height:32*s as u32,..rect},true,s);}
             self.app_label(Rect{x:rect.x+8*s as i32,width:rect.width.saturating_sub(16*s as u32),..rect},label,TEXT,false,s);
         }
+        if terminal {
+            let rect=crate::ui::command_terminal::Layout::help_menu(toolbar,s);
+            if crate::ui::command_terminal::inspect(|state|state.help) {self.app_dropdown_row(Rect{y:rect.y+2*s as i32,height:32*s as u32,..rect},true,s);}
+            self.app_label(Rect{x:rect.x+8*s as i32,width:rect.width.saturating_sub(16*s as u32),..rect},b"Help",TEXT,false,s);
+        }
     }
     // ------------------------=
     // FUNC: native_application_file_menu

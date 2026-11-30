@@ -11186,6 +11186,27 @@
                   "material" : 0,
                   "text" : "Performance",
                   "title" : "Performance"
+                },
+                {
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "fontSize": 16,
+                  "frame": {
+                    "height": 36,
+                    "width": 64,
+                    "x": 1200,
+                    "y": 0
+                  },
+                  "hidden": false,
+                  "id": "menu.help",
+                  "kind": "button",
+                  "locked": false,
+                  "material": 0,
+                  "text": "Help",
+                  "title": "Help"
                 }
               ],
               "fontSize" : 16,

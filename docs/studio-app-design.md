@@ -254,3 +254,19 @@ compile check passed. Reviewed capture:
 `20261130T042901338958Z-10663.json`.
 These are host checks; installed visual acceptance and full app binding coverage
 remain open. No ISO publication is claimed by this change.
+
+## Terminal Help header (2026-11-29)
+
+The fixed menu row now includes a right-anchored Help action registered in Studio
+and consumed by the production pointer/painter paths. It opens the existing
+command catalog, clears conflicting transient menus and preserves the command
+draft and remote session. Binding relocation, normal/maximized/restored geometry,
+changed production pixels, terminal state/SSH behavior, seven Studio tests and the
+ARM compile check passed. Host capture:
+`builds/validation/app-scene/terminal-help-header.png` (RGBA byte order).
+Manifests: `20261130T043457263264Z-11078.json`,
+`20261130T043624454886Z-11190.json`, `20261130T043629120169Z-11189.json`,
+`20261130T043858927619Z-11417.json`.
+This verifies header placement and dispatch state, not installed OS visual parity
+or full editable coverage of the Help catalog. ARM publication remains pending
+complete application coverage and installed rendering acceptance.

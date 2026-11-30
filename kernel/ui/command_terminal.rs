@@ -52,6 +52,16 @@ impl State {
     // ------------------=
     pub fn changed(&mut self) { self.revision=self.revision.wrapping_add(1); }
     // ------------------------=
+    // FUNC: open_help
+    // DESC: Opens the command catalog without discarding a local draft or remote session.
+    // ------------------=
+    pub fn open_help(&mut self) {
+        self.help=true;self.help_detail=false;self.help_selected=0;
+        self.help_query.fill(0);self.help_query_length=0;self.help_scroll=0;
+        self.search=false;self.menu=Menu::None;self.setting_edit=false;
+        self.dragging=false;self.scroll_drag=false;self.changed();
+    }
+    // ------------------------=
     // FUNC: clear
     // DESC: Erases history and all transient selection/search coordinates in place.
     // ------------------=
@@ -331,6 +341,17 @@ impl Layout {
         let next=bind(b"terminal.workspace.search.next",next);
         let close=bind(b"terminal.workspace.search.close",close);
         Self{body,text,status,toolbar,appearance,find,clipboard,field,previous,next,close,track,cell,line,scale:s}
+    }
+    // ------------------------=
+    // FUNC: help_menu
+    // DESC: Anchors the editable command catalog action to the right of fixed menu chrome.
+    // ------------------=
+    pub fn help_menu(toolbar:Rect,scale:usize)->Rect {
+        let s=scale.max(1) as u32;
+        let parent=Rect{x:toolbar.x,y:toolbar.y-(36*s)as i32,width:toolbar.width,height:36*s};
+        let width=(64*s).min(toolbar.width);
+        let fallback=Rect{x:toolbar.right()-(width+16*s).min(toolbar.width)as i32,y:parent.y,width,height:36*s};
+        super::app_scene::geometry(b"terminal.workspace.menu.help",parent,scale,fallback)
     }
     // ------------------------=
     // FUNC: header_menus
