@@ -162,8 +162,8 @@ impl ConsoleRuntime {
         let headers=Layout::header_menus(g.toolbar,g.scale);
         if clicked&&headers[1].contains(point){self.shell_menu=0;terminal::mutate(|s|{s.search=false;s.menu=if s.menu==Menu::None{Menu::Appearance}else{Menu::None};s.menu_row=0;s.setting_edit=false;s.changed();});return true;}
         if terminal::inspect(|s|s.menu!=Menu::None)&&clicked {
-            let (rect,row)=terminal::inspect(|s|g.menu_rect(s));
-            if rect.contains(point){terminal::mutate(|s|{s.menu_row=((point.y-rect.y)as usize/row).min(terminal::PREFERENCE_ROWS-1);s.setting_edit=false;});self.command_terminal_adjust(1);}
+            let hit=terminal::inspect(|s|g.preference_hit(s,point));
+            if let Some(index)=hit{terminal::mutate(|s|{s.menu_row=index;s.setting_edit=false;});self.command_terminal_adjust(1);}
             else{terminal::mutate(|s|{s.menu=Menu::None;s.setting_edit=false;s.changed();});return false;}return true;
         }
         if self.shell_menu==20 || self.shell_menu==21{return false;}

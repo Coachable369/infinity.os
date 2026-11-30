@@ -11316,6 +11316,212 @@
           "id" : "workspace",
           "title" : "Terminal workspace",
           "width" : 1280
+        },
+        {
+          "elements" : [
+            {
+              "anchors" : [
+                "left",
+                "top"
+              ],
+              "children" : [
+                {
+                  "anchors" : [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 30,
+                    "width" : 224,
+                    "x" : 6,
+                    "y" : 0
+                  },
+                  "hidden" : false,
+                  "id" : "row0",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Font",
+                  "title" : "Font"
+                },
+                {
+                  "anchors" : [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 30,
+                    "width" : 224,
+                    "x" : 6,
+                    "y" : 30
+                  },
+                  "hidden" : false,
+                  "id" : "row1",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Size",
+                  "title" : "Size"
+                },
+                {
+                  "anchors" : [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 30,
+                    "width" : 224,
+                    "x" : 6,
+                    "y" : 60
+                  },
+                  "hidden" : false,
+                  "id" : "row2",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Scheme",
+                  "title" : "Scheme"
+                },
+                {
+                  "anchors" : [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 30,
+                    "width" : 224,
+                    "x" : 6,
+                    "y" : 90
+                  },
+                  "hidden" : false,
+                  "id" : "row3",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Rows",
+                  "title" : "Rows"
+                },
+                {
+                  "anchors" : [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 30,
+                    "width" : 224,
+                    "x" : 6,
+                    "y" : 120
+                  },
+                  "hidden" : false,
+                  "id" : "row4",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Columns",
+                  "title" : "Columns"
+                },
+                {
+                  "anchors" : [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 30,
+                    "width" : 224,
+                    "x" : 6,
+                    "y" : 150
+                  },
+                  "hidden" : false,
+                  "id" : "row5",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Opacity",
+                  "title" : "Opacity"
+                },
+                {
+                  "anchors" : [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 30,
+                    "width" : 224,
+                    "x" : 6,
+                    "y" : 180
+                  },
+                  "hidden" : false,
+                  "id" : "row6",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Background",
+                  "title" : "Background"
+                },
+                {
+                  "anchors" : [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 30,
+                    "width" : 224,
+                    "x" : 6,
+                    "y" : 210
+                  },
+                  "hidden" : false,
+                  "id" : "row7",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Restore defaults",
+                  "title" : "Restore defaults"
+                }
+              ],
+              "fontSize" : 16,
+              "frame" : {
+                "height" : 240,
+                "width" : 236,
+                "x" : 72,
+                "y" : 84
+              },
+              "hidden" : false,
+              "id" : "panel",
+              "kind" : "panel",
+              "locked" : false,
+              "material" : 0,
+              "text" : "",
+              "title" : "Preferences menu"
+            }
+          ],
+          "height" : 800,
+          "id" : "preferences",
+          "title" : "Terminal preferences",
+          "width" : 1280
         }
       ]
     }

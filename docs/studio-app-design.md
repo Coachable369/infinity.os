@@ -220,3 +220,19 @@ compile check passed. Evidence: `builds/validation/app-scene/terminal-search.png
 This is production-painter evidence on the host, not installed-OS acceptance.
 The Terminal secondary screens, right-aligned Help, app-scoped assistant entry,
 and remaining catalog apps are still pending. No new ISO is published yet.
+
+## Terminal Preferences bindings (2026-11-29)
+
+The Preferences panel and its eight rows now have real Studio bindings. The OS
+and Studio use the same production panel painter and pointer geometry. Editing
+panel position or a row position changes both pixels and the actual hit target;
+no preference actions or terminal/SSH input semantics were replaced.
+
+Native relocation/pixel checks passed at normal, maximized, 2x and restored sizes,
+as did the existing transcript-search regression, seven Studio save/reload tests,
+and the ARM compile check. The reviewed host capture is
+`builds/validation/app-scene/terminal-preferences.png`. Manifests:
+`20261130T041311100645Z-9610.json`, `20261130T041334980225Z-9626.json`,
+`20261130T041416879265Z-9655.json`, `20261130T041527330456Z-9790.json`.
+Installed-OS visual acceptance, remaining Terminal modes and the other app
+adapters are still pending. This change does not publish an ISO.

@@ -1,6 +1,6 @@
 //! Shared Command Window renderer; outer chrome remains compositor-owned.
 use super::DisplayDevice;
-use crate::ui::{command_terminal::{self as terminal,Menu,Layout},command_terminal_paint::{self as paint,Canvas},geometry::Rect,editor_tools::preferences::{self,Preferences}};
+use crate::ui::{command_terminal::{self as terminal,Layout},command_terminal_paint::{self as paint,Canvas},geometry::Rect,editor_tools::preferences::Preferences};
 use super::command_terminal_surface::Surface;
 impl DisplayDevice {
     // ------------------------=
@@ -64,24 +64,7 @@ impl DisplayDevice {
         terminal::inspect(|s|{
             self.command_terminal_search(g,s);
             self.command_terminal_status(g,s);
-            use core::fmt::Write;
-            if s.menu!=Menu::None {
-                let (rect,row)=g.menu_rect(s);self.app_dropdown_panel(rect,scale);
-                for i in 0..terminal::PREFERENCE_ROWS {let r=Rect{x:rect.x+6*scale as i32,y:rect.y+(i*row)as i32,width:rect.width.saturating_sub(12*scale as u32),height:row as u32};
-                    self.app_dropdown_row(r,i==s.menu_row,scale);
-                    let mut b=crate::runtime::console_execution::Bytes::<128>::new();
-                    match i {
-                        0=>{b.write(b"Font: ");b.write(preferences::FONTS[s.appearance.font as usize]);},
-                        1=>{b.write(b"Size: ");b.write(preferences::SIZE_NAMES[s.appearance.size as usize]);},
-                        2=>{b.write(b"Scheme: ");b.write(preferences::NAMES[s.appearance.scheme as usize]);},
-                        3=>{if s.setting_edit&&s.menu_row==3{let _=write!(b,"Rows: [{}] Enter",s.setting_value);}else if s.row_override==0{b.write(b"Rows: Auto");}else{let _=write!(b,"Rows: {}",s.row_override);}},
-                        4=>{if s.setting_edit&&s.menu_row==4{let _=write!(b,"Columns: [{}] Enter",s.setting_value);}else if s.column_override==0{b.write(b"Columns: Auto");}else{let _=write!(b,"Columns: {}",s.column_override);}},
-                        5=>{let _=write!(b,"Opacity: {}%",(s.opacity as usize*100+127)/255);},
-                        6=>{b.write(b"Background: ");b.write(terminal::BACKGROUNDS[s.background as usize].0);},
-                        _=>b.write(b"Restore defaults"),
-                    }self.app_menu_label(Rect{x:r.x+6*scale as i32,width:r.width.saturating_sub(12*scale as u32),..r},b.bytes(),(235,242,250),scale);
-                }
-            }
+            self.command_terminal_preferences(g,s);
         });
     }
 }

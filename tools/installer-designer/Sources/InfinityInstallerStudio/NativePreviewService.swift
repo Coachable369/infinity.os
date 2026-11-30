@@ -158,9 +158,9 @@ struct NativePreviewSnapshot: Equatable, Sendable {
                 bytes: try NativePreviewBitmapCache.read(UIKitAssetCatalog.resolvedURL(replacementSources[target]!, root: root))))
         }
         let sceneApp = appScene.flatMap { scene in store.appScenes.document.apps.first { $0.screens.contains(scene) }?.id }
-        let taskScreen = appScene.flatMap { store.appScenes.screens("tasks").firstIndex(of: $0) } ?? 0
+        let sceneIndex = appScene.flatMap { store.appScenes.screens(sceneApp ?? "").firstIndex(of: $0) } ?? 0
         return Self(projectRoot: root, template: try appScene == nil ? RuntimeTemplateCodec.encode(document, assetRoot: root, collection: collection, theme: store.uiKit.document) : store.appScenes.document.runtimeData(),
-            kind: appScene == nil ? kind : (sceneApp ?? "editor"), screen: appScene == nil ? store.selectedScreenID : (sceneApp == "tasks" ? taskScreen : (appScene?.id == "unsaved" ? 1 : 0)), width: width, height: height, atlas: atlas, glyphs: glyphs,
+            kind: appScene == nil ? kind : (sceneApp ?? "editor"), screen: appScene == nil ? store.selectedScreenID : (["tasks", "terminal"].contains(sceneApp ?? "") ? sceneIndex : (appScene?.id == "unsaved" ? 1 : 0)), width: width, height: height, atlas: atlas, glyphs: glyphs,
             styles: try store.uiKit.document.runtimeStyles(), background: try NativePreviewBitmapCache.read(backgroundURL), assets: assets,
             tokens: try store.uiKit.document.runtimeTokens(), state: appScene == nil ? store.nativePreviewState : .normal,
             simulation: appScene != nil ? NativePreviewSimulation() : store.nativePreviewSimulation.resolved(collection: collection,

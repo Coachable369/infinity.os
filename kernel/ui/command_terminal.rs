@@ -419,8 +419,31 @@ impl Layout {
         let row=(30*self.scale).min(available/state.menu_count().max(1)).max(1);
         let width=(236*self.scale).min(self.body.width as usize);
         let x=if state.menu==Menu::Clipboard{self.clipboard.x}else{Self::header_menus(self.toolbar,self.scale)[1].x};
-        (Rect{x:x.min(self.body.right()-width as i32).max(self.body.x),y:top,width:width as u32,height:(row*state.menu_count())as u32},row)
+        let fallback=Rect{x:x.min(self.body.right()-width as i32).max(self.body.x),y:top,width:width as u32,height:(row*state.menu_count())as u32};
+        let origin=top-84*self.scale as i32;
+        let parent=Rect{x:self.toolbar.x,y:origin,width:self.toolbar.width,height:(self.body.bottom()-origin+16*self.scale as i32).max(1)as u32};
+        let panel=super::app_scene::geometry(b"terminal.preferences.panel",parent,self.scale,fallback);
+        (panel,row)
     }
+    // ------------------------=
+    // FUNC: preference_row
+    // DESC: Resolves each actual preference target from the editable Studio panel.
+    // ------------------=
+    pub fn preference_row(self,state:&State,index:usize)->Rect {
+        let (panel,row)=self.menu_rect(state);
+        let fallback=Rect{x:panel.x+6*self.scale as i32,y:panel.y+(index*row)as i32,width:panel.width.saturating_sub(12*self.scale as u32),height:row as u32};
+        let mut key=*b"terminal.preferences.row0";key[24]=b'0'+index.min(7)as u8;
+        super::app_scene::geometry(&key,panel,self.scale,fallback)
+    }
+    // ------------------------=
+    // FUNC: preference_hit
+    // DESC: Finds the visible preference row while keeping panel padding noninteractive.
+    // ------------------=
+    pub fn preference_hit(self,state:&State,point:Point)->Option<usize> {
+        if !self.menu_rect(state).0.contains(point){return None;}
+        (0..PREFERENCE_ROWS).find(|&i|self.preference_row(state,i).contains(point))
+    }
+
 }
 static mut STATE: State=State::new();
 // ------------------------=

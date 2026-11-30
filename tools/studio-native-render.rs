@@ -114,7 +114,8 @@ fn render_terminal(width:usize,height:usize,screen:u8)->Vec<u8> {
     let mut state=Box::new(State::new());state.session([1;16],true);
     state.line(b"InfinityOS command session");state.line(b"Type help to browse available commands.");
     state.publish(b"/home/default",b"",0);
-    if screen==1{state.search_action(SearchAction::Open);for b in b"help"{state.search_action(SearchAction::Type(*b));}}
+    if screen==2{state.search_action(SearchAction::Open);for b in b"help"{state.search_action(SearchAction::Type(*b));}}
+    if screen==1{state.menu=crate::ui::command_terminal::Menu::Appearance;}
     let g=state.layout(body,toolbar,1);state.reflow(g.columns(),g.rows());
     let mut pixels=vec![0u32;width*height];
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
@@ -127,6 +128,7 @@ fn render_terminal(width:usize,height:usize,screen:u8)->Vec<u8> {
     crate::ui::command_terminal_paint::content(&mut surface,&state,g,true);
     display.command_terminal_search(g,&state);
     display.command_terminal_status(g,&state);
+    display.command_terminal_preferences(g,&state);
     display.precision_window_frame(Rect{x:0,y:0,width:width as u32,height:height as u32},true,1);
     let mut rgba=Vec::with_capacity(width*height*4);
     for p in pixels{rgba.extend_from_slice(&[p as u8,(p>>8)as u8,(p>>16)as u8,255]);}rgba
@@ -268,12 +270,46 @@ fn verify_task_bindings() -> Result<(), String> {
 }
 
 // ------------------------=
+// FUNC: verify_terminal_preferences
+// DESC: Verifies authored preference geometry drives both production paint and pointer hit regions.
+// ------------------=
+fn verify_terminal_preferences()->Result<(),String> {
+    use crate::ui::{command_terminal::{State,Menu},geometry::{Rect,Point}};
+    let before=render_terminal(1280,800,1);
+    let mut data=include_bytes!("../assets/ui-design-kit/default/app-screens.bin").to_vec();
+    for (key,x) in [(b"terminal.preferences.panel".as_slice(),400u16),(b"terminal.preferences.row0",20u16)] {
+        let record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==key.len()&&&r[16..16+key.len()]==key).ok_or("Missing preference binding")?;
+        record[6..8].copy_from_slice(&x.to_le_bytes());
+        if key.ends_with(b"row0"){record[10..12].copy_from_slice(&210u16.to_le_bytes());}
+    }
+    ASSETS.set(PreviewAssets{values:Vec::new(),precision:None,background:Vec::new(),template:data}).map_err(|_|"Preview already initialized")?;
+    let mut state=Box::new(State::new());state.menu=Menu::Appearance;
+    for (width,height,scale) in [(1280,800,1),(1920,1080,1),(2560,1600,2),(1280,800,1)] {
+        let toolbar=Rect{x:0,y:84*scale as i32,width,height:42*scale as u32};
+        let body=Rect{x:16*scale as i32,y:138*scale as i32,width:width-32*scale as u32,height:height-154*scale as u32};
+        let layout=state.layout(body,toolbar,scale);let panel=layout.menu_rect(&state).0;
+        assert_eq!(panel.x,400*scale as i32);
+        for index in 0..8 {
+            let row=layout.preference_row(&state,index);
+            assert_eq!(row.height,30*scale as u32);
+            assert_eq!(layout.preference_hit(&state,Point{x:row.x+1,y:row.y+1}),Some(index));
+        }
+        assert_eq!(layout.preference_row(&state,0).x,420*scale as i32);
+        assert_eq!(layout.preference_hit(&state,Point{x:73*scale as i32,y:85*scale as i32}),None);
+    }
+    let after=render_terminal(1280,800,1);let mut count=0;
+    for y in 0..800 {for x in 0..1280 {let p=(y*1280+x)*4;
+        if before[p..p+4]!=after[p..p+4]{assert!((80..330).contains(&y));count+=1;}
+    }}assert!(count>0);Ok(())
+}
+
+// ------------------------=
 // FUNC: verify_terminal_bindings
 // DESC: Checks Studio menu and search edits move production pixels and hit targets at restored and scaled sizes.
 // ------------------=
 fn verify_terminal_bindings()->Result<(),String> {
     use crate::ui::{command_terminal::{State,Layout},geometry::{Rect,Point}};
-    let before=render_terminal(1280,800,1);
+    let before=render_terminal(1280,800,2);
     let mut data=include_bytes!("../assets/ui-design-kit/default/app-screens.bin").to_vec();
     for (key,x) in [(b"terminal.workspace.menu.file".as_slice(),340u16),(b"terminal.workspace.search.field",24u16)] {
         let record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==key.len()&&&r[16..16+key.len()]==key).ok_or("Missing terminal binding")?;
@@ -295,7 +331,7 @@ fn verify_terminal_bindings()->Result<(),String> {
         assert!(layout.previous.right()<=layout.next.x);assert!(layout.next.right()<=layout.close.x);
         assert_eq!(Layout::default_header_menus(toolbar,scale)[0].x,16*scale as i32);
     }
-    let after=render_terminal(1280,800,1);let mut count=0;
+    let after=render_terminal(1280,800,2);let mut count=0;
     for y in 0..800 {for x in 0..1280 {let p=(y*1280+x)*4;
         if before[p..p+4]!=after[p..p+4]{assert!((48..126).contains(&y));count+=1;}
     }}assert!(count>0);Ok(())
@@ -391,6 +427,7 @@ fn read_bounded(path:&Path,root:&Path,limit:u64)->Result<Vec<u8>,String> {
 pub(crate) fn run()->Result<(),String> {
     let args:Vec<String>=std::env::args().skip(1).collect();
     if args == ["--verify-task-bindings"] { return verify_task_bindings(); }
+    if args == ["--verify-terminal-preferences"] { return verify_terminal_preferences(); }
     if args == ["--verify-terminal-bindings"] { return verify_terminal_bindings(); }
     if args == ["--verify-editor-bindings"] { return verify_editor_bindings(); }
     let mut template=None;let mut output=None;let mut background=None;

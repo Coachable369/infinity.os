@@ -10539,6 +10539,212 @@
               "text": ""
             }
           ]
+        },
+        {
+          "id": "preferences",
+          "title": "Terminal preferences",
+          "width": 1280,
+          "height": 800,
+          "elements": [
+            {
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "children": [
+                {
+                  "id": "row0",
+                  "title": "Font",
+                  "text": "Font",
+                  "kind": "button",
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "frame": {
+                    "x": 6,
+                    "y": 0,
+                    "width": 224,
+                    "height": 30
+                  },
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0
+                },
+                {
+                  "id": "row1",
+                  "title": "Size",
+                  "text": "Size",
+                  "kind": "button",
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "frame": {
+                    "x": 6,
+                    "y": 30,
+                    "width": 224,
+                    "height": 30
+                  },
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0
+                },
+                {
+                  "id": "row2",
+                  "title": "Scheme",
+                  "text": "Scheme",
+                  "kind": "button",
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "frame": {
+                    "x": 6,
+                    "y": 60,
+                    "width": 224,
+                    "height": 30
+                  },
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0
+                },
+                {
+                  "id": "row3",
+                  "title": "Rows",
+                  "text": "Rows",
+                  "kind": "button",
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "frame": {
+                    "x": 6,
+                    "y": 90,
+                    "width": 224,
+                    "height": 30
+                  },
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0
+                },
+                {
+                  "id": "row4",
+                  "title": "Columns",
+                  "text": "Columns",
+                  "kind": "button",
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "frame": {
+                    "x": 6,
+                    "y": 120,
+                    "width": 224,
+                    "height": 30
+                  },
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0
+                },
+                {
+                  "id": "row5",
+                  "title": "Opacity",
+                  "text": "Opacity",
+                  "kind": "button",
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "frame": {
+                    "x": 6,
+                    "y": 150,
+                    "width": 224,
+                    "height": 30
+                  },
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0
+                },
+                {
+                  "id": "row6",
+                  "title": "Background",
+                  "text": "Background",
+                  "kind": "button",
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "frame": {
+                    "x": 6,
+                    "y": 180,
+                    "width": 224,
+                    "height": 30
+                  },
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0
+                },
+                {
+                  "id": "row7",
+                  "title": "Restore defaults",
+                  "text": "Restore defaults",
+                  "kind": "button",
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "frame": {
+                    "x": 6,
+                    "y": 210,
+                    "width": 224,
+                    "height": 30
+                  },
+                  "fontSize": 16,
+                  "hidden": false,
+                  "locked": false,
+                  "material": 0
+                }
+              ],
+              "fontSize": 16,
+              "frame": {
+                "x": 72,
+                "y": 84,
+                "width": 236,
+                "height": 240
+              },
+              "hidden": false,
+              "id": "panel",
+              "kind": "panel",
+              "locked": false,
+              "material": 0,
+              "text": "",
+              "title": "Preferences menu"
+            }
+          ]
         }
       ]
     }
