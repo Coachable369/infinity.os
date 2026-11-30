@@ -15,6 +15,42 @@ from infinitycode_model import Project, KINDS, WIDTH, validate, export_source, c
 
 class ProjectTests(unittest.TestCase):
     # ------------------------=
+    # FUNC: test_authored_tabs_and_workspace_search
+    # DESC: Reopens a modified Studio layout and exercises placement and search across real IDE tabs.
+    # ------------------=
+    @unittest.skipUnless(os.environ.get("INFINITYCODE_GUI_TEST") == "1", "explicit GUI session required")
+    def test_authored_tabs_and_workspace_search(self):
+        import tkinter as tk
+        from infinitycode import Studio
+        doc = json.loads((ROOT / "runtime/install/System/app-screens.json").read_text())
+        screens = next(app["screens"] for app in doc["apps"] if app["id"] == "code")
+        with tempfile.TemporaryDirectory() as directory:
+            for index, screen in enumerate(screens):
+                toolbar = next(element for element in screen["elements"] if element["id"] == "toolbar")
+                button = next(element for element in toolbar["children"] if element["id"] == "toolbar.open")
+                button["frame"]["x"] = 140 + 10 * index
+            path = Path(directory) / "screens.json"
+            path.write_text(json.dumps(doc))
+            root = tk.Tk()
+            try:
+                app = Studio(root, scene_path=path)
+                for index in (0, 1, 2, 0):
+                    app.tabs.select(index)
+                    root.update()
+                    self.assertEqual(app.controls["toolbar.open"].winfo_x(), 140 + 10 * index)
+                    if index:
+                        editor = app.source if index == 1 else app.methods
+                        editor.insert("1.0", "needle ")
+                        app.search_workspace("needle")
+                        self.assertEqual(editor.index("sel.first"), "1.0")
+                        self.assertEqual(editor.index("sel.last"), "1.6")
+                    else:
+                        app.search_workspace("Button")
+                        self.assertEqual(app.toolbox_filter.get(), "Button")
+            finally:
+                root.destroy()
+
+    # ------------------------=
     # FUNC: test_uikit_scrollbar_drag
     # DESC: Exercises the themed proportional thumb through real Tk pointer events and verifies content scrolling.
     # ------------------=

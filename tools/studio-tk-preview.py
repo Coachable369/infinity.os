@@ -123,6 +123,12 @@ def render(kind, index, scene, design, output, width, height):
                     player.library()
                     window = player.picker
                     bindings = player.library_scene
+            elif kind == "code" and index in (0, 1, 2):
+                from infinitycode import Studio
+                ide = Studio(root, scene_path=scene)
+                ide.tabs.select(index)
+                ide.bind_tab()
+                bindings = ide.scene
             elif kind == "fabric" and index in (0, 1):
                 manager = runpy.run_path(str(SYSTEM / "infinity-fabric.py"))["FabricManager"](root, scene_path=scene)
                 if index == 1:

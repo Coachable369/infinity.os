@@ -9,7 +9,7 @@ from tkinter import ttk, messagebox
 from infinitycode_model import counter_widget, form_size, Project, KINDS, WIDTH, HEIGHT, make_widget, export_source, configure_theme, configure_workspace_bounds
 
 from infinity_uikit_artwork import COLORS
-from infinity_uikit import MENU_HEIGHT, TOOLBAR_HEIGHT, workspace_tabs, workspace_controls, workspace_menu
+from infinity_uikit import MENU_HEIGHT, TOOLBAR_HEIGHT, workspace_tabs, workspace_controls, workspace_header
 
 
 class Studio:
@@ -17,7 +17,7 @@ class Studio:
     # FUNC: __init__
     # DESC: Builds the first native Python workspace with shared designer/export geometry and persistent project controls.
     # ------------------=
-    def __init__(self, root):
+    def __init__(self, root, scene_path="/System/app-screens.json"):
         self.root, self.project = root, Project()
         self.selected, self.drag = None, None
         self.widgets, self.generated = {}, ""
@@ -44,11 +44,10 @@ class Studio:
         style.configure("Workspace.TMenubutton", background=COLORS["panel"], foreground=COLORS["text"],
                         padding=(12,6), font=("Inter",-15), relief="flat")
         style.map("Workspace.TMenubutton", background=[("active",COLORS["accent"]),("focus",COLORS["accent"])])
-        bar = tk.Frame(root, bg=COLORS["panel"], padx=8, height=MENU_HEIGHT)
-        self.menu_bar = bar
-        bar.pack_propagate(False)
-        bar.pack(fill="x")
-        for title, actions in (
+        self.scene_path = scene_path
+        self.scene = None
+        self.scene_id = None
+        menus = (
             ("File", (("New form", self.new_form), ("New widget", self.new_widget),
                       ("Open...", self.open_project), ("Save", self.save), ("Save As...", self.save_as),
                       ("Export Python", self.export), ("Exit", self.close))),
@@ -59,22 +58,25 @@ class Studio:
             ("View", (("Zoom in   Cmd +", lambda:self.set_zoom(self.zoom+0.1)),
                       ("Zoom out   Cmd -", lambda:self.set_zoom(self.zoom-0.1)),
                       ("Actual size   Cmd 0", lambda:self.set_zoom(1.0)))),
-            ("Help", (("Designer help", self.help),))):
-            button = ttk.Menubutton(bar, text=title, style="Workspace.TMenubutton", width=0)
-            menu = tk.Menu(button, tearoff=False, bg=COLORS["panel"], fg="white", activebackground=COLORS["accent"])
-            for label, action in actions:
-                menu.add_command(label=label, command=lambda fn=action:self.perform(fn))
-            workspace_menu(button, menu)
-            button.pack(side="right" if title=="Help" else "left")
+            ("Help", (("Designer help", self.help),)))
+        commands = [(title, [(label, lambda fn=fn: self.perform(fn)) for label, fn in items])
+                    for title, items in menus]
+        self.header = workspace_header(root, commands, "Find in workspace", self.search_workspace)
+        self.menu_bar = self.header["menu"]
         self.control_copy = None
         toolbar = ttk.Frame(root, padding=(12,6), height=TOOLBAR_HEIGHT)
         self.toolbar = toolbar
         toolbar.pack_propagate(False)
         toolbar.pack(fill="x")
-        ttk.Label(toolbar,text="Design workspace",style="Heading.TLabel").pack(side="left",padx=(0,14))
-        for title,action in (("Open",self.open_project),("Save",self.save),("Check Python",self.check_python),("Generate Python",self.generate)):
-            ttk.Button(toolbar,text=title,style="Accent.TButton" if title=="Generate Python" else "TButton",
-                       command=lambda fn=action:self.perform(fn)).pack(side="left",padx=3)
+        heading = ttk.Label(toolbar,text="Design workspace",style="Heading.TLabel")
+        heading.pack(side="left",padx=(0,14))
+        self.controls = dict(self.header, toolbar=toolbar, heading=heading)
+        for key,title,action in (("open","Open",self.open_project),("save","Save",self.save),
+                                 ("check","Check Python",self.check_python),("generate","Generate Python",self.generate)):
+            button = ttk.Button(toolbar,text=title,style="Accent.TButton" if key=="generate" else "TButton",
+                                command=lambda fn=action:self.perform(fn))
+            button.pack(side="left",padx=3)
+            self.controls["toolbar." + key] = button
         footer = ttk.Frame(root, padding=(12,5))
         footer.pack(side="bottom",fill="x")
         workspace = ttk.Frame(root, padding=8)
@@ -94,10 +96,6 @@ class Studio:
         toolbox_view.bind("<Configure>",lambda event:toolbox_view.itemconfigure(toolbox_item,width=event.width))
         ttk.Label(left, text="Toolbox", style="Heading.TLabel").pack(anchor="w", pady=(0,8))
         self.toolbox_filter = tk.StringVar()
-        search = ttk.Entry(left,textvariable=self.toolbox_filter,width=16)
-        ttk.Label(left,text="Filter controls").pack(anchor="w")
-        search.pack(fill="x",pady=(2,6))
-        search.bind("<ButtonPress-1>",lambda event:search.focus_force(),add="+")
         self.palette = ttk.Frame(left)
         self.palette.pack(fill="x")
         self.palette_items = []
@@ -211,12 +209,14 @@ class Studio:
             editor.edit_modified(False)
             editor.tag_configure("diagnostic", background="#602D42", foreground=COLORS["text"])
             editor.bind("<Control-Return>",lambda event:self.check_python())
-        ttk.Label(footer,text="Project").pack(side="left",padx=(0,6))
+        path_label = ttk.Label(footer, text="Project")
+        path_label.pack(side="left", padx=(0,6))
         self.path = ttk.Entry(footer, width=38)
         self.path.insert(0, "/data/project.yaml" if sys.platform == "infinityos" else os.path.abspath("project.yaml"))
         self.path.pack(side="left")
         self.status = tk.StringVar(root, "Ready")
-        ttk.Label(footer, textvariable=self.status).pack(side="left", padx=12)
+        status_label = ttk.Label(footer, textvariable=self.status)
+        status_label.pack(side="left", padx=12)
         self.popup = tk.Menu(root, tearoff=False, bg=COLORS["panel"], fg="white", activebackground=COLORS["accent"])
         self.popup.add_command(label="View / edit code behind",command=lambda:self.perform(self.code_behind))
         self.popup.add_command(label="Save project and code",command=lambda:self.perform(self.save))
@@ -229,7 +229,58 @@ class Studio:
             root.bind(f"<{modifier}-equal>",lambda event:self.set_zoom(self.zoom+0.1))
             root.bind(f"<{modifier}-minus>",lambda event:self.set_zoom(self.zoom-0.1))
             root.bind(f"<{modifier}-0>",lambda event:self.set_zoom(1.0))
+        self.controls.update(workspace=workspace, toolbox=self.toolbox, inspector=self.inspector,
+                             tabs=self.tabs, status=footer, path=self.path,
+                             path_label=path_label, status_label=status_label)
         self.set_zoom(1.0)
+        self.bind_tab()
+        self.tabs.bind("<<NotebookTabChanged>>", self.bind_tab, add="+")
+
+    # ------------------------=
+    # FUNC: search_workspace
+    # DESC: Filters the palette or selects the next literal match in the active code buffer.
+    # ------------------=
+    def search_workspace(self, query):
+        tab = self.tabs.index("current")
+        if tab == 0:
+            self.toolbox_filter.set(query)
+            return
+        editor = self.source if tab == 1 else self.methods
+        if not query:
+            editor.tag_remove("sel", "1.0", "end")
+            return
+        start = editor.index("sel.last") if editor.tag_ranges("sel") else editor.index("insert")
+        found = editor.search(query, start, stopindex="end", nocase=True)
+        if not found:
+            found = editor.search(query, "1.0", stopindex="end", nocase=True)
+        if found:
+            editor.tag_remove("sel", "1.0", "end")
+            editor.tag_add("sel", found, f"{found}+{len(query)}c")
+            editor.see(found)
+        else:
+            self.status.set("No match in this tab")
+
+    # ------------------------=
+    # FUNC: bind_tab
+    # DESC: Applies the selected tab's Studio layout to its existing native controls.
+    # ------------------=
+    def bind_tab(self, event=None):
+        from infinity_app_scene import ScreenBindings, load
+        screen = ("designer", "code", "methods")[self.tabs.index("current")]
+        if screen == self.scene_id:
+            return
+        parents = {widget: name for name, widget in self.controls.items()}
+        kinds = {"TLabel":"label", "TEntry":"field", "TButton":"button", "TMenubutton":"button"}
+        registry = {name:(parents.get(widget.master), kinds.get(widget.winfo_class(), "panel"))
+                    for name,widget in self.controls.items()}
+        try:
+            records = load("code", screen, registry, self.scene_path)
+        except (OSError, ValueError):
+            return
+        if self.scene:
+            self.scene.close()
+        self.scene = ScreenBindings(self.root, records, self.controls)
+        self.scene_id = screen
 
     # ------------------------=
     # FUNC: set_zoom
