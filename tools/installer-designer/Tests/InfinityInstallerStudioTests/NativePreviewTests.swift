@@ -75,7 +75,7 @@ final class NativePreviewTests: XCTestCase {
         let runner = NativePreviewRunner()
         let folder = root.appendingPathComponent("builds/validation/app-scene")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for app in ["editor", "tasks"] {
+        for app in ["editor", "tasks", "terminal"] {
             store.appDesigns.selectedID = app
             let screen = try XCTUnwrap(store.appScenes.selected(app))
             let beforeSnapshot = try NativePreviewSnapshot.captureAppScene(store, screen: screen)

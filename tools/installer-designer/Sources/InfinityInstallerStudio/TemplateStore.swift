@@ -1479,8 +1479,12 @@ final class TemplateStore: ObservableObject {
                 let writes = try editingAppAppearance ? appDesigns.prepareSave(root: root) : appScenes.prepareSave(root: root)
                 try StudioFileTransaction.commit(writes, root: root)
                 if editingAppAppearance { appDesigns.didSave() } else { appScenes.didSave() }
+                validationIssues = []
                 status = "Saved application design"
-            } catch { validationIssues = [error.localizedDescription] }
+            } catch {
+                validationIssues = [error.localizedDescription]
+                status = "Application design save failed"
+            }
             return
         }
         if editingUIKit {
