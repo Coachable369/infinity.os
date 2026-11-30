@@ -134,9 +134,9 @@ impl super::DisplayDevice {
             MUTED,
             s,
         );
-        self.app_label(Rect { x: w.x + 54 * s as i32, y: w.y + 12 * s as i32,
-            width: w.width.saturating_sub(170 * s as u32), height: 24 * s as u32 },
-            crate::ui::app_design::title(1, b"Text Editor"), TEXT, true, s);
+        self.app_window_title(Rect { x: w.x + 54 * s as i32, y: w.y,
+            width: w.width.saturating_sub(170 * s as u32), height: 48 * s as u32 },
+            crate::ui::app_design::title(1, b"Text Editor"), TEXT, s);
         for (i, r) in [window.minimize, window.maximize, window.close]
             .iter()
             .enumerate()

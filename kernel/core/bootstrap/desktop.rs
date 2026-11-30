@@ -2142,10 +2142,10 @@ impl super::DisplayDevice {
             } else {
                 crate::ui::app_design::title(2, b"Command Window")
             };
-            self.app_label(crate::ui::geometry::Rect {
-                x:(left+54*scale) as i32,y:(top+12*scale) as i32,
-                width:width.saturating_sub(170*scale) as u32,height:(24*scale) as u32,
-            },window_title,(231,243,250),true,scale);
+            self.app_window_title(crate::ui::geometry::Rect {
+                x:(left+54*scale) as i32,y:top as i32,
+                width:width.saturating_sub(170*scale) as u32,height:(48*scale) as u32,
+            },window_title,(242,246,252),scale);
             if terminal_header || screen == 10 {
                 self.native_application_menu(geometry.toolbar,geometry.content.height, terminal_header, app_menu, scale);
             }

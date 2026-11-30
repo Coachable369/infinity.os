@@ -261,6 +261,20 @@ impl super::DisplayDevice {
         }
     }
     // ------------------------=
+    // FUNC: app_window_title
+    // DESC: Uses the shared fixed 20-pixel Inter title role without coupling typography to window dimensions.
+    // ------------------=
+    pub(super) fn app_window_title(&mut self, r: Rect, text: &[u8], color: (u8,u8,u8), scale: usize) {
+        let s=scale.max(1);
+        let clip=self.render_clip;
+        self.intersect_render_clip(r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize);
+        let mut length=text.len();
+        while length>0 && self.access_text_width(&text[..length],20*s,true)>r.width as usize {length-=1;}
+        self.access_text(r.x.max(0) as usize,r.y.max(0) as usize+(r.height as usize).saturating_sub(28*s)/2,
+            &text[..length],color.0,color.1,color.2,255,20*s,true);
+        self.render_clip=clip;
+    }
+    // ------------------------=
     // FUNC: app_label
     // DESC: Fits one readable line inside a real control's gutter and clips overflow to its bounds.
     // ------------------=

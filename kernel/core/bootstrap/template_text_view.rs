@@ -56,7 +56,7 @@ impl DisplayDevice {
     // FUNC: access_text_width
     // DESC: Measures Eclipse text with the immutable Inter family regardless of the signed-in desktop font preference.
     // ------------------=
-    pub(super) fn access_text_width(&self, text: &[u8], pixels: usize, semibold: bool) -> usize {
+    pub(crate) fn access_text_width(&self, text: &[u8], pixels: usize, semibold: bool) -> usize {
         self.template_text_width_face(text, pixels, semibold, Some(1))
     }
 
@@ -111,7 +111,7 @@ impl DisplayDevice {
     // FUNC: access_text
     // DESC: Paints Eclipse labels using the same explicit Inter face that supplies their measurement and wrapping.
     // ------------------=
-    pub(super) fn access_text(&mut self, x: usize, y: usize, text: &[u8], red: u8, green: u8,
+    pub(crate) fn access_text(&mut self, x: usize, y: usize, text: &[u8], red: u8, green: u8,
         blue: u8, opacity: u8, pixels: usize, semibold: bool) {
         self.template_text_face(x, y, text, red, green, blue, opacity, pixels, semibold, Some(1));
     }

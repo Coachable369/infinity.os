@@ -274,15 +274,15 @@ impl DisplayDevice {
         self.settings_template_surface(geometry.title,authored_panel(authored_header),Material{fill:(header_r,header_g,header_b),edge:(0,0,0),opacity:panel_alpha(222),edge_opacity:0,focus:0,pressed:false,scale});
         let title_center_y = top + title_height / 2;
         self.small_infinity_mark(left + 25 * scale, title_center_y, 31 * scale);
-        self.app_label(
+        self.app_window_title(
             crate::ui::geometry::Rect {
                 x: (left + 50 * scale) as i32,
-                y: title_center_y.saturating_sub(12 * scale) as i32,
+                y: top as i32,
                 width: (width.saturating_sub(170 * scale)) as u32,
-                height: (24 * scale) as u32,
+                height: title_height as u32,
             },
             crate::ui::app_design::title(4, b"System Settings"),
-            (241, 246, 250), true, scale,
+            (242, 246, 252), scale,
         );
         for (index,control) in crate::ui::app_launcher::window_controls::bounds(
             geometry.window,geometry.title.height,scale).into_iter().enumerate() {
