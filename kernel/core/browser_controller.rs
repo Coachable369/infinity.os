@@ -1,6 +1,6 @@
 //! Authenticated BSP-side launch and viewport synchronization for the native browser.
 use super::*;
-use infinity_browser_core::{layout::Layout,worker as abi};
+use infinity_browser_core::worker as abi;
 use crate::runtime::{capability::CapabilityType,execution::SecurityIdentity};
 struct Launch {owner:SecurityIdentity,url:[u8;2048],length:usize,stage:u8,size:(u32,u32),error_logged:bool}
 static mut LAUNCH:Option<Launch>=None;
@@ -242,7 +242,7 @@ fn viewport(console:&ConsoleRuntime)->Option<(u32,u32)> {
     let system=SystemLayout::new(console.system.framebuffer_width,console.system.framebuffer_height);
     let bounds=system.desktop_app_window_geometry(state.x,state.y,state.width,state.height,state.maximized).window;
     let scale=system.scale().max(1).min((bounds.width as usize/760).max(1));
-    let layout=Layout::new(bounds.width,bounds.height,scale as u32)?.with_favorites(crate::runtime::browser::presentation().settings.favorites);
+    let layout=crate::ui::browser_start::chrome_layout(bounds.width,bounds.height,scale as u32)?.with_favorites(crate::runtime::browser::presentation().settings.favorites);
     Some((layout.content.width,layout.content.height))
 }
 
@@ -514,7 +514,7 @@ pub(super) fn context_target(console:&ConsoleRuntime,p:crate::ui::geometry::Poin
     let bounds=system.desktop_app_window_geometry(state.x,state.y,state.width,state.height,state.maximized).window;
     let view=crate::runtime::browser::presentation();if view.permission!=0 || view.settings_open {return None;}
     let scale=system.scale().max(1).min((bounds.width as usize/760).max(1));
-    let layout=Layout::new(bounds.width,bounds.height,scale as u32)?.with_favorites(view.settings.favorites).with_download_list(if view.download_state==5{view.downloads_count}else{0});
+    let layout=crate::ui::browser_start::chrome_layout(bounds.width,bounds.height,scale as u32)?.with_favorites(view.settings.favorites).with_download_list(if view.download_state==5{view.downloads_count}else{0});
     let (x,y)=(p.x-bounds.x,p.y-bounds.y);
     if layout.address.local(x,y).is_some() {
         crate::runtime::browser::focus_address(true);Some(super::clipboard_menu::Target::Address)
@@ -713,7 +713,7 @@ pub(super) fn chrome_pointer(console:&mut ConsoleRuntime)->bool {
     let bounds=system.desktop_app_window_geometry(state.x,state.y,state.width,state.height,state.maximized).window;
     let scale=system.scale().max(1).min((bounds.width as usize/760).max(1));
     let current=crate::runtime::browser::presentation();
-    let Some(layout)=Layout::new(bounds.width,bounds.height,scale as u32).map(|layout|layout.with_tab_count(if current.welcome_open {1}else{current.tab_count}).with_favorites(current.settings.favorites).with_download_list(if current.download_state==5{current.downloads_count}else{0})) else{return false;};
+    let Some(layout)=crate::ui::browser_start::chrome_layout(bounds.width,bounds.height,scale as u32).map(|layout|layout.with_tab_count(if current.welcome_open {1}else{current.tab_count}).with_favorites(current.settings.favorites).with_download_list(if current.download_state==5{current.downloads_count}else{0})) else{return false;};
     let x=(console.system.framebuffer_width as i64*i64::from(console.pointer_x)/1000) as i32-bounds.x;
     let y=(console.system.framebuffer_height as i64*i64::from(console.pointer_y)/1000) as i32-bounds.y;
     let view=crate::runtime::browser::presentation();
@@ -866,7 +866,7 @@ pub(super) fn scroll(console:&ConsoleRuntime,vertical:i8)->bool {
     let bounds=system.desktop_app_window_geometry(state.x,state.y,state.width,state.height,state.maximized).window;
     let scale=system.scale().max(1).min((bounds.width as usize/760).max(1));
     let view=crate::runtime::browser::presentation();
-    let Some(layout)=Layout::new(bounds.width,bounds.height,scale as u32).map(|l|l.with_favorites(view.settings.favorites).with_download_list(if view.download_state==5{view.downloads_count}else{0})) else{return false;};
+    let Some(layout)=crate::ui::browser_start::chrome_layout(bounds.width,bounds.height,scale as u32).map(|l|l.with_favorites(view.settings.favorites).with_download_list(if view.download_state==5{view.downloads_count}else{0})) else{return false;};
     let x=(console.system.framebuffer_width as i64*i64::from(console.pointer_x)/1000) as i32-bounds.x;
     let y=(console.system.framebuffer_height as i64*i64::from(console.pointer_y)/1000) as i32-bounds.y;
     if view.download_state!=0 && layout.download_card.local(x,y).is_some(){return true;}
@@ -895,7 +895,7 @@ pub(super) fn pointer(console:&ConsoleRuntime,buttons:u8,capture_only:bool)->boo
     let scale=system.scale().max(1).min((bounds.width as usize/760).max(1));
     let view=crate::runtime::browser::presentation();
     if view.settings_open || view.welcome_open || view.permission!=0 {return false;}
-    let Some(layout)=Layout::new(bounds.width,bounds.height,scale as u32).map(|l|l.with_tab_count(view.tab_count).with_favorites(view.settings.favorites).with_download_list(if view.download_state==5{view.downloads_count}else{0})) else{return false;};
+    let Some(layout)=crate::ui::browser_start::chrome_layout(bounds.width,bounds.height,scale as u32).map(|l|l.with_tab_count(view.tab_count).with_favorites(view.settings.favorites).with_download_list(if view.download_state==5{view.downloads_count}else{0})) else{return false;};
     let x=(console.system.framebuffer_width as i64*i64::from(console.pointer_x)/1000) as i32-bounds.x;
     let y=(console.system.framebuffer_height as i64*i64::from(console.pointer_y)/1000) as i32-bounds.y;
     let mut hover=(0,false);

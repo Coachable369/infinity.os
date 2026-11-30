@@ -17,6 +17,8 @@ mod runtime { pub use super::{font_faces,font_preferences,font,face_setup};
 #[cfg(studio_native_preview)]
 #[path="../kernel/core/bootstrap/glass_panel_material.rs"] mod glass_panel_material;
 #[cfg(studio_native_preview)]
+#[path="../kernel/core/bootstrap/holographic_card.rs"] mod holographic_card;
+#[cfg(studio_native_preview)]
 #[path="../kernel/core/bootstrap/world_card_view.rs"] mod world_card_view;
 #[path="../kernel/core/bootstrap/file_preview_view.rs"] mod file_preview_view;
 #[cfg(studio_native_preview)]

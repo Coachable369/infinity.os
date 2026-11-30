@@ -1,17 +1,19 @@
 //! Shared UI-kit glass cards for settled and animated app-switcher surfaces.
 use super::*;
-use crate::ui::spatial::Preview;
+
 // ------------------------=
 // FUNC: paint_card
 // DESC: Paints a real app preview with layered glass chrome and a distinct app-name pill.
 // ------------------=
 pub(super) fn paint_card(
     d: &mut DisplayDevice,
-    preview: &Preview,
+    app: u8,
     p: (usize, usize, usize, usize),
     selected: bool,
+    draw_preview: impl FnOnce(&mut DisplayDevice,(usize,usize,usize,usize))->bool,
 ) {
-    d.glass_panel_with_palette(p.0, p.1, p.2, p.3, false, (14, 40, 62), (97, 178, 224));
+    if p.2 < 32 || p.3 < 40 {return;}
+    d.paint_glass_panel_material(p.0,p.1,p.2,p.3,false,(14,40,62),(97,178,224),d.active_background_effects().0);
     // Continuous reflection falloff avoids a hard, opaque-looking cap.
     let reflection = (p.3 / 3).max(1);
     for row in 0..reflection {
@@ -46,14 +48,12 @@ pub(super) fn paint_card(
         p.2.saturating_sub(16),
         p.3.saturating_sub(36 + pill_h),
     );
-    if preview.visible {
-        d.spatial_preview(preview.slot, thumb);
-    } else {
-        let role = [4, 25, 49, 19, 26][preview.app.min(4) as usize];
+    if !draw_preview(d,thumb) {
+        let role = [4, 25, 49, 19, 26][app.min(4) as usize];
         let size = p.3.saturating_sub(42).min(p.2 / 2).min(160).max(24);
         let _ = d.launcher_icon(p.0 + p.2 / 2, p.1 + p.3.saturating_sub(30) / 2, role, size);
     }
-    let app_name: &[u8] = match preview.app {
+    let app_name: &[u8] = match app {
         0 => b"File Navigator",
         1 => b"Command Window",
         2 => b"Text Editor",
@@ -81,4 +81,84 @@ pub(super) fn paint_card(
             );
         }
     }
+}
+
+impl DisplayDevice {
+    // ------------------------=
+    // FUNC: glass_label_pill
+    // DESC: Paints a compact kit capsule with matched semibold metrics and stable selection geometry.
+    // ------------------=
+    pub(crate) fn glass_label_pill(
+        &mut self,
+        left: usize,
+        top: usize,
+        width: usize,
+        height: usize,
+        label: &[u8],
+        selected: bool,
+    ) {
+        if width < 8 || height < 8 {
+            return;
+        }
+        let radius = (height / 2).min(16);
+        self.fill_rounded_rect_alpha(left, top, width, height, radius, 80, 132, 167, 125);
+        self.fill_rounded_rect_alpha(
+            left + 1,
+            top + 1,
+            width - 2,
+            height - 2,
+            radius - 1,
+            10,
+            29,
+            47,
+            245,
+        );
+        // Layer shallow, fading rounded reflections rather than a hard top cap.
+        for inset in (2..=8).rev() {
+            self.fill_rounded_rect_alpha(
+                left + inset,
+                top + 2,
+                width.saturating_sub(inset * 2),
+                height.saturating_sub(4) / 2,
+                radius.saturating_sub(inset),
+                130,
+                190,
+                229,
+                if selected { 7 } else { 4 },
+            );
+        }
+        if selected {
+            self.outline_rounded_rect(left, top, width, height, radius, 100, 172, 219);
+        }
+        let mut shortened = [0u8; 96];
+        let mut length = label.len().min(shortened.len() - 3);
+        shortened[..length].copy_from_slice(&label[..length]);
+        let available = width.saturating_sub(32);
+        let mut shown = length;
+        if self.ui_text_width_weighted(&shortened[..length], 1, true) > available {
+            loop {
+                shortened[length..length + 3].copy_from_slice(b"...");
+                shown = length + 3;
+                if self.ui_text_width_weighted(&shortened[..shown], 1, true) <= available {
+                    break;
+                }
+                if length == 0 {
+                    return;
+                }
+                length -= 1;
+            }
+        }
+        self.ui_text_centered_strong(
+            left,
+            width,
+            top + height.saturating_sub(UI_FONT_CELL_HEIGHT) / 2,
+            &shortened[..shown],
+            227,
+            238,
+            247,
+            1,
+        );
+    }
+
+
 }

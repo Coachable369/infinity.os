@@ -5,7 +5,7 @@ impl DisplayDevice {
     // FUNC: paint_glass_panel_material
     // DESC: Composites the native glass surface after backdrop preparation.
     // ------------------=
-    pub(super) fn paint_glass_panel_material(
+    pub(crate) fn paint_glass_panel_material(
         &mut self,
         left: usize,
         top: usize,

@@ -2,7 +2,119 @@
   "apps" : [
     {
       "id": "holographic",
-      "screens": [
+      "screens": [{
+          "id": "carousel",
+          "title": "Live application carousel",
+          "width": 1000,
+          "height": 1000,
+          "elements": [
+            {
+              "id": "far_left",
+              "title": "Far Left card",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 110,
+                "y": 250,
+                "width": 230,
+                "height": 325
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "far_right",
+              "title": "Far Right card",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 660,
+                "y": 250,
+                "width": 230,
+                "height": 325
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "left",
+              "title": "Left card",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 90,
+                "y": 315,
+                "width": 230,
+                "height": 360
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "right",
+              "title": "Right card",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 680,
+                "y": 315,
+                "width": 230,
+                "height": 360
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "focused",
+              "title": "Focused card",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 240,
+                "y": 250,
+                "width": 520,
+                "height": 480
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        },
         {
           "id": "overview",
           "title": "App switching",
@@ -594,6 +706,225 @@
     {
       "id": "browser",
       "screens": [
+        {
+          "id": "navigation",
+          "title": "Menus and navigation",
+          "width": 1180,
+          "height": 300,
+          "elements": [
+            {
+              "id": "file_menu",
+              "title": "File",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 16,
+                "y": 48,
+                "width": 56,
+                "height": 32
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "settings_menu",
+              "title": "Settings",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 80,
+                "y": 48,
+                "width": 88,
+                "height": 32
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "edit_menu",
+              "title": "Edit",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 176,
+                "y": 48,
+                "width": 56,
+                "height": 32
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "view_menu",
+              "title": "View",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 240,
+                "y": 48,
+                "width": 64,
+                "height": 32
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "back",
+              "title": "Back",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 16,
+                "y": 88,
+                "width": 32,
+                "height": 32
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "forward",
+              "title": "Forward",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 56,
+                "y": 88,
+                "width": 32,
+                "height": 32
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "reload",
+              "title": "Reload",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 96,
+                "y": 88,
+                "width": 32,
+                "height": 32
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "address",
+              "title": "Address",
+              "text": "",
+              "kind": "field",
+              "frame": {
+                "x": 136,
+                "y": 88,
+                "width": 948,
+                "height": 32
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "downloads",
+              "title": "Downloads",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 1092,
+                "y": 88,
+                "width": 32,
+                "height": 32
+              },
+              "anchors": [
+                "right",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "menu",
+              "title": "Options",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 1132,
+                "y": 88,
+                "width": 32,
+                "height": 32
+              },
+              "anchors": [
+                "right",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        },
         {
           "id": "start",
           "title": "Start Page",

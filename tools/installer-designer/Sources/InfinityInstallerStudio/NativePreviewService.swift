@@ -178,6 +178,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     // ------------------=
     static func applicationScreenIndex(app: String, screen: String, searching: Bool) throws -> Int {
         switch (app, screen) {
+        case ("holographic","carousel"): return 1
         case ("holographic","overview"): return 0
         case ("world","home"): return 0
         case ("world","create"): return 1
@@ -187,6 +188,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
         case ("code", "code"): return 1
         case ("code", "methods"): return 2
         case ("files", "preview"), ("browser", "start"), ("media", "workspace"), ("memory", "workspace"), ("fabric", "overview"): return 0
+        case ("browser", "navigation"): return 2
         case ("browser", "settings"), ("media", "library"), ("fabric", "connections"): return 1
         case ("editor", "workspace"): return searching ? 2 : 0
         case ("editor", "unsaved"): return 1

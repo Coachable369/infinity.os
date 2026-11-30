@@ -185,3 +185,63 @@ impl DisplayDevice {
             if r.y>=visible.y && r.y+r.height as i32<=visible.y+visible.height as i32 {self.browser_label_color(r,note,14*scale,false,(222,228,246));}
     }
 }
+
+impl DisplayDevice {
+    // ------------------------=
+    // FUNC: browser_navigation
+    // DESC: Draws the live browser navigation controls and their Studio preview with shared geometry.
+    // ------------------=
+    pub(super) fn browser_navigation(&mut self,layout:&infinity_browser_core::layout::Layout,x:i32,y:i32,scale:usize,
+        chrome_menu:u8,history:u32,welcome_open:bool,address_focused:bool,address_selected:bool,caret_visible:bool,
+        text:&[u8],caret:usize) {
+        let offset=|r:Viewport|Viewport{x:r.x+x,y:r.y+y,..r};
+        for (r,name,id) in [(layout.file_menu,b"File" as &[u8],1),(layout.settings_menu,b"Settings" as &[u8],2),(layout.edit_menu,b"Edit" as &[u8],3),(layout.view_menu,b"View" as &[u8],4)] {
+            let r=offset(r);
+            if chrome_menu==id {self.browser_surface(r,skin::button(false,skin::Interaction::Hovered));}
+            self.browser_label(Viewport{y:r.y+9*scale as i32,..r},name,14*scale,true);
+        }
+        for (rect,glyph,enabled) in [(layout.back,0,history&1!=0),(layout.forward,1,history&2!=0),
+            (layout.reload,2,true),(layout.downloads,4,true),(layout.menu,13,true)] {
+            let r=offset(rect);
+            self.browser_glyph(r,glyph,enabled,scale);
+        }
+        let address=offset(layout.address);
+        self.browser_address_surface(address,address_focused);
+        self.browser_glyph(Viewport{x:address.x+8*scale as i32,y:address.y+4*scale as i32,width:24*scale as u32,height:24*scale as u32},if welcome_open {14}else{5},true,scale);
+        let available=(address.width as usize).saturating_sub(48*scale);
+        let caret=caret.min(text.len());
+        let mut start=0;
+        if address_focused {
+            let mut end=caret;
+            while !address_selected && start<end {
+                let middle=(start+end)/2;
+                if browser_text_width(&text[middle..caret],14*scale)>available.saturating_sub(3) {start=middle+1;}
+                else {end=middle;}
+            }
+        }
+        if address_focused && address_selected {
+            let width=browser_text_width(text,14*scale).min(available);
+            self.fill_rect(address.x as usize+40*scale,address.y as usize+7*scale,width,18*scale,18,91,132);
+        }
+        self.browser_label(Viewport{x:address.x+40*scale as i32,y:address.y+9*scale as i32,
+            width:available as u32,height:20*scale as u32},if welcome_open && text.is_empty() && !address_focused {b"Search or enter an address"}else{&text[start..]},14*scale,false);
+        if address_focused && caret_visible && !address_selected {
+            let x=browser_text_width(&text[start..caret],14*scale);
+            self.fill_rect(address.x as usize+40*scale+x,address.y as usize+7*scale,scale,18*scale,134,158,255);
+        }
+    }
+    // ------------------------=
+    // FUNC: browser_address_surface
+    // DESC: Uses the same Node Name input recipe as the rest of the desktop.
+    // ------------------=
+    pub(super) fn browser_address_surface(&mut self,r:Viewport,focused:bool) {
+        self.app_input_surface(crate::ui::geometry::Rect{x:r.x,y:r.y,width:r.width,height:r.height},focused,self.ui_scale());
+    }
+    // ------------------------=
+    // FUNC: browser_label
+    // DESC: Measures and elides authored-size chrome typography without inheriting oversized desktop labels.
+    // ------------------=
+    pub(super) fn browser_label(&mut self,r:Viewport,text:&[u8],pixels:usize,center:bool) {
+        self.browser_label_color(r,text,pixels,center,(222,228,246));
+    }
+}

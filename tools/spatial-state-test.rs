@@ -1,3 +1,5 @@
+#[path="../kernel/ui/geometry.rs"] mod geometry;
+#[path="../kernel/ui/app_scene.rs"] mod app_scene;
 #[path = "../kernel/ui/session_state.rs"]
 mod session_state;
 #[path = "../kernel/ui/spatial.rs"]

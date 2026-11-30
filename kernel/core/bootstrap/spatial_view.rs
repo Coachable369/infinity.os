@@ -316,7 +316,16 @@ pub fn close() {
 #[path = "holographic_card.rs"]
 mod holographic_card;
 #[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
-use holographic_card::paint_card;
+// ------------------------=
+// FUNC: paint_card
+// DESC: Supplies the live retained surface for a card or selects its native launcher icon.
+// ------------------=
+fn paint_card(d:&mut DisplayDevice,preview:&Preview,p:(usize,usize,usize,usize),selected:bool) {
+    holographic_card::paint_card(d,preview.app,p,selected,|d,thumb|{
+        if preview.visible { d.spatial_preview(preview.slot,thumb); }
+        preview.visible
+    });
+}
 
 // ------------------------=
 // FUNC: present

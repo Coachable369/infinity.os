@@ -91,6 +91,8 @@ def frozen_library(source, arch):
                            ("infinity_network", "infinity_network.py"),
                            ("infinitycode", "infinitycode.py"),
                            ("infinitycode_model", "infinitycode_model.py"),
+                           ("infinity_app_design", "infinity_app_design.py"),
+                           ("infinity_app_scene", "infinity_app_scene.py"),
                            ("infinity_uikit", "infinity_uikit.py"),
                            ("infinity_uikit_artwork", "infinity_uikit_artwork.py"),
                            ("infinity_uikit_tabs", "infinity_uikit_tabs.py"),

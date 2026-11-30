@@ -1,7 +1,7 @@
 //! Native browser chrome and retained viewport. Servo never owns desktop drawing.
 use super::DisplayDevice;
 use super::browser_start_view::browser_text_width;
-use infinity_browser_core::{layout::Layout,skin,Viewport,frames::Frame};
+use infinity_browser_core::{skin,Viewport,frames::Frame};
 use crate::ui::system_layout::DesktopAppWindowState;
 static mut REVISION:Option<u64>=None;
 static mut PAGE_KEY:Option<infinity_browser_core::damage::PageKey>=None;
@@ -24,7 +24,7 @@ impl DisplayDevice {
         let view=crate::runtime::browser::presentation();
         let scale=self.ui_scale().max(1).min((window.width as usize/760).max(1));
         let tab_count=if view.welcome_open {1}else{view.tab_count};
-        let Some(layout)=Layout::new(window.width,window.height,scale as u32).map(|layout|layout.with_tab_count(tab_count).with_favorites(view.settings.favorites).with_download_list(if view.download_state==5{view.downloads_count}else{0})) else {return;};
+        let Some(layout)=crate::ui::browser_start::chrome_layout(window.width,window.height,scale as u32).map(|layout|layout.with_tab_count(tab_count).with_favorites(view.settings.favorites).with_download_list(if view.download_state==5{view.downloads_count}else{0})) else {return;};
         if !super::retained_windows::application_paint_active(self.recording_surface) {
             unsafe {
                 if REVISION!=Some(view.revision) && infinity_browser_core::damage::chrome_only(PAGE_KEY,view.page_key()) {
@@ -77,41 +77,9 @@ impl DisplayDevice {
         }
         let new_tab=offset(layout.new_tab);
         self.browser_glyph(new_tab,11,true,scale);
-        for (r,name,id) in [(layout.file_menu,b"File" as &[u8],1),(layout.settings_menu,b"Settings" as &[u8],2),(layout.edit_menu,b"Edit" as &[u8],3),(layout.view_menu,b"View" as &[u8],4)] {
-            let r=offset(r);
-            if view.chrome_menu==id {self.browser_surface(r,skin::button(false,skin::Interaction::Hovered));}
-            self.browser_label(Viewport{y:r.y+9*scale as i32,..r},name,14*scale,true);
-        }
-        for (rect,glyph,enabled) in [(layout.back,0,view.history&1!=0),(layout.forward,1,view.history&2!=0),
-            (layout.reload,2,true),(layout.downloads,4,true),(layout.menu,13,true)] {
-            let r=offset(rect);
-            self.browser_glyph(r,glyph,enabled,scale);
-        }
-        let address=offset(layout.address);
-        self.browser_address_surface(address,view.address_focused);
-        self.browser_glyph(Viewport{x:address.x+8*scale as i32,y:address.y+4*scale as i32,width:24*scale as u32,height:24*scale as u32},if view.welcome_open {14}else{5},true,scale);
         let text=if view.address_focused {&view.edit[..view.edit_length]}else{&view.address[..view.address_length]};
-        let available=(address.width as usize).saturating_sub(48*scale);
-        let caret=view.caret.min(text.len());
-        let mut start=0;
-        if view.address_focused {
-            let mut end=caret;
-            while !view.address_selected && start<end {
-                let middle=(start+end)/2;
-                if browser_text_width(&text[middle..caret],14*scale)>available.saturating_sub(3) {start=middle+1;}
-                else {end=middle;}
-            }
-        }
-        if view.address_focused && view.address_selected {
-            let width=browser_text_width(text,14*scale).min(available);
-            self.fill_rect(address.x as usize+40*scale,address.y as usize+7*scale,width,18*scale,18,91,132);
-        }
-        self.browser_label(Viewport{x:address.x+40*scale as i32,y:address.y+9*scale as i32,
-            width:available as u32,height:20*scale as u32},if view.welcome_open && text.is_empty() && !view.address_focused {b"Search or enter an address"}else{&text[start..]},14*scale,false);
-        if view.address_focused && view.caret_visible && !view.address_selected {
-            let x=browser_text_width(&text[start..caret],14*scale);
-            self.fill_rect(address.x as usize+40*scale+x,address.y as usize+7*scale,scale,18*scale,134,158,255);
-        }
+        self.browser_navigation(&layout,window.x,window.y,scale,view.chrome_menu,view.history,view.welcome_open,
+            view.address_focused,view.address_selected,view.caret_visible,text,view.caret);
         if view.settings.favorites {
         let star=offset(layout.favorite);
         if view.favorite_saved {self.browser_surface(star,skin::button(true,skin::Interaction::Normal));}
@@ -269,13 +237,7 @@ impl DisplayDevice {
             self.browser_label(Viewport{x:r.x+12*scale as i32,y:r.y+(r.height.saturating_sub(14*scale as u32)/2) as i32,width:r.width-24*scale as u32,..r},name,14*scale,false);
         }
     }
-    // ------------------------=
-    // FUNC: browser_label
-    // DESC: Measures and elides authored-size chrome typography without inheriting oversized desktop labels.
-    // ------------------=
-    fn browser_label(&mut self,r:Viewport,text:&[u8],pixels:usize,center:bool) {
-        self.browser_label_color(r,text,pixels,center,(222,228,246));
-    }
+
         // ------------------------=
     // FUNC: browser_tab
     // DESC: Paints soft sloping tabs using the current OS Primary and Accent colors.
@@ -287,13 +249,7 @@ impl DisplayDevice {
             if alpha!=0 {self.blend_color(r.x+x as i32,r.y+y as i32,red,green,blue,alpha);}
         }}
     }
-    // ------------------------=
-    // FUNC: browser_address_surface
-    // DESC: Uses the same Node Name input recipe as the rest of the desktop.
-    // ------------------=
-    fn browser_address_surface(&mut self,r:Viewport,focused:bool) {
-        self.app_input_surface(crate::ui::geometry::Rect{x:r.x,y:r.y,width:r.width,height:r.height},focused,self.ui_scale());
-    }
+
         // ------------------------=
     // FUNC: browser_download_button
     // DESC: Reuses the browser kit surface with centered native save controls and no decorative action glyph.

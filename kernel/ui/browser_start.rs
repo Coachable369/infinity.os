@@ -58,3 +58,29 @@ impl Element {
         }
     }
 }
+
+// ------------------------=
+// FUNC: chrome_layout
+// DESC: Resolves Studio menu and toolbar rectangles for both presentation and input routing.
+// ------------------=
+pub fn chrome_layout(width:u32,height:u32,scale:u32)->Option<infinity_browser_core::layout::Layout> {
+    let mut layout=infinity_browser_core::layout::Layout::new(width,height,scale)?;
+    let parent=Rect{x:0,y:0,width,height};
+    for (key,field) in [
+        (b"browser.navigation.file_menu".as_slice(), &mut layout.file_menu),
+        (b"browser.navigation.settings_menu".as_slice(), &mut layout.settings_menu),
+        (b"browser.navigation.edit_menu".as_slice(), &mut layout.edit_menu),
+        (b"browser.navigation.view_menu".as_slice(), &mut layout.view_menu),
+        (b"browser.navigation.back".as_slice(), &mut layout.back),
+        (b"browser.navigation.forward".as_slice(), &mut layout.forward),
+        (b"browser.navigation.reload".as_slice(), &mut layout.reload),
+        (b"browser.navigation.address".as_slice(), &mut layout.address),
+        (b"browser.navigation.downloads".as_slice(), &mut layout.downloads),
+        (b"browser.navigation.menu".as_slice(), &mut layout.menu),
+    ] {
+        let fallback=Rect{x:field.x,y:field.y,width:field.width,height:field.height};
+        let r=app_scene::geometry(key,parent,scale as usize,fallback);
+        *field=Viewport{x:r.x,y:r.y,width:r.width,height:r.height};
+    }
+    Some(layout)
+}

@@ -435,35 +435,23 @@ pub fn overview_bounds(
     zoom: u8,
     count: usize,
 ) -> (usize, usize, usize, usize) {
-    // The normal five-window desktop uses the kit's depth-staged composition.
-    // Larger sessions retain a bounded accessible filmstrip, never offscreen cards.
     if count <= 5 {
-        if index == focus {
-            let t = usize::from(zoom);
-            return (
-                240usize.saturating_sub(60 * t / 255),
-                250 - 20 * t / 255,
-                520 + 120 * t / 255,
-                480 + 20 * t / 255,
-            );
-        }
-        // Keep neighbours on their physical side of a circular selection.
-        // Removing the focused index from a fixed list reshuffled both sides
-        // on every click instead of rotating the carousel.
-        let clockwise = (index + count - focus) % count.max(1);
-        let right = clockwise <= count / 2;
-        let distance = if right { clockwise } else { count - clockwise };
-        let rear = distance.saturating_sub(1);
-        return (
-            if !right {
-                90 + rear * 20
-            } else {
-                680 - rear * 20
-            },
-            315usize.saturating_sub(rear * 65),
-            230,
-            360usize.saturating_sub(rear * 35),
-        );
+        use super::{app_scene, geometry::Rect};
+        let clockwise=(index+count-focus)%count.max(1);
+        let (key,x,y,width,height)=if index==focus {
+            (b"holographic.carousel.focused".as_slice(),240,250,520,480)
+        } else { match (clockwise<=count/2,clockwise.min(count-clockwise)) {
+            (true,1)=>(b"holographic.carousel.right".as_slice(),680,315,230,360),
+            (true,_)=>(b"holographic.carousel.far_right".as_slice(),660,250,230,325),
+            (false,1)=>(b"holographic.carousel.left".as_slice(),90,315,230,360),
+            (false,_)=>(b"holographic.carousel.far_left".as_slice(),110,250,230,325),
+        }};
+        let r=app_scene::geometry(key,Rect{x:0,y:0,width:1000,height:1000},1,Rect{x,y,width,height});
+        let t=if index==focus {zoom as usize}else{0};
+        let x=(r.x as usize).saturating_sub(60*t/255);
+        let y=(r.y as usize).saturating_sub(20*t/255);
+        return (x,y,(r.width as usize+120*t/255).min(1000-x),
+            (r.height as usize+20*t/255).min(1000-y));
     }
     // A large live foreground surface and a reachable filmstrip replace the
     // equal-weight application grid. Even ten independent windows stay visible.

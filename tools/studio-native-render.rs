@@ -104,6 +104,23 @@ fn render_editor(width:usize,height:usize,screen:u8)->Vec<u8> {
 }
 
 // ------------------------=
+// FUNC: render_carousel
+// DESC: Draws five switcher cards in native depth order using the shell's icon fallback.
+// ------------------=
+fn render_carousel(width:usize,height:usize)->Vec<u8> {
+    let mut pixels=vec![0x091428u32;width*height];
+    let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
+        render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
+    let frame=crate::ui::spatial::OverviewFrame::new(None,2,0,5,255);
+    for &i in &frame.order[..frame.count] {
+        let (x,y,w,h)=frame.bounds[i];
+        crate::holographic_card::paint_card(&mut display,i as u8,(x*width/1000,y*height/1000,
+            w*width/1000,h*height/1000),i==2,|_,_|false);
+    }
+    pixels.into_iter().flat_map(|p|[p as u8,(p>>8)as u8,(p>>16)as u8,255]).collect()
+}
+
+// ------------------------=
 // FUNC: render_world_card
 // DESC: Paints the selected environment artwork and bound labels through World Shift's native methods.
 // ------------------=
@@ -156,7 +173,14 @@ fn render_browser_page(width:usize,height:usize,screen:u8)->Vec<u8> {
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
         render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
     let area=infinity_browser_core::Viewport{x:0,y:0,width:width as u32,height:height as u32};
-    if screen==1 {display.browser_preferences(area,1,0,infinity_browser_core::settings::Settings::new(),false,0,0);}
+    if screen==2 {
+        if let Some(layout)=crate::ui::browser_start::chrome_layout(width as u32,height as u32,1) {
+            let [r,g,b]=infinity_browser_core::tab_style::toolbar_color(display.active_primary_rgb());
+            display.fill_rect(0,0,width,height,r,g,b);
+            display.browser_welcome(layout.content,1,0,0);
+            display.browser_navigation(&layout,0,0,1,0,0,true,false,false,false,b"",0);
+        }
+    } else if screen==1 {display.browser_preferences(area,1,0,infinity_browser_core::settings::Settings::new(),false,0,0);}
     else {display.browser_welcome(area,1,0,0);}
     pixels.into_iter().flat_map(|p|[p as u8,(p>>8)as u8,(p>>16)as u8,255]).collect()
 }
@@ -582,7 +606,7 @@ pub(crate) fn run()->Result<(),String> {
     let background_data=read_bounded(&background,&root,128*1024*1024)?;
     if crate::ui::bitmap::RuntimeBitmap::parse(&background_data).is_none() {return Err("Invalid native preview background".into());}
     ASSETS.set(PreviewAssets{values,precision,background:background_data.clone(),template:bytes.clone()}).map_err(|_|"Preview process already initialized")?;
-    let rgba=if kind==12 {render_world_card(width,height,None)} else if kind==11 {if screen>3{return Err("Invalid world".into())} render_world_card(width,height,Some(screen as usize)) } else if kind==10 { render_file_preview(width,height) } else if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_page(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
+    let rgba=if kind==12 && screen==1 {render_carousel(width,height)} else if kind==12 {render_world_card(width,height,None)} else if kind==11 {if screen>3{return Err("Invalid world".into())} render_world_card(width,height,Some(screen as usize)) } else if kind==10 { render_file_preview(width,height) } else if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_page(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
     let output=output.ok_or("Missing output path")?;
     let parent=output.parent().ok_or("Output requires a parent directory")?.canonicalize().map_err(|error|error.to_string())?;
     if !(parent.starts_with(root.join("build")) || parent.starts_with(root.join("builds"))) || output.extension().and_then(|value|value.to_str())!=Some("rgba") {
