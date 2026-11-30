@@ -84,7 +84,13 @@ fn render_editor(width:usize,height:usize,screen:u8)->Vec<u8> {
         content:rect(16,102,width.saturating_sub(32),height.saturating_sub(118)),
     };
     editor_tools::preferences::publish(editor_tools::preferences::Preferences::new());
-    editor_tools::publish(editor_tools::Presentation::new());
+    let mut view = editor_tools::Presentation::new();
+    if screen == 2 {
+        view.field = editor_tools::Field::Find;
+        view.query[..8].copy_from_slice(b"Infinity");
+        view.query_len = 8;
+    }
+    editor_tools::publish(view);
     let mut pixels=vec![0u32;width*height];
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
         render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
@@ -265,6 +271,18 @@ fn verify_editor_bindings() -> Result<(), String> {
         assert!(file.contains(Point { x:file.x+4*s, y:file.y+4*s }));
         assert!(![Menu::Edit, Menu::Selection, Menu::View].iter().any(|m| layout.menu_button(*m).contains(Point { x:file.x+4*s,y:file.y+4*s })));
         assert!(![Menu::File, Menu::Edit, Menu::Selection, Menu::View].iter().any(|m| layout.menu_button(*m).contains(Point { x:layout.menu_bar.x+12*s,y:file.y+4*s })));
+        let finding = Layout::new(window,scale,false,Field::Find);
+        assert_eq!(finding.body,layout.body);
+        assert_eq!(finding.field,layout.search);
+        assert!(finding.search.contains(Point { x:finding.field_close.x, y:finding.field_close.y }));
+        assert_eq!(layout.search_row.height,48*scale as u32);
+        assert_eq!(layout.search_row.y,layout.menu_bar.bottom());
+        assert_eq!(layout.document.y,layout.search_row.bottom());
+        assert_eq!(layout.search.height,32*scale as u32);
+        assert_eq!(layout.assistant.height,32*scale as u32);
+        assert!(layout.search.right()<layout.assistant.x);
+        assert!(layout.search_row.contains(Point{x:layout.search.x+1,y:layout.search.y+1}));
+        assert!(layout.search_row.contains(Point{x:layout.assistant.right()-1,y:layout.assistant.bottom()-1}));
         let tab=layout.document_tab(); let close=layout.tab_close();
         assert_eq!(close.right(),tab.right());
         assert!(tab.contains(Point { x:close.x+1,y:close.y+1 }));

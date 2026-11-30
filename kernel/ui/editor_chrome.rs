@@ -377,6 +377,8 @@ pub struct Layout {
     pub window: Rect,
     pub menu_bar: Rect,
     pub document: Rect,
+    pub search_row: Rect,
+    pub assistant: Rect,
     pub body: Rect,
     pub terminal: terminal::Layout,
     pub status: Rect,
@@ -412,37 +414,42 @@ impl Layout {
         };
         let width = (right - window.x - 1).max(1) as u32;
         let menu_bar = box_at(window.x + 1, window.y + (48 * s) as i32, width, 36 * s);
-        let document = box_at(menu_bar.x, menu_bar.bottom(), width, 38 * s);
+        let search_row = box_at(menu_bar.x, menu_bar.bottom(), width, 48 * s);
+        let document = box_at(menu_bar.x, search_row.bottom(), width, 38 * s);
         let status = box_at(menu_bar.x, window.bottom() - (32 * s) as i32, width, 31 * s);
-        let field_height = if field == Field::None { 0 } else { 64 * s };
+        let field_height = if matches!(field, Field::None | Field::Find) { 0 } else { 64 * s };
         let body_y = document.bottom() + field_height as i32;
         let mut body = box_at(menu_bar.x, body_y, width, (status.y - body_y).max(1) as u32);
         let terminal = terminal::Layout::new(body, scale, terminal::preferences(), 0, 0);
         body.height=(terminal.panel.y-body.y).max(1) as u32;
         let syntax = box_at(right - (164 * s) as i32, status.y, 156 * s, status.height);
-        let search_width = (230 * s).min(window.width.saturating_sub(340 * s));
-        let search = box_at(
-            window.right() - (134 * s + search_width) as i32,
-            window.y + (9 * s) as i32,
-            search_width,
-            30 * s,
-        );
-        let field = box_at(
+        let assistant_width = (160*s).min(width/3);
+        let assistant = super::app_scene::geometry(b"editor.workspace.search.assistant", search_row, scale,
+            box_at(search_row.right()-(assistant_width+12*s) as i32, search_row.y+8*s as i32, assistant_width,32*s));
+        let search = super::app_scene::geometry(b"editor.workspace.search.find", search_row, scale,
+            box_at(search_row.x+16*s as i32, search_row.y+8*s as i32,
+                width.saturating_sub(assistant_width+40*s),32*s));
+        let inline_find = field == Field::Find;
+        let field = if inline_find { search } else { box_at(
             menu_bar.x + (16 * s) as i32,
             document.bottom() + (8 * s) as i32,
             width.saturating_sub(68 * s),
             48 * s,
-        );
-        let field_close = box_at(
+        ) };
+        let field_close = if inline_find {
+            box_at(search.right() - (28*s) as i32, search.y + (4*s) as i32, 24*s, 24*s)
+        } else { box_at(
             right - (40 * s) as i32,
             document.bottom() + (16 * s) as i32,
             24 * s,
             24 * s,
-        );
+        ) };
         Self {
             window,
             menu_bar,
             document,
+            search_row,
+            assistant,
             body,
             terminal,
             status,

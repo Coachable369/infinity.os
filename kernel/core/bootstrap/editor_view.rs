@@ -224,6 +224,10 @@ impl super::DisplayDevice {
             58,
             85,
         );
+        self.app_card(g.search, (16, 27, 58), (33, 58, 85), s);
+        if view.field != Field::Find { self.app_label(Rect { x:g.search.x+12*s as i32, width:g.search.width.saturating_sub(24*s as u32), ..g.search },
+            b"Find in document...", MUTED, false, s); }
+        self.app_button(g.assistant, b"Ask this app", false, s);
         let name = if view.filename_len == 0 {
             b"Untitled".as_slice()
         } else {
@@ -296,7 +300,7 @@ impl super::DisplayDevice {
                 Field::Command => b"Command palette",
                 _ => b"",
             };
-            self.app_label(
+            if view.field != Field::Find { self.app_label(
                 Rect {
                     x: g.field.x + 12 * s as i32,
                     y: g.field.y,
@@ -307,7 +311,8 @@ impl super::DisplayDevice {
                 MUTED,
                 false,
                 s,
-            );
+            ); }
+            let text_y = if view.field == Field::Find { 7 } else { 23 };
             let text = if view.field == Field::ReplaceWith {
                 &view.replacement[..view.replacement_len]
             } else {
@@ -315,13 +320,13 @@ impl super::DisplayDevice {
             };
             let mut start = 0;
             while start < text.len()
-                && self.app_text_width(&text[start..], false, s) > g.field.width as usize - 32 * s
+                && self.app_text_width(&text[start..], false, s) > g.field.width.saturating_sub(48 * s as u32) as usize
             {
                 start += 1;
             }
             self.app_text(
                 g.field.x as usize + 12 * s,
-                g.field.y as usize + 23 * s,
+                g.field.y as usize + text_y * s,
                 &text[start..],
                 TEXT,
                 false,
@@ -329,7 +334,7 @@ impl super::DisplayDevice {
             );
             self.fill_rect(
                 g.field.x as usize + 13 * s + self.app_text_width(&text[start..], false, s),
-                g.field.y as usize + 24 * s,
+                g.field.y as usize + (text_y + 1) * s,
                 s,
                 17 * s,
                 34,

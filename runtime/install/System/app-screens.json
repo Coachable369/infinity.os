@@ -153,6 +153,76 @@
                 {
                   "anchors" : [
                     "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 32,
+                    "width" : 1078,
+                    "x" : 16,
+                    "y" : 8
+                  },
+                  "hidden" : false,
+                  "id" : "search.find",
+                  "kind" : "field",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Find in document",
+                  "title" : "Find in document"
+                },
+                {
+                  "anchors" : [
+                    "right",
+                    "top"
+                  ],
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 32,
+                    "width" : 160,
+                    "x" : 1106,
+                    "y" : 8
+                  },
+                  "hidden" : false,
+                  "id" : "search.assistant",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Ask this app",
+                  "title" : "Ask this app"
+                }
+              ],
+              "fontSize" : 16,
+              "frame" : {
+                "height" : 48,
+                "width" : 1278,
+                "x" : 1,
+                "y" : 84
+              },
+              "hidden" : false,
+              "id" : "search",
+              "kind" : "panel",
+              "locked" : true,
+              "material" : 0,
+              "text" : "",
+              "title" : "Search and app commands"
+            },
+            {
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "children" : [
+                {
+                  "anchors" : [
+                    "left",
                     "top"
                   ],
                   "children" : [
@@ -224,7 +294,7 @@
                 "height" : 38,
                 "width" : 1278,
                 "x" : 1,
-                "y" : 84
+                "y" : 132
               },
               "hidden" : false,
               "id" : "document",

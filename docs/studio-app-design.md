@@ -183,3 +183,23 @@ all catalog applications, title typography parity, and installed normal/maximize
 restored captures. Generic window geometry now reserves the menu band; authored
 application consumers must be reviewed before release. No updated ISO has been
 published for this migration. The audio pipeline is unchanged by this work.
+
+## Editor search row (2026-11-29)
+
+Text Editor now reserves a fixed 48 px search row below its 36 px menu.
+The Find entry and app-assistant action have real Studio geometry bindings,
+shared by painting and pointer routing. Find accepts input in that row, uses
+existing next-match behavior, and closes without moving the document viewport.
+Clicking an active Find field preserves its query. The assistant action uses the
+existing app-scoped command handler.
+
+The shared title painter uses fixed 20 px Inter semibold and a centered 28 px
+line box. Title glyph coverage is invariant under window resize.
+
+Native geometry checks cover normal, maximized, doubled density and restored
+sizes. `builds/validation/app-scene/editor-inline-find.png` is a reviewed
+production-painter capture with an active query. Seven AppScene tests passed,
+including installed JSON-to-binary equivalence. These are host checks; installed
+OS review and all-app acceptance remain outstanding. No ISO is published by this
+bounded change. The remaining catalog adapters and menu/search rows are still
+required before the requested final release.

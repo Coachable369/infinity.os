@@ -201,8 +201,16 @@ impl ConsoleRuntime {
                 }
             }
         }
+        if g.assistant.contains(p) {
+            self.editor_command(crate::ui::editor_chrome::Command::Assistant);
+            return true;
+        }
+        if self.editor_tools.field == Field::Find && g.field_close.contains(p) {
+            self.editor_tools.finish_tool();
+            return true;
+        }
         if g.search.contains(p) {
-            self.editor_tools.begin(Field::Find);
+            if self.editor_tools.field != Field::Find { self.editor_tools.begin(Field::Find); }
             return true;
         }
         if g.tab_close().contains(p) {
