@@ -2,6 +2,496 @@
   "version": 1,
   "apps": [
     {
+      "id": "holographic",
+      "screens": [
+        {
+          "id": "overview",
+          "title": "App switching",
+          "width": 640,
+          "height": 350,
+          "elements": [
+            {
+              "id": "title",
+              "title": "Title",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 24,
+                "y": 24,
+                "width": 592,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "shortcut",
+              "title": "Keyboard shortcut",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 24,
+                "y": 80,
+                "width": 592,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "pointer",
+              "title": "Pointer guidance",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 24,
+                "y": 125,
+                "width": 592,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "motion",
+              "title": "Motion preference",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 24,
+                "y": 170,
+                "width": 592,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "world",
+      "screens": [
+        {
+          "id": "home",
+          "title": "Home card",
+          "width": 400,
+          "height": 300,
+          "elements": [
+            {
+              "id": "art",
+              "title": "Landscape",
+              "text": "",
+              "kind": "image",
+              "frame": {
+                "x": 12,
+                "y": 12,
+                "width": 376,
+                "height": 126
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "name",
+              "title": "Environment name",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 150,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "state",
+              "title": "Saved state",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 190,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "location",
+              "title": "Location",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 230,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "create",
+          "title": "Create card",
+          "width": 400,
+          "height": 300,
+          "elements": [
+            {
+              "id": "art",
+              "title": "Landscape",
+              "text": "",
+              "kind": "image",
+              "frame": {
+                "x": 12,
+                "y": 12,
+                "width": 376,
+                "height": 126
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "name",
+              "title": "Environment name",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 150,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "state",
+              "title": "Saved state",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 190,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "location",
+              "title": "Location",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 230,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "research",
+          "title": "Research card",
+          "width": 400,
+          "height": 300,
+          "elements": [
+            {
+              "id": "art",
+              "title": "Landscape",
+              "text": "",
+              "kind": "image",
+              "frame": {
+                "x": 12,
+                "y": 12,
+                "width": 376,
+                "height": 126
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "name",
+              "title": "Environment name",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 150,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "state",
+              "title": "Saved state",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 190,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "location",
+              "title": "Location",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 230,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "explore",
+          "title": "Explore card",
+          "width": 400,
+          "height": 300,
+          "elements": [
+            {
+              "id": "art",
+              "title": "Landscape",
+              "text": "",
+              "kind": "image",
+              "frame": {
+                "x": 12,
+                "y": 12,
+                "width": 376,
+                "height": 126
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "name",
+              "title": "Environment name",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 150,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "state",
+              "title": "Saved state",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 190,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "location",
+              "title": "Location",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 16,
+                "y": 230,
+                "width": 368,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "files",
       "screens": [
         {

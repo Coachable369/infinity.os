@@ -37,12 +37,7 @@ static REFRESHING: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBo
 static mut ARRIVAL: [u32; 3840 * 2160] = [0; 3840 * 2160];
 static mut ARRIVAL_SIZE: usize = 0;
 #[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
-pub(super) const WORLD_ART: [&[u8]; 4] = [
-    include_bytes!("../../../assets/desktop/spatial-world-0.bmp"),
-    include_bytes!("../../../assets/desktop/spatial-world-1.bmp"),
-    include_bytes!("../../../assets/desktop/spatial-world-2.bmp"),
-    include_bytes!("../../../assets/desktop/spatial-world-3.bmp"),
-];
+pub(super) use super::world_card_view::WORLD_ART;
 
 // ------------------------=
 // FUNC: arrival_begin
@@ -535,10 +530,7 @@ pub fn present(
             if tab == 0 && !switcher {
                 let p = rect(180, 310, 640, 350);
                 d.glass_panel(p.0,p.1,p.2,p.3,false);
-                d.ui_text_strong(p.0+24,p.1+24,b"Holographic app switching",220,240,255,1);
-                d.ui_text_elided_strong(p.0+24,p.1+80,p.2-48,b"Command + Tab or Shift + Tab opens the independent carousel.",161,203,227);
-                d.ui_text_elided_strong(p.0+24,p.1+125,p.2-48,b"Click a side panel to rotate. Click the front panel to open.",161,203,227);
-                d.ui_text_elided_strong(p.0+24,p.1+170,p.2-48,if state.reduced_motion { b"Motion: reduced" } else { b"Motion: animated glass carousel" },201,230,246);
+                d.holographic_overview_labels(p,state.reduced_motion);
             } else if tab == 0 {
                 let p = rect(500, 677, 0, 0);
                 d.spatial_orbit(p.0, p.1, dw * 36 / 100, dh * 3 / 100, progress, true);
@@ -569,13 +561,7 @@ pub fn present(
                         world.name.get()
                     };
                     d.glass_panel(p.0, p.1, p.2, p.3, false);
-                    d.paint_bitmap_cover_box(
-                        WORLD_ART[i],
-                        p.0 + 12,
-                        p.1 + 12,
-                        p.2.saturating_sub(24),
-                        p.3 / 2 - 24,
-                    );
+                    d.world_card_art(i,p);
                     if let Some(layout) = world.layout {
                         // A miniature of persisted geometry, never invented app content.
                         let map = (p.0 + p.2 / 2, p.1 + p.3 / 3, p.2 / 2 - 16, p.3 / 6 - 16);
@@ -616,16 +602,6 @@ pub fn present(
                             d.outline_rounded_rect(r.0, r.1, r.2, r.3, 3, 102, 197, 234);
                         }
                     }
-                    let line_height = UI_FONT_CELL_HEIGHT * d.ui_scale() + 12;
-                    d.ui_text_elided_strong(
-                        p.0 + 16,
-                        p.1 + p.3 / 2,
-                        p.2.saturating_sub(32),
-                        label,
-                        224,
-                        244,
-                        255,
-                    );
                     let caption: &[u8] = if state.active_world as usize == i {
                         b"Active environment"
                     } else if world.layout.is_some() {
@@ -633,24 +609,7 @@ pub fn present(
                     } else {
                         b"Save a layout here"
                     };
-                    d.ui_text_elided_strong(
-                        p.0 + 16,
-                        p.1 + p.3 / 2 + line_height,
-                        p.2.saturating_sub(32),
-                        caption,
-                        126,
-                        186,
-                        217,
-                    );
-                    d.ui_text_elided_strong(
-                        p.0 + 16,
-                        p.1 + p.3 / 2 + line_height * 2,
-                        p.2.saturating_sub(32),
-                        world.location.get(),
-                        136,
-                        182,
-                        206,
-                    );
+                    d.world_card_labels(i,p,label,caption,world.location.get());
                     if focus == i {
                         d.outline_rounded_rect(p.0, p.1, p.2, p.3, 16, 101, 213, 255);
                     }

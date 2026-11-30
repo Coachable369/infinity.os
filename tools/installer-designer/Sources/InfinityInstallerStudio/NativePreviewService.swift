@@ -178,6 +178,11 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     // ------------------=
     static func applicationScreenIndex(app: String, screen: String, searching: Bool) throws -> Int {
         switch (app, screen) {
+        case ("holographic","overview"): return 0
+        case ("world","home"): return 0
+        case ("world","create"): return 1
+        case ("world","research"): return 2
+        case ("world","explore"): return 3
         case ("code", "designer"): return 0
         case ("code", "code"): return 1
         case ("code", "methods"): return 2
@@ -213,7 +218,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
                 atlas: Data(), glyphs: Data(), styles: Data(), background: Data(), assets: [],
                 tokens: try JSONEncoder().encode(design))
         }
-        guard ["files", "browser", "editor", "tasks", "terminal"].contains(where: { store.appScenes.screens($0).contains(screen) }) else {
+        guard ["holographic", "world", "files", "browser", "editor", "tasks", "terminal"].contains(where: { store.appScenes.screens($0).contains(screen) }) else {
             throw NativePreviewIssue.invalid("This application has no native scene preview adapter yet")
         }
         return try capture(store, width: viewport?.width ?? screen.width,

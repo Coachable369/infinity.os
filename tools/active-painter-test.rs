@@ -14,6 +14,10 @@ mod runtime { pub use super::{font_faces,font_preferences,font,face_setup};
         pub fn namespace_basename(path:&[u8])->&[u8]{path.rsplit(|b|*b==b'/').next().unwrap_or(path)}
     }
 }
+#[cfg(studio_native_preview)]
+#[path="../kernel/core/bootstrap/glass_panel_material.rs"] mod glass_panel_material;
+#[cfg(studio_native_preview)]
+#[path="../kernel/core/bootstrap/world_card_view.rs"] mod world_card_view;
 #[path="../kernel/core/bootstrap/file_preview_view.rs"] mod file_preview_view;
 #[cfg(studio_native_preview)]
 #[path="../kernel/core/bootstrap/browser_start_view.rs"] mod browser_start_view;

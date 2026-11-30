@@ -1,5 +1,6 @@
 //! Shared native glass recipe, used directly by the desktop and pixel regression harness.
 use super::*;
+#[path="glass_panel_material.rs"] mod glass_panel_material;
 impl DisplayDevice {
     // ------------------------=
     // FUNC: spatial_glass_action
@@ -232,15 +233,6 @@ impl DisplayDevice {
             && crate::ui::panel_recipe::surface_style(crate::ui::panel_recipe::Surface::Panel).material<2 {
             self.blur_framebuffer_region(left, top, width, height, blur as usize);
         }
-        let (fill,edge)=match self.skin_visual_mode() {
-            1=>((248,251,255),(122,145,166)),
-            2=>((8,8,8),(255,255,255)),
-            _=>(panel,outline),
-        };
-        self.precision_surface(crate::ui::geometry::Rect{x:left as i32,y:top as i32,
-            width:width as u32,height:height as u32},crate::ui::panel_recipe::Surface::Panel,
-            crate::ui::panel_recipe::Material{fill,edge,
-                opacity:((if strong {240u16}else{220})*opacity as u16/100) as u8,
-                edge_opacity:255,focus:if strong {80}else{0},pressed:false,scale:self.ui_scale()});
+        self.paint_glass_panel_material(left,top,width,height,strong,panel,outline,opacity);
     }
 }
