@@ -47,7 +47,7 @@ fn main() {
             80, 180, 780, 560, true, false), Some(DesktopTarget::HomeSidebar(index)));
     }
     let (left, top, width, _) = layout.home_window_geometry_sized(80, 180, 780, 560, false);
-    let toolbar_y = top + 34 + 18;
+    let toolbar_y = top + 34 + 32 + 18;
     let normalized_y = (toolbar_y as i32 * 1000 / 1000) as i32;
     let mut mode_actions = [false; 6];
     for physical_x in left..left + width {
@@ -67,12 +67,12 @@ fn main() {
         "preview belongs to the View menu rather than the toolbar"
     );
 
-    let file_label_x = ((left + 176) as i32 * 1000 / 1600) as i32;
-    let title_y = ((top + 16) as i32 * 1000 / 1000) as i32;
+    let file_label_x = ((left + 32) as i32 * 1000 / 1600) as i32;
+    let menu_y = ((top + 34 + 16) as i32 * 1000 / 1000) as i32;
     assert_eq!(
         layout.file_navigator_overlay_target(
             file_label_x,
-            title_y,
+            menu_y,
             80,
             180,
             780,
@@ -84,11 +84,11 @@ fn main() {
         ),
         Some(DesktopTarget::HomeMenu(1))
     );
-    let performance_label_x = ((left + 240) as i32 * 1000 / 1600) as i32;
+    let performance_label_x = ((left + 83) as i32 * 1000 / 1600) as i32;
     assert_eq!(
         layout.file_navigator_overlay_target(
             performance_label_x,
-            title_y,
+            menu_y,
             80,
             180,
             780,

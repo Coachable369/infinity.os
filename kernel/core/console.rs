@@ -4904,7 +4904,7 @@ impl ConsoleRuntime {
             self.system.framebuffer_height as usize * self.pointer_y.max(0) as usize / 1000;
         let sidebar = width * 27 / 100;
         let content_left = left + sidebar;
-        let content_top = top + 34 * scale + 38 * scale;
+        let content_top = top + crate::ui::system_layout::NAVIGATOR_TOOL_Y * scale + 38 * scale;
         if point_x < content_left
             || point_x >= left + width
             || point_y < content_top
@@ -4913,7 +4913,7 @@ impl ConsoleRuntime {
             return None;
         }
         let grid_x = left + sidebar + 28 * scale;
-        let grid_y = top + 34 * scale + 58 * scale;
+        let grid_y = top + crate::ui::system_layout::NAVIGATOR_TOOL_Y * scale + 58 * scale;
         if point_x < grid_x.saturating_sub(18 * scale) || point_y < grid_y.saturating_sub(8 * scale)
         {
             return None;
@@ -4924,8 +4924,8 @@ impl ConsoleRuntime {
         } else {
             let gap = width.saturating_sub(sidebar + 55 * scale) / 4;
             let tile_step = (self.system.framebuffer_height as usize / 23).max(34) + 40 * scale;
-            let column = ((point_x - grid_x) / gap.max(1)).min(3);
-            let row = (state.scroll_offset+point_y-grid_y) / tile_step.max(1);
+            let column = (point_x.saturating_sub(grid_x) / gap.max(1)).min(3);
+            let row = (state.scroll_offset+point_y.saturating_sub(grid_y)) / tile_step.max(1);
             row * 4 + column
         };
         (index < count).then_some(index)
@@ -8317,7 +8317,7 @@ impl ConsoleRuntime {
             } else {
                 (self.system.framebuffer_height / 23).max(34) + 40 * scale
             };
-            let viewport = height.saturating_sub(150 * scale);
+            let viewport = height.saturating_sub((150 + crate::ui::system_layout::NAVIGATOR_MENU) * scale);
             let _ = crate::runtime::with_runtime(|runtime| {
                 runtime.file_navigator.as_mut().map(|navigator| {
                     navigator.scroll_by(
@@ -9854,7 +9854,7 @@ impl ConsoleRuntime {
                         let scale = layout.scale();
                         let field = crate::ui::geometry::Rect {
                             x: (left + 100 * scale) as i32,
-                            y: (top + 34 * scale + 5 * scale) as i32,
+                            y: (top + crate::ui::system_layout::NAVIGATOR_TOOL_Y * scale + 5 * scale) as i32,
                             width: width.saturating_sub(250 * scale) as u32,
                             height: (28 * scale) as u32,
                         };

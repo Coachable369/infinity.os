@@ -15,7 +15,7 @@ impl ConsoleRuntime {
         let list=state.view_mode==crate::runtime::object_navigation::ViewMode::List;
         let count=navigator_child_count(state.active_namespace_ref.as_bytes());
         let extent=if list{34*scale}else{(self.system.framebuffer_height/23).max(34)+40*scale};
-        let Some(rail)=crate::ui::scroll_capture::file_rail(w,scale,if list{count}else{count.div_ceil(4)},extent,state.scroll_offset)else{return false;};
+        let Some(rail)=crate::ui::scroll_capture::file_rail(w,scale,crate::ui::system_layout::NAVIGATOR_MENU,if list{count}else{count.div_ceil(4)},extent,state.scroll_offset)else{return false;};
         if pos.x>=rail.x+rail.width as i32||pos.y<rail.y||pos.y>=rail.y+rail.height as i32{return false;}
         let grab=if pos.y>=rail.thumb_y && pos.y<rail.thumb_y+rail.thumb_height as i32{pos.y-rail.thumb_y}else{rail.thumb_height as i32/2};
         self.navigator_rail_drag=Some((rail,grab));self.continue_scroll_capture(true,false)

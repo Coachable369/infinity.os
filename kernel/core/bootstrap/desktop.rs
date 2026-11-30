@@ -4969,7 +4969,8 @@ impl super::DisplayDevice {
             self.active_accent_surface(crate::ui::skin::AccentSurface::Header);
         let (selection_r, selection_g, selection_b) =
             self.active_accent_surface(crate::ui::skin::AccentSurface::Selection);
-        let title_h = 34 * scale;
+        use crate::ui::system_layout::{NAVIGATOR_TITLE, NAVIGATOR_MENU, NAVIGATOR_MENUS, NAVIGATOR_TOOL_Y};
+        let title_h = NAVIGATOR_TITLE * scale;
         self.fill_rect_alpha(
             browser_left,
             browser_top,
@@ -4991,25 +4992,19 @@ impl super::DisplayDevice {
             crate::ui::app_design::title(0, b"File Navigator"),
             (226, 237, 245), true, scale,
         );
-        for (index, (label, offset)) in [
-            (b"File".as_slice(), 160usize),
-            (b"Performance".as_slice(), 211),
-            (b"View".as_slice(), 322),
-            (b"Navigate".as_slice(), 373),
-            (b"Help".as_slice(), 458),
-        ]
-        .iter()
-        .enumerate()
-        {
+        let menu_top = browser_top + title_h;
+        self.fill_rect_alpha(browser_left, menu_top, browser_width, NAVIGATOR_MENU * scale,
+            header_r, header_g, header_b, 215);
+        for (index, &(label, offset, width)) in NAVIGATOR_MENUS.iter().enumerate() {
             let selected = navigator_state
                 .and_then(|state| state.menu_open)
                 .map(|menu| menu.index() == index + 1)
                 .unwrap_or(false);
             if selected {
                 self.fill_rounded_rect_alpha(
-                    browser_left + offset * scale - 5 * scale,
-                    browser_top + 4 * scale,
-                    (label.len() * 8 + 10) * scale,
+                    browser_left + offset * scale,
+                    menu_top + 3 * scale,
+                    width * scale,
                     26 * scale,
                     6 * scale,
                     selection_r,
@@ -5019,8 +5014,8 @@ impl super::DisplayDevice {
                 );
             }
             self.app_text(
-                browser_left + offset * scale,
-                title_center_y.saturating_sub(12 * scale),
+                browser_left + (offset + 4) * scale,
+                menu_top + 4 * scale,
                 label,
                 (221, 233, 241), false, scale,
             );
@@ -5036,7 +5031,7 @@ impl super::DisplayDevice {
                 window_maximized,
             );
         }
-        let tool_top = browser_top + title_h;
+        let tool_top = browser_top + NAVIGATOR_TOOL_Y * scale;
         self.fill_rect_alpha(
             browser_left,
             tool_top,
@@ -5163,7 +5158,7 @@ impl super::DisplayDevice {
             browser_left,
             tool_top + 38 * scale,
             sidebar_w,
-            browser_height.saturating_sub(title_h + 38 * scale),
+            browser_height.saturating_sub(NAVIGATOR_TOOL_Y * scale + 38 * scale),
             5,
             18,
             31,
@@ -5273,7 +5268,7 @@ impl super::DisplayDevice {
                 (132,180,207), true, scale,
             );
         }
-        let viewport = browser_height.saturating_sub(150 * scale);
+        let viewport = browser_height.saturating_sub((150 + NAVIGATOR_MENU) * scale);
         let extent = if navigator_list_view {
             34 * scale
         } else {
@@ -5444,7 +5439,7 @@ impl super::DisplayDevice {
             }
         }
         self.render_clip=content_clip;
-        if let Some(rail)=crate::ui::scroll_capture::file_rail((browser_left,browser_top,browser_width,browser_height),scale,rows,extent,offset){
+        if let Some(rail)=crate::ui::scroll_capture::file_rail((browser_left,browser_top,browser_width,browser_height),scale,NAVIGATOR_MENU,rows,extent,offset){
             self.fill_rounded_rect_alpha(rail.x as usize,rail.y as usize,rail.width as usize,rail.height as usize,4*scale,16,27,58,220);
             self.fill_rounded_rect_alpha(rail.x as usize+2*scale,rail.thumb_y as usize,rail.width as usize-4*scale,rail.thumb_height as usize,4*scale,108,137,174,255);
         }
@@ -5505,7 +5500,7 @@ impl super::DisplayDevice {
             let preview_width = (220 * scale).min(browser_width.saturating_sub(sidebar_w) / 2);
             let preview_left = browser_left + browser_width.saturating_sub(preview_width);
             let preview_top = tool_top + 38 * scale;
-            let preview_height = browser_height.saturating_sub(title_h + 62 * scale);
+            let preview_height = browser_height.saturating_sub(NAVIGATOR_TOOL_Y * scale + 62 * scale);
             self.fill_rect_alpha(
                 preview_left,
                 preview_top,

@@ -16,12 +16,12 @@ pub struct FileRail {pub x:i32,pub y:i32,pub width:u32,pub height:u32,pub thumb_
 // FUNC: file_rail
 // DESC: Computes File Navigator's proportional rail from visible pixel rows, accounting for its four-column grid.
 // ------------------=
-pub fn file_rail(window:(usize,usize,usize,usize),scale:usize,rows:usize,extent:usize,scroll:usize)->Option<FileRail>{
-    let (x,y,w,h)=window;let visible=h.saturating_sub(150*scale);
+pub fn file_rail(window:(usize,usize,usize,usize),scale:usize,menu_height:usize,rows:usize,extent:usize,scroll:usize)->Option<FileRail>{
+    let (x,y,w,h)=window;let visible=h.saturating_sub((150+menu_height)*scale);
     let content=rows.saturating_mul(extent);let maximum=content.saturating_sub(visible);
     if maximum==0||visible==0{return None;}
     let size=(visible.saturating_mul(visible)/content).clamp((20*scale).min(visible),visible);
-    let y=y+92*scale;
+    let y=y+(92+menu_height)*scale;
     Some(FileRail{x:(x+w.saturating_sub(18*scale))as i32,y:y as i32,width:(12*scale)as u32,height:visible as u32,
         thumb_y:(y+(visible-size)*scroll.min(maximum)/maximum)as i32,thumb_height:size as u32,maximum})
 }

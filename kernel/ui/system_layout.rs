@@ -429,6 +429,15 @@ pub struct SettingsAccentGeometry {
     pub hue: Rect,
 }
 
+/// Logical heights shared by File Navigator's compositor, controls and input routing.
+pub const NAVIGATOR_TITLE: usize = 34;
+pub const NAVIGATOR_MENU: usize = 32;
+pub const NAVIGATOR_TOOL_Y: usize = NAVIGATOR_TITLE + NAVIGATOR_MENU;
+pub const NAVIGATOR_MENUS: [(&[u8], usize, usize); 5] = [
+    (b"File", 12, 46), (b"Performance", 63, 106), (b"View", 174, 46),
+    (b"Navigate", 225, 80), (b"Help", 310, 46),
+];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SystemLayout {
     width: usize,
@@ -448,16 +457,12 @@ impl SystemLayout {
         menu: usize,
         item_count: usize,
     ) -> Rect {
-        let (offset, width) = match menu {
-            1 => (156usize, 190usize),
-            2 => (207, 232),
-            3 => (318, 190),
-            4 => (369, 224),
-            _ => (454, 196),
-        };
+        let index = menu.saturating_sub(1).min(NAVIGATOR_MENUS.len()-1);
+        let offset = NAVIGATOR_MENUS[index].1;
+        let width = [190, 232, 190, 224, 196][index];
         rect(
             browser_left + offset * self.scale,
-            browser_top + 32 * self.scale,
+            browser_top + NAVIGATOR_TOOL_Y * self.scale,
             width * self.scale,
             (super::app_menu::PANEL_PADDING * 2 + item_count * super::app_menu::ROW_HEIGHT)
                 * self.scale,
@@ -571,21 +576,12 @@ impl SystemLayout {
                 return Some(DesktopTarget::HomeContent);
             }
         }
-        for (index, (offset, width)) in [
-            (156usize, 46usize),
-            (207, 106),
-            (318, 46),
-            (369, 80),
-            (454, 46),
-        ]
-        .iter()
-        .enumerate()
-        {
+        for (index, &(_, offset, width)) in NAVIGATOR_MENUS.iter().enumerate() {
             if rect(
                 left + offset * self.scale,
-                top + 4 * self.scale,
+                top + NAVIGATOR_TITLE * self.scale,
                 width * self.scale,
-                27 * self.scale,
+                NAVIGATOR_MENU * self.scale,
             )
             .contains(point)
             {
@@ -1261,7 +1257,7 @@ impl SystemLayout {
                     window_height,
                     window_maximized,
                 );
-            let title_height = 34 * self.scale;
+            let title_height = NAVIGATOR_TITLE * self.scale;
             let controls = crate::ui::app_launcher::window_controls::bounds(
                 rect(browser_left, browser_top, browser_width, browser_height),
                 title_height as u32,
@@ -1282,7 +1278,7 @@ impl SystemLayout {
             if rect(browser_left, browser_top, browser_width, title_height).contains(point) {
                 return Some(DesktopTarget::HomeTitle);
             }
-            let tool_top = browser_top + title_height;
+            let tool_top = browser_top + NAVIGATOR_TOOL_Y * self.scale;
             for index in 0..3usize {
                 if rect(
                     browser_left + (7 + index * 28) * self.scale,
@@ -1358,7 +1354,7 @@ impl SystemLayout {
                 browser_left + sidebar_width,
                 tool_top + 38 * self.scale,
                 browser_width.saturating_sub(sidebar_width),
-                browser_height.saturating_sub(title_height + 38 * self.scale),
+                browser_height.saturating_sub((NAVIGATOR_TOOL_Y + 38) * self.scale),
             )
             .contains(point)
             {
@@ -2800,11 +2796,11 @@ impl SystemLayout {
     // DESC: Shares padded, density-aware sidebar paint and hit bounds while keeping device rows inside short windows.
     // ------------------=
     pub fn navigator_sidebar_row(self, window: Rect, index: usize) -> Rect {
-        let step = ((window.height as usize).saturating_sub(138 * self.scale) / 12)
+        let step = ((window.height as usize).saturating_sub((138 + NAVIGATOR_MENU) * self.scale) / 12)
             .clamp(20 * self.scale, 32 * self.scale);
         rect(
             window.x.max(0) as usize + 16 * self.scale,
-            window.y.max(0) as usize + 106 * self.scale + index * step,
+            window.y.max(0) as usize + (106 + NAVIGATOR_MENU) * self.scale + index * step,
             (window.width as usize * 27 / 100).saturating_sub(32 * self.scale),
             step.saturating_sub(4 * self.scale),
         )
