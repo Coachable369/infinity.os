@@ -4864,7 +4864,7 @@
           "id": "inspector",
           "title": "Inspector",
           "width": 320,
-          "height": 996,
+          "height": 1085,
           "elements": [
             {
               "id": "title",
@@ -5044,8 +5044,8 @@
               "frame": {
                 "x": 12,
                 "y": 372,
-                "width": 1,
-                "height": 21
+                "width": 296,
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -5065,7 +5065,7 @@
               "kind": "panel",
               "frame": {
                 "x": 12,
-                "y": 405,
+                "y": 429,
                 "width": 296,
                 "height": 2
               },
@@ -5087,7 +5087,7 @@
               "kind": "label",
               "frame": {
                 "x": 12,
-                "y": 419,
+                "y": 443,
                 "width": 203,
                 "height": 24
               },
@@ -5109,7 +5109,7 @@
               "kind": "label",
               "frame": {
                 "x": 12,
-                "y": 461,
+                "y": 485,
                 "width": 61,
                 "height": 21
               },
@@ -5129,9 +5129,9 @@
               "text": "",
               "kind": "label",
               "frame": {
-                "x": 207,
-                "y": 461,
-                "width": 16,
+                "x": 143,
+                "y": 485,
+                "width": 165,
                 "height": 21
               },
               "anchors": [
@@ -5151,7 +5151,7 @@
               "kind": "label",
               "frame": {
                 "x": 12,
-                "y": 494,
+                "y": 518,
                 "width": 43,
                 "height": 21
               },
@@ -5171,9 +5171,9 @@
               "text": "",
               "kind": "label",
               "frame": {
-                "x": 207,
-                "y": 494,
-                "width": 16,
+                "x": 143,
+                "y": 518,
+                "width": 165,
                 "height": 21
               },
               "anchors": [
@@ -5193,7 +5193,7 @@
               "kind": "label",
               "frame": {
                 "x": 12,
-                "y": 527,
+                "y": 551,
                 "width": 93,
                 "height": 21
               },
@@ -5213,9 +5213,9 @@
               "text": "",
               "kind": "label",
               "frame": {
-                "x": 207,
-                "y": 527,
-                "width": 16,
+                "x": 143,
+                "y": 551,
+                "width": 165,
                 "height": 21
               },
               "anchors": [
@@ -5235,7 +5235,7 @@
               "kind": "panel",
               "frame": {
                 "x": 12,
-                "y": 566,
+                "y": 590,
                 "width": 296,
                 "height": 2
               },
@@ -5257,9 +5257,9 @@
               "kind": "label",
               "frame": {
                 "x": 12,
-                "y": 580,
-                "width": 213,
-                "height": 400
+                "y": 604,
+                "width": 296,
+                "height": 465
               },
               "anchors": [
                 "left",
