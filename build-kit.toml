@@ -321,3 +321,8 @@ clean = false
 domain = "studio"
 command = ["sh", "tools/task-tray-native-test.sh"]
 clean = false
+
+[profiles.studio-native-scene-edits]
+domain = "studio"
+command = ["python3", "tools/studio-native-scene-edit-test.py"]
+clean = false
