@@ -447,22 +447,31 @@ pub struct SystemLayout {
 
 impl SystemLayout {
     // ------------------------=
+    // FUNC: navigator_menu_anchor
+    // DESC: Shares the authored menu anchor between headings, pointer targets and dropdowns.
+    // ------------------=
+    pub fn navigator_menu_anchor(self,window:Rect,index:usize)->Rect {
+        let (_,x,w)=NAVIGATOR_MENUS[index];
+        let key=[b"files.main.file".as_slice(),b"files.main.performance",b"files.main.view",b"files.main.navigate",b"files.main.help"][index];
+        super::app_scene::geometry(key,window,self.scale,Rect{x:window.x+(x*self.scale) as i32,y:window.y+(NAVIGATOR_TITLE*self.scale) as i32,width:(w*self.scale) as u32,height:(NAVIGATOR_MENU*self.scale) as u32})
+    }
+
+    // ------------------------=
     // FUNC: file_navigator_menu_geometry
     // DESC: Returns the shared app-local drop-down bounds for one File Navigator menu.
     // ------------------=
     pub fn file_navigator_menu_geometry(
         self,
-        browser_left: usize,
-        browser_top: usize,
+        window: Rect,
         menu: usize,
         item_count: usize,
     ) -> Rect {
         let index = menu.saturating_sub(1).min(NAVIGATOR_MENUS.len()-1);
-        let offset = NAVIGATOR_MENUS[index].1;
+        let anchor = self.navigator_menu_anchor(window,index);
         let width = [190, 232, 190, 224, 196][index];
         rect(
-            browser_left + offset * self.scale,
-            browser_top + NAVIGATOR_TOOL_Y * self.scale,
+            anchor.x.max(0) as usize,
+            anchor.bottom().max(0) as usize,
             width * self.scale,
             (super::app_menu::PANEL_PADDING * 2 + item_count * super::app_menu::ROW_HEIGHT)
                 * self.scale,
@@ -563,7 +572,7 @@ impl SystemLayout {
             return dialog.contains(point).then_some(DesktopTarget::HomeContent);
         }
         if menu_open != 0 {
-            let menu = self.file_navigator_menu_geometry(left, top, menu_open, menu_items);
+            let menu = self.file_navigator_menu_geometry(rect(left,top,width,height), menu_open, menu_items);
             if menu.contains(point) {
                 let row_top = menu.y + (super::app_menu::PANEL_PADDING * self.scale) as i32;
                 if point.y >= row_top {
@@ -576,14 +585,8 @@ impl SystemLayout {
                 return Some(DesktopTarget::HomeContent);
             }
         }
-        for (index, &(_, offset, width)) in NAVIGATOR_MENUS.iter().enumerate() {
-            if rect(
-                left + offset * self.scale,
-                top + NAVIGATOR_TITLE * self.scale,
-                width * self.scale,
-                NAVIGATOR_MENU * self.scale,
-            )
-            .contains(point)
+        for index in 0..NAVIGATOR_MENUS.len() {
+            if self.navigator_menu_anchor(rect(left,top,width,height),index).contains(point)
             {
                 return Some(DesktopTarget::HomeMenu(index + 1));
             }
@@ -1279,45 +1282,16 @@ impl SystemLayout {
                 return Some(DesktopTarget::HomeTitle);
             }
             let tool_top = browser_top + NAVIGATOR_TOOL_Y * self.scale;
-            for index in 0..3usize {
-                if rect(
-                    browser_left + (7 + index * 28) * self.scale,
-                    tool_top + 4 * self.scale,
-                    26 * self.scale,
-                    30 * self.scale,
-                )
-                .contains(point)
+            let window = rect(browser_left, browser_top, browser_width, browser_height);
+            for index in 0..3 {
+                if self.navigator_history_button(window, index).contains(point)
                 {
                     return Some(DesktopTarget::HomeToolbar(index));
                 }
             }
-            let location_left = browser_left + 100 * self.scale;
-            let mode_controls_width = 96 * self.scale;
-            let location_width =
-                browser_width.saturating_sub(154 * self.scale + mode_controls_width);
-            if rect(
-                location_left,
-                tool_top + 4 * self.scale,
-                location_width,
-                30 * self.scale,
-            )
-            .contains(point)
-            {
-                return Some(DesktopTarget::HomeLocation);
-            }
-            for index in 0..2usize {
-                let control_left =
-                    browser_left + browser_width.saturating_sub((100 - index * 46) * self.scale);
-                let control_width = 42 * self.scale;
-                if rect(
-                    control_left,
-                    tool_top + 4 * self.scale,
-                    control_width,
-                    30 * self.scale,
-                )
-                .contains(point)
-                {
-                    return Some(DesktopTarget::HomeToolbar(index + 3));
+            for index in 0..3 {
+                if self.navigator_field(window,index).contains(point) {
+                    return Some(if index==0 {DesktopTarget::HomeLocation} else {DesktopTarget::HomeToolbar(index+2)});
                 }
             }
             let sidebar_width = browser_width * 27 / 100;
@@ -2792,18 +2766,56 @@ impl SystemLayout {
     }
 
     // ------------------------=
+    // FUNC: navigator_history_button
+    // DESC: Resolves the history and parent controls for both drawing and pointer input.
+    // ------------------=
+    pub fn navigator_history_button(self, window: Rect, index: usize) -> Rect {
+        let key = [b"files.main.back".as_slice(), b"files.main.forward", b"files.main.up"][index];
+        let scale = self.scale as i32;
+        let fallback = Rect {
+            x: window.x + (7 + index as i32 * 28) * scale,
+            y: window.y + (NAVIGATOR_TOOL_Y as i32 + 4) * scale,
+            width: (26 * scale) as u32,
+            height: (30 * scale) as u32,
+        };
+        super::app_scene::geometry(key, window, self.scale, fallback)
+    }
+
+    // ------------------------=
+    // FUNC: navigator_field
+    // DESC: Resolves editable location and view buttons for both pointer dispatch and painting.
+    // ------------------=
+    pub fn navigator_field(self, window:Rect,index:usize)->Rect {
+        let scale=self.scale;
+        let width=window.width as usize;
+        let (key,x,w)=match index {
+            0=>(b"files.main.location".as_slice(),100*scale,width.saturating_sub(250*scale)),
+            1=>(b"files.main.list".as_slice(),width.saturating_sub(100*scale),42*scale),
+            _=>(b"files.main.grid".as_slice(),width.saturating_sub(54*scale),42*scale),
+        };
+        let fallback=Rect{x:window.x+x as i32,y:window.y+((NAVIGATOR_TOOL_Y+5)*scale) as i32,width:w as u32,height:(28*scale) as u32};
+        super::app_scene::geometry(key,window,scale,fallback)
+    }
+
+    // ------------------------=
     // FUNC: navigator_sidebar_row
     // DESC: Shares padded, density-aware sidebar paint and hit bounds while keeping device rows inside short windows.
     // ------------------=
     pub fn navigator_sidebar_row(self, window: Rect, index: usize) -> Rect {
         let step = ((window.height as usize).saturating_sub((138 + NAVIGATOR_MENU) * self.scale) / 12)
             .clamp(20 * self.scale, 32 * self.scale);
-        rect(
+        let fallback=rect(
             window.x.max(0) as usize + 16 * self.scale,
             window.y.max(0) as usize + (106 + NAVIGATOR_MENU) * self.scale + index * step,
             (window.width as usize * 27 / 100).saturating_sub(32 * self.scale),
             step.saturating_sub(4 * self.scale),
-        )
+        );
+        let keys:[&[u8];12]=[b"files.main.home",b"files.main.personal",b"files.main.documents",b"files.main.downloads",
+            b"files.main.pictures",b"files.main.music",b"files.main.videos",b"files.main.projects",b"files.main.trash",b"",b"files.main.devices",b"files.main.storage"];
+        match keys.get(index) {
+            Some(key) if !key.is_empty()=>super::app_scene::geometry(key,window,self.scale,fallback),
+            _=>fallback,
+        }
     }
 
     // ------------------------=

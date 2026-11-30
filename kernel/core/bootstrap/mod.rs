@@ -33,6 +33,7 @@ pub use self::face_setup_view::face_preview_present;
 mod panel_view;
 mod ai_widget_view;
 mod file_preview_view;
+mod navigator_chrome;
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 mod app_shortcuts;
 mod spatial_view;

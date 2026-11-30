@@ -46,7 +46,7 @@ fn main() {
             row.y + row.height as i32 / 2,
             80, 180, 780, 560, true, false), Some(DesktopTarget::HomeSidebar(index)));
     }
-    let (left, top, width, _) = layout.home_window_geometry_sized(80, 180, 780, 560, false);
+    let (left, top, width, height) = layout.home_window_geometry_sized(80, 180, 780, 560, false);
     let toolbar_y = top + 34 + 32 + 18;
     let normalized_y = (toolbar_y as i32 * 1000 / 1000) as i32;
     let mut mode_actions = [false; 6];
@@ -100,7 +100,7 @@ fn main() {
         ),
         Some(DesktopTarget::HomeMenu(2))
     );
-    let performance_menu = layout.file_navigator_menu_geometry(left, top, 2, 4);
+    let performance_menu = layout.file_navigator_menu_geometry(ui::geometry::Rect{x:left as i32,y:top as i32,width:width as u32,height:height as u32}, 2, 4);
     let expanded_x = ((performance_menu.x + 40) * 1000 / 1600) as i32;
     let expanded_y = ((performance_menu.y + 6 + 2 * 30 + 12) * 1000 / 1000) as i32;
     assert_eq!(
@@ -109,7 +109,7 @@ fn main() {
         ),
         Some(DesktopTarget::HomeMenuItem(2))
     );
-    let file_menu = layout.file_navigator_menu_geometry(left, top, 1, 4);
+    let file_menu = layout.file_navigator_menu_geometry(ui::geometry::Rect{x:left as i32,y:top as i32,width:width as u32,height:height as u32}, 1, 4);
     let empty_trash_x = ((file_menu.x + 40) * 1000 / 1600) as i32;
     let empty_trash_y = ((file_menu.y + 6 + 2 * 30 + 12) * 1000 / 1000) as i32;
     assert_eq!(
