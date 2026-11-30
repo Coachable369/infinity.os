@@ -109,11 +109,17 @@ final class NativePreviewTests: XCTestCase {
         let changed = try XCTUnwrap(store.appScenes.selected("tasks"))
         let after = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changed))
         XCTAssertNotEqual(before.pixels, after.pixels)
+        let content = try XCTUnwrap(screen.element("content")).frame
+        let detail = try XCTUnwrap(screen.element("detail")).frame
+        let oldButton = try XCTUnwrap(screen.element("detail.save")).frame.cgRect
+        let newButton = try XCTUnwrap(changed.element("detail.save")).frame.cgRect
+        let damage = oldButton.union(newButton).offsetBy(
+            dx: CGFloat(content.x + detail.x), dy: CGFloat(content.y + detail.y))
         let a = [UInt8](before.pixels), b = [UInt8](after.pixels)
         for offset in stride(from: 0, to: a.count, by: 4)
             where a[offset..<(offset+4)] != b[offset..<(offset+4)] {
             let pixel = offset / 4, x = pixel % screen.width, y = pixel / screen.width
-            XCTAssertTrue(x >= 248 && x < 408 && y >= 436 && y < 476)
+            XCTAssertTrue(damage.contains(CGPoint(x: x, y: y)))
         }
         let enlarged = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changed, viewport: .fullHD))
         let restored = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changed))
