@@ -1690,7 +1690,7 @@ impl SystemLayout {
         let minimize_left = maximize_left.saturating_sub((control_size + control_gap) as i32);
         let menu_height = 36 * self.scale;
         let toolbar_top = top.saturating_add((title_height + menu_height) as i32);
-        let toolbar_height = 42 * self.scale;
+        let toolbar_height = 48 * self.scale;
         DesktopAppWindowGeometry {
             window: signed_rect(left, top, width, height),
             title: signed_rect(

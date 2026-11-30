@@ -321,7 +321,7 @@ impl Layout {
         let appearance=Rect{x:toolbar.x+8*s as i32,y:toolbar.y+4*s as i32,width:(120*s).min(toolbar.width as usize/3)as u32,height:toolbar.height.saturating_sub(8*s as u32)};
         let find=Rect{x:appearance.right()+6*s as i32,width:36*s as u32,..appearance};
         let clipboard=Rect{x:find.right()+6*s as i32,width:(92*s).min(toolbar.width as usize/4)as u32,..appearance};
-        let close=Rect{x:toolbar.right()-40*s as i32,y:toolbar.y+5*s as i32,width:32*s as u32,height:32*s as u32};
+        let close=Rect{x:toolbar.right()-40*s as i32,y:toolbar.y+8*s as i32,width:32*s as u32,height:32*s as u32};
         let next=Rect{x:close.x-40*s as i32,..close};let previous=Rect{x:next.x-40*s as i32,..close};
         let field=Rect{x:toolbar.x+16*s as i32,y:close.y,width:(previous.x-toolbar.x-24*s as i32).max(1)as u32,height:close.height};
         let track=Rect{x:body.right()-10*s as i32,y:text.y,width:6*s as u32,height:text.height};

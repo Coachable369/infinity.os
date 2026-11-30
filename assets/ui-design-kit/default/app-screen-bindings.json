@@ -1272,7 +1272,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -1291,7 +1291,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -1312,7 +1312,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -1333,7 +1333,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -1354,7 +1354,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -1377,9 +1377,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 682
+                "height": 676
               },
               "anchors": [
                 "left",
@@ -1401,7 +1401,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 570
+                    "height": 564
                   },
                   "anchors": [
                     "left",
@@ -1423,7 +1423,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 618
+                    "height": 612
                   },
                   "anchors": [
                     "left",
@@ -1767,7 +1767,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 644,
+                    "y": 638,
                     "width": 556,
                     "height": 32
                   },
@@ -1789,7 +1789,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 594,
+                    "y": 588,
                     "width": 88,
                     "height": 28
                   },
@@ -1810,7 +1810,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 594,
+                    "y": 588,
                     "width": 92,
                     "height": 28
                   },
@@ -1930,7 +1930,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -1949,7 +1949,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -1970,7 +1970,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -1991,7 +1991,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -2012,7 +2012,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -2035,9 +2035,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 682
+                "height": 676
               },
               "anchors": [
                 "left",
@@ -2059,7 +2059,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 570
+                    "height": 564
                   },
                   "anchors": [
                     "left",
@@ -2081,7 +2081,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 618
+                    "height": 612
                   },
                   "anchors": [
                     "left",
@@ -2363,7 +2363,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 644,
+                    "y": 638,
                     "width": 556,
                     "height": 32
                   },
@@ -2385,7 +2385,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 594,
+                    "y": 588,
                     "width": 88,
                     "height": 28
                   },
@@ -2406,7 +2406,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 594,
+                    "y": 588,
                     "width": 92,
                     "height": 28
                   },
@@ -2526,7 +2526,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -2545,7 +2545,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -2566,7 +2566,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -2587,7 +2587,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -2608,7 +2608,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -2631,9 +2631,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 682
+                "height": 676
               },
               "anchors": [
                 "left",
@@ -2655,7 +2655,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 570
+                    "height": 564
                   },
                   "anchors": [
                     "left",
@@ -2677,7 +2677,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 618
+                    "height": 612
                   },
                   "anchors": [
                     "left",
@@ -2959,7 +2959,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 644,
+                    "y": 638,
                     "width": 556,
                     "height": 32
                   },
@@ -2981,7 +2981,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 594,
+                    "y": 588,
                     "width": 88,
                     "height": 28
                   },
@@ -3002,7 +3002,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 594,
+                    "y": 588,
                     "width": 92,
                     "height": 28
                   },
@@ -3122,7 +3122,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -3141,7 +3141,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -3162,7 +3162,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -3183,7 +3183,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -3204,7 +3204,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -3227,9 +3227,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 682
+                "height": 676
               },
               "anchors": [
                 "left",
@@ -3251,7 +3251,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 570
+                    "height": 564
                   },
                   "anchors": [
                     "left",
@@ -3273,7 +3273,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 618
+                    "height": 612
                   },
                   "anchors": [
                     "left",
@@ -3425,7 +3425,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 644,
+                    "y": 638,
                     "width": 556,
                     "height": 32
                   },
@@ -3447,7 +3447,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 594,
+                    "y": 588,
                     "width": 88,
                     "height": 28
                   },
@@ -3468,7 +3468,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 594,
+                    "y": 588,
                     "width": 92,
                     "height": 28
                   },
@@ -3588,7 +3588,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -3607,7 +3607,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -3628,7 +3628,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -3649,7 +3649,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -3670,7 +3670,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -3693,9 +3693,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 682
+                "height": 676
               },
               "anchors": [
                 "left",
@@ -3717,7 +3717,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 570
+                    "height": 564
                   },
                   "anchors": [
                     "left",
@@ -3739,7 +3739,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 618
+                    "height": 612
                   },
                   "anchors": [
                     "left",
@@ -4061,7 +4061,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 644,
+                    "y": 638,
                     "width": 556,
                     "height": 32
                   },
@@ -4083,7 +4083,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 594,
+                    "y": 588,
                     "width": 88,
                     "height": 28
                   },
@@ -4104,7 +4104,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 594,
+                    "y": 588,
                     "width": 92,
                     "height": 28
                   },
@@ -4224,7 +4224,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -4243,7 +4243,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -4264,7 +4264,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -4285,7 +4285,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -4306,7 +4306,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -4329,9 +4329,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 682
+                "height": 676
               },
               "anchors": [
                 "left",
@@ -4353,7 +4353,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 570
+                    "height": 564
                   },
                   "anchors": [
                     "left",
@@ -4375,7 +4375,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 618
+                    "height": 612
                   },
                   "anchors": [
                     "left",
@@ -4637,7 +4637,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 644,
+                    "y": 638,
                     "width": 556,
                     "height": 32
                   },
@@ -4659,7 +4659,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 594,
+                    "y": 588,
                     "width": 88,
                     "height": 28
                   },
@@ -4680,7 +4680,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 594,
+                    "y": 588,
                     "width": 92,
                     "height": 28
                   },
@@ -4800,7 +4800,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -4819,7 +4819,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -4840,7 +4840,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -4861,7 +4861,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -4882,7 +4882,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -4905,9 +4905,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 682
+                "height": 676
               },
               "anchors": [
                 "left",
@@ -4929,7 +4929,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 570
+                    "height": 564
                   },
                   "anchors": [
                     "left",
@@ -4951,7 +4951,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 618
+                    "height": 612
                   },
                   "anchors": [
                     "left",
@@ -5213,7 +5213,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 644,
+                    "y": 638,
                     "width": 556,
                     "height": 32
                   },
@@ -5235,7 +5235,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 594,
+                    "y": 588,
                     "width": 88,
                     "height": 28
                   },
@@ -5256,7 +5256,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 594,
+                    "y": 588,
                     "width": 92,
                     "height": 28
                   },
@@ -5376,7 +5376,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -5395,7 +5395,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -5416,7 +5416,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -5437,7 +5437,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -5458,7 +5458,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -5481,9 +5481,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 682
+                "height": 676
               },
               "anchors": [
                 "left",
@@ -5505,7 +5505,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 570
+                    "height": 564
                   },
                   "anchors": [
                     "left",
@@ -5527,7 +5527,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 618
+                    "height": 612
                   },
                   "anchors": [
                     "left",
@@ -5679,7 +5679,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 644,
+                    "y": 638,
                     "width": 556,
                     "height": 32
                   },
@@ -5701,7 +5701,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 594,
+                    "y": 588,
                     "width": 88,
                     "height": 28
                   },
@@ -5722,7 +5722,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 594,
+                    "y": 588,
                     "width": 92,
                     "height": 28
                   },
@@ -5842,7 +5842,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -5861,7 +5861,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -5882,7 +5882,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -5903,7 +5903,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -5924,7 +5924,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -5947,9 +5947,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 381
+                "height": 375
               },
               "anchors": [
                 "left",
@@ -5971,7 +5971,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 269
+                    "height": 263
                   },
                   "anchors": [
                     "left",
@@ -5993,7 +5993,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 325
+                    "height": 319
                   },
                   "anchors": [
                     "left",
@@ -6013,7 +6013,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 168,
+                        "y": 162,
                         "width": 160,
                         "height": 32
                       },
@@ -6034,7 +6034,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 168,
+                        "y": 162,
                         "width": 160,
                         "height": 32
                       },
@@ -6055,7 +6055,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 208,
+                        "y": 202,
                         "width": 160,
                         "height": 32
                       },
@@ -6076,7 +6076,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 208,
+                        "y": 202,
                         "width": 160,
                         "height": 32
                       },
@@ -6097,7 +6097,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 248,
+                        "y": 242,
                         "width": 160,
                         "height": 32
                       },
@@ -6118,7 +6118,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 248,
+                        "y": 242,
                         "width": 160,
                         "height": 32
                       },
@@ -6139,7 +6139,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 288,
+                        "y": 282,
                         "width": 160,
                         "height": 32
                       },
@@ -6160,7 +6160,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 288,
+                        "y": 282,
                         "width": 160,
                         "height": 32
                       },
@@ -6337,7 +6337,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 343,
+                    "y": 337,
                     "width": 556,
                     "height": 32
                   },
@@ -6359,7 +6359,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 293,
+                    "y": 287,
                     "width": 88,
                     "height": 28
                   },
@@ -6380,7 +6380,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 293,
+                    "y": 287,
                     "width": 92,
                     "height": 28
                   },
@@ -6500,7 +6500,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -6519,7 +6519,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -6540,7 +6540,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -6561,7 +6561,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -6582,7 +6582,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -6605,9 +6605,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 381
+                "height": 375
               },
               "anchors": [
                 "left",
@@ -6629,7 +6629,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 269
+                    "height": 263
                   },
                   "anchors": [
                     "left",
@@ -6651,7 +6651,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 325
+                    "height": 319
                   },
                   "anchors": [
                     "left",
@@ -6801,7 +6801,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 284,
+                        "y": 278,
                         "width": 160,
                         "height": 32
                       },
@@ -6822,7 +6822,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 284,
+                        "y": 278,
                         "width": 160,
                         "height": 32
                       },
@@ -6933,7 +6933,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 343,
+                    "y": 337,
                     "width": 556,
                     "height": 32
                   },
@@ -6955,7 +6955,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 293,
+                    "y": 287,
                     "width": 88,
                     "height": 28
                   },
@@ -6976,7 +6976,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 293,
+                    "y": 287,
                     "width": 92,
                     "height": 28
                   },
@@ -7096,7 +7096,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -7115,7 +7115,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -7136,7 +7136,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -7157,7 +7157,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -7178,7 +7178,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -7201,9 +7201,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 381
+                "height": 375
               },
               "anchors": [
                 "left",
@@ -7225,7 +7225,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 269
+                    "height": 263
                   },
                   "anchors": [
                     "left",
@@ -7247,7 +7247,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 325
+                    "height": 319
                   },
                   "anchors": [
                     "left",
@@ -7397,7 +7397,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 284,
+                        "y": 278,
                         "width": 160,
                         "height": 32
                       },
@@ -7418,7 +7418,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 284,
+                        "y": 278,
                         "width": 160,
                         "height": 32
                       },
@@ -7529,7 +7529,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 343,
+                    "y": 337,
                     "width": 556,
                     "height": 32
                   },
@@ -7551,7 +7551,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 293,
+                    "y": 287,
                     "width": 88,
                     "height": 28
                   },
@@ -7572,7 +7572,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 293,
+                    "y": 287,
                     "width": 92,
                     "height": 28
                   },
@@ -7692,7 +7692,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -7711,7 +7711,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -7732,7 +7732,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -7753,7 +7753,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -7774,7 +7774,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -7797,9 +7797,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 381
+                "height": 375
               },
               "anchors": [
                 "left",
@@ -7821,7 +7821,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 269
+                    "height": 263
                   },
                   "anchors": [
                     "left",
@@ -7843,7 +7843,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 325
+                    "height": 319
                   },
                   "anchors": [
                     "left",
@@ -7995,7 +7995,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 343,
+                    "y": 337,
                     "width": 556,
                     "height": 32
                   },
@@ -8017,7 +8017,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 293,
+                    "y": 287,
                     "width": 88,
                     "height": 28
                   },
@@ -8038,7 +8038,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 293,
+                    "y": 287,
                     "width": 92,
                     "height": 28
                   },
@@ -8158,7 +8158,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -8177,7 +8177,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -8198,7 +8198,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -8219,7 +8219,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -8240,7 +8240,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -8263,9 +8263,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 381
+                "height": 375
               },
               "anchors": [
                 "left",
@@ -8287,7 +8287,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 269
+                    "height": 263
                   },
                   "anchors": [
                     "left",
@@ -8309,7 +8309,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 325
+                    "height": 319
                   },
                   "anchors": [
                     "left",
@@ -8329,7 +8329,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 168,
+                        "y": 162,
                         "width": 160,
                         "height": 32
                       },
@@ -8350,7 +8350,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 168,
+                        "y": 162,
                         "width": 160,
                         "height": 32
                       },
@@ -8371,7 +8371,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 208,
+                        "y": 202,
                         "width": 160,
                         "height": 32
                       },
@@ -8392,7 +8392,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 208,
+                        "y": 202,
                         "width": 160,
                         "height": 32
                       },
@@ -8413,7 +8413,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 248,
+                        "y": 242,
                         "width": 160,
                         "height": 32
                       },
@@ -8434,7 +8434,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 248,
+                        "y": 242,
                         "width": 160,
                         "height": 32
                       },
@@ -8455,7 +8455,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 288,
+                        "y": 282,
                         "width": 160,
                         "height": 32
                       },
@@ -8476,7 +8476,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 288,
+                        "y": 282,
                         "width": 160,
                         "height": 32
                       },
@@ -8631,7 +8631,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 343,
+                    "y": 337,
                     "width": 556,
                     "height": 32
                   },
@@ -8653,7 +8653,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 293,
+                    "y": 287,
                     "width": 88,
                     "height": 28
                   },
@@ -8674,7 +8674,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 293,
+                    "y": 287,
                     "width": 92,
                     "height": 28
                   },
@@ -8794,7 +8794,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -8813,7 +8813,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -8834,7 +8834,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -8855,7 +8855,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -8876,7 +8876,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -8899,9 +8899,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 381
+                "height": 375
               },
               "anchors": [
                 "left",
@@ -8923,7 +8923,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 269
+                    "height": 263
                   },
                   "anchors": [
                     "left",
@@ -8945,7 +8945,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 325
+                    "height": 319
                   },
                   "anchors": [
                     "left",
@@ -9075,7 +9075,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 284,
+                        "y": 278,
                         "width": 160,
                         "height": 32
                       },
@@ -9096,7 +9096,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 284,
+                        "y": 278,
                         "width": 160,
                         "height": 32
                       },
@@ -9207,7 +9207,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 343,
+                    "y": 337,
                     "width": 556,
                     "height": 32
                   },
@@ -9229,7 +9229,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 293,
+                    "y": 287,
                     "width": 88,
                     "height": 28
                   },
@@ -9250,7 +9250,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 293,
+                    "y": 287,
                     "width": 92,
                     "height": 28
                   },
@@ -9370,7 +9370,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -9389,7 +9389,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -9410,7 +9410,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -9431,7 +9431,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -9452,7 +9452,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -9475,9 +9475,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 381
+                "height": 375
               },
               "anchors": [
                 "left",
@@ -9499,7 +9499,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 269
+                    "height": 263
                   },
                   "anchors": [
                     "left",
@@ -9521,7 +9521,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 325
+                    "height": 319
                   },
                   "anchors": [
                     "left",
@@ -9651,7 +9651,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 12,
-                        "y": 284,
+                        "y": 278,
                         "width": 160,
                         "height": 32
                       },
@@ -9672,7 +9672,7 @@
                       "kind": "button",
                       "frame": {
                         "x": 180,
-                        "y": 284,
+                        "y": 278,
                         "width": 160,
                         "height": 32
                       },
@@ -9783,7 +9783,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 343,
+                    "y": 337,
                     "width": 556,
                     "height": 32
                   },
@@ -9805,7 +9805,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 293,
+                    "y": 287,
                     "width": 88,
                     "height": 28
                   },
@@ -9826,7 +9826,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 293,
+                    "y": 287,
                     "width": 92,
                     "height": 28
                   },
@@ -9946,7 +9946,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 620,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -9965,7 +9965,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 10,
-                    "y": 6,
+                    "y": 9,
                     "width": 94,
                     "height": 32
                   },
@@ -9986,7 +9986,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 116,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -10007,7 +10007,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 280,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -10028,7 +10028,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 444,
-                    "y": 6,
+                    "y": 9,
                     "width": 158,
                     "height": 32
                   },
@@ -10051,9 +10051,9 @@
               "kind": "panel",
               "frame": {
                 "x": 16,
-                "y": 138,
+                "y": 144,
                 "width": 588,
-                "height": 381
+                "height": 375
               },
               "anchors": [
                 "left",
@@ -10075,7 +10075,7 @@
                     "x": 16,
                     "y": 56,
                     "width": 188,
-                    "height": 269
+                    "height": 263
                   },
                   "anchors": [
                     "left",
@@ -10097,7 +10097,7 @@
                     "x": 220,
                     "y": 16,
                     "width": 352,
-                    "height": 325
+                    "height": 319
                   },
                   "anchors": [
                     "left",
@@ -10249,7 +10249,7 @@
                   "kind": "label",
                   "frame": {
                     "x": 16,
-                    "y": 343,
+                    "y": 337,
                     "width": 556,
                     "height": 32
                   },
@@ -10271,7 +10271,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 16,
-                    "y": 293,
+                    "y": 287,
                     "width": 88,
                     "height": 28
                   },
@@ -10292,7 +10292,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 112,
-                    "y": 293,
+                    "y": 287,
                     "width": 92,
                     "height": 28
                   },
@@ -10438,7 +10438,7 @@
                 "x": 0,
                 "y": 84,
                 "width": 1280,
-                "height": 42
+                "height": 48
               },
               "anchors": [
                 "left",
@@ -10453,7 +10453,7 @@
                   "kind": "field",
                   "frame": {
                     "x": 16,
-                    "y": 5,
+                    "y": 8,
                     "width": 1136,
                     "height": 32
                   },
@@ -10475,7 +10475,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 1160,
-                    "y": 5,
+                    "y": 8,
                     "width": 32,
                     "height": 32
                   },
@@ -10496,7 +10496,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 1200,
-                    "y": 5,
+                    "y": 8,
                     "width": 32,
                     "height": 32
                   },
@@ -10517,7 +10517,7 @@
                   "kind": "button",
                   "frame": {
                     "x": 1240,
-                    "y": 5,
+                    "y": 8,
                     "width": 32,
                     "height": 32
                   },

@@ -236,3 +236,21 @@ and the ARM compile check. The reviewed host capture is
 `20261130T041416879265Z-9655.json`, `20261130T041527330456Z-9790.json`.
 Installed-OS visual acceptance, remaining Terminal modes and the other app
 adapters are still pending. This change does not publish an ISO.
+
+## Shared toolbar geometry (2026-11-29)
+
+Native windows now reserve the kit's 48 logical pixels for the toolbar, below
+48-pixel titles and 36-pixel menus. Terminal search controls remain centered;
+Task Manager automation screens preserve their content and bottom-action bounds
+at compact sizes. Studio defaults, saved layouts and packaged binary bindings
+use the same geometry. Resizing does not stretch these header heights.
+
+Task production-pixel and interaction checks, Terminal Preferences relocation,
+InfinityUI window geometry checks, seven Studio save/reload tests and the ARM
+compile check passed. Reviewed capture:
+`builds/validation/app-scene/task-compact-create.png`. Manifests:
+`20261130T042703392557Z-10555.json`, `20261130T042732741400Z-10583.json`,
+`20261130T042836984908Z-10617.json`, `20261130T042943467942Z-10695.json`,
+`20261130T042901338958Z-10663.json`.
+These are host checks; installed visual acceptance and full app binding coverage
+remain open. No ISO publication is claimed by this change.

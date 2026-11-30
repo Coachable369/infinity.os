@@ -109,8 +109,8 @@ fn render_editor(width:usize,height:usize,screen:u8)->Vec<u8> {
 // ------------------=
 fn render_terminal(width:usize,height:usize,screen:u8)->Vec<u8> {
     use crate::ui::{geometry::Rect,command_terminal::{State,SearchAction}};
-    let toolbar=Rect{x:0,y:84,width:width as u32,height:42};
-    let body=Rect{x:16,y:138,width:width.saturating_sub(32)as u32,height:height.saturating_sub(154)as u32};
+    let toolbar=Rect{x:0,y:84,width:width as u32,height:48};
+    let body=Rect{x:16,y:144,width:width.saturating_sub(32)as u32,height:height.saturating_sub(160)as u32};
     let mut state=Box::new(State::new());state.session([1;16],true);
     state.line(b"InfinityOS command session");state.line(b"Type help to browse available commands.");
     state.publish(b"/home/default",b"",0);
@@ -147,8 +147,8 @@ fn render_tasks(width:usize,height:usize,screen:u8)->Vec<u8> {
     let mode=match screen%4{1=>Mode::Create,2=>Mode::Edit,3=>Mode::Delete,_=>Mode::Browse};
     if mode!=Mode::Browse{view.state.begin(mode,view.selected());}
     let bounds=Rect{x:0,y:0,width:width as u32,height:height as u32};
-    let toolbar=Rect{x:0,y:84,width:width as u32,height:42};
-    let content=Rect{x:16,y:138,width:width.saturating_sub(32)as u32,height:height.saturating_sub(154)as u32};
+    let toolbar=Rect{x:0,y:84,width:width as u32,height:48};
+    let content=Rect{x:16,y:144,width:width.saturating_sub(32)as u32,height:height.saturating_sub(160)as u32};
     let mut pixels=vec![0u32;width*height];
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
     display.precision_surface(bounds,Surface::WindowFill,Material{fill:(9,15,38),edge:(134,199,255),opacity:255,edge_opacity:0,focus:0,pressed:false,scale:1});
@@ -184,8 +184,8 @@ fn verify_task_bindings() -> Result<(), String> {
     if titles[0]!=titles[1] || !titles[0].iter().any(|pixel|*pixel!=0) {
         return Err("Task title glyph coverage changed during resize".into());
     }
-    let content=Rect{x:16,y:138,width:1248,height:646};
-    let toolbar=Rect{x:0,y:84,width:1280,height:42};
+    let content=Rect{x:16,y:144,width:1248,height:640};
+    let toolbar=Rect{x:0,y:84,width:1280,height:48};
     let mut view=View::new();view.available=true;view.can_manage=true;view.state.tab=Tab::Services;view.state.begin(Mode::Create,None);
     let original=model::layout(content,toolbar,&view,1);
     let before=original.controls[..original.count].iter().find(|c|c.target==Target::Save).unwrap().bounds;
@@ -226,7 +226,7 @@ fn verify_task_bindings() -> Result<(), String> {
         let p=(y*1280+x)*4;
         if browse_before[p..p+4]!=browse_after[p..p+4] {
             changed+=1;
-            assert!((246..1238).contains(&x)&&(162..198).contains(&y));
+            assert!((246..1238).contains(&x)&&(168..204).contains(&y));
         }
     }}
     assert!(changed>0);
@@ -236,7 +236,7 @@ fn verify_task_bindings() -> Result<(), String> {
         let p=(y*1280+x)*4;
         if delete_before[p..p+4]!=delete_after[p..p+4] {
             deletion_changed+=1;
-            assert!((246..1238).contains(&x)&&(254..286).contains(&y));
+            assert!((246..1238).contains(&x)&&(260..292).contains(&y));
         }
     }}
     assert!(deletion_changed>0);
@@ -255,7 +255,7 @@ fn verify_task_bindings() -> Result<(), String> {
     }
     model::publish(view);
     for (width,scale) in [(1280,1),(1920,1),(2560,2),(1280,1)] {
-        let toolbar=Rect{x:0,y:84*scale as i32,width,height:42*scale as u32};
+        let toolbar=Rect{x:0,y:84*scale as i32,width,height:48*scale as u32};
         let menus=model::header_menus(toolbar,646*scale as u32,scale);
         assert_eq!(menus[2].x,240*scale as i32);
         assert_eq!(menus[2].y,48*scale as i32);
@@ -285,8 +285,8 @@ fn verify_terminal_preferences()->Result<(),String> {
     ASSETS.set(PreviewAssets{values:Vec::new(),precision:None,background:Vec::new(),template:data}).map_err(|_|"Preview already initialized")?;
     let mut state=Box::new(State::new());state.menu=Menu::Appearance;
     for (width,height,scale) in [(1280,800,1),(1920,1080,1),(2560,1600,2),(1280,800,1)] {
-        let toolbar=Rect{x:0,y:84*scale as i32,width,height:42*scale as u32};
-        let body=Rect{x:16*scale as i32,y:138*scale as i32,width:width-32*scale as u32,height:height-154*scale as u32};
+        let toolbar=Rect{x:0,y:84*scale as i32,width,height:48*scale as u32};
+        let body=Rect{x:16*scale as i32,y:144*scale as i32,width:width-32*scale as u32,height:height-160*scale as u32};
         let layout=state.layout(body,toolbar,scale);let panel=layout.menu_rect(&state).0;
         assert_eq!(panel.x,400*scale as i32);
         for index in 0..8 {
@@ -319,8 +319,8 @@ fn verify_terminal_bindings()->Result<(),String> {
     ASSETS.set(PreviewAssets{values:Vec::new(),precision:None,background:Vec::new(),template:data}).map_err(|_|"Preview already initialized")?;
     let state=Box::new(State::new());
     for (width,height,scale) in [(1280,800,1),(1920,1080,1),(2560,1600,2),(1280,800,1)] {
-        let toolbar=Rect{x:0,y:84*scale as i32,width,height:42*scale as u32};
-        let body=Rect{x:16*scale as i32,y:138*scale as i32,width:width-32*scale as u32,height:height-154*scale as u32};
+        let toolbar=Rect{x:0,y:84*scale as i32,width,height:48*scale as u32};
+        let body=Rect{x:16*scale as i32,y:144*scale as i32,width:width-32*scale as u32,height:height-160*scale as u32};
         let layout=state.layout(body,toolbar,scale);
         let menu=Layout::header_menus(toolbar,scale)[0];
         assert_eq!(menu.x,340*scale as i32);assert_eq!(menu.height,36*scale as u32);
@@ -333,7 +333,7 @@ fn verify_terminal_bindings()->Result<(),String> {
     }
     let after=render_terminal(1280,800,2);let mut count=0;
     for y in 0..800 {for x in 0..1280 {let p=(y*1280+x)*4;
-        if before[p..p+4]!=after[p..p+4]{assert!((48..126).contains(&y));count+=1;}
+        if before[p..p+4]!=after[p..p+4]{assert!((48..132).contains(&y));count+=1;}
     }}assert!(count>0);Ok(())
 }
 

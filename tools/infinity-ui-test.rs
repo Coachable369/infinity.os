@@ -79,6 +79,10 @@ fn native_window_controls_test() {
         let layout = SystemLayout::new(width, height);
         for maximized in [false, true] {
             let geometry = layout.desktop_app_window_geometry(190, 160, 600, 620, maximized);
+            assert_eq!(geometry.title.height, (48*layout.scale()) as u32);
+            assert_eq!(geometry.toolbar.height, (48*layout.scale()) as u32);
+            assert_eq!(geometry.toolbar.y-geometry.title.y, (84*layout.scale()) as i32);
+            assert_eq!(geometry.content.y-geometry.toolbar.bottom(), (12*layout.scale()) as i32);
             for editor in [false, true] {
                 for (control, target) in [
                     (geometry.close, DesktopAppWindowTarget::Close),

@@ -302,15 +302,15 @@ pub fn layout(content:Rect,toolbar:Rect,view:&View,scale:usize)->Layout {
         let half=dw.saturating_sub(32)/2;
         l.push(Target::Enabled,rect(d,12,if compact{244}else{280},if view.state.tab==Tab::Services{half}else{dw.saturating_sub(24)},32,s),view.can_manage);
         if view.state.tab==Tab::Services{l.push(Target::RestartPolicy,rect(d,20+half,if compact{244}else{280},half,32,s),view.can_manage);}
-        l.push(Target::Save,rect(d,12,if compact{284}else{326},half,32,s),view.available&&view.can_manage&&!view.state.conflict);
-        l.push(Target::Cancel,rect(d,20+half,if compact{284}else{326},half,32,s),true);
+        l.push(Target::Save,rect(d,12,if compact{278}else{326},half,32,s),view.available&&view.can_manage&&!view.state.conflict);
+        l.push(Target::Cancel,rect(d,20+half,if compact{278}else{326},half,32,s),true);
     } else if view.state.mode==Mode::Delete {
         l.push(Target::Confirm,rect(d,12,128,(dw.saturating_sub(32))/2,32,s),view.available&&view.can_manage&&!view.state.conflict);
         l.push(Target::Cancel,rect(d,20+(dw.saturating_sub(32))/2,128,(dw.saturating_sub(32))/2,32,s),true);
     } else {
         let valid=view.selected().is_some()&&view.available&&view.can_manage;
         let half=dw.saturating_sub(32)/2;
-        for(i,target)in[Target::Edit,Target::Enabled,Target::Start,Target::Stop,Target::Restart,Target::Kill,Target::Delete,Target::Output].into_iter().enumerate(){l.push(target,rect(d,12+(i%2)*(half+8),if compact{168+(i/2)*40}else{196+(i/2)*40},half,32,s),(if target==Target::Output{view.available&&view.selected().is_some_and(|e|e.can_output)}else{valid})&&view.selected().is_some_and(|e|match target {
+        for(i,target)in[Target::Edit,Target::Enabled,Target::Start,Target::Stop,Target::Restart,Target::Kill,Target::Delete,Target::Output].into_iter().enumerate(){l.push(target,rect(d,12+(i%2)*(half+8),if compact{162+(i/2)*40}else{196+(i/2)*40},half,32,s),(if target==Target::Output{view.available&&view.selected().is_some_and(|e|e.can_output)}else{valid})&&view.selected().is_some_and(|e|match target {
             Target::Edit|Target::Delete=>!matches!(e.state,1..=4),Target::Start=>!matches!(e.state,1..=4),
             Target::Stop=>matches!(e.state,1..=4),Target::Kill=>matches!(e.state,2..=4),
             Target::Restart=>view.state.tab==Tab::Services,_=>true,

@@ -40,7 +40,7 @@ fn installed_frame(view:&View,task_menu_open:bool)->Vec<u32> {
 // ------------------=
 fn compact_installed_geometry() {
     let g=crate::ui::system_layout::SystemLayout::new(1024,768).desktop_app_window_geometry(160,140,760,650,false);
-    assert_eq!((g.content.x,g.content.y,g.content.width,g.content.height),(179,245,746,381));
+    assert_eq!((g.content.x,g.content.y,g.content.width,g.content.height),(179,251,746,375));
     for tab in [Tab::Services,Tab::Scheduled] {for mode in [Mode::Browse,Mode::Create,Mode::Edit,Mode::Delete] {
         let mut view=fixture(tab);view.select(1,4);
         if mode!=Mode::Browse{view.state.begin(mode,view.selected());}
@@ -49,7 +49,7 @@ fn compact_installed_geometry() {
         for c in &layout.controls[..layout.count] {if c.bounds.y>=g.content.y {
             assert!(g.content.contains(Point{x:c.bounds.x,y:c.bounds.y}));assert!(g.content.contains(Point{x:c.bounds.right()-1,y:c.bounds.bottom()-1}));
             assert!(c.bounds.bottom()<=layout.status.y);
-            if matches!(c.target,Target::Save|Target::Cancel|Target::Output|Target::Delete){assert!(c.bounds.bottom()<=layout.detail.bottom()-4);}
+            if matches!(c.target,Target::Save|Target::Cancel|Target::Output|Target::Delete){assert!(c.bounds.bottom()<=layout.detail.bottom()-4,"tab={tab:?} mode={mode:?} target={:?} control={:?} detail={:?}",c.target,c.bounds,layout.detail);}
             if c.enabled{assert_eq!(layout.hit(Point{x:c.bounds.x+1,y:c.bounds.y+1}),Some(c.target));}
         }}
         let pixels=installed_frame(&view,false);assert_eq!(pixels,installed_frame(&view,true));
