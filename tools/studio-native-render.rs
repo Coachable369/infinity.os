@@ -104,6 +104,35 @@ fn render_editor(width:usize,height:usize,screen:u8)->Vec<u8> {
 }
 
 // ------------------------=
+// FUNC: render_terminal
+// DESC: Uses the installed transcript cell painter, menu and search controls with explicit preview data.
+// ------------------=
+fn render_terminal(width:usize,height:usize,screen:u8)->Vec<u8> {
+    use crate::ui::{geometry::Rect,command_terminal::{State,SearchAction}};
+    let toolbar=Rect{x:0,y:84,width:width as u32,height:42};
+    let body=Rect{x:16,y:138,width:width.saturating_sub(32)as u32,height:height.saturating_sub(154)as u32};
+    let mut state=Box::new(State::new());state.session([1;16],true);
+    state.line(b"InfinityOS command session");state.line(b"Type help to browse available commands.");
+    state.publish(b"/home/default",b"",0);
+    if screen==1{state.search_action(SearchAction::Open);for b in b"help"{state.search_action(SearchAction::Type(*b));}}
+    let g=state.layout(body,toolbar,1);state.reflow(g.columns(),g.rows());
+    let mut pixels=vec![0u32;width*height];
+    let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
+        render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
+    display.fill_rect(0,0,width,height,9,21,34);
+    display.app_window_title(Rect{x:54,y:0,width:width.saturating_sub(170)as u32,height:48},b"Command Window",(242,246,252),1);
+    for index in 0..3{display.window_control(width.saturating_sub(106-index*34),11,26,index,false);}
+    display.native_application_menu(toolbar,body.height,true,0,1);
+    let mut surface=crate::command_terminal_surface::Surface{display:&mut display,body,opacity:255};
+    crate::ui::command_terminal_paint::content(&mut surface,&state,g,true);
+    display.command_terminal_search(g,&state);
+    display.command_terminal_status(g,&state);
+    display.precision_window_frame(Rect{x:0,y:0,width:width as u32,height:height as u32},true,1);
+    let mut rgba=Vec::with_capacity(width*height*4);
+    for p in pixels{rgba.extend_from_slice(&[p as u8,(p>>8)as u8,(p>>16)as u8,255]);}rgba
+}
+
+// ------------------------=
 // FUNC: render_tasks
 // DESC: Renders live task form painters with explicit design-time catalog values and installed scene bindings.
 // ------------------=
@@ -239,6 +268,40 @@ fn verify_task_bindings() -> Result<(), String> {
 }
 
 // ------------------------=
+// FUNC: verify_terminal_bindings
+// DESC: Checks Studio menu and search edits move production pixels and hit targets at restored and scaled sizes.
+// ------------------=
+fn verify_terminal_bindings()->Result<(),String> {
+    use crate::ui::{command_terminal::{State,Layout},geometry::{Rect,Point}};
+    let before=render_terminal(1280,800,1);
+    let mut data=include_bytes!("../assets/ui-design-kit/default/app-screens.bin").to_vec();
+    for (key,x) in [(b"terminal.workspace.menu.file".as_slice(),340u16),(b"terminal.workspace.search.field",24u16)] {
+        let record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==key.len()&&&r[16..16+key.len()]==key).ok_or("Missing terminal binding")?;
+        record[6..8].copy_from_slice(&x.to_le_bytes());
+        if key.ends_with(b"field"){record[10..12].copy_from_slice(&1128u16.to_le_bytes());}
+    }
+    ASSETS.set(PreviewAssets{values:Vec::new(),precision:None,background:Vec::new(),template:data}).map_err(|_|"Preview already initialized")?;
+    let state=Box::new(State::new());
+    for (width,height,scale) in [(1280,800,1),(1920,1080,1),(2560,1600,2),(1280,800,1)] {
+        let toolbar=Rect{x:0,y:84*scale as i32,width,height:42*scale as u32};
+        let body=Rect{x:16*scale as i32,y:138*scale as i32,width:width-32*scale as u32,height:height-154*scale as u32};
+        let layout=state.layout(body,toolbar,scale);
+        let menu=Layout::header_menus(toolbar,scale)[0];
+        assert_eq!(menu.x,340*scale as i32);assert_eq!(menu.height,36*scale as u32);
+        assert_eq!(layout.field.x,24*scale as i32);assert_eq!(layout.field.height,32*scale as u32);
+        assert!(layout.field.contains(Point{x:layout.field.x+1,y:layout.field.y+1}));
+        assert!(!layout.field.contains(Point{x:17*scale as i32,y:layout.field.y+1}));
+        assert!(layout.field.right()<=layout.previous.x);
+        assert!(layout.previous.right()<=layout.next.x);assert!(layout.next.right()<=layout.close.x);
+        assert_eq!(Layout::default_header_menus(toolbar,scale)[0].x,16*scale as i32);
+    }
+    let after=render_terminal(1280,800,1);let mut count=0;
+    for y in 0..800 {for x in 0..1280 {let p=(y*1280+x)*4;
+        if before[p..p+4]!=after[p..p+4]{assert!((48..126).contains(&y));count+=1;}
+    }}assert!(count>0);Ok(())
+}
+
+// ------------------------=
 // FUNC: verify_editor_bindings
 // DESC: Exercises production editor hit rectangles after Studio relocation, resize and restoration.
 // ------------------=
@@ -328,6 +391,7 @@ fn read_bounded(path:&Path,root:&Path,limit:u64)->Result<Vec<u8>,String> {
 pub(crate) fn run()->Result<(),String> {
     let args:Vec<String>=std::env::args().skip(1).collect();
     if args == ["--verify-task-bindings"] { return verify_task_bindings(); }
+    if args == ["--verify-terminal-bindings"] { return verify_terminal_bindings(); }
     if args == ["--verify-editor-bindings"] { return verify_editor_bindings(); }
     let mut template=None;let mut output=None;let mut background=None;
     let mut kind=0u8;let mut screen=1u8;let mut width=1280usize;let mut height=800usize;
@@ -347,7 +411,7 @@ pub(crate) fn run()->Result<(),String> {
             "--template"=>template=Some(PathBuf::from(value)),
             "--output"=>output=Some(PathBuf::from(value)),
             "--background"=>background=Some(PathBuf::from(value)),
-            "--kind"=>kind=match value.as_str(){"installer"=>0,"configuration"=>1,"settings"=>2,"boot"=>3,"login"=>4,"desktop"=>5,"editor"=>6,"tasks"=>7,_=>return Err("Unknown preview collection".into())},
+            "--kind"=>kind=match value.as_str(){"installer"=>0,"configuration"=>1,"settings"=>2,"boot"=>3,"login"=>4,"desktop"=>5,"editor"=>6,"tasks"=>7,"terminal"=>8,_=>return Err("Unknown preview collection".into())},
             "--screen"=>screen=value.parse().map_err(|_|"Invalid preview screen")?,
             "--width"=>width=value.parse().map_err(|_|"Invalid preview width")?,
             "--height"=>height=value.parse().map_err(|_|"Invalid preview height")?,
@@ -414,7 +478,7 @@ pub(crate) fn run()->Result<(),String> {
     let background_data=read_bounded(&background,&root,128*1024*1024)?;
     if crate::ui::bitmap::RuntimeBitmap::parse(&background_data).is_none() {return Err("Invalid native preview background".into());}
     ASSETS.set(PreviewAssets{values,precision,background:background_data.clone(),template:bytes.clone()}).map_err(|_|"Preview process already initialized")?;
-    let rgba=if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
+    let rgba=if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
     let output=output.ok_or("Missing output path")?;
     let parent=output.parent().ok_or("Output requires a parent directory")?.canonicalize().map_err(|error|error.to_string())?;
     if !(parent.starts_with(root.join("build")) || parent.starts_with(root.join("builds"))) || output.extension().and_then(|value|value.to_str())!=Some("rgba") {

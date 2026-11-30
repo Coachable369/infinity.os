@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 #[path="../kernel/ui/scroll_capture.rs"]pub mod scroll_capture;
 #[path="../kernel/ui/geometry.rs"]pub mod geometry;
+#[path="../kernel/ui/app_scene.rs"]pub mod app_scene;
 #[path="../kernel/ui/editor_preferences.rs"]pub mod preferences;
 #[path="../kernel/ui/command_terminal.rs"]pub mod command_terminal;
 #[path="../kernel/ui/command_terminal_paint.rs"]pub mod command_terminal_paint;
@@ -61,6 +62,19 @@ fn main(){
     }
     s.session([2;16],true);assert_eq!(s.count,0);assert_eq!(s.input_length,0);assert_eq!(s.opacity,255);assert_eq!(s.background,0);
     s.append(b"Hello\rJ\n");assert_eq!(s.byte(Position{row:s.first,column:0}),b'J');
+    // Search remains a local transcript operation even during a remote session.
+    use command_terminal::SearchAction;
+    let mut search=Box::new(State::new());search.session([2;16],true);
+    search.line(b"alpha needle");search.line(b"beta needle");search.publish(b"/home/alice",b"unchanged",9);
+    let before=search.layout(body,toolbar,1);let input=search.input;let cursor=search.cursor;
+    assert!(!search.search_action(SearchAction::Type(b'x')));
+    search.remote=true;assert!(search.search_action(SearchAction::Open));
+    for byte in b"needle" {assert!(search.search_action(SearchAction::Type(*byte)));}
+    let first=search.found.unwrap();search.search_action(SearchAction::Next);assert_ne!(search.found,Some(first));
+    search.search_action(SearchAction::Previous);assert_eq!(search.found,Some(first));
+    let after=search.layout(body,toolbar,1);assert_eq!(before.text,after.text);assert_eq!(before.status,after.status);
+    assert_eq!(search.input,input);assert_eq!(search.cursor,cursor);assert!(search.remote);
+    search.search_action(SearchAction::Close);assert!(!search.search);assert!(search.found.is_none());
     let mut t=Box::new(Terminal::new());t.resize(10,5);t.feed(b"hello\r\nworld");assert_eq!((t.x,t.y),(5,1));
     t.feed(b"\x1b[");t.feed(b"2;3H\x1b[31mX");assert_eq!(t.cells[1][2].byte,b'X');assert_eq!(t.cells[1][2].fg,1);
     t.feed(b"\x1b[?1049hTEMP\x1b[?1049l");assert_eq!(t.cells[1][2].byte,b'X');assert_eq!((t.x,t.y),(3,1));

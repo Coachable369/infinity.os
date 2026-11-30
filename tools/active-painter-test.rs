@@ -39,6 +39,7 @@ mod personalization_view;
 #[path="ai-widget-tests.rs"] mod ai_widget_tests;
 #[path="../kernel/core/bootstrap/assistant_view.rs"] mod assistant_view;
 #[path="../kernel/core/bootstrap/editor_view.rs"] mod editor_view;
+#[path="../kernel/core/bootstrap/command_terminal_surface.rs"] mod command_terminal_surface;
 #[path="configuration-wizard-render.rs"] mod configuration_wizard_render;
 #[path="../kernel/core/bootstrap/desktop_controls.rs"] mod desktop_controls;
 #[path="../kernel/core/bootstrap/desktop_drag_view.rs"] mod desktop_drag_view;

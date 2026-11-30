@@ -1,30 +1,7 @@
 //! Shared Command Window renderer; outer chrome remains compositor-owned.
 use super::DisplayDevice;
 use crate::ui::{command_terminal::{self as terminal,Menu,Layout},command_terminal_paint::{self as paint,Canvas},geometry::Rect,editor_tools::preferences::{self,Preferences}};
-struct Surface<'a>{display:&'a mut DisplayDevice,body:Rect,opacity:u8}
-impl Canvas for Surface<'_> {
-    // ------------------------=
-    // FUNC: fill
-    // DESC: Blends only the terminal background; text and interaction feedback retain full contrast.
-    // ------------------=
-    fn fill(&mut self,r:Rect,c:(u8,u8,u8)) {
-        if r==self.body&&self.display.recording_surface {
-            if let Some(region)=self.display.clipped_render_region(r.x.max(0)as usize,r.y.max(0)as usize,r.width as usize,r.height as usize){
-                for y in region.top..region.bottom{unsafe{core::ptr::write_bytes(self.display.buffer.add(y*self.display.stride+region.left),0,region.right-region.left);}}
-            }
-        }
-        self.display.fill_rect_alpha(r.x.max(0)as usize,r.y.max(0)as usize,r.width as usize,r.height as usize,c.0,c.1,c.2,if r==self.body{self.opacity}else{255});}
-    // ------------------------=
-    // FUNC: rail
-    // DESC: Uses the same rounded rail treatment as Settings.
-    // ------------------=
-    fn rail(&mut self,r:Rect,c:(u8,u8,u8)){self.display.fill_rounded_rect_alpha(r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize,r.width as usize/2,c.0,c.1,c.2,235);}
-    // ------------------------=
-    // FUNC: glyph
-    // DESC: Draws packaged monospace raster pixels at their measured grid advance.
-    // ------------------=
-    fn glyph(&mut self,x:i32,y:i32,b:u8,scale:usize,p:Preferences,c:(u8,u8,u8)) {paint::raster_glyph(p,b,scale,|dx,dy,a|self.display.blend_color(x+dx as i32,y+dy as i32,c.0,c.1,c.2,a));}
-}
+use super::command_terminal_surface::Surface;
 impl DisplayDevice {
     // ------------------------=
     // FUNC: command_terminal_view
@@ -85,13 +62,9 @@ impl DisplayDevice {
             if s.help { crate::runtime::console_help_paint::paint(&mut canvas,g,s); }
         });
         terminal::inspect(|s|{
-            let mut status=[0u8;128];let mut text=crate::runtime::console_execution::Bytes::<128>::new();
-            use core::fmt::Write;let _=write!(text,"{} columns x {} rows  |  {}",s.columns,s.rows,if s.remote{"SSH  Ctrl+] disconnect"}else{"Ctrl+, preferences"});
-            if !s.notice.is_empty(){text.write(b" | ");text.write(s.notice);}
-            let n=text.bytes().len();status[..n].copy_from_slice(text.bytes());
-            let (r,gc,b)=s.background_color();
-            self.fill_rect(g.status.x.max(0) as usize,g.status.y.max(0) as usize,g.status.width as usize,g.status.height as usize,r.saturating_add(20),gc.saturating_add(20),b.saturating_add(20));
-            self.app_label(g.status,&status[..n],s.appearance.color(8),false,scale);
+            self.command_terminal_search(g,s);
+            self.command_terminal_status(g,s);
+            use core::fmt::Write;
             if s.menu!=Menu::None {
                 let (rect,row)=g.menu_rect(s);self.app_dropdown_panel(rect,scale);
                 for i in 0..terminal::PREFERENCE_ROWS {let r=Rect{x:rect.x+6*scale as i32,y:rect.y+(i*row)as i32,width:rect.width.saturating_sub(12*scale as u32),height:row as u32};

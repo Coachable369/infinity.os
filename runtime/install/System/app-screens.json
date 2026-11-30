@@ -11111,6 +11111,213 @@
           "width" : 620
         }
       ]
+    },
+    {
+      "id" : "terminal",
+      "screens" : [
+        {
+          "elements" : [
+            {
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "children" : [
+                {
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 36,
+                    "width" : 56,
+                    "x" : 16,
+                    "y" : 0
+                  },
+                  "hidden" : false,
+                  "id" : "menu.file",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "File",
+                  "title" : "File"
+                },
+                {
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 36,
+                    "width" : 124,
+                    "x" : 72,
+                    "y" : 0
+                  },
+                  "hidden" : false,
+                  "id" : "menu.preferences",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Preferences",
+                  "title" : "Preferences"
+                },
+                {
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 36,
+                    "width" : 124,
+                    "x" : 196,
+                    "y" : 0
+                  },
+                  "hidden" : false,
+                  "id" : "menu.performance",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Performance",
+                  "title" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "frame" : {
+                "height" : 36,
+                "width" : 1280,
+                "x" : 0,
+                "y" : 48
+              },
+              "hidden" : false,
+              "id" : "menu",
+              "kind" : "panel",
+              "locked" : true,
+              "material" : 0,
+              "text" : "",
+              "title" : "Menu"
+            },
+            {
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "children" : [
+                {
+                  "anchors" : [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 32,
+                    "width" : 1136,
+                    "x" : 16,
+                    "y" : 5
+                  },
+                  "hidden" : false,
+                  "id" : "search.field",
+                  "kind" : "field",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Find in transcript",
+                  "title" : "Find in transcript"
+                },
+                {
+                  "anchors" : [
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 32,
+                    "width" : 32,
+                    "x" : 1160,
+                    "y" : 5
+                  },
+                  "hidden" : false,
+                  "id" : "search.previous",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Previous match",
+                  "title" : "Previous match"
+                },
+                {
+                  "anchors" : [
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 32,
+                    "width" : 32,
+                    "x" : 1200,
+                    "y" : 5
+                  },
+                  "hidden" : false,
+                  "id" : "search.next",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Next match",
+                  "title" : "Next match"
+                },
+                {
+                  "anchors" : [
+                    "right",
+                    "top"
+                  ],
+                  "children" : [],
+                  "fontSize" : 16,
+                  "frame" : {
+                    "height" : 32,
+                    "width" : 32,
+                    "x" : 1240,
+                    "y" : 5
+                  },
+                  "hidden" : false,
+                  "id" : "search.close",
+                  "kind" : "button",
+                  "locked" : false,
+                  "material" : 0,
+                  "text" : "Close search",
+                  "title" : "Close search"
+                }
+              ],
+              "fontSize" : 16,
+              "frame" : {
+                "height" : 42,
+                "width" : 1280,
+                "x" : 0,
+                "y" : 84
+              },
+              "hidden" : false,
+              "id" : "search",
+              "kind" : "panel",
+              "locked" : true,
+              "material" : 0,
+              "text" : "",
+              "title" : "Search transcript"
+            }
+          ],
+          "height" : 800,
+          "id" : "workspace",
+          "title" : "Terminal workspace",
+          "width" : 1280
+        }
+      ]
     }
   ],
   "version" : 1

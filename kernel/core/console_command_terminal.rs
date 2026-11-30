@@ -64,6 +64,20 @@ impl ConsoleRuntime {
     // ------------------=
     pub(super) fn command_terminal_key(&mut self,key:ConsoleKey)->bool {
         if !self.command_terminal_visible()||crate::ui::terminal_edit::inspect(|s|s.active){return false;}
+        if matches!(key,ConsoleKey::Shortcut(b',')){self.shell_menu=0;terminal::mutate(|s|{s.search=false;s.menu=Menu::Appearance;s.menu_row=0;s.setting_edit=false;s.changed();});return true;}
+        if matches!(key,ConsoleKey::Shortcut(b'f')) {
+            terminal::mutate(|s|s.search_action(terminal::SearchAction::Open));return true;
+        }
+        if self.shell_menu==0 && terminal::inspect(|s|s.search && s.menu==Menu::None) {
+            let action=match key {
+                ConsoleKey::Escape=>Some(terminal::SearchAction::Close),
+                ConsoleKey::Enter|ConsoleKey::Down=>Some(terminal::SearchAction::Next),
+                ConsoleKey::Up=>Some(terminal::SearchAction::Previous),
+                ConsoleKey::Backspace=>Some(terminal::SearchAction::Erase),
+                ConsoleKey::Character(byte)=>Some(terminal::SearchAction::Type(byte)),_=>None,
+            };
+            if let Some(action)=action{terminal::mutate(|s|s.search_action(action));}return true;
+        }
         if self.log_reader_key(key){return true;}
         if self.disk_key(key) {return true;}
         if let Some(row)=terminal::inspect(|s|s.monitor.then_some(s.monitor_row)) {
@@ -82,7 +96,7 @@ impl ConsoleRuntime {
             }
             terminal::mutate(|s|s.changed());return true;
         }
-        if matches!(key,ConsoleKey::Shortcut(b',')){self.shell_menu=0;terminal::mutate(|s|{s.menu=Menu::Appearance;s.menu_row=0;s.setting_edit=false;s.changed();});return true;}
+
         if terminal::inspect(|s|s.menu!=Menu::None){
             if terminal::inspect(|s|matches!(s.menu_row,3|4)) {
                 if let ConsoleKey::Character(b'0'..=b'9')=key {
@@ -146,13 +160,21 @@ impl ConsoleRuntime {
         if !self.command_terminal_visible()||crate::ui::terminal_edit::inspect(|s|s.active)||self.app_window_dragging{return false;}
         let l=SystemLayout::new(self.system.framebuffer_width,self.system.framebuffer_height);let point=l.point(self.pointer_x,self.pointer_y);let g=self.command_terminal_layout();
         let headers=Layout::header_menus(g.toolbar,g.scale);
-        if clicked&&headers[1].contains(point){self.shell_menu=0;terminal::mutate(|s|{s.menu=if s.menu==Menu::None{Menu::Appearance}else{Menu::None};s.menu_row=0;s.setting_edit=false;s.changed();});return true;}
+        if clicked&&headers[1].contains(point){self.shell_menu=0;terminal::mutate(|s|{s.search=false;s.menu=if s.menu==Menu::None{Menu::Appearance}else{Menu::None};s.menu_row=0;s.setting_edit=false;s.changed();});return true;}
         if terminal::inspect(|s|s.menu!=Menu::None)&&clicked {
             let (rect,row)=terminal::inspect(|s|g.menu_rect(s));
             if rect.contains(point){terminal::mutate(|s|{s.menu_row=((point.y-rect.y)as usize/row).min(terminal::PREFERENCE_ROWS-1);s.setting_edit=false;});self.command_terminal_adjust(1);}
             else{terminal::mutate(|s|{s.menu=Menu::None;s.setting_edit=false;s.changed();});return false;}return true;
         }
         if self.shell_menu==20 || self.shell_menu==21{return false;}
+        if clicked {
+            let action=if g.field.contains(point){Some(terminal::SearchAction::Open)}
+                else if g.previous.contains(point){Some(terminal::SearchAction::Previous)}
+                else if g.next.contains(point){Some(terminal::SearchAction::Next)}
+                else if g.close.contains(point){Some(terminal::SearchAction::Close)}else{None};
+            if let Some(action)=action{terminal::mutate(|s|s.search_action(action));return true;}
+            if g.text.contains(point){terminal::mutate(|s|{s.search_action(terminal::SearchAction::Close);});}
+        }
         if terminal::mutate(|s|g.track_pointer(s,point,clicked,held)){return true;}
         if clicked&&g.text.contains(point){terminal::mutate(|s|{let at=g.at(point,s);s.selection=Some((at,at));s.dragging=true;s.changed();});return true;}
         if terminal::inspect(|s|s.dragging){terminal::mutate(|s|{if held{let at=g.at(point,s);if let Some((start,_))=s.selection{s.selection=Some((start,at));}}else{s.dragging=false;}s.changed();});return true;}false

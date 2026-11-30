@@ -139,70 +139,70 @@
               ]
             },
             {
-              "anchors" : [
+              "anchors": [
                 "left",
                 "right",
                 "top"
               ],
-              "children" : [
+              "children": [
                 {
-                  "anchors" : [
+                  "anchors": [
                     "left",
                     "right",
                     "top"
                   ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 32,
-                    "width" : 1078,
-                    "x" : 16,
-                    "y" : 8
+                  "children": [],
+                  "fontSize": 16,
+                  "frame": {
+                    "height": 32,
+                    "width": 1078,
+                    "x": 16,
+                    "y": 8
                   },
-                  "hidden" : false,
-                  "id" : "search.find",
-                  "kind" : "field",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "Find in document",
-                  "title" : "Find in document"
+                  "hidden": false,
+                  "id": "search.find",
+                  "kind": "field",
+                  "locked": false,
+                  "material": 0,
+                  "text": "Find in document",
+                  "title": "Find in document"
                 },
                 {
-                  "anchors" : [
+                  "anchors": [
                     "right",
                     "top"
                   ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 32,
-                    "width" : 160,
-                    "x" : 1106,
-                    "y" : 8
+                  "children": [],
+                  "fontSize": 16,
+                  "frame": {
+                    "height": 32,
+                    "width": 160,
+                    "x": 1106,
+                    "y": 8
                   },
-                  "hidden" : false,
-                  "id" : "search.assistant",
-                  "kind" : "button",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "Ask this app",
-                  "title" : "Ask this app"
+                  "hidden": false,
+                  "id": "search.assistant",
+                  "kind": "button",
+                  "locked": false,
+                  "material": 0,
+                  "text": "Ask this app",
+                  "title": "Ask this app"
                 }
               ],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 48,
-                "width" : 1278,
-                "x" : 1,
-                "y" : 84
+              "fontSize": 16,
+              "frame": {
+                "height": 48,
+                "width": 1278,
+                "x": 1,
+                "y": 84
               },
-              "hidden" : false,
-              "id" : "search",
-              "kind" : "panel",
-              "locked" : true,
-              "material" : 0,
-              "text" : "",
-              "title" : "Search and app commands"
+              "hidden": false,
+              "id": "search",
+              "kind": "panel",
+              "locked": true,
+              "material": 0,
+              "text": "",
+              "title": "Search and app commands"
             },
             {
               "id": "document",
@@ -10330,6 +10330,213 @@
                   "children": []
                 }
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "terminal",
+      "screens": [
+        {
+          "id": "workspace",
+          "title": "Terminal workspace",
+          "width": 1280,
+          "height": 800,
+          "elements": [
+            {
+              "id": "menu",
+              "title": "Menu",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 48,
+                "width": 1280,
+                "height": 36
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked": true,
+              "children": [
+                {
+                  "id": "menu.file",
+                  "title": "File",
+                  "kind": "button",
+                  "frame": {
+                    "x": 16,
+                    "y": 0,
+                    "width": 56,
+                    "height": 36
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "locked": false,
+                  "children": [],
+                  "hidden": false,
+                  "fontSize": 16,
+                  "material": 0,
+                  "text": "File"
+                },
+                {
+                  "id": "menu.preferences",
+                  "title": "Preferences",
+                  "kind": "button",
+                  "frame": {
+                    "x": 72,
+                    "y": 0,
+                    "width": 124,
+                    "height": 36
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "locked": false,
+                  "children": [],
+                  "hidden": false,
+                  "fontSize": 16,
+                  "material": 0,
+                  "text": "Preferences"
+                },
+                {
+                  "id": "menu.performance",
+                  "title": "Performance",
+                  "kind": "button",
+                  "frame": {
+                    "x": 196,
+                    "y": 0,
+                    "width": 124,
+                    "height": 36
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "locked": false,
+                  "children": [],
+                  "hidden": false,
+                  "fontSize": 16,
+                  "material": 0,
+                  "text": "Performance"
+                }
+              ],
+              "hidden": false,
+              "fontSize": 16,
+              "material": 0,
+              "text": ""
+            },
+            {
+              "id": "search",
+              "title": "Search transcript",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 84,
+                "width": 1280,
+                "height": 42
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked": true,
+              "children": [
+                {
+                  "id": "search.field",
+                  "title": "Find in transcript",
+                  "kind": "field",
+                  "frame": {
+                    "x": 16,
+                    "y": 5,
+                    "width": 1136,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "locked": false,
+                  "children": [],
+                  "hidden": false,
+                  "fontSize": 16,
+                  "material": 0,
+                  "text": "Find in transcript"
+                },
+                {
+                  "id": "search.previous",
+                  "title": "Previous match",
+                  "kind": "button",
+                  "frame": {
+                    "x": 1160,
+                    "y": 5,
+                    "width": 32,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "locked": false,
+                  "children": [],
+                  "hidden": false,
+                  "fontSize": 16,
+                  "material": 0,
+                  "text": "Previous match"
+                },
+                {
+                  "id": "search.next",
+                  "title": "Next match",
+                  "kind": "button",
+                  "frame": {
+                    "x": 1200,
+                    "y": 5,
+                    "width": 32,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "locked": false,
+                  "children": [],
+                  "hidden": false,
+                  "fontSize": 16,
+                  "material": 0,
+                  "text": "Next match"
+                },
+                {
+                  "id": "search.close",
+                  "title": "Close search",
+                  "kind": "button",
+                  "frame": {
+                    "x": 1240,
+                    "y": 5,
+                    "width": 32,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "locked": false,
+                  "children": [],
+                  "hidden": false,
+                  "fontSize": 16,
+                  "material": 0,
+                  "text": "Close search"
+                }
+              ],
+              "hidden": false,
+              "fontSize": 16,
+              "material": 0,
+              "text": ""
             }
           ]
         }

@@ -242,7 +242,7 @@ pub fn scene_geometry(view:&View,compact:bool,id:&[u8],parent:Rect,scale:usize,f
 // ------------------=
 pub fn header_menus(toolbar:Rect,content_height:u32,scale:usize)->[Rect;3] {
     let s=scale.max(1);
-    let mut menus=super::command_terminal::Layout::header_menus(toolbar,s);
+    let mut menus=super::command_terminal::Layout::default_header_menus(toolbar,s);
     let parent=Rect{x:toolbar.x,y:toolbar.y-36*s as i32,width:toolbar.width,height:36*s as u32};
     menus[2].x=menus[0].right();
     let view=current();

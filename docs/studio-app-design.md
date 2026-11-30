@@ -203,3 +203,20 @@ including installed JSON-to-binary equivalence. These are host checks; installed
 OS review and all-app acceptance remain outstanding. No ISO is published by this
 bounded change. The remaining catalog adapters and menu/search rows are still
 required before the requested final release.
+
+## Terminal workspace bindings (2026-11-29)
+
+Command Window now exposes its real File, Preferences and Performance menu
+geometry and persistent transcript Find controls in Studio. Paint and hit testing
+consume the same saved bindings. The shared production terminal surface draws
+the transcript, search field and status row in both Studio and the OS. Search
+edits never enter the local command buffer or remote PTY. Preferences and shell
+menus retain keyboard focus instead of leaking keystrokes into Find.
+
+Behavioral search checks, seven Studio save/reload checks, native relocation and
+pixel checks at normal/maximized/doubled-density/restored sizes, and the ARM
+compile check passed. Evidence: `builds/validation/app-scene/terminal-search.png`,
+`terminal-search-studio-tests.log`, and `terminal-search-arm-check.log`.
+This is production-painter evidence on the host, not installed-OS acceptance.
+The Terminal secondary screens, right-aligned Help, app-scoped assistant entry,
+and remaining catalog apps are still pending. No new ISO is published yet.

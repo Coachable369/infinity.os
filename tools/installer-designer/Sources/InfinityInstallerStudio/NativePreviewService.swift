@@ -173,7 +173,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     // ------------------=
     @MainActor static func captureAppScene(_ store: TemplateStore, screen: AppScene,
                                          viewport: NativePreviewViewport? = nil) throws -> Self {
-        guard ["editor", "tasks"].contains(where: { store.appScenes.screens($0).contains(screen) }) else {
+        guard ["editor", "tasks", "terminal"].contains(where: { store.appScenes.screens($0).contains(screen) }) else {
             throw NativePreviewIssue.invalid("This application has no native scene preview adapter yet")
         }
         return try capture(store, width: viewport?.width ?? screen.width,

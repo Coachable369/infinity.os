@@ -270,6 +270,26 @@ impl State {
         self.changed();
     }
     // ------------------------=
+    // FUNC: search_action
+    // DESC: Edits transcript search without altering the local command or remote PTY input.
+    // ------------------=
+    pub fn search_action(&mut self, action: SearchAction)->bool {
+        match action {
+            SearchAction::Open=>{self.search=true;self.menu=Menu::None;},
+            _ if !self.search=>return false,
+            SearchAction::Close=>{self.search=false;self.found=None;},
+            SearchAction::Previous=>self.find(true),
+            SearchAction::Next=>self.find(false),
+            SearchAction::Erase=>{self.query_length=self.query_length.saturating_sub(1);self.found=None;self.find(false);},
+            SearchAction::Type(byte)=>{
+                if (32..=126).contains(&byte)&&self.query_length<self.query.len(){
+                    self.query[self.query_length]=byte;self.query_length+=1;self.found=None;self.find(false);
+                }
+            },
+        }
+        self.changed();true
+    }
+    // ------------------------=
     // FUNC: background_color
     // DESC: Resolves the terminal surface independently of its text and ANSI colors.
     // ------------------=
@@ -284,24 +304,32 @@ impl State {
 }
 
 #[derive(Clone, Copy)]
+pub enum SearchAction {Open,Close,Previous,Next,Erase,Type(u8)}
+
+#[derive(Clone, Copy)]
 pub struct Layout {pub body:Rect,pub text:Rect,pub status:Rect,pub toolbar:Rect,pub appearance:Rect,pub find:Rect,pub clipboard:Rect,pub field:Rect,pub previous:Rect,pub next:Rect,pub close:Rect,pub track:Rect,pub cell:usize,pub line:usize,pub scale:usize}
 impl Layout {
     // ------------------------=
     // FUNC: new
     // DESC: Defines the shared compact/HiDPI geometry for terminal painting and all input targets.
     // ------------------=
-    pub fn new(body:Rect,toolbar:Rect,scale:usize,p:Preferences,search:bool)->Self {
+    pub fn new(body:Rect,toolbar:Rect,scale:usize,p:Preferences,_search:bool)->Self {
         let s=scale.max(1);let pad=(18*s).min(body.width as usize/8);let footer=(28*s).min(body.height as usize/4);
-        let top=if search{38*s}else{0};let cell=p.cell()*s;let line=p.line()*s;
+        let top=0;let cell=p.cell()*s;let line=p.line()*s;
         let text=Rect{x:body.x+pad as i32,y:body.y+(12*s+top)as i32,width:body.width.saturating_sub((pad*2+10*s)as u32),height:body.height.saturating_sub((24*s+top+footer)as u32)};
         let status=Rect{x:body.x,y:body.bottom()-footer as i32,width:body.width,height:footer as u32};
         let appearance=Rect{x:toolbar.x+8*s as i32,y:toolbar.y+4*s as i32,width:(120*s).min(toolbar.width as usize/3)as u32,height:toolbar.height.saturating_sub(8*s as u32)};
         let find=Rect{x:appearance.right()+6*s as i32,width:36*s as u32,..appearance};
         let clipboard=Rect{x:find.right()+6*s as i32,width:(92*s).min(toolbar.width as usize/4)as u32,..appearance};
-        let close=Rect{x:body.right()-40*s as i32,y:body.y+4*s as i32,width:32*s as u32,height:30*s as u32};
-        let next=Rect{x:close.x-36*s as i32,..close};let previous=Rect{x:next.x-36*s as i32,..close};
-        let field=Rect{x:body.x+pad as i32,y:close.y,width:(previous.x-body.x-pad as i32-8*s as i32).max(0)as u32,height:close.height};
+        let close=Rect{x:toolbar.right()-40*s as i32,y:toolbar.y+5*s as i32,width:32*s as u32,height:32*s as u32};
+        let next=Rect{x:close.x-40*s as i32,..close};let previous=Rect{x:next.x-40*s as i32,..close};
+        let field=Rect{x:toolbar.x+16*s as i32,y:close.y,width:(previous.x-toolbar.x-24*s as i32).max(1)as u32,height:close.height};
         let track=Rect{x:body.right()-10*s as i32,y:text.y,width:6*s as u32,height:text.height};
+        let bind=|key:&[u8],fallback:Rect|super::app_scene::geometry(key,toolbar,s,fallback);
+        let field=bind(b"terminal.workspace.search.field",field);
+        let previous=bind(b"terminal.workspace.search.previous",previous);
+        let next=bind(b"terminal.workspace.search.next",next);
+        let close=bind(b"terminal.workspace.search.close",close);
         Self{body,text,status,toolbar,appearance,find,clipboard,field,previous,next,close,track,cell,line,scale:s}
     }
     // ------------------------=
@@ -309,15 +337,27 @@ impl Layout {
     // DESC: Shares File, Preferences and Performance label bounds between painting and pointer routing.
     // ------------------=
     pub fn header_menus(toolbar:Rect, scale:usize)->[Rect;3] {
+        let defaults=Self::default_header_menus(toolbar,scale);
+        let s=scale.max(1) as u32;
+        let parent=Rect{x:toolbar.x,y:toolbar.y-(36*s) as i32,width:toolbar.width,height:36*s};
+        let keys:[&[u8];3]=[b"terminal.workspace.menu.file",b"terminal.workspace.menu.preferences",b"terminal.workspace.menu.performance"];
+        core::array::from_fn(|i|super::app_scene::geometry(keys[i],parent,scale,defaults[i]))
+    }
+    // ------------------------=
+    // FUNC: default_header_menus
+    // DESC: Supplies unbound shared menu geometry without leaking one app's Studio overrides into another.
+    // ------------------=
+    pub fn default_header_menus(toolbar:Rect, scale:usize)->[Rect;3] {
         let s=scale.max(1) as u32;
         let available=toolbar.width.saturating_sub(32*s).min(304*s);
         let mut left=toolbar.x+16*s as i32;
-        [56u32,124,124].map(|nominal| {
+        let defaults=[56u32,124,124].map(|nominal| {
             let width=nominal*available/304;
             let rect=Rect{x:left,y:toolbar.y-(36*s) as i32,width,height:36*s};
             left+=width as i32;
             rect
-        })
+        });
+        defaults
     }
     // ------------------------=
     // FUNC: performance_panel_left
@@ -449,11 +489,6 @@ impl State {
     // DESC: Applies explicit grid limits within the available viewport; zero means measured automatic sizing.
     // ------------------=
     pub fn layout(&self,body:Rect,toolbar:Rect,scale:usize)->Layout {
-        let mut body=body;
-        if toolbar.height>0 && body.y>=toolbar.bottom() {
-            body.y-=toolbar.height as i32;
-            body.height+=toolbar.height;
-        }
         let mut g=Layout::new(body,toolbar,scale,self.appearance,self.search);
         if self.row_override!=0 {g.text.height=g.text.height.min((self.row_override*g.line)as u32);}
         if self.column_override!=0 {g.text.width=g.text.width.min((self.column_override*g.cell)as u32);}
