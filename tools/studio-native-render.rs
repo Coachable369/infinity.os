@@ -104,6 +104,31 @@ fn render_editor(width:usize,height:usize,screen:u8)->Vec<u8> {
 }
 
 // ------------------------=
+// FUNC: render_file_preview
+// DESC: Feeds the native read-only file viewer representative contents for design-time editing.
+// ------------------=
+fn render_file_preview(width:usize,height:usize)->Vec<u8> {
+    use crate::ui::{file_preview as p, geometry::Rect};
+    let mut state=p::Preview::new();
+    state.open=true;
+    state.rect=Rect{x:0,y:0,width:width as u32,height:height as u32};
+    state.kind=p::Kind::Text;
+    let path=b"/home/default/documents/readme.md";
+    state.path[..path.len()].copy_from_slice(path);
+    state.path_len=path.len();
+    let text=b"# Project notes\n\nReview the document in Quick Look.\n";
+    state.length=p::load(|b|{b[..text.len()].copy_from_slice(text);Some(text.len())}).unwrap();
+    state.lines=p::text_rows(text,state.columns(),|_,_|{});
+    p::publish(state);
+    let mut pixels=vec![0u32;width*height];
+    let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
+        render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
+    display.file_preview_overlay();
+    p::close();
+    pixels.into_iter().flat_map(|p|[p as u8,(p>>8)as u8,(p>>16)as u8,255]).collect()
+}
+
+// ------------------------=
 // FUNC: render_browser_page
 // DESC: Paints the editable start-page content with the runtime's font atlas and artwork.
 // ------------------=
@@ -471,7 +496,7 @@ pub(crate) fn run()->Result<(),String> {
             "--template"=>template=Some(PathBuf::from(value)),
             "--output"=>output=Some(PathBuf::from(value)),
             "--background"=>background=Some(PathBuf::from(value)),
-            "--kind"=>kind=match value.as_str(){"installer"=>0,"configuration"=>1,"settings"=>2,"boot"=>3,"login"=>4,"desktop"=>5,"editor"=>6,"tasks"=>7,"terminal"=>8,"browser"=>9,_=>return Err("Unknown preview collection".into())},
+            "--kind"=>kind=match value.as_str(){"installer"=>0,"configuration"=>1,"settings"=>2,"boot"=>3,"login"=>4,"desktop"=>5,"editor"=>6,"tasks"=>7,"terminal"=>8,"browser"=>9,"files"=>10,_=>return Err("Unknown preview collection".into())},
             "--screen"=>screen=value.parse().map_err(|_|"Invalid preview screen")?,
             "--width"=>width=value.parse().map_err(|_|"Invalid preview width")?,
             "--height"=>height=value.parse().map_err(|_|"Invalid preview height")?,
@@ -538,7 +563,7 @@ pub(crate) fn run()->Result<(),String> {
     let background_data=read_bounded(&background,&root,128*1024*1024)?;
     if crate::ui::bitmap::RuntimeBitmap::parse(&background_data).is_none() {return Err("Invalid native preview background".into());}
     ASSETS.set(PreviewAssets{values,precision,background:background_data.clone(),template:bytes.clone()}).map_err(|_|"Preview process already initialized")?;
-    let rgba=if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_page(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
+    let rgba=if kind==10 { render_file_preview(width,height) } else if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_page(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
     let output=output.ok_or("Missing output path")?;
     let parent=output.parent().ok_or("Output requires a parent directory")?.canonicalize().map_err(|error|error.to_string())?;
     if !(parent.starts_with(root.join("build")) || parent.starts_with(root.join("builds"))) || output.extension().and_then(|value|value.to_str())!=Some("rgba") {

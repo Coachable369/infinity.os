@@ -5,7 +5,8 @@
 #[path="../kernel/ui/file_preview.rs"] pub mod file_preview;
 #[path="../kernel/ui/user_wallpaper.rs"] pub mod user_wallpaper;
 #[path="../kernel/ui/scroll_capture.rs"] pub mod scroll_capture;
-pub mod ui {pub use crate::{geometry,bitmap,preview_png,file_preview,user_wallpaper,scroll_capture};}
+#[path="../kernel/ui/app_scene.rs"] pub mod app_scene;
+pub mod ui {pub use crate::app_scene;pub use crate::{geometry,bitmap,preview_png,file_preview,user_wallpaper,scroll_capture};}
 pub mod runtime {pub mod object_navigation {
     // ------------------------=
     // FUNC: namespace_basename

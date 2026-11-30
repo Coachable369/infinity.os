@@ -2,6 +2,107 @@
   "version": 1,
   "apps": [
     {
+      "id": "files",
+      "screens": [
+        {
+          "id": "preview",
+          "title": "Quick Look",
+          "width": 800,
+          "height": 560,
+          "elements": [
+            {
+              "id": "title",
+              "title": "File name",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 20,
+                "y": 16,
+                "width": 720,
+                "height": 24
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "close",
+              "title": "Close",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 758,
+                "y": 12,
+                "width": 28,
+                "height": 28
+              },
+              "anchors": [
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "body",
+              "title": "File contents",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 20,
+                "y": 64,
+                "width": 744,
+                "height": 456
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "footer",
+              "title": "Keyboard guidance",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 20,
+                "y": 530,
+                "width": 760,
+                "height": 24
+              },
+              "anchors": [
+                "left",
+                "right",
+                "bottom"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "browser",
       "screens": [
         {

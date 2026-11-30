@@ -75,8 +75,8 @@ impl Preview {
     // FUNC: body
     // DESC: Returns the single clipped content viewport used by painting and input.
     // ------------------=
-    pub fn body(&self)->Rect {let s=self.scale as u32;Rect{x:self.rect.x+(20*s) as i32,y:self.rect.y+(64*s) as i32,
-        width:self.rect.width.saturating_sub(56*s),height:self.rect.height.saturating_sub(104*s)}}
+    pub fn body(&self)->Rect {let s=self.scale as u32;crate::ui::app_scene::geometry(b"files.preview.body",self.rect,self.scale,Rect{x:self.rect.x+(20*s) as i32,y:self.rect.y+(64*s) as i32,
+        width:self.rect.width.saturating_sub(56*s),height:self.rect.height.saturating_sub(104*s)})}
     // ------------------------=
     // FUNC: columns
     // DESC: Reserves enough width for bounded native text rows at the current scale.
@@ -96,7 +96,7 @@ impl Preview {
     // FUNC: close_rect
     // DESC: Shares the native close target between mouse input and rendering.
     // ------------------=
-    pub fn close_rect(&self)->Rect {let s=self.scale as u32;Rect{x:self.rect.right()-(42*s) as i32,y:self.rect.y+(12*s) as i32,width:28*s,height:28*s}}
+    pub fn close_rect(&self)->Rect {let s=self.scale as u32;crate::ui::app_scene::geometry(b"files.preview.close",self.rect,self.scale,Rect{x:self.rect.right()-(42*s) as i32,y:self.rect.y+(12*s) as i32,width:28*s,height:28*s})}
     // ------------------------=
     // FUNC: track
     // DESC: Places the scroll rail beside, never over, the preview contents.

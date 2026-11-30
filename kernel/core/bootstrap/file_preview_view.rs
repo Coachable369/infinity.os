@@ -16,8 +16,9 @@ impl super::DisplayDevice {
             if crate::ui::user_wallpaper::image_path(&v.path[..v.path_len]){self.app_text(x+16*s,y+40*s,b"Set as desktop wallpaper...",(222,235,245),false,s);}return;}
         self.glass_window_substrate(v.rect,true);
         let mut title=v.rect;title.x+=20*s as i32;title.y+=16*s as i32;title.width=title.width.saturating_sub(80*s as u32);title.height=24*s as u32;
+        let title=crate::ui::app_scene::geometry(b"files.preview.title",v.rect,s,title);
         self.app_label(title,crate::runtime::object_navigation::namespace_basename(&v.path[..v.path_len]),(232,241,250),true,s);
-        let c=v.close_rect();let size=26*s;
+        let c=v.close_rect();let size=(26*s).min(c.width.min(c.height) as usize);
         self.window_control_state((c.x+(c.width as i32-size as i32)/2).max(0) as usize,
             (c.y+(c.height as i32-size as i32)/2).max(0) as usize,size,2,false,
             crate::ui::app_launcher::window_controls::state(c));
@@ -45,6 +46,7 @@ impl super::DisplayDevice {
                 self.app_label(body,message,(178,201,220),false,s);}
         }
         let footer=crate::ui::geometry::Rect{x:(x+20*s) as i32,y:(y+h.saturating_sub(30*s)) as i32,width:w.saturating_sub(40*s) as u32,height:(24*s) as u32};
+        let footer=crate::ui::app_scene::geometry(b"files.preview.footer",v.rect,s,footer);
         self.app_label(footer,b"Read-only preview   /   Esc to close   /   Scroll to explore",(147,180,201),false,s);
         self.precision_window_frame(v.rect,true,s);
     }
