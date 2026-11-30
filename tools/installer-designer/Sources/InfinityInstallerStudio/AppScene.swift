@@ -11,6 +11,15 @@ enum AppSceneKind: String, Codable, CaseIterable {
     case panel, label, button, field, table, tabs, image
 }
 
+struct AppControlAppearance: Codable, Equatable {
+    var caption: String?
+    var family: String?
+    var pixels: Int?
+    var surface: String?
+    static let families = ["Inter", "IBM Plex Mono"]
+    static let surfaces = ["primary", "secondary"]
+}
+
 struct AppSceneElement: Codable, Equatable, Identifiable {
     /// Stable application binding; this is not a user-editable callback or script.
     var id: String
@@ -22,8 +31,26 @@ struct AppSceneElement: Codable, Equatable, Identifiable {
     var fontSize: Int = 16
     var hidden = false
     var locked = false
+    var appearance: AppControlAppearance?
     var material: Int = 0
     var children: [AppSceneElement] = []
+
+    // ------------------------=
+    // FUNC: supportsAppearance
+    // DESC: Identifies command surfaces backed by the packaged UIKit button recipes.
+    // ------------------=
+    func supportsAppearance(in app: String) -> Bool {
+        if app == "memory" && kind == .label && !locked { return true }
+        return ["code", "fabric", "media", "memory"].contains(app) && kind == .button &&
+            !id.hasPrefix("menu.") && !["toggle", "snap"].contains(id) && !locked
+    }
+
+    var appearanceMaterials: [String] {
+        kind == .label ? ["canvas", "panel", "raised"] : AppControlAppearance.surfaces
+    }
+    var hasEditableCaption: Bool {
+        kind == .button || ["capture.label", "search.label", "inspector.fact-label"].contains(id)
+    }
 
     // ------------------------=
     // FUNC: resolved
@@ -195,6 +222,16 @@ struct AppSceneDocument: Codable, Equatable {
                               item.anchors.allSatisfy({ ["left", "right", "top", "bottom"].contains($0) }),
                               Set(item.anchors).count == item.anchors.count else {
                             throw UIKitIssue.invalid("Invalid element \(app.id)/\(screen.id)/\(item.id)")
+                        }
+                        if let style = item.appearance {
+                            guard item.supportsAppearance(in: app.id),
+                                  (style.caption == nil || item.hasEditableCaption),
+                                  (style.caption?.utf8.count ?? 0) <= 512,
+                                  style.family.map(AppControlAppearance.families.contains) ?? true,
+                                  style.pixels.map({ (12...48).contains($0) }) ?? true,
+                                  style.surface.map(item.appearanceMaterials.contains) ?? true else {
+                                throw UIKitIssue.invalid("Invalid control appearance for \(item.id)")
+                            }
                         }
                         try validateElements(item.children, depth: depth + 1,
                             bounds: CGSize(width: item.frame.width, height: item.frame.height))

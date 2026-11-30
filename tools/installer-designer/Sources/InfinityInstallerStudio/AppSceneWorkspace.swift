@@ -144,6 +144,9 @@ struct AppSceneWorkspace: View {
                         GridRow { dimension("X", \.x, element, screen); dimension("Y", \.y, element, screen) }
                         GridRow { dimension("Width", \.width, element, screen); dimension("Height", \.height, element, screen) }
                     }
+                    if element.supportsAppearance(in: designs.selectedID) {
+                        appearanceInspector(element, screen)
+                    }
                     Text("Anchors").font(.subheadline.weight(.semibold))
                     HStack {
                         ForEach(["left", "right", "top", "bottom"], id: \.self) { edge in
@@ -158,6 +161,50 @@ struct AppSceneWorkspace: View {
             } else { Text("Select a bound control on the canvas.").foregroundStyle(.secondary) }
             Spacer()
         }.padding(16)
+    }
+
+    // ------------------------=
+    // FUNC: appearanceInspector
+    // DESC: Edits the live command surface without changing its action or geometry.
+    // ------------------=
+    private func appearanceInspector(_ element: AppSceneElement, _ screen: AppScene) -> some View {
+        let appearance = element.appearance ?? AppControlAppearance()
+        // ------------------------=
+        // FUNC: update
+        // DESC: Routes each appearance edit through undo and runtime preview.
+        // ------------------=
+        func update(_ change: (inout AppControlAppearance) -> Void) {
+            scenes.edit(app: designs.selectedID, screen: screen.id, element: element.id) { item in
+                var value = item.appearance ?? AppControlAppearance()
+                change(&value)
+                item.appearance = value == AppControlAppearance() ? nil : value
+            }
+        }
+        return VStack(alignment: .leading) {
+            if element.hasEditableCaption {
+                TextField("Caption", text: Binding(get: { appearance.caption ?? "" }, set: { text in
+                update { $0.caption = text.isEmpty ? nil : text }
+            })).textFieldStyle(.roundedBorder)
+            }
+            Picker("Font", selection: Binding(get: { appearance.family ?? "" }, set: { font in
+                update { $0.family = font.isEmpty ? nil : font }
+            })) {
+                Text("App font").tag("")
+                ForEach(AppControlAppearance.families, id: \.self) { Text($0).tag($0) }
+            }
+            Picker("Size", selection: Binding(get: { appearance.pixels ?? 0 }, set: { size in
+                update { $0.pixels = size == 0 ? nil : size }
+            })) {
+                Text("App size").tag(0)
+                ForEach(12...48, id: \.self) { Text("\($0) px").tag($0) }
+            }
+            Picker("Material", selection: Binding(get: { appearance.surface ?? "" }, set: { surface in
+                update { $0.surface = surface.isEmpty ? nil : surface }
+            })) {
+                Text("App material").tag("")
+                ForEach(element.appearanceMaterials, id: \.self) { Text($0.capitalized).tag($0) }
+            }
+        }
     }
 
     // ------------------------=

@@ -149,7 +149,10 @@ final class AppSceneTests: XCTestCase {
         store.edit(app: "memory", screen: "library", element: "menu") { $0.frame.height = 100 }
         XCTAssertEqual(store.document, before)
         XCTAssertFalse(store.canUndo)
-        store.edit(app: "memory", screen: "library", element: "library.save") { $0.frame.x = 720 }
+        store.edit(app: "memory", screen: "library", element: "library.save") {
+            $0.frame.x = 720
+            $0.appearance = AppControlAppearance(caption: "Keep fact", family: "IBM Plex Mono", pixels: 22, surface: "primary")
+        }
         let edited = store.document
         store.edit(app: "memory", screen: "library", element: "library.save") { $0.frame.width = 4000 }
         XCTAssertEqual(store.document, edited)

@@ -1,4 +1,4 @@
-"""Geometry-only Studio bindings for existing native Python application widgets.
+"""Studio bindings for existing native Python application widgets.
 
 The application owns widgets and callbacks. A scene never executes code or creates
 controls. Invalid documents leave the application's factory layout untouched.
@@ -65,7 +65,18 @@ def load(app_id, screen_id, bindings, path='/System/app-screens.json'):
                     or len(set(anchors)) != len(anchors)
                     or not set(anchors).issubset({'left', 'right', 'top', 'bottom'})):
                 raise ValueError('Invalid element anchors')
-            records[key] = (parent, width, height, frame.copy(), tuple(anchors))
+            appearance = item.get('appearance', {})
+            if (type(appearance) is not dict or set(appearance) - {'caption', 'family', 'pixels', 'surface'}
+                    or (appearance and expected_kind not in ('button', 'label'))
+                    or ('caption' in appearance and (type(appearance['caption']) is not str
+                        or len(appearance['caption'].encode('utf-8')) > 512))
+                    or ('family' in appearance and appearance['family'] not in ('Inter', 'IBM Plex Mono'))
+                    or ('pixels' in appearance and (type(appearance['pixels']) is not int
+                        or not 12 <= appearance['pixels'] <= 48))
+                    or ('surface' in appearance and appearance['surface'] not in (('primary', 'secondary')
+                        if expected_kind == 'button' else ('canvas', 'panel', 'raised')))):
+                raise ValueError('Invalid control appearance')
+            records[key] = (parent, width, height, frame.copy(), tuple(anchors), appearance)
             visit(item.get('children', []), key, w, h, depth + 1)
 
     visit(screen.get('elements'), None, screen['width'], screen['height'], 0)
@@ -81,7 +92,7 @@ def load(app_id, screen_id, bindings, path='/System/app-screens.json'):
 def resolve(record, width, height, scale=1):
     if width < 1 or height < 1:
         return None
-    _, base_width, base_height, frame, anchors = record
+    _, base_width, base_height, frame, anchors = record[:5]
     scale = max(.5, min(8, scale))
     x, y, w, h = (round(frame[k] * scale) for k in ('x', 'y', 'width', 'height'))
     if 'right' in anchors:
@@ -114,6 +125,20 @@ class ScreenBindings:
                 continue
             if widgets[key].winfo_manager() not in ('', 'place', 'pack', 'grid'):
                 raise ValueError('Screen contains an unsupported geometry manager')
+            if record[5]:
+                widget = widgets[key]
+                if widget.winfo_class() not in ('TButton', 'Label', 'TLabel'):
+                    raise ValueError('Unsupported control appearance')
+                if 'caption' in record[5] and str(widget.cget('textvariable')):
+                    raise ValueError('Cannot replace live application data with a caption')
+        self.appearance_defaults = []
+        for key, widget in widgets.items():
+            appearance = records[key][5]
+            if appearance:
+                if widget.winfo_class() == 'TButton':
+                    self.apply_button(widget, appearance)
+                else:
+                    self.apply_label(widget, appearance)
         self.root, self.records, self.widgets, self.scale = root, records, widgets, scale
         self.parent_scales = {}
         self.pending = None
@@ -132,6 +157,52 @@ class ScreenBindings:
             elif manager == 'grid':
                 widget.grid_forget()
         self.schedule()
+
+    # ------------------------=
+    # FUNC: apply_button
+    # DESC: Inherits the selected UIKit artwork and state maps while scoping typography to one button.
+    # ------------------=
+    def apply_button(self, widget, appearance):
+        from tkinter import font, ttk
+        style = ttk.Style(widget)
+        original = str(widget.cget('style'))
+        base = {'primary': 'Accent.TButton', 'secondary': 'TButton'}.get(
+            appearance.get('surface'), original or 'TButton')
+        self.appearance_defaults.append((widget, dict(style=original, text=str(widget.cget('text')))))
+        if 'pixels' in appearance or 'family' in appearance:
+            inherited = style.lookup(base, 'font') or 'TkDefaultFont'
+            resolved = font.Font(root=widget, font=inherited)
+            family = appearance.get('family', resolved.cget('family'))
+            key = 'Scene%s_%s.%s' % (family.replace(' ', '_'), appearance.get('pixels', 0), base)
+            resolved.configure(family=family)
+            if 'pixels' in appearance:
+                resolved.configure(size=-appearance['pixels'])
+            style.configure(key, font=(family, resolved.cget('size'), resolved.cget('weight'), resolved.cget('slant')))
+            base = key
+        widget.configure(style=base)
+        if 'caption' in appearance:
+            widget.configure(text=appearance['caption'])
+
+    # ------------------------=
+    # FUNC: apply_label
+    # DESC: Applies UIKit typography and palette tokens without replacing a live label's variable.
+    # ------------------=
+    def apply_label(self, widget, appearance):
+        from tkinter import font, ttk
+        from infinity_uikit_artwork import COLORS
+        options = {}
+        if 'caption' in appearance:
+            options['text'] = appearance['caption']
+        if 'surface' in appearance:
+            options['background'] = COLORS[appearance['surface']]
+        if 'pixels' in appearance or 'family' in appearance:
+            inherited = widget.cget('font') or ttk.Style(widget).lookup('TLabel', 'font') or 'TkDefaultFont'
+            resolved = font.Font(root=widget, font=inherited)
+            size = -appearance['pixels'] if 'pixels' in appearance else resolved.cget('size')
+            options['font'] = (appearance.get('family', resolved.cget('family')), size,
+                               resolved.cget('weight'), resolved.cget('slant'))
+        self.appearance_defaults.append((widget, {key: widget.cget(key) for key in options}))
+        widget.configure(**options)
 
     # ------------------------=
     # FUNC: schedule
@@ -188,6 +259,9 @@ class ScreenBindings:
         if self.closed:
             return
         self.closed = True
+        for widget, defaults in self.appearance_defaults:
+            if widget.winfo_exists():
+                widget.configure(**defaults)
         if self.pending is not None:
             self.root.after_cancel(self.pending)
             self.pending = None

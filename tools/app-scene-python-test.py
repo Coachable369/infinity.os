@@ -8,6 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'runtime/install/System'))
+sys.path.insert(0, str(ROOT / 'sdk/python'))
 from infinity_app_scene import load, resolve, ScreenBindings
 
 
@@ -79,6 +80,51 @@ class SceneTests(unittest.TestCase):
         self.assertIsNone(self.adapter.pending)
         self.adapter.close()
         self.assertFalse(self.root.tk.call('after', 'info'))
+
+    # ------------------------=
+    # FUNC: test_per_button_appearance
+    # DESC: Checks font metrics, inherited material layout, native action, and restoration after detaching.
+    # ------------------=
+    def test_per_button_appearance(self):
+        from tkinter import ttk, font
+        button = ttk.Button(self.panel, text='Default', command=lambda: self.actions.append(2))
+        style = ttk.Style(self.root)
+        style.layout('Accent.TButton', style.layout('TButton'))
+        self.document['apps'][0]['screens'][0]['elements'][0]['children'][0]['appearance'] = {
+            'family': 'IBM Plex Mono', 'pixels': 24, 'caption': 'Apply changes', 'surface': 'primary'}
+        self.adapter = ScreenBindings(self.root, self.records(), {'panel': self.panel, 'save': button})
+        assigned = button.cget('style')
+        self.assertEqual(style.layout(assigned), style.layout('Accent.TButton'))
+        actual = font.Font(root=self.root, font=style.lookup(assigned, 'font'))
+        descriptor = self.root.tk.splitlist(style.lookup(assigned, 'font'))
+        self.assertEqual((descriptor[0], int(descriptor[1])), ('IBM Plex Mono', -24))
+        self.assertGreater(actual.metrics('linespace'), 16)
+        self.assertEqual(button.cget('text'), 'Apply changes')
+        button.invoke()
+        self.assertEqual(self.actions, [2])
+        self.adapter.close()
+        self.assertEqual(str(button.cget('style')), '')
+        self.assertEqual(button.cget('text'), 'Default')
+
+    # ------------------------=
+    # FUNC: test_live_label_keeps_data_binding
+    # DESC: Exercises live updates and detachment with authored typography and a sapphire material.
+    # ------------------=
+    def test_live_label_keeps_data_binding(self):
+        from infinity_uikit_artwork import COLORS
+        state = tk.StringVar(value='Idle')
+        label = tk.Label(self.panel, textvariable=state)
+        original = label.cget('background')
+        child = self.document['apps'][0]['screens'][0]['elements'][0]['children'][0]
+        child.update(kind='label', appearance=dict(surface='raised', pixels=24))
+        self.registry['save'] = ('panel', 'label')
+        self.adapter = ScreenBindings(self.root, self.records(), {'panel': self.panel, 'save': label})
+        self.assertEqual(label.cget('background'), COLORS['raised'])
+        state.set('Busy')
+        self.assertEqual(label.cget('text'), 'Busy')
+        self.adapter.close()
+        self.assertEqual(label.cget('background'), original)
+        self.assertEqual(label.cget('text'), 'Busy')
 
     # ------------------------=
     # FUNC: test_invalid_binding_leaves_layout_intact
