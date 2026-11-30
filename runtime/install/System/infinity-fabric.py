@@ -20,7 +20,9 @@ class FabricManager:
     # FUNC: __init__
     # DESC: Constructs anchored cluster and node views using packaged native UIKit controls.
     # ------------------=
-    def __init__(self, root):
+    def __init__(self, root, scene_path="/System/app-screens.json"):
+        self.scene_path = scene_path
+        self.scene = None
         self.root = root
         self.snapshot = None
         self.selected = None
@@ -63,10 +65,13 @@ class FabricManager:
         self.menus = [self.header['menu.' + title.lower()].winfo_children()[0] for title, _ in menus]
         toolbar = self.toolbar = self.header['search']
         self.query = ''
-        ttk.Button(toolbar, text='Refresh', command=self.refresh).pack(side='right', padx=12, pady=4)
-        ttk.Button(toolbar, text='Connect nodes…', command=self.connection_guide).pack(side='right', padx=8, pady=4)
+        refresh_button = ttk.Button(toolbar, text='Refresh', command=self.refresh)
+        refresh_button.pack(side='right', padx=12, pady=4)
+        connect_button = ttk.Button(toolbar, text='Connect nodes…', command=self.connection_guide)
+        connect_button.pack(side='right', padx=8, pady=4)
         self.status = tk.StringVar(value='Connecting to Fabric service…')
-        ttk.Label(root, textvariable=self.status, padding=(16,8)).pack(side='bottom', fill='x')
+        status_bar = ttk.Label(root, textvariable=self.status, padding=(16,8))
+        status_bar.pack(side='bottom', fill='x')
         body = ttk.Frame(root, padding=16)
         body.pack(fill='both', expand=True)
         body.columnconfigure(0, weight=1)
@@ -182,8 +187,41 @@ class FabricManager:
         self.set_zoom(1.0)
         from infinity_app_design import apply
         apply(root, "fabric", menu=self.menu_bar, content=body)
+        self.header.update({'search.refresh': refresh_button, 'search.connect': connect_button})
+        self.overview_widgets = dict(self.header, body=body, status=status_bar)
+        self.bind_scene('overview', self.overview_widgets)
         self.refresh()
         root.after(2000,self.tick)
+
+    # ------------------------=
+    # FUNC: bind_scene
+    # DESC: Resolves the authored layout against existing widgets and their actual parents.
+    # ------------------=
+    def bind_scene(self, screen, widgets):
+        from infinity_app_scene import load, ScreenBindings
+        parents = {widget: name for name, widget in widgets.items()}
+        kinds = {'TLabel': 'label', 'TEntry': 'field', 'TButton': 'button',
+                 'TMenubutton': 'button', 'Treeview': 'table'}
+        registry = {name: (parents.get(widget.master), kinds.get(widget.winfo_class(), 'panel'))
+                    for name, widget in widgets.items()}
+        try:
+            records = load('fabric', screen, registry, self.scene_path)
+        except (OSError, ValueError) as error:
+            self.status.set(f"Using built-in layout: {error}")
+            return
+        if self.scene:
+            self.scene.close()
+        self.scene = ScreenBindings(self.root, records, widgets)
+
+    # ------------------------=
+    # FUNC: close_guide
+    # DESC: Restores the authored overview layout and the previous session when leaving discovery.
+    # ------------------=
+    def close_guide(self):
+        if self.scene:
+            self.scene.close()
+        self.guide.destroy()
+        self.bind_scene('overview', self.overview_widgets)
 
     # ------------------------=
     # FUNC: collect_fonts
@@ -263,11 +301,13 @@ class FabricManager:
         panel = ttk.Frame(guide, padding=20)
         panel.pack(fill='both', expand=True)
         header = ttk.Frame(panel); header.pack(fill='x')
-        self.close_pair_button = ttk.Button(header, text='Back to overview', command=guide.destroy)
+        self.close_pair_button = ttk.Button(header, text='Back to overview', command=self.close_guide)
         self.close_pair_button.pack(side='right')
-        ttk.Label(header, text='Nearby Fabric nodes', font=('Inter', -22, 'bold')).pack(side='left')
-        ttk.Label(panel, text='Discovery updates automatically. Verify identity on both computers before sharing.',
-                  wraplength=760).pack(anchor='w', pady=(8,12))
+        guide_title = ttk.Label(header, text='Nearby Fabric nodes', font=('Inter', -22, 'bold'))
+        guide_title.pack(side='left')
+        guidance = ttk.Label(panel, text='Discovery updates automatically. Verify identity on both computers before sharing.',
+                  wraplength=760)
+        guidance.pack(anchor='w', pady=(8,12))
         self.peers = ttk.Treeview(panel, columns=('connection','trust'), show='tree headings', height=3,
                                   selectmode='browse', style='Fabric.Treeview')
         self.peers.heading('#0', text='Node identity'); self.peers.column('#0', width=280)
@@ -276,16 +316,19 @@ class FabricManager:
         self.peers.pack(fill='both', expand=True)
         self.peers.bind('<<TreeviewSelect>>', self.pair_selection)
         self.pair_details = tk.StringVar(value='Looking for nodes on your local network…')
-        ttk.Label(panel, textvariable=self.pair_details, wraplength=760, justify='left').pack(fill='x', pady=12)
+        details = ttk.Label(panel, textvariable=self.pair_details, wraplength=760, justify='left')
+        details.pack(fill='x', pady=12)
         actions = ttk.Frame(panel); actions.pack(fill='x')
         self.verify_button = ttk.Button(actions, text='Verify Identity', command=lambda:self.node_action(1))
         self.verify_button.pack(side='left', padx=(0,8))
         self.cancel_pair_button = ttk.Button(actions, text='Cancel pairing', command=lambda:self.node_action(3))
         self.cancel_pair_button.pack(side='left')
         confirmation = ttk.Frame(panel); confirmation.pack(fill='x', pady=12)
-        ttk.Label(confirmation, text='Code from the other computer').pack(side='left', padx=(0,12))
+        code_label = ttk.Label(confirmation, text='Code from the other computer')
+        code_label.pack(side='left', padx=(0,12))
         self.pair_code = tk.StringVar()
-        ttk.Entry(confirmation, textvariable=self.pair_code, width=8).pack(side='left', padx=(0,12))
+        code_entry = ttk.Entry(confirmation, textvariable=self.pair_code, width=8)
+        code_entry.pack(side='left', padx=(0,12))
         self.confirm_button = ttk.Button(confirmation, text='Confirm matching identity', command=self.confirm_pair)
         self.confirm_button.pack(side='left')
         sharing = ttk.Frame(panel); sharing.pack(fill='x')
@@ -295,7 +338,15 @@ class FabricManager:
             button=ttk.Button(sharing,text=label,command=action); button.pack(side='left',padx=(0,8))
             self.sharing_buttons.append(button)
         self.pair_notice=tk.StringVar(value='')
-        ttk.Label(panel,textvariable=self.pair_notice,wraplength=760).pack(fill='x',pady=12)
+        notice = ttk.Label(panel,textvariable=self.pair_notice,wraplength=760)
+        notice.pack(fill='x',pady=12)
+        widgets = dict(self.header, guide=guide, panel=panel, heading=header, back=self.close_pair_button,
+                       title=guide_title, guidance=guidance, peers=self.peers, details=details,
+                       actions=actions, verify=self.verify_button, cancel=self.cancel_pair_button,
+                       confirmation=confirmation, codeLabel=code_label, code=code_entry, confirm=self.confirm_button,
+                       sharing=sharing, allow=self.sharing_buttons[0], session=self.sharing_buttons[1],
+                       join=self.sharing_buttons[2], notice=notice)
+        self.bind_scene('connections', widgets)
         self.pair_peer=None; self.pair_verification=None
         self.refresh_peers()
 

@@ -1,5 +1,6 @@
 """Render installed Tk application widgets against Studio's unsaved screen document on macOS."""
 import ctypes
+import json
 from pathlib import Path
 import runpy
 import sys
@@ -75,10 +76,28 @@ def render(kind, index, scene, design, output, width, height):
         if op == 2:
             return 48000
 
+    # ------------------------=
+    # FUNC: fabric_read
+    # DESC: Supplies a local provider snapshot to the isolated Studio preview.
+    # ------------------=
+    def fabric_read(action, *args):
+        if action == 2:
+            return b'[]'
+        if action != 0:
+            raise PermissionError("Cannot modify Fabric from a preview")
+        capacity = [4, 268435456, 0]
+        resources = [dict(known=True, usable=bool(n), capacity=n, available=n,
+                          provider_reserved=0, consumer_reserved=0) for n in capacity]
+        node = dict(id="01"*32, local=True, reachability="Online", trust="Trusted",
+                    last_seen=10, resources=resources)
+        provider = dict(enabled=True, revision=1, memory=capacity[1], cpu=4, tasks=2,
+                        active=0, allocated_memory=0)
+        return json.dumps(dict(observed_at=10, totals=capacity, nodes=[node], provider=provider)).encode()
+
     original_image = tk.PhotoImage
     original_load = infinity_app_design.load
     modules = {"_infinity_media": SimpleNamespace(io=media_io),
-               "_infinity_app": SimpleNamespace(memory_request=lambda *_: b"summary\t0\t0\t0\t0")}
+               "_infinity_app": SimpleNamespace(fabric_request=fabric_read, fabric_node_request=lambda *_: b"null", memory_request=lambda *_: b"summary\t0\t0\t0\t0")}
 
     # ------------------------=
     # FUNC: image
@@ -104,6 +123,11 @@ def render(kind, index, scene, design, output, width, height):
                     player.library()
                     window = player.picker
                     bindings = player.library_scene
+            elif kind == "fabric" and index in (0, 1):
+                manager = runpy.run_path(str(SYSTEM / "infinity-fabric.py"))["FabricManager"](root, scene_path=scene)
+                if index == 1:
+                    manager.connection_guide()
+                bindings = manager.scene
             elif kind == "memory" and index == 0:
                 browser = runpy.run_path(str(SYSTEM / "infinity-memory.py"))["Browser"](root, scene_path=scene)
                 bindings = browser.scene

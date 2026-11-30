@@ -56,7 +56,8 @@ sys.modules['_infinity_app']=types.SimpleNamespace(fabric_request=request,fabric
 root=tk.Tk()
 try:
     root.maxsize(900, 580)
-    app=runpy.run_path('runtime/install/System/infinity-fabric.py')['FabricManager'](root)
+    app=runpy.run_path('runtime/install/System/infinity-fabric.py')['FabricManager'](root, scene_path='runtime/install/System/app-screens.json')
+    assert app.scene is not None
     root.update()
     assert all(not icon.winfo_manager() for icon in app.card_icons)
     before=app.enabled.get()

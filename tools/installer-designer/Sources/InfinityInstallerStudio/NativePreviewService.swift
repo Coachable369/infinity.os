@@ -178,8 +178,8 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     // ------------------=
     static func applicationScreenIndex(app: String, screen: String, searching: Bool) throws -> Int {
         switch (app, screen) {
-        case ("media", "workspace"), ("memory", "workspace"): return 0
-        case ("media", "library"): return 1
+        case ("media", "workspace"), ("memory", "workspace"), ("fabric", "overview"): return 0
+        case ("media", "library"), ("fabric", "connections"): return 1
         case ("editor", "workspace"): return searching ? 2 : 0
         case ("editor", "unsaved"): return 1
         case ("terminal", "workspace"): return searching ? 2 : 0
@@ -201,7 +201,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     // ------------------=
     @MainActor static func captureAppScene(_ store: TemplateStore, screen: AppScene,
                                          viewport: NativePreviewViewport? = nil, searching: Bool = false) throws -> Self {
-        if let app = ["media", "memory"].first(where: { store.appScenes.screens($0).contains(screen) }),
+        if let app = ["media", "memory", "fabric"].first(where: { store.appScenes.screens($0).contains(screen) }),
            let root = store.projectRoot {
             let design = AppDesignStore.Document(apps: store.appDesigns.designs)
             return Self(projectRoot: root, template: try JSONEncoder().encode(store.appScenes.document),
@@ -447,7 +447,7 @@ struct NativePreviewRunner: NativePreviewRunning {
                     root.appending(path: "builds/.studio-work/behavior-tests/infinity-studio-native-renderer"),
                     root.appending(path: "builds/InfinityOS Installer Studio.app/Contents/MacOS/InfinityStudioNativeRenderer")].compactMap { $0 }
                 let executable: URL
-                if ["media", "memory"].contains(snapshot.kind) {
+                if ["media", "memory", "fabric"].contains(snapshot.kind) {
                     let path = Bundle.main.url(forResource: "preview-python", withExtension: nil)
                         .flatMap { try? String(contentsOf: $0, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines) }
                     executable = URL(fileURLWithPath: path ?? "/usr/bin/env")
