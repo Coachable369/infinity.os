@@ -1946,6 +1946,887 @@
       "id": "code",
       "screens": [
         {
+          "id": "tool_palette",
+          "title": "Tool Palette",
+          "width": 320,
+          "height": 492,
+          "elements": [
+            {
+              "id": "heading",
+              "title": "Heading",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "width": 77,
+                "height": 24
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "palette",
+              "title": "Palette",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 32,
+                "width": 320,
+                "height": 264
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": [
+                {
+                  "id": "control.label",
+                  "title": "Control Label",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 0,
+                    "y": 2,
+                    "width": 320,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.button",
+                  "title": "Control Button",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 0,
+                    "y": 46,
+                    "width": 320,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.entry",
+                  "title": "Control Entry",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 0,
+                    "y": 90,
+                    "width": 320,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.checkbutton",
+                  "title": "Control Checkbutton",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 0,
+                    "y": 134,
+                    "width": 320,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.radiobutton",
+                  "title": "Control Radiobutton",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 0,
+                    "y": 178,
+                    "width": 320,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.combobox",
+                  "title": "Control Combobox",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 0,
+                    "y": 222,
+                    "width": 320,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "layers_heading",
+              "title": "Layers Heading",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 0,
+                "y": 311,
+                "width": 64,
+                "height": 24
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "layers",
+              "title": "Layers",
+              "text": "",
+              "kind": "table",
+              "frame": {
+                "x": 0,
+                "y": 340,
+                "width": 320,
+                "height": 88
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "delete",
+              "title": "Delete",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 0,
+                "y": 436,
+                "width": 320,
+                "height": 40
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "properties",
+          "title": "Properties",
+          "width": 320,
+          "height": 619,
+          "elements": [
+            {
+              "id": "heading",
+              "title": "Heading",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "width": 99,
+                "height": 24
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "identity",
+              "title": "Identity",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 30,
+                "width": 320,
+                "height": 167
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": [
+                {
+                  "id": "id.cell",
+                  "title": "Id Cell",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 8,
+                    "y": 33,
+                    "width": 304,
+                    "height": 61
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "id.caption",
+                      "title": "Id Caption",
+                      "text": "",
+                      "kind": "label",
+                      "frame": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 48,
+                        "height": 21
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "id.field",
+                      "title": "Id Field",
+                      "text": "",
+                      "kind": "field",
+                      "frame": {
+                        "x": 0,
+                        "y": 21,
+                        "width": 304,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "text.cell",
+                  "title": "Text Cell",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 8,
+                    "y": 98,
+                    "width": 304,
+                    "height": 61
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "text.caption",
+                      "title": "Text Caption",
+                      "text": "",
+                      "kind": "label",
+                      "frame": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 36,
+                        "height": 21
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "text.field",
+                      "title": "Text Field",
+                      "text": "",
+                      "kind": "field",
+                      "frame": {
+                        "x": 0,
+                        "y": 21,
+                        "width": 304,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "layout",
+              "title": "Layout",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 203,
+                "width": 320,
+                "height": 167
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": [
+                {
+                  "id": "x.cell",
+                  "title": "X Cell",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 8,
+                    "y": 33,
+                    "width": 150,
+                    "height": 61
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "x.caption",
+                      "title": "X Caption",
+                      "text": "",
+                      "kind": "label",
+                      "frame": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 21
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "x.field",
+                      "title": "X Field",
+                      "text": "",
+                      "kind": "field",
+                      "frame": {
+                        "x": 0,
+                        "y": 21,
+                        "width": 150,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "y.cell",
+                  "title": "Y Cell",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 162,
+                    "y": 33,
+                    "width": 150,
+                    "height": 61
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "y.caption",
+                      "title": "Y Caption",
+                      "text": "",
+                      "kind": "label",
+                      "frame": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 21
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "y.field",
+                      "title": "Y Field",
+                      "text": "",
+                      "kind": "field",
+                      "frame": {
+                        "x": 0,
+                        "y": 21,
+                        "width": 150,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "width.cell",
+                  "title": "Width Cell",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 8,
+                    "y": 98,
+                    "width": 150,
+                    "height": 61
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "width.caption",
+                      "title": "Width Caption",
+                      "text": "",
+                      "kind": "label",
+                      "frame": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 48,
+                        "height": 21
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "width.field",
+                      "title": "Width Field",
+                      "text": "",
+                      "kind": "field",
+                      "frame": {
+                        "x": 0,
+                        "y": 21,
+                        "width": 150,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "height.cell",
+                  "title": "Height Cell",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 162,
+                    "y": 98,
+                    "width": 150,
+                    "height": 61
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "height.caption",
+                      "title": "Height Caption",
+                      "text": "",
+                      "kind": "label",
+                      "frame": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 54,
+                        "height": 21
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "height.field",
+                      "title": "Height Field",
+                      "text": "",
+                      "kind": "field",
+                      "frame": {
+                        "x": 0,
+                        "y": 21,
+                        "width": 150,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "event",
+              "title": "Event",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 0,
+                "y": 376,
+                "width": 320,
+                "height": 102
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": [
+                {
+                  "id": "handler.cell",
+                  "title": "Handler Cell",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 8,
+                    "y": 33,
+                    "width": 304,
+                    "height": 61
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "handler.caption",
+                      "title": "Handler Caption",
+                      "text": "",
+                      "kind": "label",
+                      "frame": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 64,
+                        "height": 21
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "handler.field",
+                      "title": "Handler Field",
+                      "text": "",
+                      "kind": "field",
+                      "frame": {
+                        "x": 0,
+                        "y": 21,
+                        "width": 304,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "apply",
+              "title": "Apply",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 0,
+                "y": 486,
+                "width": 320,
+                "height": 40
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "goto_handler",
+              "title": "Goto Handler",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 0,
+                "y": 530,
+                "width": 320,
+                "height": 40
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "snap",
+              "title": "Snap",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 0,
+                "y": 576,
+                "width": 137,
+                "height": 27
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        },
+        {
           "id": "designer",
           "title": "Designer",
           "width": 1180,
@@ -3980,6 +4861,464 @@
     {
       "id": "fabric",
       "screens": [
+        {
+          "id": "inspector",
+          "title": "Inspector",
+          "width": 320,
+          "height": 996,
+          "elements": [
+            {
+              "id": "title",
+              "title": "Title",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 16,
+                "width": 165,
+                "height": 24
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "cpu.label",
+              "title": "Cpu Label",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 119,
+                "width": 80,
+                "height": 21
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "cpu",
+              "title": "Cpu",
+              "text": "",
+              "kind": "field",
+              "frame": {
+                "x": 207,
+                "y": 110,
+                "width": 101,
+                "height": 40
+              },
+              "anchors": [
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "memory.label",
+              "title": "Memory Label",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 171,
+                "width": 114,
+                "height": 21
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "memory",
+              "title": "Memory",
+              "text": "",
+              "kind": "field",
+              "frame": {
+                "x": 207,
+                "y": 162,
+                "width": 101,
+                "height": 40
+              },
+              "anchors": [
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "jobs.label",
+              "title": "Jobs Label",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 223,
+                "width": 129,
+                "height": 21
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "jobs",
+              "title": "Jobs",
+              "text": "",
+              "kind": "field",
+              "frame": {
+                "x": 207,
+                "y": 214,
+                "width": 101,
+                "height": 40
+              },
+              "anchors": [
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "discard",
+              "title": "Discard",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 12,
+                "y": 320,
+                "width": 296,
+                "height": 40
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "usage",
+              "title": "Usage",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 372,
+                "width": 1,
+                "height": 21
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "usage_rule",
+              "title": "Usage Rule",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 12,
+                "y": 405,
+                "width": 296,
+                "height": 2
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "details",
+              "title": "Details",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 419,
+                "width": 203,
+                "height": 24
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "identity.label",
+              "title": "Identity Label",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 461,
+                "width": 61,
+                "height": 21
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "identity",
+              "title": "Identity",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 207,
+                "y": 461,
+                "width": 16,
+                "height": 21
+              },
+              "anchors": [
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "trust.label",
+              "title": "Trust Label",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 494,
+                "width": 43,
+                "height": 21
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "trust",
+              "title": "Trust",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 207,
+                "y": 494,
+                "width": 16,
+                "height": 21
+              },
+              "anchors": [
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "connection.label",
+              "title": "Connection Label",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 527,
+                "width": 93,
+                "height": 21
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "connection",
+              "title": "Connection",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 207,
+                "y": 527,
+                "width": 16,
+                "height": 21
+              },
+              "anchors": [
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "identity_rule",
+              "title": "Identity Rule",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 12,
+                "y": 566,
+                "width": 296,
+                "height": 2
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "capacity",
+              "title": "Capacity",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 12,
+                "y": 580,
+                "width": 213,
+                "height": 400
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "toggle",
+              "title": "Toggle",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 12,
+                "y": 52,
+                "width": 296,
+                "height": 40
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "apply",
+              "title": "Apply",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 12,
+                "y": 272,
+                "width": 296,
+                "height": 40
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        },
         {
           "id": "overview",
           "title": "Overview",

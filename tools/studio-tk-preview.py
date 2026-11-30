@@ -116,6 +116,7 @@ def render(kind, index, scene, design, output, width, height):
             infinity_app_design, "load", lambda app, path=None: original_load(app, design)
         ), patch.object(tk.Misc, "focus_force"), patch.object(tk.Misc, "focus_set"):
             window = root
+            document = None
             if kind == "media":
                 player = runpy.run_path(str(SYSTEM / "media-player.py"))["Player"](root, scene_path=scene)
                 bindings = player.workspace_scene
@@ -123,23 +124,27 @@ def render(kind, index, scene, design, output, width, height):
                     player.library()
                     window = player.picker
                     bindings = player.library_scene
-            elif kind == "code" and index in (0, 1, 2):
+            elif kind == "code" and index in range(5):
                 from infinitycode import Studio
                 ide = Studio(root, scene_path=scene)
-                ide.tabs.select(index)
+                ide.tabs.select(index if index < 3 else 0)
                 ide.bind_tab()
                 bindings = ide.scene
-            elif kind == "fabric" and index in (0, 1):
+                if index >= 3:
+                    document = ide.properties_scene if index == 3 else ide.palette_scene
+            elif kind == "fabric" and index in (0, 1, 2):
                 manager = runpy.run_path(str(SYSTEM / "infinity-fabric.py"))["FabricManager"](root, scene_path=scene)
                 if index == 1:
                     manager.connection_guide()
                 bindings = manager.scene
+                if index == 2:
+                    document = manager.inspector_scene
             elif kind == "memory" and index == 0:
                 browser = runpy.run_path(str(SYSTEM / "infinity-memory.py"))["Browser"](root, scene_path=scene)
                 bindings = browser.scene
             else:
                 raise ValueError("Unknown application screen")
-            if not bindings:
+            if not bindings or (index >= (3 if kind == "code" else 2) and not document):
                 raise ValueError("Application rejected its screen bindings")
             for event in root.tk.call("after", "info"):
                 if root.tk.call("after", "info", event)[1] == "timer":
@@ -147,11 +152,32 @@ def render(kind, index, scene, design, output, width, height):
             window.overrideredirect(True)
             window.attributes("-alpha", 0)
             window.minsize(1, 1)
-            window.maxsize(width, height)
-            window.geometry(f"{width}x{height}")
+            view_height = min(height, 480) if document else height
+            window.maxsize(width, view_height)
+            window.geometry(f"{width}x{view_height}")
             root.update()
-            if (window.winfo_width(), window.winfo_height()) != (width, height):
+            if (window.winfo_width(), window.winfo_height()) != (width, view_height):
                 raise RuntimeError("Tk did not apply the requested viewport")
+            if document:
+                bindings.close()
+                # Present the scroll document at its authored extent in the preview window.
+                canvas = document.root.master
+                parent = canvas
+                while parent is not root:
+                    parent.place(x=0, y=0, width=width, height=view_height, bordermode="ignore")
+                    parent.tk.call("raise", parent._w)
+                    parent = parent.master
+                root.update()
+                canvas.configure(scrollregion=(0, 0, width, height))
+                pixels = bytearray()
+                for start in range(0, height, view_height):
+                    offset = min(start, height-view_height)
+                    canvas.yview_moveto(offset / height)
+                    root.update()
+                    tile = capture(window, width, view_height)
+                    pixels.extend(tile[(start-offset)*width*4:])
+                Path(output).write_bytes(pixels)
+                return
             Path(output).write_bytes(capture(window, width, height))
     finally:
         root.destroy()

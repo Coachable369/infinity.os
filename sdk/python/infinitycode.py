@@ -94,7 +94,8 @@ class Studio:
         toolbox_item = toolbox_view.create_window(0,0,window=left,anchor="nw")
         left.bind("<Configure>",lambda event:toolbox_view.configure(scrollregion=toolbox_view.bbox("all")))
         toolbox_view.bind("<Configure>",lambda event:toolbox_view.itemconfigure(toolbox_item,width=event.width))
-        ttk.Label(left, text="Toolbox", style="Heading.TLabel").pack(anchor="w", pady=(0,8))
+        tool_title_widget = ttk.Label(left, text="Toolbox", style="Heading.TLabel")
+        tool_title_widget.pack(anchor="w", pady=(0,8))
         self.toolbox_filter = tk.StringVar()
         self.palette = ttk.Frame(left)
         self.palette.pack(fill="x")
@@ -106,12 +107,14 @@ class Studio:
             self.palette_items.append((kind,button))
         self.toolbox_filter.trace_add("write",self.filter_controls)
         self.filter_controls()
-        ttk.Label(left, text="Layers",style="Heading.TLabel").pack(anchor="w", pady=(15,5))
+        layers_title_widget = ttk.Label(left, text="Layers",style="Heading.TLabel")
+        layers_title_widget.pack(anchor="w", pady=(15,5))
         self.layers = tk.Listbox(left, width=18, height=4, background=COLORS["canvas"], foreground="white",
                                  selectbackground=COLORS["accent"], exportselection=False, borderwidth=0)
         self.layers.pack(fill="both", expand=True)
         self.layers.bind("<<ListboxSelect>>", self.layer_selected)
-        ttk.Button(left, text="Delete selected", command=lambda: self.perform(self.delete)).pack(fill="x", pady=8)
+        delete_widget = ttk.Button(left, text="Delete selected", command=lambda: self.perform(self.delete))
+        delete_widget.pack(fill="x", pady=8)
         right = ttk.Frame(workspace, padding=12, width=260)
         self.inspector = right
         right.pack_propagate(False)
@@ -125,26 +128,44 @@ class Studio:
         inspector_item=inspector_view.create_window(0,0,window=right,anchor="nw")
         right.bind("<Configure>",lambda event:inspector_view.configure(scrollregion=inspector_view.bbox("all")))
         inspector_view.bind("<Configure>",lambda event:inspector_view.itemconfigure(inspector_item,width=event.width))
-        ttk.Label(right, text="Properties",style="Heading.TLabel").pack(anchor="w",pady=(0,6))
+        heading_widget = ttk.Label(right, text="Properties",style="Heading.TLabel")
+        heading_widget.pack(anchor="w",pady=(0,6))
         self.fields = {}
+        properties = {"heading": heading_widget}
         for label, keys in (("Identity",("id","text")),("Layout",("x","y","width","height")),("Event",("handler",))):
             group = ttk.LabelFrame(right,text=label,padding=6)
+            properties[label.lower()] = group
             group.pack(fill="x",pady=(0,6))
             for index,key in enumerate(keys):
                 row,col = divmod(index,2) if label=="Layout" else (index,0)
                 cell = ttk.Frame(group)
+                properties[key+".cell"] = cell
                 cell.grid(row=row,column=col,sticky="ew",padx=2,pady=2)
                 group.columnconfigure(col,weight=1)
-                ttk.Label(cell,text="Name" if key=="id" else key.capitalize()).pack(anchor="w")
+                caption = ttk.Label(cell,text="Name" if key=="id" else key.capitalize())
+                caption.pack(anchor="w")
+                properties[key+".caption"] = caption
                 field = ttk.Entry(cell,width=7 if label=="Layout" else 17)
                 field.pack(fill="x")
                 field.bind("<ButtonPress-1>",lambda event,entry=field:entry.focus_force(),add="+")
                 field.bind("<Return>",lambda event:self.perform(self.apply))
                 self.fields[key] = field
-        ttk.Button(right, text="Apply properties",style="Accent.TButton", command=lambda:self.perform(self.apply)).pack(fill="x",pady=(2,4))
-        ttk.Button(right, text="Go to handler", command=lambda:self.perform(self.goto_handler)).pack(fill="x",pady=(0,6))
+                properties[key+".field"] = field
+        apply_widget = ttk.Button(right, text="Apply properties",style="Accent.TButton", command=lambda:self.perform(self.apply))
+        apply_widget.pack(fill="x",pady=(2,4))
+        handler_widget = ttk.Button(right, text="Go to handler", command=lambda:self.perform(self.goto_handler))
+        handler_widget.pack(fill="x",pady=(0,6))
         self.snap = tk.BooleanVar(root, True)
-        ttk.Checkbutton(right, text="Snap to 10 px", variable=self.snap).pack(anchor="w")
+        snap_widget = ttk.Checkbutton(right, text="Snap to 10 px", variable=self.snap)
+        snap_widget.pack(anchor="w")
+
+        from infinity_app_scene import bind_document
+        properties.update(apply=apply_widget, goto_handler=handler_widget, snap=snap_widget)
+        self.properties_scene = bind_document("code", "properties", scene_path, inspector_view, inspector_item, right, properties)
+        palette = dict(heading=tool_title_widget, palette=self.palette, layers_heading=layers_title_widget,
+                       layers=self.layers, delete=delete_widget)
+        palette.update(("control."+kind.lower(), button) for kind, button in self.palette_items)
+        self.palette_scene = bind_document("code", "tool_palette", scene_path, toolbox_view, toolbox_item, left, palette)
         self.tabs = ttk.Notebook(workspace, style="Workspace.TNotebook")
         self.tabs.pack(fill="both", expand=True, padx=10)
         designer = ttk.Frame(self.tabs, padding=10)
@@ -318,6 +339,9 @@ class Studio:
         self.inspector.configure(width=round((self.app_design["inspectorWidth"] if self.app_design else 260)*self.scale))
         self.menu_bar.configure(height=round(MENU_HEIGHT*self.scale))
         self.toolbar.configure(height=round(TOOLBAR_HEIGHT*self.scale))
+        from infinity_app_scene import zoom_document
+        zoom_document(self.properties_scene, self.zoom)
+        zoom_document(self.palette_scene, self.zoom)
         self.layers.configure(font=("Inter",-size))
         for editor in (self.source,self.methods):
             editor.configure(font=("IBM Plex Mono",-round(18*self.scale)))
@@ -571,6 +595,11 @@ class Studio:
     # ------------------=
     def filter_controls(self, *args):
         query = self.toolbox_filter.get().strip().casefold()
+        scene = getattr(self, "palette_scene", None)
+        if scene:
+            scene.hidden = {"control."+kind.lower() for kind, _ in self.palette_items if query not in kind.casefold()}
+            scene.schedule()
+            return
         for kind, button in self.palette_items:
             button.pack_forget()
             if query in kind.casefold():

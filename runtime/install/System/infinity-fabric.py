@@ -149,36 +149,54 @@ class FabricManager:
         inspector.bind('<Configure>', self.inspector_layout)
         self.inspector_canvas.bind('<Configure>', self.inspector_layout)
         inspector.columnconfigure(0, weight=1)
-        ttk.Label(inspector,text='This computer',image=self.dashboard_images['monitor'],compound='left',font=('Inter',-20,'bold')).grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,12))
+        controls = {}
+        controls['title'] = ttk.Label(inspector,text='This computer',image=self.dashboard_images['monitor'],compound='left',font=('Inter',-20,'bold'))
+        controls['title'].grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,12))
         self.enabled = tk.BooleanVar()
         self.cpu = tk.StringVar(); self.memory = tk.StringVar(); self.tasks = tk.StringVar()
         self.toggle = ttk.Checkbutton(inspector,text='Contribute resources',variable=self.enabled,command=self.mark_dirty,style='Dashboard.TCheckbutton')
         self.toggle.grid(row=1,column=0,columnspan=2,sticky='ew',pady=(0,12))
         self.entries = []
         for row,(label,var) in enumerate((('CPU units',self.cpu),('Memory (MiB)',self.memory),('Concurrent jobs',self.tasks)),2):
-            ttk.Label(inspector,text=label).grid(row=row,column=0,sticky='w',padx=(0,8),pady=6)
+            label_widget = ttk.Label(inspector,text=label)
+            controls[("cpu","memory","jobs")[row-2]+".label"] = label_widget
+            label_widget.grid(row=row,column=0,sticky='w',padx=(0,8),pady=6)
             entry = ttk.Entry(inspector,textvariable=var,width=7)
             entry.grid(row=row,column=1,sticky='ew',pady=6)
             entry.bind('<KeyRelease>',self.mark_dirty)
+            controls[("cpu","memory","jobs")[row-2]] = entry
             self.entries.append(entry)
         self.apply_button = ttk.Button(inspector,text='Apply contribution',command=self.apply,style='Accent.TButton')
         self.apply_button.grid(row=10,column=0,columnspan=2,sticky='ew',pady=(12,8))
-        ttk.Button(inspector,text='Discard edits',command=self.reload_policy).grid(row=11,column=0,columnspan=2,sticky='ew',pady=(0,12))
+        controls['discard'] = ttk.Button(inspector,text='Discard edits',command=self.reload_policy)
+        controls['discard'].grid(row=11,column=0,columnspan=2,sticky='ew',pady=(0,12))
         self.usage = tk.StringVar()
-        ttk.Label(inspector,textvariable=self.usage,wraplength=240).grid(row=12,column=0,columnspan=2,sticky='w')
-        ttk.Separator(inspector,orient='horizontal').grid(row=13,column=0,columnspan=2,sticky='ew',pady=(12,12))
-        ttk.Label(inspector,text='Selected node details',font=('Inter',-20,'bold')).grid(row=14,column=0,columnspan=2,sticky='w',pady=(0,12))
+        controls['usage'] = ttk.Label(inspector,textvariable=self.usage,wraplength=240)
+        controls['usage'].grid(row=12,column=0,columnspan=2,sticky='w')
+        controls['usage_rule'] = ttk.Separator(inspector,orient='horizontal')
+        controls['usage_rule'].grid(row=13,column=0,columnspan=2,sticky='ew',pady=(12,12))
+        controls['details'] = ttk.Label(inspector,text='Selected node details',font=('Inter',-20,'bold'))
+        controls['details'].grid(row=14,column=0,columnspan=2,sticky='w',pady=(0,12))
         self.node_fields={}
         self.node_field_labels={}
         for row,label in enumerate(('Identity','Trust','Connection'),15):
-            ttk.Label(inspector,text=label).grid(row=row,column=0,sticky='w',pady=6)
+            label_widget = ttk.Label(inspector,text=label)
+            controls[label.lower()+".label"] = label_widget
+            label_widget.grid(row=row,column=0,sticky='w',pady=6)
             value=tk.StringVar(value='—'); self.node_fields[label]=value
             field=ttk.Label(inspector,textvariable=value,wraplength=132,compound='left')
             field.grid(row=row,column=1,sticky='w',pady=6)
             self.node_field_labels[label]=field
-        ttk.Separator(inspector,orient='horizontal').grid(row=18,column=0,columnspan=2,sticky='ew',pady=12)
+            controls[label.lower()] = field
+        controls['identity_rule'] = ttk.Separator(inspector,orient='horizontal')
+        controls['identity_rule'].grid(row=18,column=0,columnspan=2,sticky='ew',pady=12)
         self.node_detail = tk.StringVar(value='Select a node to inspect it.')
-        ttk.Label(inspector,textvariable=self.node_detail,wraplength=220,justify='left').grid(row=19,column=0,columnspan=2,sticky='w')
+        controls['capacity'] = ttk.Label(inspector,textvariable=self.node_detail,wraplength=220,justify='left')
+        controls['capacity'].grid(row=19,column=0,columnspan=2,sticky='w')
+        controls.update(toggle=self.toggle, apply=self.apply_button)
+        from infinity_app_scene import bind_document
+        self.inspector_scene = bind_document("fabric", "inspector", scene_path, self.inspector_canvas,
+                                             self.inspector_window, inspector, controls)
         self.font_widgets = []
         self.collect_fonts(root)
         for modifier in ('Mod4', 'Control') + (('Command',) if sys.platform == 'darwin' else ()):
@@ -262,6 +280,8 @@ class FabricManager:
         if self.scene:
             self.scene.parent_scales["body"] = self.zoom
             self.scene.schedule()
+        from infinity_app_scene import zoom_document
+        zoom_document(self.inspector_scene, self.zoom)
         self.inspector_host.configure(width=round(312*self.zoom))
         self.card_layout()
         return 'break'

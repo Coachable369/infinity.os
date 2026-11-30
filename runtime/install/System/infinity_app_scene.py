@@ -119,6 +119,7 @@ class ScreenBindings:
         self.pending = None
         self.closed = False
         self.last = {}
+        self.hidden = set()
         self.native_pages = {key for key, widget in widgets.items() if widget.winfo_manager() == 'notebook'}
         self.page_bindings = [(widgets[key], widgets[key].bind('<Configure>', self.schedule, add='+'))
                               for key in self.native_pages]
@@ -151,6 +152,12 @@ class ScreenBindings:
             return
         dimensions = {None: (self.root.winfo_width(), self.root.winfo_height())}
         for key, record in self.records.items():
+            if key in self.hidden:
+                if key in self.last:
+                    self.widgets[key].place_forget()
+                    del self.last[key]
+                dimensions[key] = (0, 0)
+                continue
             if key in self.native_pages:
                 page = self.widgets[key]
                 dimensions[key] = (page.winfo_width(), page.winfo_height())
@@ -189,3 +196,34 @@ class ScreenBindings:
                 page.unbind('<Configure>', binding)
         self.root.unbind('<Configure>', self.configure_binding)
         self.root.unbind('<Destroy>', self.destroy_binding)
+
+# ------------------------=
+# FUNC: bind_document
+# DESC: Applies Studio geometry inside a scrollable canvas document while retaining its native viewport and callbacks.
+# ------------------=
+def bind_document(app, screen, path, canvas, item, document, widgets):
+    parents = {widget: key for key, widget in widgets.items()}
+    kinds = {'TLabel': 'label', 'TEntry': 'field', 'TButton': 'button', 'TCheckbutton': 'button',
+             'Listbox': 'table'}
+    registry = {key: (parents.get(widget.master), kinds.get(widget.winfo_class(), 'panel'))
+                for key, widget in widgets.items()}
+    try:
+        records = load(app, screen, registry, path)
+    except (OSError, ValueError):
+        return None
+    height = next(record[2] for record in records.values() if record[0] is None)
+    canvas.itemconfigure(item, height=height)
+    scene = ScreenBindings(document, records, widgets)
+    scene.document_item = item
+    scene.document_height = height
+    return scene
+
+# ------------------------=
+# FUNC: zoom_document
+# DESC: Keeps authored document coordinates and its scrolling extent at the same zoom.
+# ------------------=
+def zoom_document(scene, scale):
+    if scene is not None:
+        scene.scale = scale
+        scene.root.master.itemconfigure(scene.document_item, height=round(scene.document_height * scale))
+        scene.schedule()
