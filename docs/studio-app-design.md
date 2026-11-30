@@ -160,3 +160,26 @@ Native-preview manifest: `20261129T193213713896Z-95969.json`.
 Reviewed refreshed `editor-maximized.png` and `tasks-compact.png` production
 captures. The compact Tasks screen still lacks the standard full menu/search
 header; the existing coverage gap remains open.
+
+## Native menu-row migration — 2026-11-29
+
+Command Window and Task Manager now separate File/Performance (and terminal
+Preferences) from the fixed title row. The native menu row is 36 logical pixels;
+menu labels use the shared 16-pixel application typography. File closes through
+the existing guarded application handler. Task automation screens expose real
+File and Performance geometry in Studio; popup painting and pointer dispatch
+follow those bindings. Compact forms retain sufficient minimum height.
+
+The ARM kernel check passed (manifest `20261130T031401420379Z-5012`). Native
+behavioral/pixel checks passed (`20261130T031330223847Z-5000`), including relocated
+menu targets at normal/enlarged/restored sizes, plus existing task form checks.
+Seven AppScene tests passed, including exact Swift encoding equality with the
+packaged runtime binary (`20261130T030429286998Z-3775`). The current host
+production-renderer capture is `builds/validation/app-scene/tasks-menu-create.png`.
+This is not installed-OS verification or all-app visual acceptance.
+
+Remaining: shared app-scoped search rows, complete screen/control bindings for
+all catalog applications, title typography parity, and installed normal/maximized/
+restored captures. Generic window geometry now reserves the menu band; authored
+application consumers must be reviewed before release. No updated ISO has been
+published for this migration. The audio pipeline is unchanged by this work.

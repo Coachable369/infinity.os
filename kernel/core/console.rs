@@ -2212,7 +2212,8 @@ impl ConsoleRuntime {
     // DESC: Opens and executes the uniform Performance menu at the same header position in every native app.
     // ------------------=
     fn activate_native_app_performance_pointer(&mut self) -> bool {
-        if self.desktop_app == DesktopAppKind::TextEditor { return false; }
+        if !matches!(self.desktop_app, DesktopAppKind::CommandWindow | DesktopAppKind::TaskManager) { return false; }
+        if self.desktop_app == DesktopAppKind::CommandWindow && (!self.command_terminal_visible() || crate::ui::terminal_edit::inspect(|state|state.active)) { return false; }
         let layout = SystemLayout::new(
             self.system.framebuffer_width,
             self.system.framebuffer_height,
@@ -2227,15 +2228,31 @@ impl ConsoleRuntime {
         );
         let point_x = self.system.framebuffer_width as i32 * self.pointer_x / 1000;
         let point_y = self.system.framebuffer_height as i32 * self.pointer_y / 1000;
+        let menus = if self.desktop_app == DesktopAppKind::TaskManager {crate::ui::task_management::header_menus(geometry.toolbar,geometry.content.height,scale as usize)} else {crate::ui::command_terminal::Layout::header_menus(geometry.toolbar,scale as usize)};
+        let file = menus[0];
+        let point = crate::ui::geometry::Point { x: point_x, y: point_y };
+        if file.contains(point) {
+            self.shell_menu = if self.shell_menu == 21 { 0 } else { 21 };
+            crate::ui::command_terminal::mutate(|state| state.menu = crate::ui::command_terminal::Menu::None);
+            return true;
+        }
+        if self.shell_menu == 21 {
+            self.shell_menu = 0;
+            let row = crate::ui::geometry::Rect { x: file.x,
+                y: file.bottom() + crate::ui::app_menu::PANEL_PADDING as i32 * scale,
+                width: (232 * scale as u32).min((geometry.toolbar.right()-file.x).max(0) as u32),
+                height: crate::ui::app_menu::ROW_HEIGHT as u32 * scale as u32 };
+            if row.contains(point) { self.close_desktop_app(); return true; }
+        }
         let terminal_header=self.command_terminal_visible() && !crate::ui::terminal_edit::inspect(|s|s.active);
-        let header=crate::ui::command_terminal::Layout::header_menus(geometry.toolbar,scale as usize)[2];
-        let label_left=if terminal_header {header.x} else {geometry.window.x+220*scale};
-        let label_width=if terminal_header {header.width as i32} else {110*scale};
+        let header=menus[2];
+        let label_left=header.x;
+        let label_width=header.width as i32;
         let performance_left=if terminal_header {
             crate::ui::command_terminal::Layout::performance_panel_left(geometry.toolbar,scale as usize)
-        } else {label_left};
-        if point_y >= geometry.window.y
-            && point_y < geometry.window.y + 42 * scale
+        } else {label_left.min(geometry.toolbar.right()-232*scale).max(geometry.toolbar.x)};
+        if point_y >= header.y
+            && point_y < header.bottom()
             && point_x >= label_left
             && point_x < label_left + label_width
         {
@@ -2245,7 +2262,7 @@ impl ConsoleRuntime {
         if self.shell_menu != 20 {
             return false;
         }
-        let menu_top = geometry.window.y + 42 * scale;
+        let menu_top = header.bottom();
         if point_x >= performance_left
             && point_x < performance_left + 232 * scale
             && point_y >= menu_top

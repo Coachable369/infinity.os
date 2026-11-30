@@ -16,6 +16,38 @@ const MENU_METRICS: &[u8] = include_bytes!("../../../assets/fonts/InfinityBrowse
 const MENU_KERN: &[u8] = include_bytes!("../../../assets/fonts/InfinityBrowser-Regular-14.kern");
 impl super::DisplayDevice {
     // ------------------------=
+    // FUNC: native_application_menu
+    // DESC: Paints the fixed-height native menu row using the same rectangles as pointer dispatch and Studio previews.
+    // ------------------=
+    pub(super) fn native_application_menu(&mut self, toolbar: Rect, content_height: u32, terminal: bool, open: usize, scale: usize) {
+        let s=scale.max(1);
+        let menus=if terminal {crate::ui::command_terminal::Layout::header_menus(toolbar,s)} else {crate::ui::task_management::header_menus(toolbar,content_height,s)};
+        let row=Rect{x:toolbar.x,y:toolbar.y-36*s as i32,width:toolbar.width,height:36*s as u32};
+        self.fill_rect_alpha(row.x.max(0) as usize,row.y.max(0) as usize,row.width as usize,row.height as usize,9,27,53,248);
+        for (index,label) in [b"File".as_slice(),b"Preferences",b"Performance"].into_iter().enumerate() {
+            if index==1 && !terminal {continue;}
+            let rect=menus[index];
+            let active=if index==2 {open==20}else if index==1 {crate::ui::command_terminal::inspect(|state|state.menu!=crate::ui::command_terminal::Menu::None)}else{open==21};
+            if active {self.app_dropdown_row(Rect{y:rect.y+2*s as i32,height:32*s as u32,..rect},true,s);}
+            self.app_label(Rect{x:rect.x+8*s as i32,width:rect.width.saturating_sub(16*s as u32),..rect},label,TEXT,false,s);
+        }
+    }
+    // ------------------------=
+    // FUNC: native_application_file_menu
+    // DESC: Uses the shared dropdown recipe for the native application's guarded Close operation.
+    // ------------------=
+    pub(super) fn native_application_file_menu(&mut self, toolbar: Rect, content_height: u32, terminal: bool, scale: usize) {
+        let s = scale.max(1);
+        let header = if terminal {crate::ui::command_terminal::Layout::header_menus(toolbar, s)[0]} else {crate::ui::task_management::header_menus(toolbar,content_height,s)[0]};
+        let panel = Rect { x: header.x, y: header.bottom(), width: (232*s).min((toolbar.right()-header.x).max(0) as usize) as u32,
+            height: (crate::ui::app_menu::panel_height(1, false)*s) as u32 };
+        self.app_dropdown_panel(panel, s);
+        self.app_label(Rect { x: panel.x + 14*s as i32,
+            y: panel.y + (crate::ui::app_menu::PANEL_PADDING*s) as i32,
+            width: panel.width.saturating_sub(28*s as u32),
+            height: (crate::ui::app_menu::ROW_HEIGHT*s) as u32 }, b"Close window", TEXT, false, s);
+    }
+    // ------------------------=
     // FUNC: glass_window_substrate
     // DESC: Retains the current glass tint, blur and background opacity without adding a competing outer window border.
     // ------------------=

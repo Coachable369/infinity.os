@@ -310,13 +310,11 @@ impl Layout {
     // ------------------=
     pub fn header_menus(toolbar:Rect, scale:usize)->[Rect;3] {
         let s=scale.max(1) as u32;
-        let end=toolbar.width.saturating_sub(112*s);
-        let start=end.saturating_sub(244*s).clamp(54*s,218*s).min(end);
-        let available=end-start;
-        let mut left=toolbar.x+start as i32;
-        [48u32,98,98].map(|nominal| {
-            let width=nominal*(available.min(244*s))/244;
-            let rect=Rect{x:left,y:toolbar.y-(48*s) as i32,width,height:48*s};
+        let available=toolbar.width.saturating_sub(32*s).min(304*s);
+        let mut left=toolbar.x+16*s as i32;
+        [56u32,124,124].map(|nominal| {
+            let width=nominal*available/304;
+            let rect=Rect{x:left,y:toolbar.y-(36*s) as i32,width,height:36*s};
             left+=width as i32;
             rect
         })

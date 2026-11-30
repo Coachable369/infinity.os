@@ -110,13 +110,15 @@ fn render_tasks(width:usize,height:usize,screen:u8)->Vec<u8> {
     let mode=match screen%4{1=>Mode::Create,2=>Mode::Edit,3=>Mode::Delete,_=>Mode::Browse};
     if mode!=Mode::Browse{view.state.begin(mode,view.selected());}
     let bounds=Rect{x:0,y:0,width:width as u32,height:height as u32};
-    let toolbar=Rect{x:0,y:48,width:width as u32,height:42};
-    let content=Rect{x:16,y:102,width:width.saturating_sub(32)as u32,height:height.saturating_sub(118)as u32};
+    let toolbar=Rect{x:0,y:84,width:width as u32,height:42};
+    let content=Rect{x:16,y:138,width:width.saturating_sub(32)as u32,height:height.saturating_sub(154)as u32};
     let mut pixels=vec![0u32;width*height];
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
     display.precision_surface(bounds,Surface::WindowFill,Material{fill:(9,15,38),edge:(134,199,255),opacity:255,edge_opacity:0,focus:0,pressed:false,scale:1});
     display.app_label(Rect{x:54,y:12,width:220,height:24},crate::ui::app_design::title(3,b"Task Manager"),(231,243,250),true,1);
     for index in 0..3{display.window_control(width.saturating_sub(106-index*34),11,26,index,false);}
+    crate::ui::task_management::publish(view);
+    display.native_application_menu(toolbar,content.height,false,0,1);
     display.render_task_management_toolbar(content,toolbar,1,&view,false);
     display.render_task_automation(content,toolbar,1,&view);
     display.precision_window_frame(bounds,true,1);
@@ -131,8 +133,8 @@ fn render_tasks(width:usize,height:usize,screen:u8)->Vec<u8> {
 fn verify_task_bindings() -> Result<(), String> {
     use crate::ui::{geometry::{Rect,Point},task_management::{self as model,View,Tab,Mode,Target}};
     crate::task_management_native_render_tests::verify();
-    let content=Rect{x:16,y:102,width:1248,height:682};
-    let toolbar=Rect{x:0,y:48,width:1280,height:42};
+    let content=Rect{x:16,y:138,width:1248,height:646};
+    let toolbar=Rect{x:0,y:84,width:1280,height:42};
     let mut view=View::new();view.available=true;view.can_manage=true;view.state.tab=Tab::Services;view.state.begin(Mode::Create,None);
     let original=model::layout(content,toolbar,&view,1);
     let before=original.controls[..original.count].iter().find(|c|c.target==Target::Save).unwrap().bounds;
@@ -154,6 +156,9 @@ fn verify_task_bindings() -> Result<(), String> {
     let delete_key=b"tasks.services-delete.detail.delete-notice";
     let delete_record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==delete_key.len()&&&r[16..16+delete_key.len()]==delete_key).ok_or("Missing deletion notice binding")?;
     delete_record[8..10].copy_from_slice(&108u16.to_le_bytes());
+    let menu_key=b"tasks.services-create.menu.performance";
+    let menu_record=data[8..].chunks_exact_mut(128).find(|r|r[0]as usize==menu_key.len()&&&r[16..16+menu_key.len()]==menu_key).ok_or("Missing menu binding")?;
+    menu_record[6..8].copy_from_slice(&240u16.to_le_bytes());
     ASSETS.set(PreviewAssets{values:Vec::new(),precision:None,background:Vec::new(),template:data}).map_err(|_|"Preview already initialized")?;
     for (width,height,scale) in [(1248,682,1),(1888,962,1),(2496,1364,2),(1248,682,1)] {
         let c=Rect{width,height,..content};let t=Rect{width:width+32,..toolbar};
@@ -170,7 +175,7 @@ fn verify_task_bindings() -> Result<(), String> {
         let p=(y*1280+x)*4;
         if browse_before[p..p+4]!=browse_after[p..p+4] {
             changed+=1;
-            assert!((246..1238).contains(&x)&&(126..162).contains(&y));
+            assert!((246..1238).contains(&x)&&(162..198).contains(&y));
         }
     }}
     assert!(changed>0);
@@ -180,7 +185,7 @@ fn verify_task_bindings() -> Result<(), String> {
         let p=(y*1280+x)*4;
         if delete_before[p..p+4]!=delete_after[p..p+4] {
             deletion_changed+=1;
-            assert!((246..1238).contains(&x)&&(218..250).contains(&y));
+            assert!((246..1238).contains(&x)&&(254..286).contains(&y));
         }
     }}
     assert!(deletion_changed>0);
@@ -197,7 +202,19 @@ fn verify_task_bindings() -> Result<(), String> {
             assert_eq!(l.hit(Point{x:option.bounds.x+1,y:option.bounds.y+1}),Some(option.target));
         }
     }
-    assert_ne!(pixels,render_tasks(1280,800,1));
+    model::publish(view);
+    for (width,scale) in [(1280,1),(1920,1),(2560,2),(1280,1)] {
+        let toolbar=Rect{x:0,y:84*scale as i32,width,height:42*scale as u32};
+        let menus=model::header_menus(toolbar,646*scale as u32,scale);
+        assert_eq!(menus[2].x,240*scale as i32);
+        assert_eq!(menus[2].y,48*scale as i32);
+        assert_eq!(menus[2].height,36*scale as u32);
+        assert!(menus[2].contains(Point{x:menus[2].x+1,y:menus[2].y+1}));
+        assert!(!menus[2].contains(Point{x:73*scale as i32,y:49*scale as i32}));
+    }
+    let changed_menu=render_tasks(1280,800,1);
+    assert_ne!(&pixels[48*1280*4..84*1280*4],&changed_menu[48*1280*4..84*1280*4]);
+    assert_ne!(pixels,changed_menu);
     Ok(())
 }
 

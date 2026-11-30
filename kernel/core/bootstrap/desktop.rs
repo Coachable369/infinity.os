@@ -2095,7 +2095,7 @@ impl super::DisplayDevice {
         let terminal_header = screen==8 && crate::ui::installer_template::navigation::scene()==0
             && !crate::ui::native_uikit::presentation().active && !crate::ui::terminal_edit::inspect(|s|s.active)
             && crate::ui::command_terminal::inspect(|s|s.authorized);
-        let menus=crate::ui::command_terminal::Layout::header_menus(geometry.toolbar,scale);
+        let menus=if screen==10 {crate::ui::task_management::header_menus(geometry.toolbar,geometry.content.height,scale)} else {crate::ui::command_terminal::Layout::header_menus(geometry.toolbar,scale)};
         if !content_only {
             let (header_r, header_g, header_b) =
                 self.active_accent_surface(crate::ui::skin::AccentSurface::Header);
@@ -2144,31 +2144,11 @@ impl super::DisplayDevice {
             };
             self.app_label(crate::ui::geometry::Rect {
                 x:(left+54*scale) as i32,y:(top+12*scale) as i32,
-                width:(if authored_window {width.saturating_sub(210*scale)} else if terminal_header {
-                    (menus[0].x as usize).saturating_sub(left+58*scale)
-                } else {108*scale}) as u32,height:(24*scale) as u32,
+                width:width.saturating_sub(170*scale) as u32,height:(24*scale) as u32,
             },window_title,(231,243,250),true,scale);
-            if terminal_header {
-                let prefs_open=crate::ui::command_terminal::inspect(|s|s.menu!=crate::ui::command_terminal::Menu::None);
-                for (index,(rect,label)) in menus.into_iter().zip([b"File".as_slice(),b"Preferences",b"Performance"]).enumerate() {
-                    if (index==1 && prefs_open) || (index==2 && app_menu==20) {
-                        self.app_dropdown_row(crate::ui::geometry::Rect{y:rect.y+8*scale as i32,height:32*scale as u32,..rect},true,scale);
-                    }
-                    let inset=6*scale as u32;
-                    self.app_menu_label(crate::ui::geometry::Rect{x:rect.x+inset as i32,width:rect.width.saturating_sub(inset),..rect},label,(221,233,241),scale);
-                }
-            } else if !authored_window { self.app_text(
-                left + 174 * scale,
-                top + 12 * scale,
-                b"File",
-                (221,233,241),false,scale,
-            );
-            self.app_text(
-                left + 225 * scale,
-                top + 12 * scale,
-                b"Performance",
-                (221,233,241),false,scale,
-            ); }
+            if terminal_header || screen == 10 {
+                self.native_application_menu(geometry.toolbar,geometry.content.height, terminal_header, app_menu, scale);
+            }
             for (index, control) in [geometry.minimize, geometry.maximize, geometry.close]
                 .iter()
                 .enumerate()
@@ -2283,7 +2263,7 @@ impl super::DisplayDevice {
             return;
         }
         if screen==8 && self.terminal_edit_view(geometry.content,scale) {return;}
-        if screen==8 && crate::ui::command_terminal::inspect(|s|s.authorized) {self.command_terminal_view(geometry.content,geometry.toolbar,scale);if app_menu==20{self.desktop_native_performance_menu(crate::ui::command_terminal::Layout::performance_panel_left(geometry.toolbar,scale).max(0) as usize,top,screen,scale);}return;}
+        if screen==8 && crate::ui::command_terminal::inspect(|s|s.authorized) {self.command_terminal_view(geometry.content,geometry.toolbar,scale);if app_menu==21{self.native_application_file_menu(geometry.toolbar,geometry.content.height,terminal_header,scale);}if app_menu==20{self.desktop_native_performance_menu(crate::ui::command_terminal::Layout::performance_panel_left(geometry.toolbar,scale).max(0) as usize,menus[2].bottom().max(0) as usize,screen,scale);}return;}
         if screen == 10 {
             self.render_task_manager_dashboard(
                 geometry,
@@ -2339,8 +2319,9 @@ impl super::DisplayDevice {
                 1,
             );
         }
+        if app_menu == 21 { self.native_application_file_menu(geometry.toolbar,geometry.content.height,terminal_header,scale); }
         if app_menu == 20 {
-            self.desktop_native_performance_menu(left+220*scale, top, screen, scale);
+            self.desktop_native_performance_menu(menus[2].x.min(geometry.toolbar.right()-232*scale as i32).max(geometry.toolbar.x).max(0) as usize, menus[2].bottom().max(0) as usize, screen, scale);
         }
     }
 
@@ -2511,7 +2492,7 @@ impl super::DisplayDevice {
         screen: u8,
         scale: usize,
     ) {
-        let menu_top = top + 42 * scale;
+        let menu_top = top;
         let menu_width = 232 * scale;
         self.app_dropdown_panel(crate::ui::geometry::Rect{x:menu_left as i32,y:menu_top as i32,
             width:menu_width as u32,

@@ -152,7 +152,7 @@ impl ConsoleRuntime {
             if rect.contains(point){terminal::mutate(|s|{s.menu_row=((point.y-rect.y)as usize/row).min(terminal::PREFERENCE_ROWS-1);s.setting_edit=false;});self.command_terminal_adjust(1);}
             else{terminal::mutate(|s|{s.menu=Menu::None;s.setting_edit=false;s.changed();});return false;}return true;
         }
-        if self.shell_menu==20{return false;}
+        if self.shell_menu==20 || self.shell_menu==21{return false;}
         if terminal::mutate(|s|g.track_pointer(s,point,clicked,held)){return true;}
         if clicked&&g.text.contains(point){terminal::mutate(|s|{let at=g.at(point,s);s.selection=Some((at,at));s.dragging=true;s.changed();});return true;}
         if terminal::inspect(|s|s.dragging){terminal::mutate(|s|{if held{let at=g.at(point,s);if let Some((start,_))=s.selection{s.selection=Some((start,at));}}else{s.dragging=false;}s.changed();});return true;}false

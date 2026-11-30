@@ -1203,6 +1203,75 @@
         {
           "elements" : [
             {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
+            {
               "anchors" : [
                 "left",
                 "right",
@@ -1307,7 +1376,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -1658,8 +1727,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Restart \/ next run",
-                      "title" : "Restart \/ next run"
+                      "text" : "Restart / next run",
+                      "title" : "Restart / next run"
                     },
                     {
                       "anchors" : [
@@ -1682,8 +1751,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Next run \/ runs",
-                      "title" : "Next run \/ runs"
+                      "text" : "Next run / runs",
+                      "title" : "Next run / runs"
                     },
                     {
                       "anchors" : [
@@ -1706,8 +1775,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Runs \/ exit",
-                      "title" : "Runs \/ exit"
+                      "text" : "Runs / exit",
+                      "title" : "Runs / exit"
                     }
                   ],
                   "fontSize" : 16,
@@ -1825,7 +1894,7 @@
                 "height" : 682,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -1836,7 +1905,7 @@
               "title" : "Content"
             }
           ],
-          "height" : 800,
+          "height" : 836,
           "id" : "services-browse",
           "title" : "Services — Browse",
           "width" : 620
@@ -1844,6 +1913,75 @@
         {
           "elements" : [
             {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
+            {
               "anchors" : [
                 "left",
                 "right",
@@ -1948,7 +2086,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -2398,7 +2536,7 @@
                 "height" : 682,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -2409,7 +2547,7 @@
               "title" : "Content"
             }
           ],
-          "height" : 800,
+          "height" : 836,
           "id" : "services-create",
           "title" : "Services — Create",
           "width" : 620
@@ -2417,6 +2555,75 @@
         {
           "elements" : [
             {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
+            {
               "anchors" : [
                 "left",
                 "right",
@@ -2521,7 +2728,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -2971,7 +3178,7 @@
                 "height" : 682,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -2982,13 +3189,82 @@
               "title" : "Content"
             }
           ],
-          "height" : 800,
+          "height" : 836,
           "id" : "services-edit",
           "title" : "Services — Edit",
           "width" : 620
         },
         {
           "elements" : [
+            {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
             {
               "anchors" : [
                 "left",
@@ -3094,7 +3370,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -3402,7 +3678,7 @@
                 "height" : 682,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -3413,13 +3689,82 @@
               "title" : "Content"
             }
           ],
-          "height" : 800,
+          "height" : 836,
           "id" : "services-delete",
           "title" : "Services — Delete",
           "width" : 620
         },
         {
           "elements" : [
+            {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
             {
               "anchors" : [
                 "left",
@@ -3525,7 +3870,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -3876,8 +4221,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Restart \/ next run",
-                      "title" : "Restart \/ next run"
+                      "text" : "Restart / next run",
+                      "title" : "Restart / next run"
                     },
                     {
                       "anchors" : [
@@ -3900,8 +4245,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Next run \/ runs",
-                      "title" : "Next run \/ runs"
+                      "text" : "Next run / runs",
+                      "title" : "Next run / runs"
                     }
                   ],
                   "fontSize" : 16,
@@ -4019,7 +4364,7 @@
                 "height" : 682,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -4030,7 +4375,7 @@
               "title" : "Content"
             }
           ],
-          "height" : 800,
+          "height" : 836,
           "id" : "scheduled-browse",
           "title" : "Scheduled — Browse",
           "width" : 620
@@ -4038,6 +4383,75 @@
         {
           "elements" : [
             {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
+            {
               "anchors" : [
                 "left",
                 "right",
@@ -4142,7 +4556,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -4570,7 +4984,7 @@
                 "height" : 682,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -4581,7 +4995,7 @@
               "title" : "Content"
             }
           ],
-          "height" : 800,
+          "height" : 836,
           "id" : "scheduled-create",
           "title" : "Scheduled — Create",
           "width" : 620
@@ -4589,6 +5003,75 @@
         {
           "elements" : [
             {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
+            {
               "anchors" : [
                 "left",
                 "right",
@@ -4693,7 +5176,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -5121,7 +5604,7 @@
                 "height" : 682,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -5132,13 +5615,82 @@
               "title" : "Content"
             }
           ],
-          "height" : 800,
+          "height" : 836,
           "id" : "scheduled-edit",
           "title" : "Scheduled — Edit",
           "width" : 620
         },
         {
           "elements" : [
+            {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
             {
               "anchors" : [
                 "left",
@@ -5244,7 +5796,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -5552,7 +6104,7 @@
                 "height" : 682,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -5563,13 +6115,82 @@
               "title" : "Content"
             }
           ],
-          "height" : 800,
+          "height" : 836,
           "id" : "scheduled-delete",
           "title" : "Scheduled — Delete",
           "width" : 620
         },
         {
           "elements" : [
+            {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
             {
               "anchors" : [
                 "left",
@@ -5675,7 +6296,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -6026,8 +6647,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Restart \/ next run",
-                      "title" : "Restart \/ next run"
+                      "text" : "Restart / next run",
+                      "title" : "Restart / next run"
                     },
                     {
                       "anchors" : [
@@ -6050,8 +6671,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Next run \/ runs",
-                      "title" : "Next run \/ runs"
+                      "text" : "Next run / runs",
+                      "title" : "Next run / runs"
                     },
                     {
                       "anchors" : [
@@ -6074,8 +6695,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Runs \/ exit",
-                      "title" : "Runs \/ exit"
+                      "text" : "Runs / exit",
+                      "title" : "Runs / exit"
                     }
                   ],
                   "fontSize" : 16,
@@ -6193,7 +6814,7 @@
                 "height" : 381,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -6204,7 +6825,7 @@
               "title" : "Content"
             }
           ],
-          "height" : 499,
+          "height" : 535,
           "id" : "services-browse-compact",
           "title" : "Services — Browse (compact)",
           "width" : 620
@@ -6212,6 +6833,75 @@
         {
           "elements" : [
             {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
+            {
               "anchors" : [
                 "left",
                 "right",
@@ -6316,7 +7006,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -6766,7 +7456,7 @@
                 "height" : 381,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -6777,7 +7467,7 @@
               "title" : "Content"
             }
           ],
-          "height" : 499,
+          "height" : 535,
           "id" : "services-create-compact",
           "title" : "Services — Create (compact)",
           "width" : 620
@@ -6785,6 +7475,75 @@
         {
           "elements" : [
             {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
+            {
               "anchors" : [
                 "left",
                 "right",
@@ -6889,7 +7648,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -7339,7 +8098,7 @@
                 "height" : 381,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -7350,13 +8109,82 @@
               "title" : "Content"
             }
           ],
-          "height" : 499,
+          "height" : 535,
           "id" : "services-edit-compact",
           "title" : "Services — Edit (compact)",
           "width" : 620
         },
         {
           "elements" : [
+            {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
             {
               "anchors" : [
                 "left",
@@ -7462,7 +8290,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -7770,7 +8598,7 @@
                 "height" : 381,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -7781,13 +8609,82 @@
               "title" : "Content"
             }
           ],
-          "height" : 499,
+          "height" : 535,
           "id" : "services-delete-compact",
           "title" : "Services — Delete (compact)",
           "width" : 620
         },
         {
           "elements" : [
+            {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
             {
               "anchors" : [
                 "left",
@@ -7893,7 +8790,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -8244,8 +9141,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Restart \/ next run",
-                      "title" : "Restart \/ next run"
+                      "text" : "Restart / next run",
+                      "title" : "Restart / next run"
                     },
                     {
                       "anchors" : [
@@ -8268,8 +9165,8 @@
                       "kind" : "label",
                       "locked" : false,
                       "material" : 0,
-                      "text" : "Next run \/ runs",
-                      "title" : "Next run \/ runs"
+                      "text" : "Next run / runs",
+                      "title" : "Next run / runs"
                     }
                   ],
                   "fontSize" : 16,
@@ -8387,7 +9284,7 @@
                 "height" : 381,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -8398,7 +9295,7 @@
               "title" : "Content"
             }
           ],
-          "height" : 499,
+          "height" : 535,
           "id" : "scheduled-browse-compact",
           "title" : "Scheduled — Browse (compact)",
           "width" : 620
@@ -8406,6 +9303,75 @@
         {
           "elements" : [
             {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
+            {
               "anchors" : [
                 "left",
                 "right",
@@ -8510,7 +9476,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -8938,7 +9904,7 @@
                 "height" : 381,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -8949,7 +9915,7 @@
               "title" : "Content"
             }
           ],
-          "height" : 499,
+          "height" : 535,
           "id" : "scheduled-create-compact",
           "title" : "Scheduled — Create (compact)",
           "width" : 620
@@ -8957,6 +9923,75 @@
         {
           "elements" : [
             {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
+            {
               "anchors" : [
                 "left",
                 "right",
@@ -9061,7 +10096,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -9489,7 +10524,7 @@
                 "height" : 381,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -9500,13 +10535,82 @@
               "title" : "Content"
             }
           ],
-          "height" : 499,
+          "height" : 535,
           "id" : "scheduled-edit-compact",
           "title" : "Scheduled — Edit (compact)",
           "width" : 620
         },
         {
           "elements" : [
+            {
+              "id" : "menu",
+              "title" : "Menu bar",
+              "kind" : "panel",
+              "frame" : {
+                "x" : 0,
+                "y" : 48,
+                "width" : 620,
+                "height" : 36
+              },
+              "anchors" : [
+                "left",
+                "right",
+                "top"
+              ],
+              "locked" : true,
+              "children" : [
+                {
+                  "id" : "menu.file",
+                  "title" : "File",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 16,
+                    "y" : 0,
+                    "width" : 56,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "File"
+                },
+                {
+                  "id" : "menu.performance",
+                  "title" : "Performance",
+                  "kind" : "button",
+                  "frame" : {
+                    "x" : 72,
+                    "y" : 0,
+                    "width" : 124,
+                    "height" : 36
+                  },
+                  "anchors" : [
+                    "left",
+                    "top"
+                  ],
+                  "locked" : false,
+                  "children" : [
+
+                  ],
+                  "fontSize" : 16,
+                  "hidden" : false,
+                  "material" : 0,
+                  "text" : "Performance"
+                }
+              ],
+              "fontSize" : 16,
+              "hidden" : false,
+              "material" : 0,
+              "text" : ""
+            },
             {
               "anchors" : [
                 "left",
@@ -9612,7 +10716,7 @@
                 "height" : 42,
                 "width" : 620,
                 "x" : 0,
-                "y" : 48
+                "y" : 84
               },
               "hidden" : false,
               "id" : "toolbar",
@@ -9920,7 +11024,7 @@
                 "height" : 381,
                 "width" : 588,
                 "x" : 16,
-                "y" : 102
+                "y" : 138
               },
               "hidden" : false,
               "id" : "content",
@@ -9931,7 +11035,7 @@
               "title" : "Content"
             }
           ],
-          "height" : 499,
+          "height" : 535,
           "id" : "scheduled-delete-compact",
           "title" : "Scheduled — Delete (compact)",
           "width" : 620

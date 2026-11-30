@@ -1688,7 +1688,8 @@ impl SystemLayout {
             left.saturating_add(width.saturating_sub(control_size + 12 * self.scale) as i32);
         let maximize_left = close_left.saturating_sub((control_size + control_gap) as i32);
         let minimize_left = maximize_left.saturating_sub((control_size + control_gap) as i32);
-        let toolbar_top = top.saturating_add(title_height as i32);
+        let menu_height = 36 * self.scale;
+        let toolbar_top = top.saturating_add((title_height + menu_height) as i32);
         let toolbar_height = 42 * self.scale;
         DesktopAppWindowGeometry {
             window: signed_rect(left, top, width, height),
@@ -1723,7 +1724,7 @@ impl SystemLayout {
                 left.saturating_add((16 * self.scale) as i32),
                 toolbar_top.saturating_add((toolbar_height + 12 * self.scale) as i32),
                 width.saturating_sub(32 * self.scale),
-                height.saturating_sub(title_height + toolbar_height + 28 * self.scale),
+                height.saturating_sub(title_height + menu_height + toolbar_height + 28 * self.scale),
             ),
         }
     }
@@ -1733,7 +1734,7 @@ impl SystemLayout {
     // DESC: Keeps app minimum height pixel-based on tall firmware displays so landscape designs are not stretched.
     // ------------------=
     pub fn desktop_app_minimum_height(self) -> i32 {
-        (480 * self.scale * 1000 / self.height.max(1)).min(360) as i32
+        ((535 * self.scale * 1000 + self.height.max(1) - 1) / self.height.max(1)).min(820) as i32
     }
 
     // ------------------------=

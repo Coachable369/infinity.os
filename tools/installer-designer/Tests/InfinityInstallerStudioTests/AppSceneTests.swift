@@ -31,6 +31,21 @@ final class AppSceneTests: XCTestCase {
     }
 
     // ------------------------=
+    // FUNC: testShippedBindingsEncodeExactly
+    // DESC: Validates the installed authoring catalog and its byte-identical native geometry payload.
+    // ------------------=
+    func testShippedBindingsEncodeExactly() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let source = try Data(contentsOf: root.appending(path: "runtime/install/System/app-screens.json"))
+        let registry = try Data(contentsOf: root.appending(path: "assets/ui-design-kit/default/app-screen-bindings.json"))
+        let document = try JSONDecoder().decode(AppSceneDocument.self, from: source)
+        try document.validateBindings(against: JSONDecoder().decode(AppSceneDocument.self, from: registry))
+        XCTAssertEqual(try document.runtimeData(), try Data(contentsOf: root.appending(path: "assets/ui-design-kit/default/app-screens.bin")))
+    }
+
+    // ------------------------=
     // FUNC: testIncompleteCatalogCannotPublish
     // DESC: Rejects empty and partial inventories while allowing a complete validated catalog.
     // ------------------=

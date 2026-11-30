@@ -40,7 +40,7 @@ fn installed_frame(view:&View,task_menu_open:bool)->Vec<u32> {
 // ------------------=
 fn compact_installed_geometry() {
     let g=crate::ui::system_layout::SystemLayout::new(1024,768).desktop_app_window_geometry(160,140,760,650,false);
-    assert_eq!((g.content.x,g.content.y,g.content.width,g.content.height),(179,209,746,381));
+    assert_eq!((g.content.x,g.content.y,g.content.width,g.content.height),(179,245,746,381));
     for tab in [Tab::Services,Tab::Scheduled] {for mode in [Mode::Browse,Mode::Create,Mode::Edit,Mode::Delete] {
         let mut view=fixture(tab);view.select(1,4);
         if mode!=Mode::Browse{view.state.begin(mode,view.selected());}

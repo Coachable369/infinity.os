@@ -237,6 +237,24 @@ pub fn scene_geometry(view:&View,compact:bool,id:&[u8],parent:Rect,scale:usize,f
     super::app_scene::geometry(&key[..length],parent,scale,fallback)
 }
 // ------------------------=
+// FUNC: header_menus
+// DESC: Resolves editable Task Manager menu targets against the fixed native menu row.
+// ------------------=
+pub fn header_menus(toolbar:Rect,content_height:u32,scale:usize)->[Rect;3] {
+    let s=scale.max(1);
+    let mut menus=super::command_terminal::Layout::header_menus(toolbar,s);
+    let parent=Rect{x:toolbar.x,y:toolbar.y-36*s as i32,width:toolbar.width,height:36*s as u32};
+    menus[2].x=menus[0].right();
+    let view=current();
+    if view.state.tab!=Tab::Processes {
+        let compact=content_height < 416*s as u32;
+        for (index,id) in [(0,b"menu.file".as_slice()),(2,b"menu.performance".as_slice())] {
+            menus[index]=scene_geometry(&view,compact,id,parent,s,menus[index]);
+        }
+    }
+    menus
+}
+// ------------------------=
 // FUNC: bind_controls
 // DESC: Moves actual controls and their hit regions together while preserving action authorization.
 // ------------------=
