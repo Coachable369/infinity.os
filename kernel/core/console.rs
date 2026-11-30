@@ -4907,7 +4907,7 @@ impl ConsoleRuntime {
         });
         if !contents.contains(layout.point(self.pointer_x,self.pointer_y)) { return None; }
         let grid_x = contents.x as usize + 28 * scale;
-        let grid_y = contents.y as usize + 20 * scale;
+        let grid_y = contents.y as usize + crate::ui::system_layout::NAVIGATOR_CONTENT_INSET * scale;
         if point_x < grid_x.saturating_sub(18 * scale) || point_y < grid_y.saturating_sub(8 * scale)
         {
             return None;
@@ -8312,7 +8312,7 @@ impl ConsoleRuntime {
                 (self.system.framebuffer_height / 23).max(34) + 40 * scale
             };
             let contents = layout.navigator_contents(crate::ui::geometry::Rect { x:x as i32, y:y as i32, width:width as u32, height:height as u32 });
-            let viewport = (contents.height as usize).saturating_sub(20 * scale);
+            let viewport = (contents.height as usize).saturating_sub(crate::ui::system_layout::NAVIGATOR_CONTENT_INSET * scale);
             let _ = crate::runtime::with_runtime(|runtime| {
                 runtime.file_navigator.as_mut().map(|navigator| {
                     navigator.scroll_by(

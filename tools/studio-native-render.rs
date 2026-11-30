@@ -166,7 +166,7 @@ fn render_file_preview(width:usize,height:usize,main:bool)->Vec<u8> {
         let area=crate::ui::system_layout::SystemLayout::new(width,height).navigator_contents(window);
         let content_width=area.width as usize;
         let x=area.x as usize+28;
-        let y=area.y as usize+20;
+        let y=area.y as usize+crate::ui::system_layout::NAVIGATOR_CONTENT_INSET;
         display.intersect_render_clip(area.x as usize,area.y as usize,content_width,area.height as usize);
         let gap=content_width.saturating_sub(55)/4;
         display.navigator_columns(x,y,gap,1);

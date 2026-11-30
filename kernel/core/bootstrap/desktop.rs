@@ -4975,7 +4975,7 @@ impl super::DisplayDevice {
             navigator_state.as_ref().map(|s|if s.location_editing{s.editor_text.as_bytes()}else{s.active_namespace_ref.as_bytes()}),navigator_list_view);
         let contents=crate::ui::system_layout::SystemLayout::new(self.width,self.height).navigator_contents(window);
         let grid_x=contents.x as usize+28*scale;
-        let grid_y=contents.y as usize+20*scale;
+        let grid_y=contents.y as usize+crate::ui::system_layout::NAVIGATOR_CONTENT_INSET*scale;
         let gap=(contents.width as usize).saturating_sub(55*scale)/4;
         let tile_step = (self.height / 23).max(34) + 40 * scale;
         let active_path = navigator_state
@@ -4997,7 +4997,7 @@ impl super::DisplayDevice {
         let content_clip=self.render_clip;
         self.intersect_render_clip(contents.x as usize,contents.y as usize,contents.width as usize,contents.height as usize);
         if navigator_list_view { self.navigator_columns(grid_x, grid_y, gap, scale); }
-        let viewport = (contents.height as usize).saturating_sub(20*scale);
+        let viewport = (contents.height as usize).saturating_sub(crate::ui::system_layout::NAVIGATOR_CONTENT_INSET*scale);
         let extent = if navigator_list_view {
             34 * scale
         } else {
@@ -5085,7 +5085,7 @@ impl super::DisplayDevice {
                 icon_role, name, kind_name, &size_text[..size_len]);
         }
         self.render_clip=content_clip;
-        if let Some(rail)=crate::ui::scroll_capture::directory_rail(contents.right().max(0) as usize,contents.y as usize+20*scale,viewport,scale,rows,extent,offset){
+        if let Some(rail)=crate::ui::scroll_capture::directory_rail(contents.right().max(0) as usize,contents.y as usize+crate::ui::system_layout::NAVIGATOR_CONTENT_INSET*scale,viewport,scale,rows,extent,offset){
             self.fill_rounded_rect_alpha(rail.x as usize,rail.y as usize,rail.width as usize,rail.height as usize,4*scale,16,27,58,220);
             self.fill_rounded_rect_alpha(rail.x as usize+2*scale,rail.thumb_y as usize,rail.width as usize-4*scale,rail.thumb_height as usize,4*scale,108,137,174,255);
         }

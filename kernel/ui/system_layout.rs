@@ -430,6 +430,7 @@ pub struct SettingsAccentGeometry {
 }
 
 /// Logical heights shared by File Navigator's compositor, controls and input routing.
+pub const NAVIGATOR_CONTENT_INSET: usize = 32;
 pub const NAVIGATOR_TITLE: usize = 34;
 pub const NAVIGATOR_MENU: usize = 32;
 pub const NAVIGATOR_TOOL_Y: usize = NAVIGATOR_TITLE + NAVIGATOR_MENU;
@@ -1306,7 +1307,7 @@ impl SystemLayout {
                 }
             }
             let grid_x = contents.x as usize + 28 * self.scale;
-            let grid_y = contents.y as usize + 20 * self.scale;
+            let grid_y = contents.y as usize + NAVIGATOR_CONTENT_INSET * self.scale;
             let gap = (contents.width as usize).saturating_sub(55 * self.scale) / 4;
             let tile_step = (self.height / 23).max(34) + 40 * self.scale;
             if !contents.contains(point) {return None;}

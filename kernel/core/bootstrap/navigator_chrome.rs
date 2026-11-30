@@ -247,19 +247,19 @@ impl DisplayDevice {
     pub(super) fn navigator_columns(&mut self,grid_x:usize,grid_y:usize,gap:usize,scale:usize) {
             self.app_text(
                 grid_x,
-                grid_y.saturating_sub(22 * scale),
+                grid_y.saturating_sub(30 * scale),
                 b"NAME",
                 (132,180,207), true, scale,
             );
             self.app_text(
                 grid_x + gap * 2,
-                grid_y.saturating_sub(22 * scale),
+                grid_y.saturating_sub(30 * scale),
                 b"KIND",
                 (132,180,207), true, scale,
             );
             self.app_text(
                 grid_x + gap * 3,
-                grid_y.saturating_sub(22 * scale),
+                grid_y.saturating_sub(30 * scale),
                 b"SIZE",
                 (132,180,207), true, scale,
             );
