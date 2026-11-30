@@ -139,29 +139,8 @@ impl DisplayDevice {
             content.width as usize,(window.bottom()-(content.y)).max(0) as usize).is_none() {return;}
         self.fill_rect(content.x as usize,content.y as usize,content.width as usize,content.height as usize,247,248,250);
         if view.settings_open {
-            self.fill_rect(content.x as usize,content.y as usize,content.width as usize,content.height as usize,9,20,33);
-            let visible=content;
-            let content=Viewport{y:content.y-view.settings_scroll as i32,..content};
-            let label=|x:u32,y:u32,w:u32|Viewport{x:content.x+(x*scale as u32) as i32,y:content.y+(y*scale as u32) as i32,width:w*scale as u32,height:20*scale as u32};
-            for (y,text) in [(20,b"Browser settings" as &[u8]),(56,b"Search engine for the address bar"),
-                (152,b"Show favorites bar"),(208,b"Saved favorites")] {
-                let r=label(24,y,if y<100 {440}else{288});
-                if r.y>=visible.y && r.y+r.height as i32<=visible.y+visible.height as i32 {self.browser_label(r,text,14*scale,false);}
-            }
-            for index in 0..8 {
-                let text:&[u8]=match index {0=>b"Fast Search",1=>b"DuckDuckGo",2=>b"Bing",
-                    3=>if view.settings.favorites {b"On"}else{b"Off"},
-                    4=>if view.settings_confirm {b"Confirm clear"}else{b"Clear favorites"},5=>b"Restore defaults",7=>b"Google",_=>b"Back to page"};
-                let r=infinity_browser_core::settings::control(content,scale as u32,index);
-                if r.y<visible.y || r.y+r.height as i32>visible.y+visible.height as i32 {continue;}
-                self.browser_surface(r,skin::button((index<3 && index==view.settings.search as usize) || (index==7 && view.settings.search==3) || index==3&&view.settings.favorites,skin::Interaction::Normal));
-                self.browser_label(Viewport{y:r.y+9*scale as i32,..r},text,14*scale,true);
-                if index==view.settings_focus {self.outline_rounded_rect(r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize,8,34,211,238);}
-            }
-            let note:&[u8]=match view.settings_notice {1=>b"Saved to your profile.",2=>b"Could not load or save preferences. Check storage and retry.",
-                _=>if view.settings_confirm {b"Click Confirm clear to permanently remove your favorites."}else{b"Changes save automatically. Downloads always require your approval."}};
-            let r=label(24,240,690);
-            if r.y>=visible.y && r.y+r.height as i32<=visible.y+visible.height as i32 {self.browser_label(r,note,14*scale,false);}
+            self.browser_preferences(content, scale, view.settings_scroll, view.settings, view.settings_confirm,
+                view.settings_focus, view.settings_notice);
         } else if view.welcome_open {
             self.browser_welcome(content,scale,view.welcome_focus,view.welcome_scroll);
         } else if view.error!=0 {

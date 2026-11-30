@@ -153,3 +153,35 @@ impl DisplayDevice {
         }}
     }
 }
+
+impl DisplayDevice {
+    // ------------------------=
+    // FUNC: browser_preferences
+    // DESC: Draws the live preferences and their Studio preview with the same native controls.
+    // ------------------=
+    pub(super) fn browser_preferences(&mut self, content: Viewport, scale: usize, scroll: u32,
+        settings: infinity_browser_core::settings::Settings, confirm: bool, focus: usize, notice: u8) {
+            self.fill_rect(content.x as usize,content.y as usize,content.width as usize,content.height as usize,9,20,33);
+            let visible=content;
+            let content=Viewport{y:content.y-scroll as i32,..content};
+            for (index,text) in [b"Browser settings" as &[u8], b"Search engine for the address bar",
+                b"Show favorites bar", b"Saved favorites"].into_iter().enumerate() {
+                let r=crate::ui::browser_settings::label(content,scale as u32,index);
+                if r.y>=visible.y && r.y+r.height as i32<=visible.y+visible.height as i32 {self.browser_label_color(r,text,14*scale,false,(222,228,246));}
+            }
+            for index in 0..8 {
+                let text:&[u8]=match index {0=>b"Fast Search",1=>b"DuckDuckGo",2=>b"Bing",
+                    3=>if settings.favorites {b"On"}else{b"Off"},
+                    4=>if confirm {b"Confirm clear"}else{b"Clear favorites"},5=>b"Restore defaults",7=>b"Google",_=>b"Back to page"};
+                let r=crate::ui::browser_settings::control(content,scale as u32,index);
+                if r.y<visible.y || r.y+r.height as i32>visible.y+visible.height as i32 {continue;}
+                self.browser_surface(r,skin::button((index<3 && index==settings.search as usize) || (index==7 && settings.search==3) || index==3&&settings.favorites,skin::Interaction::Normal));
+                self.browser_label_color(Viewport{y:r.y+9*scale as i32,..r},text,14*scale,true,(222,228,246));
+                if index==focus {self.outline_rounded_rect(r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize,8,34,211,238);}
+            }
+            let note:&[u8]=match notice {1=>b"Saved to your profile.",2=>b"Could not load or save preferences. Check storage and retry.",
+                _=>if confirm {b"Click Confirm clear to permanently remove your favorites."}else{b"Changes save automatically. Downloads always require your approval."}};
+            let r=crate::ui::browser_settings::label(content,scale as u32,4);
+            if r.y>=visible.y && r.y+r.height as i32<=visible.y+visible.height as i32 {self.browser_label_color(r,note,14*scale,false,(222,228,246));}
+    }
+}

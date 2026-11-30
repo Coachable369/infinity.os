@@ -104,14 +104,16 @@ fn render_editor(width:usize,height:usize,screen:u8)->Vec<u8> {
 }
 
 // ------------------------=
-// FUNC: render_browser_start
+// FUNC: render_browser_page
 // DESC: Paints the editable start-page content with the runtime's font atlas and artwork.
 // ------------------=
-fn render_browser_start(width:usize,height:usize)->Vec<u8> {
+fn render_browser_page(width:usize,height:usize,screen:u8)->Vec<u8> {
     let mut pixels=vec![0u32;width*height];
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
         render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
-    display.browser_welcome(infinity_browser_core::Viewport{x:0,y:0,width:width as u32,height:height as u32},1,0,0);
+    let area=infinity_browser_core::Viewport{x:0,y:0,width:width as u32,height:height as u32};
+    if screen==1 {display.browser_preferences(area,1,0,infinity_browser_core::settings::Settings::new(),false,0,0);}
+    else {display.browser_welcome(area,1,0,0);}
     pixels.into_iter().flat_map(|p|[p as u8,(p>>8)as u8,(p>>16)as u8,255]).collect()
 }
 
@@ -536,7 +538,7 @@ pub(crate) fn run()->Result<(),String> {
     let background_data=read_bounded(&background,&root,128*1024*1024)?;
     if crate::ui::bitmap::RuntimeBitmap::parse(&background_data).is_none() {return Err("Invalid native preview background".into());}
     ASSETS.set(PreviewAssets{values,precision,background:background_data.clone(),template:bytes.clone()}).map_err(|_|"Preview process already initialized")?;
-    let rgba=if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_start(width,height) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
+    let rgba=if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_page(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
     let output=output.ok_or("Missing output path")?;
     let parent=output.parent().ok_or("Output requires a parent directory")?.canonicalize().map_err(|error|error.to_string())?;
     if !(parent.starts_with(root.join("build")) || parent.starts_with(root.join("builds"))) || output.extension().and_then(|value|value.to_str())!=Some("rgba") {

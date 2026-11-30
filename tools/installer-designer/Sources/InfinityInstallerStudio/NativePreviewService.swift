@@ -182,7 +182,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
         case ("code", "code"): return 1
         case ("code", "methods"): return 2
         case ("browser", "start"), ("media", "workspace"), ("memory", "workspace"), ("fabric", "overview"): return 0
-        case ("media", "library"), ("fabric", "connections"): return 1
+        case ("browser", "settings"), ("media", "library"), ("fabric", "connections"): return 1
         case ("editor", "workspace"): return searching ? 2 : 0
         case ("editor", "unsaved"): return 1
         case ("terminal", "workspace"): return searching ? 2 : 0

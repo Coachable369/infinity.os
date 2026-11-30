@@ -405,8 +405,8 @@ pub(super) fn key(console:&mut ConsoleRuntime,key:ConsoleKey) {
         else if let ConsoleKey::Tab(reverse)=key {
             let focus=(settings.settings_focus+if reverse {7}else{1})%8;
             let (height,scale)=settings_dimensions(console);
-            let r=infinity_browser_core::settings::control(infinity_browser_core::Viewport{x:0,y:0,width:760*scale,height},scale,focus);
-            crate::runtime::browser::settings_position(focus,(r.y as u32+40*scale).saturating_sub(height));
+            let r=crate::ui::browser_settings::control(infinity_browser_core::Viewport{x:0,y:0,width:viewport(console).map(|(w,_)|w).unwrap_or(760*scale),height},scale,focus);
+            crate::runtime::browser::settings_position(focus,(r.y as u32+r.height+8*scale).saturating_sub(height));
         }
         return;
     }
@@ -760,7 +760,7 @@ pub(super) fn chrome_pointer(console:&mut ConsoleRuntime)->bool {
     let view=crate::runtime::browser::presentation();
     if view.settings_open && layout.content.local(x,y).is_some() {
         let content=infinity_browser_core::Viewport{y:layout.content.y-view.settings_scroll as i32,..layout.content};
-        for index in 0..8 {if infinity_browser_core::settings::control(content,scale as u32,index).local(x,y).is_some() {
+        for index in 0..8 {if crate::ui::browser_settings::control(content,scale as u32,index).local(x,y).is_some() {
             settings_action(console,index);poll(console);break;
         }}return true;
     }
@@ -845,7 +845,8 @@ pub(super) fn scroll(console:&ConsoleRuntime,vertical:i8)->bool {
     if view.chrome_menu!=0 {return true;}
     if view.settings_open {
         let (height,scale)=settings_dimensions(console);
-        let limit=(320*scale).saturating_sub(height);
+        let area=infinity_browser_core::Viewport{x:0,y:0,width:viewport(console).map(|(w,_)|w).unwrap_or(760*scale),height};
+        let limit=crate::ui::browser_settings::page_height(area,scale).saturating_sub(height);
         let next=(view.settings_scroll as i32-vertical as i32*32*scale as i32).clamp(0,limit as i32) as u32;
         crate::runtime::browser::settings_position(view.settings_focus,next);return true;
     }
