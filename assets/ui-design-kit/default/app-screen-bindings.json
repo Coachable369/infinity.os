@@ -618,7 +618,7 @@
               "kind": "panel",
               "frame": {
                 "x": 18,
-                "y": 48,
+                "y": 100,
                 "width": 1244,
                 "height": 64
               },
@@ -705,7 +705,7 @@
               "kind": "panel",
               "frame": {
                 "x": 18,
-                "y": 124,
+                "y": 48,
                 "width": 1244,
                 "height": 40
               },

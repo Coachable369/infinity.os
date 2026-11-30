@@ -46,6 +46,10 @@ try:
         root.geometry(f"{width}x{height}")
         root.update()
         assert menu_bar.winfo_height() == fixed_height
+        search = browser.scene_widgets["search"]
+        capture = browser.scene_widgets["capture"]
+        assert menu_bar.winfo_y() + fixed_height <= search.winfo_y()
+        assert search.winfo_y() + search.winfo_height() <= capture.winfo_y()
         for key, widget in browser.scene_widgets.items():
             assert widget.winfo_width() > 0 and widget.winfo_height() > 0
             assert widget.winfo_x() >= 0 and widget.winfo_y() >= 0

@@ -129,7 +129,7 @@ class Browser:
         fact_state.pack(side="right")
         self.fact.trace_add("write", self.fact_changed)
         controls = tk.Frame(root, bg=NAVY, padx=13)
-        controls.pack(fill="x", padx=18, pady=6)
+        controls.pack(before=capture, fill="x", padx=18, pady=6)
         search_label = tk.Label(controls, text="Search", width=10, anchor="w", bg=NAVY, fg=WHITE,
                  font=("Inter",-body_px,"bold"))
         search_label.pack(side="left", padx=(0, 4))
