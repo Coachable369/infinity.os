@@ -4,6 +4,18 @@ import XCTest
 
 final class AppSceneTests: XCTestCase {
     // ------------------------=
+    // FUNC: testProductionPreviewSelection
+    // DESC: Checks draft screen dispatch for terminal search, task forms and unsupported screens.
+    // ------------------=
+    func testProductionPreviewSelection() throws {
+        XCTAssertEqual(try NativePreviewSnapshot.applicationScreenIndex(app: "editor", screen: "workspace", searching: true), 2)
+        XCTAssertEqual(try NativePreviewSnapshot.applicationScreenIndex(app: "terminal", screen: "workspace", searching: true), 2)
+        XCTAssertEqual(try NativePreviewSnapshot.applicationScreenIndex(app: "terminal", screen: "preferences", searching: true), 1)
+        XCTAssertEqual(try NativePreviewSnapshot.applicationScreenIndex(app: "tasks", screen: "scheduled-edit-compact", searching: false), 14)
+        XCTAssertThrowsError(try NativePreviewSnapshot.applicationScreenIndex(app: "tasks", screen: "scheduled-edit-other", searching: false))
+    }
+
+    // ------------------------=
     // FUNC: fixture
     // DESC: Constructs isolated bound controls without presenting a preview fixture as a shipped screen.
     // ------------------=

@@ -121,8 +121,9 @@ fn render_terminal(width:usize,height:usize,screen:u8)->Vec<u8> {
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
         render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
     display.fill_rect(0,0,width,height,9,21,34);
-    display.app_window_title(Rect{x:54,y:0,width:width.saturating_sub(170)as u32,height:48},b"Command Window",(242,246,252),1);
+    display.app_window_title(Rect{x:54,y:0,width:width.saturating_sub(170)as u32,height:48},crate::ui::app_design::title(2,b"Command Window"),(242,246,252),1);
     for index in 0..3{display.window_control(width.saturating_sub(106-index*34),11,26,index,false);}
+    crate::ui::command_terminal::mutate(|shared| shared.menu = state.menu);
     display.native_application_menu(toolbar,body.height,true,0,1);
     let mut surface=crate::command_terminal_surface::Surface{display:&mut display,body,opacity:255};
     crate::ui::command_terminal_paint::content(&mut surface,&state,g,true);

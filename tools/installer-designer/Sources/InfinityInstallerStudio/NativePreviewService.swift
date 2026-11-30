@@ -108,7 +108,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     // FUNC: capture
     // DESC: Captures unsaved editor state into the exact runtime contracts without saving or modifying any source document.
     // ------------------=
-    @MainActor static func capture(_ store: TemplateStore, width requestedWidth: Int? = nil, height requestedHeight: Int? = nil, appScene: AppScene? = nil) throws -> Self {
+    @MainActor static func capture(_ store: TemplateStore, width requestedWidth: Int? = nil, height requestedHeight: Int? = nil, appScene: AppScene? = nil, searching: Bool = false) throws -> Self {
         let collection: ScreenCollection = appScene == nil ? store.selectedCollection : .desktop
         let width = requestedWidth ?? store.canvasViewport.width, height = requestedHeight ?? store.canvasViewport.height
         guard let root = store.projectRoot, (320...3840).contains(width), (240...2160).contains(height) else {
@@ -158,9 +158,14 @@ struct NativePreviewSnapshot: Equatable, Sendable {
                 bytes: try NativePreviewBitmapCache.read(UIKitAssetCatalog.resolvedURL(replacementSources[target]!, root: root))))
         }
         let sceneApp = appScene.flatMap { scene in store.appScenes.document.apps.first { $0.screens.contains(scene) }?.id }
-        let sceneIndex = appScene.flatMap { store.appScenes.screens(sceneApp ?? "").firstIndex(of: $0) } ?? 0
+        let sceneIndex: Int
+        if let scene = appScene, let app = sceneApp {
+            sceneIndex = try applicationScreenIndex(app: app, screen: scene.id, searching: searching)
+        } else {
+            sceneIndex = store.selectedScreenID
+        }
         return Self(projectRoot: root, template: try appScene == nil ? RuntimeTemplateCodec.encode(document, assetRoot: root, collection: collection, theme: store.uiKit.document) : store.appScenes.document.runtimeData(),
-            kind: appScene == nil ? kind : (sceneApp ?? "editor"), screen: appScene == nil ? store.selectedScreenID : (["tasks", "terminal"].contains(sceneApp ?? "") ? sceneIndex : (appScene?.id == "unsaved" ? 1 : 0)), width: width, height: height, atlas: atlas, glyphs: glyphs,
+            kind: appScene == nil ? kind : (sceneApp ?? "editor"), screen: sceneIndex, width: width, height: height, atlas: atlas, glyphs: glyphs,
             styles: try store.uiKit.document.runtimeStyles(), background: try NativePreviewBitmapCache.read(backgroundURL), assets: assets,
             tokens: try store.uiKit.document.runtimeTokens(), state: appScene == nil ? store.nativePreviewState : .normal,
             simulation: appScene != nil ? NativePreviewSimulation() : store.nativePreviewSimulation.resolved(collection: collection,
@@ -168,16 +173,37 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     }
 
     // ------------------------=
+    // FUNC: applicationScreenIndex
+    // DESC: Selects a production painter state by stable binding ID regardless of catalog ordering.
+    // ------------------=
+    static func applicationScreenIndex(app: String, screen: String, searching: Bool) throws -> Int {
+        switch (app, screen) {
+        case ("editor", "workspace"): return searching ? 2 : 0
+        case ("editor", "unsaved"): return 1
+        case ("terminal", "workspace"): return searching ? 2 : 0
+        case ("terminal", "preferences"): return 1
+        default:
+            let parts = screen.split(separator: "-")
+            if app == "tasks", (parts.count == 2 || (parts.count == 3 && parts[2] == "compact")),
+               let tab = ["services", "scheduled"].firstIndex(of: String(parts[0])),
+               let mode = ["browse", "create", "edit", "delete"].firstIndex(of: String(parts[1])) {
+                return tab * 4 + mode + (parts.count == 3 ? 8 : 0)
+            }
+            throw NativePreviewIssue.invalid("No production preview for \(app)/\(screen)")
+        }
+    }
+
+    // ------------------------=
     // FUNC: captureAppScene
     // DESC: Combines unsaved application bindings and kit materials for the production native painter.
     // ------------------=
     @MainActor static func captureAppScene(_ store: TemplateStore, screen: AppScene,
-                                         viewport: NativePreviewViewport? = nil) throws -> Self {
+                                         viewport: NativePreviewViewport? = nil, searching: Bool = false) throws -> Self {
         guard ["editor", "tasks", "terminal"].contains(where: { store.appScenes.screens($0).contains(screen) }) else {
             throw NativePreviewIssue.invalid("This application has no native scene preview adapter yet")
         }
         return try capture(store, width: viewport?.width ?? screen.width,
-                           height: viewport?.height ?? screen.height, appScene: screen)
+                           height: viewport?.height ?? screen.height, appScene: screen, searching: searching)
     }
 
     // ------------------------=

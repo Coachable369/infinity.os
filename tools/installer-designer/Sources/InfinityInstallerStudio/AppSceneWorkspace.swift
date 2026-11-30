@@ -6,6 +6,7 @@ private struct AppScenePreviewKey: Equatable {
     let screen: String
     let designs: [AppDesign]
     let theme: UIKitDocument
+    let searching: Bool
     let viewport: NativePreviewViewport?
 }
 
@@ -17,6 +18,7 @@ struct AppSceneWorkspace: View {
     @ObservedObject var scenes: AppSceneStore
     @ObservedObject var designs: AppDesignStore
     @State private var zoom: Double = 0.8
+    @State private var searching = false
     @State private var snap = true
     @State private var viewport: NativePreviewViewport?
     @State private var displayedPreviewKey: AppScenePreviewKey?
@@ -30,7 +32,7 @@ struct AppSceneWorkspace: View {
             }
         } else if ["editor", "tasks", "terminal"].contains(designs.selectedID), let screen = scenes.selected(designs.selectedID) {
             let previewKey = AppScenePreviewKey(document: scenes.document, app: designs.selectedID,
-                screen: screen.id, designs: designs.designs, theme: store.uiKit.document, viewport: viewport)
+                screen: screen.id, designs: designs.designs, theme: store.uiKit.document, searching: searching, viewport: viewport)
             let canvasWidth = viewport?.width ?? screen.width
             let canvasHeight = viewport?.height ?? screen.height
             HSplitView {
@@ -54,6 +56,9 @@ struct AppSceneWorkspace: View {
                             }
                         }.frame(width: 220)
                         Spacer()
+                        if ["terminal", "editor"].contains(designs.selectedID), screen.id == "workspace" {
+                            Toggle("Preview active search", isOn: $searching)
+                        }
                         Toggle("Snap 4 px", isOn: $snap).toggleStyle(.switch)
                         Slider(value: $zoom, in: 0.3...1.5).frame(width: 110)
                         Text("\(Int(zoom * 100))%").monospacedDigit().frame(width: 48)
@@ -97,7 +102,7 @@ struct AppSceneWorkspace: View {
                 do {
                     previewFailure = nil
                     try await Task.sleep(for: .milliseconds(140))
-                    let snapshot = try NativePreviewSnapshot.captureAppScene(store, screen: screen, viewport: viewport)
+                    let snapshot = try NativePreviewSnapshot.captureAppScene(store, screen: screen, viewport: viewport, searching: searching)
                     await preview.update(snapshot)
                     try Task.checkCancellation()
                     if preview.phase == .ready { displayedPreviewKey = previewKey }
