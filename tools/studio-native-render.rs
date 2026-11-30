@@ -67,7 +67,7 @@ pub(crate) fn desktop_template_bytes()->Option<&'static[u8]> {
 // ------------------=
 pub(crate) fn app_scene_template_bytes()->Option<&'static[u8]> {
     let bytes=ASSETS.get()?.template.as_slice();
-    (bytes.len()>=8 && &bytes[..4]==b"ISC1").then_some(bytes)
+    (bytes.len()>=8 && (&bytes[..4]==b"ISC1" || &bytes[..4]==b"ISC2")).then_some(bytes)
 }
 
 // ------------------------=
@@ -115,7 +115,7 @@ fn render_carousel(width:usize,height:usize)->Vec<u8> {
     for &i in &frame.order[..frame.count] {
         let (x,y,w,h)=frame.bounds[i];
         crate::holographic_card::paint_card(&mut display,i as u8,(x*width/1000,y*height/1000,
-            w*width/1000,h*height/1000),i==2,|_,_|false);
+            w*width/1000,h*height/1000),i==2,crate::ui::spatial::carousel_slot(i,2,5).0,|_,_|false);
     }
     pixels.into_iter().flat_map(|p|[p as u8,(p>>8)as u8,(p>>16)as u8,255]).collect()
 }

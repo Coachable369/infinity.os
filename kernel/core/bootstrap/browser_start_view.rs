@@ -30,6 +30,24 @@ pub(super) fn browser_text_width(text:&[u8],pixels:usize)->usize {
 
 impl DisplayDevice {
     // ------------------------=
+    // FUNC: browser_authored_button
+    // DESC: Paints optional Studio appearance using the control's live geometry and interaction state.
+    // ------------------=
+    fn browser_authored_button(&mut self, key: &[u8], r: Viewport, default_text: &[u8],
+        default_surface: Option<bool>, hovered: bool, scale: usize) -> bool {
+        let Some(style) = crate::ui::app_scene::appearance(key) else { return false };
+        if r.x < 0 || r.y < 0 { return true; }
+        let surface = match style.surface { 1 => Some(true), 2 => Some(false), _ => default_surface };
+        if surface.is_some() || hovered {
+            let state = if hovered { skin::Interaction::Hovered } else { skin::Interaction::Normal };
+            self.browser_surface(r, skin::button(surface.unwrap_or(false), state));
+        }
+        let bounds = crate::ui::geometry::Rect { x:r.x, y:r.y, width:r.width, height:r.height };
+        let color = if surface == Some(true) { (3,27,44) } else { (231,242,250) };
+        self.authored_caption(bounds, &style, default_text, color, 14, scale, true);
+        true
+    }
+    // ------------------------=
     // FUNC: browser_label_color
     // DESC: Uses the same authored Inter metrics for semantic welcome typography colors.
     // ------------------=
@@ -104,8 +122,12 @@ impl DisplayDevice {
         }
         for index in 0..2 {
             let r=[Element::Browse,Element::Settings][index].placement(&l);if r.y<content.y || r.y+r.height as i32>content.y+content.height as i32 {continue;}
-            self.browser_surface(r,skin::button(index==0,if index==focus {skin::Interaction::Hovered}else{skin::Interaction::Normal}));
-            self.browser_label_color(Viewport{y:r.y+10*scale as i32,..r},if index==0 {b"Start browsing"}else{b"Browser settings"},14*scale,true,if index==0 {(3,27,44)}else{(231,242,250)});
+            let key: &[u8] = if index == 0 { b"browser.start.browse" } else { b"browser.start.settings" };
+            let label: &[u8] = if index == 0 { b"Start browsing" } else { b"Browser settings" };
+            if !self.browser_authored_button(key, r, label, Some(index == 0), index == focus, scale) {
+                self.browser_surface(r,skin::button(index==0,if index==focus {skin::Interaction::Hovered}else{skin::Interaction::Normal}));
+                self.browser_label_color(Viewport{y:r.y+10*scale as i32,..r},if index==0 {b"Start browsing"}else{b"Browser settings"},14*scale,true,if index==0 {(3,27,44)}else{(231,242,250)});
+            }
             if index==focus {self.outline_rounded_rect(r.x as usize,r.y as usize,r.width as usize,r.height as usize,8*scale,34,211,238);}
         }
         for (index,(title,detail)) in [(b"Continue browsing" as &[u8],b"Find open tabs in View." as &[u8]),
@@ -197,6 +219,9 @@ impl DisplayDevice {
         let offset=|r:Viewport|Viewport{x:r.x+x,y:r.y+y,..r};
         for (r,name,id) in [(layout.file_menu,b"File" as &[u8],1),(layout.settings_menu,b"Settings" as &[u8],2),(layout.edit_menu,b"Edit" as &[u8],3),(layout.view_menu,b"View" as &[u8],4)] {
             let r=offset(r);
+            let key: &[u8] = match id { 1 => b"browser.navigation.file_menu", 2 => b"browser.navigation.settings_menu",
+                3 => b"browser.navigation.edit_menu", _ => b"browser.navigation.view_menu" };
+            if self.browser_authored_button(key, r, name, None, chrome_menu == id, scale) { continue; }
             if chrome_menu==id {self.browser_surface(r,skin::button(false,skin::Interaction::Hovered));}
             self.browser_label(Viewport{y:r.y+9*scale as i32,..r},name,14*scale,true);
         }

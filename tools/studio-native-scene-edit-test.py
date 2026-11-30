@@ -1,6 +1,7 @@
 """Exercise authored geometry and undo through Studio's production native painters."""
 
 from pathlib import Path
+import os
 import struct
 import subprocess
 import tempfile
@@ -8,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "assets/ui-design-kit/default/app-screens.bin"
-RENDERER = ROOT / "builds/InfinityOS Installer Studio.app/Contents/MacOS/InfinityStudioNativeRenderer"
+RENDERER = Path(os.environ.get("STUDIO_RENDERER", ROOT / "builds/InfinityOS Installer Studio.app/Contents/MacOS/InfinityStudioNativeRenderer"))
 
 
 # ------------------------=
@@ -18,7 +19,7 @@ RENDERER = ROOT / "builds/InfinityOS Installer Studio.app/Contents/MacOS/Infinit
 def main():
     original = KIT.read_bytes()
     records = {original[i + 16:i + 16 + original[i]].decode(): i
-               for i in range(8, len(original), 128)}
+               for i in range(8, 8 + 128 * struct.unpack_from("<I", original, 4)[0], 128)}
     cases = [
         ("files", 1, "files.main.location", 8, 26),
         ("files", 1, "files.main.home", 6, 26),
@@ -45,6 +46,36 @@ def main():
                 frames.append(output.read_bytes())
             assert len(frames[0]) == 1000 * 800 * 4, binding
             assert frames[0] != frames[1] and frames[0] == frames[2], binding
+
+        # Vary one property at a time and compare the actual application painter.
+        # ------------------------=
+        # FUNC: render
+        # DESC: Captures the native browser chrome with a supplied authored document.
+        # ------------------=
+        def render(data, painter, screen):
+            template.write_bytes(data)
+            subprocess.run([RENDERER, "--studio-native-render", "--kind", painter,
+                            "--screen", str(screen), "--width", "1000", "--height", "800",
+                            "--template", template, "--output", output], check=True)
+            return output.read_bytes()
+        for painter, screen, binding, material in [
+            ("browser", 2, "browser.navigation.file_menu", 1),
+            ("files", 1, "files.main.home", 1),
+            ("holographic", 1, "holographic.carousel.focused", 5),
+        ]:
+            field = records[binding]
+            baseline = bytearray(original)
+            baseline[:4] = b"ISC2"
+            baseline[field + 112] = 1
+            before = render(baseline, painter, screen)
+            for byte, value in [(112, 10), (113, 22), (114, material), (115, 1)]:
+                changed = baseline.copy()
+                changed[field + byte] = value
+                if byte == 115:
+                    changed[field + 120] = 4
+                    changed.extend(b"Work")
+                assert render(changed, painter, screen) != before, (binding, byte)
+            assert render(baseline, painter, screen) == before, binding
 
 
 if __name__ == "__main__":

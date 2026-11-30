@@ -16,6 +16,33 @@ const MENU_METRICS: &[u8] = include_bytes!("../../../assets/fonts/InfinityBrowse
 const MENU_KERN: &[u8] = include_bytes!("../../../assets/fonts/InfinityBrowser-Regular-14.kern");
 impl super::DisplayDevice {
     // ------------------------=
+    // FUNC: authored_caption
+    // DESC: Aligns and clips the selected installed font inside its authored control.
+    // ------------------=
+    pub(super) fn authored_caption(&mut self, r: Rect, style: &crate::ui::app_scene::ControlAppearance,
+        default_text: &[u8], color: (u8,u8,u8), default_pixels: u8, scale: usize, center: bool) {
+        if r.x < 0 || r.y < 0 { return; }
+        let family = if style.face == 0 { 1 } else { style.face };
+        let pixels = if style.pixels == 0 { default_pixels } else { style.pixels.clamp(12,48) };
+        let size = super::primitives::FontSize::new(24, pixels as usize * scale);
+        let text = style.caption.unwrap_or(default_text);
+        let (_, metrics, kern) = crate::runtime::font_faces::face(family, false);
+        let mut width = 0usize;
+        let mut previous = None;
+        for &byte in text {
+            if !(32..=126).contains(&byte) { previous = None; continue; }
+            width = Self::font_position_advance(width, size.scale_isize(Self::font_pair_adjustment(kern, previous, byte)));
+            width += size.scale_usize(metrics[(byte - 32) as usize] as usize);
+            previous = Some(byte);
+        }
+        let x = r.x as usize + if center { (r.width as usize).saturating_sub(width) / 2 } else { 0 };
+        let y = r.y as usize + (r.height as usize).saturating_sub(size.scale_usize(super::primitives::UI_FONT_CELL_HEIGHT)) / 2;
+        let old = self.render_clip;
+        self.intersect_render_clip(r.x as usize, r.y as usize, r.width as usize, r.height as usize);
+        self.ui_text_raster_face(x,y,text,color.0,color.1,color.2,size,false,None,family);
+        self.render_clip = old;
+    }
+    // ------------------------=
     // FUNC: native_application_menu
     // DESC: Paints the fixed-height native menu row using the same rectangles as pointer dispatch and Studio previews.
     // ------------------=

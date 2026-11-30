@@ -320,8 +320,8 @@ mod holographic_card;
 // FUNC: paint_card
 // DESC: Supplies the live retained surface for a card or selects its native launcher icon.
 // ------------------=
-fn paint_card(d:&mut DisplayDevice,preview:&Preview,p:(usize,usize,usize,usize),selected:bool) {
-    holographic_card::paint_card(d,preview.app,p,selected,|d,thumb|{
+fn paint_card(d:&mut DisplayDevice,preview:&Preview,p:(usize,usize,usize,usize),selected:bool,key:&[u8]) {
+    holographic_card::paint_card(d,preview.app,p,selected,key,|d,thumb|{
         if preview.visible { d.spatial_preview(preview.slot,thumb); }
         preview.visible
     });
@@ -551,7 +551,7 @@ pub fn present(
                     };
                     let (a, b, w, h) = overview_bounds(i, focus, zoom, previews.len());
                     let p = rect(a, b, w, h);
-                    paint_card(d, preview, p, focus == i);
+                    paint_card(d, preview, p, focus == i, crate::ui::spatial::carousel_slot(i,focus,previews.len()).0);
                 }
             } else if tab == 1 {
                 for i in 0..3 {

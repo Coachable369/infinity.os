@@ -10,10 +10,28 @@ pub(super) fn paint_card(
     app: u8,
     p: (usize, usize, usize, usize),
     selected: bool,
+    key: &[u8],
     draw_preview: impl FnOnce(&mut DisplayDevice,(usize,usize,usize,usize))->bool,
 ) {
     if p.2 < 32 || p.3 < 40 {return;}
-    d.paint_glass_panel_material(p.0,p.1,p.2,p.3,false,(14,40,62),(97,178,224),d.active_background_effects().0);
+    let style = crate::ui::app_scene::appearance(key);
+    let surface = crate::ui::panel_recipe::Surface::Panel;
+    let mut recipe = crate::ui::panel_recipe::surface_style(surface);
+    recipe.fill = match style.as_ref().map(|s| s.surface) {
+        Some(3) => Some(0xff090f26),
+        Some(4) => Some(0xff101b3a),
+        Some(5) => Some(0xff1a2e63),
+        _ => recipe.fill,
+    };
+    let bounds = crate::ui::geometry::Rect { x: p.0 as i32, y: p.1 as i32, width: p.2 as u32, height: p.3 as u32 };
+    if matches!(style.as_ref().map(|s| s.surface), Some(3..=5)) {
+        d.precision_surface_styled(bounds, surface, crate::ui::panel_recipe::Material {
+            fill: (14,40,62), edge: (97,178,224), opacity: (220u16 * d.active_background_effects().0 as u16 / 100) as u8,
+            edge_opacity: 255, focus: 0, pressed: false, scale: d.ui_scale(),
+        }, recipe);
+    } else {
+        d.paint_glass_panel_material(p.0,p.1,p.2,p.3,false,(14,40,62),(97,178,224),d.active_background_effects().0);
+    }
     // Continuous reflection falloff avoids a hard, opaque-looking cap.
     let reflection = (p.3 / 3).max(1);
     for row in 0..reflection {
@@ -63,7 +81,13 @@ pub(super) fn paint_card(
     let pill_w = (d.ui_text_width_weighted(app_name, 1, true) + 32).min(p.2.saturating_sub(32));
     let pill_x = p.0 + (p.2 - pill_w) / 2;
     let pill_y = p.1 + p.3 - pill_h - 16;
-    d.glass_label_pill(pill_x, pill_y, pill_w, pill_h, app_name, selected);
+    if let Some(style) = style {
+        let r = crate::ui::geometry::Rect { x:(p.0+8) as i32, y:pill_y as i32, width:p.2.saturating_sub(16) as u32, height:pill_h as u32 };
+        d.glass_label_pill(r.x as usize,pill_y,r.width as usize,pill_h,b"",selected);
+        d.authored_caption(r,&style,app_name,(227,238,247),24,1,true);
+    } else {
+        d.glass_label_pill(pill_x, pill_y, pill_w, pill_h, app_name, selected);
+    }
     if selected {
         d.outline_rounded_rect(p.0, p.1, p.2, p.3, 12, 110, 214, 255);
         for (width, alpha) in [(80, 24), (56, 55), (32, 150)] {

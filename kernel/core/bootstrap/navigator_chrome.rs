@@ -43,6 +43,12 @@ impl DisplayDevice {
         for (index, &(label, _, _)) in NAVIGATOR_MENUS.iter().enumerate() {
             let anchor=layout.navigator_menu_anchor(window,index);
             let selected = menu == Some(index+1);
+            let key: &[u8] = [b"files.main.file".as_slice(), b"files.main.performance", b"files.main.view", b"files.main.navigate", b"files.main.help"][index];
+            if let Some(style) = crate::ui::app_scene::appearance(key) {
+                if style.surface != 0 || selected { self.app_button_surface(anchor,style.surface==1,if selected {255}else{0},false,scale); }
+                self.authored_caption(anchor,&style,label,(221,233,241),16,scale,true);
+                continue;
+            }
             if selected {
                 self.fill_rounded_rect_alpha(
                     anchor.x.max(0) as usize,
@@ -161,7 +167,15 @@ impl DisplayDevice {
         self.app_label(location_text,path.unwrap_or(location_names[home_location.min(8)]),(193,211,224),false,scale);
         if location_editing {self.app_field_caret(location_text,path.unwrap_or(b""),2,scale);}
         for (index,label) in [b"List".as_slice(), b"Grid"].iter().enumerate() {
-            self.app_button(layout.navigator_field(window,index+1),label,(index==0)==navigator_list_view,scale);
+            let r = layout.navigator_field(window,index+1);
+            let selected = (index==0)==navigator_list_view;
+            let key: &[u8] = if index == 0 { b"files.main.list" } else { b"files.main.grid" };
+            if let Some(style) = crate::ui::app_scene::appearance(key) {
+                self.app_button_surface(r,if style.surface == 0 {selected} else {style.surface == 1},if selected {255}else{0},false,scale);
+                self.authored_caption(r,&style,label,(226,237,245),16,scale,true);
+            } else {
+                self.app_button(r,label,selected,scale);
+            }
         }
         let sidebar_w = browser_width * 27 / 100;
         self.fill_rect_alpha(
@@ -206,7 +220,13 @@ impl DisplayDevice {
                 .navigator_sidebar_row(crate::ui::geometry::Rect {x: browser_left as i32, y: browser_top as i32,
                     width: browser_width as u32, height: browser_height as u32}, index);
             let item_y = row.y.max(0) as usize + (row.height as usize).saturating_sub(20*scale)/2;
-            if index == home_location {
+            let key: &[u8] = [b"files.main.home".as_slice(), b"files.main.personal", b"files.main.documents", b"files.main.downloads",
+                b"files.main.pictures", b"files.main.music", b"files.main.videos", b"files.main.projects", b"files.main.trash",
+                b"", b"", b"files.main.storage", b""][index];
+            let style = crate::ui::app_scene::appearance(key);
+            if let Some(surface) = style.as_ref().map(|s|s.surface).filter(|s|*s != 0) {
+                self.app_button_surface(row,surface==1,if index==home_location {255}else{0},false,scale);
+            } else if index == home_location {
                 self.fill_rect_alpha(
                     row.x.max(0) as usize,
                     row.y.max(0) as usize,
@@ -223,6 +243,12 @@ impl DisplayDevice {
                 self.themed_icon(row.x.max(0) as usize + 10*scale,
                     row.y.max(0) as usize + row.height as usize/2, role,
                     (20*scale).min(row.height as usize));
+            }
+            if let Some(style) = style {
+                let indent = 32*scale;
+                let bounds = Rect { x: row.x + indent as i32, width:row.width.saturating_sub(indent as u32), ..row };
+                self.authored_caption(bounds,&style,item,(204,224,236),16,scale,false);
+                continue;
             }
             if scale == 1 {
                 self.app_text(row.x.max(0) as usize + (if index == 10 { 0 } else { 32 }), item_y, item,

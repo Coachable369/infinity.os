@@ -60,7 +60,7 @@ pub(super) fn paint(
                 target.recording_surface = true;
                 target.fast_motion_frame = true;
                 target.set_render_clip(0, 0, w, h);
-                paint_card(&mut target, preview, (12, 12, w - 24, h - 24), i == focus);
+                paint_card(&mut target, preview, (12, 12, w - 24, h - 24), i == focus, crate::ui::spatial::carousel_slot(i,focus,previews.len()).0);
                 for y in 0..h {
                     core::ptr::copy_nonoverlapping(
                         scratch.add(y * d.stride),

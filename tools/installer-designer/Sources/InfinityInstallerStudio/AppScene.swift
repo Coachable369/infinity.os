@@ -40,16 +40,21 @@ struct AppSceneElement: Codable, Equatable, Identifiable {
     // DESC: Identifies command surfaces backed by the packaged UIKit button recipes.
     // ------------------=
     func supportsAppearance(in app: String) -> Bool {
+        if app == "holographic" && kind == .panel && !locked { return true }
+        if app == "files" && ["file", "performance", "view", "navigate", "help", "home", "personal", "documents",
+                              "downloads", "pictures", "music", "videos", "projects", "trash", "storage", "list", "grid"].contains(id)
+            && kind == .button && !locked { return true }
+        if app == "browser" && ["file_menu", "settings_menu", "edit_menu", "view_menu", "browse", "settings"].contains(id) && kind == .button && !locked { return true }
         if app == "memory" && kind == .label && !locked { return true }
         return ["code", "fabric", "media", "memory"].contains(app) && kind == .button &&
             !id.hasPrefix("menu.") && !["toggle", "snap"].contains(id) && !locked
     }
 
     var appearanceMaterials: [String] {
-        kind == .label ? ["canvas", "panel", "raised"] : AppControlAppearance.surfaces
+        kind == .label || kind == .panel ? ["canvas", "panel", "raised"] : AppControlAppearance.surfaces
     }
     var hasEditableCaption: Bool {
-        kind == .button || ["capture.label", "search.label", "inspector.fact-label"].contains(id)
+        kind == .button || (kind == .panel && ["focused","left","right","far_left","far_right"].contains(id)) || ["capture.label", "search.label", "inspector.fact-label"].contains(id)
     }
 
     // ------------------------=
@@ -139,6 +144,8 @@ struct AppSceneDocument: Codable, Equatable {
     func runtimeData() throws -> Data {
         try validate()
         var records: [Data] = []
+        var captions = Data()
+        var nativeAppearance = false
         // ------------------------=
         // FUNC: append
         // DESC: Encodes nested controls against their authored parent while preserving stable identities.
@@ -159,6 +166,21 @@ struct AppSceneDocument: Codable, Equatable {
                     record[3 + index * 2] = UInt8((value >> 8) & 255)
                 }
                 record.replaceSubrange(16..<(16 + key.count), with: key)
+                if (prefix.hasPrefix("browser.") || prefix.hasPrefix("files.") || prefix.hasPrefix("holographic.")), let style = item.appearance {
+                    nativeAppearance = true
+                    record[112] = style.family == "IBM Plex Mono" ? 10 : (style.family == nil ? 0 : 1)
+                    record[113] = UInt8(style.pixels ?? 0)
+                    record[114] = ["primary": 1, "secondary": 2, "canvas": 3, "panel": 4, "raised": 5][style.surface ?? ""] ?? 0
+                    if let caption = style.caption {
+                        record[115] = 1
+                        let offset = captions.count
+                        let length = caption.utf8.count
+                        for i in 0..<4 { record[116 + i] = UInt8(truncatingIfNeeded: offset >> (8*i)) }
+                        record[120] = UInt8(truncatingIfNeeded: length)
+                        record[121] = UInt8(length >> 8)
+                        captions.append(contentsOf: caption.utf8)
+                    }
+                }
                 records.append(record)
                 try append(item.children, prefix: prefix, width: item.frame.width, height: item.frame.height)
             }
@@ -168,10 +190,11 @@ struct AppSceneDocument: Codable, Equatable {
                 try append(screen.elements, prefix: app.id + "." + screen.id, width: screen.width, height: screen.height)
             }
         }
-        var result = Data("ISC1".utf8)
+        var result = Data((nativeAppearance ? "ISC2" : "ISC1").utf8)
         let count = UInt32(records.count)
         for shift in [0, 8, 16, 24] { result.append(UInt8((count >> shift) & 255)) }
         for record in records { result.append(record) }
+        result.append(captions)
         return result
     }
 

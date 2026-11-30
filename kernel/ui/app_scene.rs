@@ -32,13 +32,15 @@ fn word(record: &[u8], offset: usize) -> i32 {
 // ------------------=
 pub fn resolve(data: &[u8], key: &[u8], parent: Rect, scale: usize, fallback: Rect) -> Rect {
     if parent.width == 0 || parent.height == 0 || data.len() < HEADER_SIZE
-        || &data[..4] != b"ISC1" || key.is_empty() || key.len() > 96 {
+        || (&data[..4] != b"ISC1" && &data[..4] != b"ISC2") || key.is_empty() || key.len() > 96 {
         return fallback;
     }
     let count = u32::from_le_bytes([data[4], data[5], data[6], data[7]]) as usize;
-    if count > 8192 || data.len() != HEADER_SIZE + count * RECORD_SIZE { return fallback; }
+    if count > 8192 { return fallback; }
+    let end = HEADER_SIZE + count * RECORD_SIZE;
+    if data.len() < end || (&data[..4] == b"ISC1" && data.len() != end) { return fallback; }
     let s = scale.clamp(1, 8) as i32;
-    for record in data[HEADER_SIZE..].chunks_exact(RECORD_SIZE) {
+    for record in data[HEADER_SIZE..end].chunks_exact(RECORD_SIZE) {
         let length = record[0] as usize;
         if length != key.len() || length > 96 || &record[16..16 + length] != key { continue; }
         let anchors = record[1];
@@ -63,4 +65,35 @@ pub fn resolve(data: &[u8], key: &[u8], parent: Rect, scale: usize, fallback: Re
         return Rect { x: rx, y: ry, width: w as u32, height: h as u32 };
     }
     fallback
+}
+
+pub struct ControlAppearance {
+    pub face: u8,
+    pub pixels: u8,
+    pub surface: u8,
+    pub caption: Option<&'static [u8]>,
+}
+
+// ------------------------=
+// FUNC: appearance
+// DESC: Resolves optional native control paint properties from the same document used for input geometry.
+// ------------------=
+pub fn appearance(key: &[u8]) -> Option<ControlAppearance> {
+    #[cfg(studio_native_preview)]
+    let data = crate::studio_native_render::app_scene_template_bytes().unwrap_or(AUTHORED);
+    #[cfg(not(studio_native_preview))]
+    let data = AUTHORED;
+    if data.get(..4)? != b"ISC2" { return None; }
+    let count = u32::from_le_bytes(data.get(4..8)?.try_into().ok()?) as usize;
+    if count > 8192 || key.len() > 96 { return None; }
+    let end = HEADER_SIZE + count * RECORD_SIZE;
+    let record = data.get(HEADER_SIZE..end)?.chunks_exact(RECORD_SIZE)
+        .find(|r| r[0] as usize == key.len() && &r[16..16 + key.len()] == key)?;
+    if record[112..116] == [0; 4] { return None; }
+    let caption = if record[115] == 1 {
+        let offset = u32::from_le_bytes(record[116..120].try_into().ok()?) as usize;
+        let length = word(record, 120) as usize;
+        Some(data.get(end..)?.get(offset..)?.get(..length)?)
+    } else { None };
+    Some(ControlAppearance { face: record[112], pixels: record[113], surface: record[114], caption })
 }

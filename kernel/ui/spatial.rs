@@ -426,6 +426,20 @@ pub fn overview_card(index: usize, focus: usize, zoom: u8) -> (usize, usize, usi
     )
 }
 // ------------------------=
+// FUNC: carousel_slot
+// DESC: Returns the registered presentation slot for a card at its current carousel depth.
+// ------------------=
+pub fn carousel_slot(index: usize, focus: usize, count: usize) -> (&'static [u8],i32,i32,u32,u32) {
+    let clockwise = (index + count - focus) % count.max(1);
+    if index == focus { return (b"holographic.carousel.focused",240,250,520,480); }
+    match (clockwise <= count/2, clockwise.min(count-clockwise)) {
+        (true,1) => (b"holographic.carousel.right",680,315,230,360),
+        (true,_) => (b"holographic.carousel.far_right",660,250,230,325),
+        (false,1) => (b"holographic.carousel.left",90,315,230,360),
+        (false,_) => (b"holographic.carousel.far_left",110,250,230,325),
+    }
+}
+// ------------------------=
 // FUNC: overview_bounds
 // DESC: Depth-stages small sessions and uses an accessible filmstrip for larger sessions above the action strip.
 // ------------------=
@@ -437,15 +451,7 @@ pub fn overview_bounds(
 ) -> (usize, usize, usize, usize) {
     if count <= 5 {
         use super::{app_scene, geometry::Rect};
-        let clockwise=(index+count-focus)%count.max(1);
-        let (key,x,y,width,height)=if index==focus {
-            (b"holographic.carousel.focused".as_slice(),240,250,520,480)
-        } else { match (clockwise<=count/2,clockwise.min(count-clockwise)) {
-            (true,1)=>(b"holographic.carousel.right".as_slice(),680,315,230,360),
-            (true,_)=>(b"holographic.carousel.far_right".as_slice(),660,250,230,325),
-            (false,1)=>(b"holographic.carousel.left".as_slice(),90,315,230,360),
-            (false,_)=>(b"holographic.carousel.far_left".as_slice(),110,250,230,325),
-        }};
+        let (key,x,y,width,height)=carousel_slot(index,focus,count);
         let r=app_scene::geometry(key,Rect{x:0,y:0,width:1000,height:1000},1,Rect{x,y,width,height});
         let t=if index==focus {zoom as usize}else{0};
         let x=(r.x as usize).saturating_sub(60*t/255);
