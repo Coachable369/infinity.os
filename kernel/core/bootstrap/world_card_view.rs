@@ -179,13 +179,13 @@ impl DisplayDevice {
             (
                 b"holographic.overview.shortcut",
                 80,
-                b"Command + Tab or Shift + Tab opens the independent carousel.",
+                b"Open the carousel with Command + Tab or Shift + Tab.",
                 (161, 203, 227),
             ),
             (
                 b"holographic.overview.pointer",
                 125,
-                b"Click a side panel to rotate. Click the front panel to open.",
+                b"Click a side card to rotate or the front card to open.",
                 (161, 203, 227),
             ),
             (b"holographic.overview.motion", 170, motion, (201, 230, 246)),
