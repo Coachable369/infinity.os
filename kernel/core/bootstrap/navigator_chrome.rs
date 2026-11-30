@@ -239,4 +239,124 @@ impl DisplayDevice {
             }
         }
     }
+
+    // ------------------------=
+    // FUNC: navigator_columns
+    // DESC: Draws the directory list headings at the current cell positions.
+    // ------------------=
+    pub(super) fn navigator_columns(&mut self,grid_x:usize,grid_y:usize,gap:usize,scale:usize) {
+            self.app_text(
+                grid_x,
+                grid_y.saturating_sub(22 * scale),
+                b"NAME",
+                (132,180,207), true, scale,
+            );
+            self.app_text(
+                grid_x + gap * 2,
+                grid_y.saturating_sub(22 * scale),
+                b"KIND",
+                (132,180,207), true, scale,
+            );
+            self.app_text(
+                grid_x + gap * 3,
+                grid_y.saturating_sub(22 * scale),
+                b"SIZE",
+                (132,180,207), true, scale,
+            );
+    }
+
+    // ------------------------=
+    // FUNC: navigator_item
+    // DESC: Paints one live directory item or its Studio preview using the same selected and rename states.
+    // ------------------=
+    pub(super) fn navigator_item(&mut self,grid_x:usize,grid_y:usize,gap:usize,tile_step:usize,
+        width:usize,scale:usize,navigator_list_view:bool,index:usize,visible_index:usize,selected:bool,
+        is_renaming:bool,icon_role:usize,name:&[u8],kind_name:&[u8],size:&[u8]) {
+        let (selection_r,selection_g,selection_b)=self.active_accent_surface(crate::ui::skin::AccentSurface::Selection);
+            let column = index % 4;
+            let row = (visible_index) / 4;
+            if navigator_list_view {
+                let row_y = grid_y + (visible_index) * 34 * scale;
+                self.fill_rect_alpha(
+                    grid_x.saturating_sub(18 * scale),
+                    row_y.saturating_sub(7 * scale),
+                    width.saturating_sub(48 * scale),
+                    30 * scale,
+                    8,
+                    28,
+                    44,
+                    if index % 2 == 0 { 170 } else { 105 },
+                );
+                if selected {
+                    self.fill_rounded_rect_alpha(
+                        grid_x.saturating_sub(18 * scale),
+                        row_y.saturating_sub(7 * scale),
+                        width.saturating_sub(48 * scale),
+                        30 * scale,
+                        6 * scale,
+                        selection_r,
+                        selection_g,
+                        selection_b,
+                        190,
+                    );
+                }
+                let _ = self.themed_icon(grid_x, row_y + 7 * scale, icon_role, 22 * scale);
+                self.app_label(crate::ui::geometry::Rect {
+                    x: (grid_x + 22 * scale) as i32, y: row_y.saturating_sub(4 * scale) as i32,
+                    width: (gap * 2).saturating_sub(34 * scale) as u32, height: (26 * scale) as u32,
+                }, name, (215,229,238), false, scale);
+                if is_renaming {
+                    self.app_field_caret(crate::ui::geometry::Rect {
+                        x:(grid_x+22*scale) as i32,y:row_y.saturating_sub(4*scale) as i32,
+                        width:(gap*2).saturating_sub(34*scale) as u32,height:(26*scale) as u32,
+                    },name,2,scale);
+                }
+                self.app_label(crate::ui::geometry::Rect {
+                    x: (grid_x + gap * 2) as i32, y: row_y.saturating_sub(4 * scale) as i32,
+                    width: gap.saturating_sub(12 * scale) as u32, height: (26 * scale) as u32,
+                }, kind_name, (164,190,205), false, scale);
+                self.app_label(crate::ui::geometry::Rect {
+                    x: (grid_x + gap * 3) as i32, y: row_y.saturating_sub(4 * scale) as i32,
+                    width: gap.saturating_sub(12 * scale) as u32, height: (26 * scale) as u32,
+                }, size, (164,190,205), false, scale);
+            } else {
+                let center_x = grid_x + column * gap;
+                let center_y = grid_y + row * tile_step;
+                if selected {
+                    self.fill_rounded_rect_alpha(
+                        center_x.saturating_sub(6 * scale),
+                        center_y.saturating_sub(8 * scale),
+                        gap.max(44 * scale),
+                        tile_step.max(54 * scale),
+                        8 * scale,
+                        selection_r,
+                        selection_g,
+                        selection_b,
+                        190,
+                    );
+                }
+                let _ = self.themed_icon(center_x, center_y, icon_role, 52 * scale);
+                self.ui_text_centered(
+                    center_x.saturating_sub(gap / 2),
+                    gap,
+                    center_y + 34 * scale,
+                    name,
+                    215,
+                    229,
+                    238,
+                    1,
+                );
+                if is_renaming {
+                    let name_width = self.ui_text_width(name, 1);
+                    self.text_field_caret(
+                        center_x.saturating_sub(name_width / 2),
+                        center_y + 28 * scale,
+                        28 * scale,
+                        name,
+                        true,
+                        2,
+                    );
+                }
+            }
+    }
 }

@@ -4902,18 +4902,12 @@ impl ConsoleRuntime {
             self.system.framebuffer_width as usize * self.pointer_x.max(0) as usize / 1000;
         let point_y =
             self.system.framebuffer_height as usize * self.pointer_y.max(0) as usize / 1000;
-        let sidebar = width * 27 / 100;
-        let content_left = left + sidebar;
-        let content_top = top + crate::ui::system_layout::NAVIGATOR_TOOL_Y * scale + 38 * scale;
-        if point_x < content_left
-            || point_x >= left + width
-            || point_y < content_top
-            || point_y >= top + height
-        {
-            return None;
-        }
-        let grid_x = left + sidebar + 28 * scale;
-        let grid_y = top + crate::ui::system_layout::NAVIGATOR_TOOL_Y * scale + 58 * scale;
+        let contents = layout.navigator_contents(crate::ui::geometry::Rect {
+            x: left as i32, y: top as i32, width: width as u32, height: height as u32,
+        });
+        if !contents.contains(layout.point(self.pointer_x,self.pointer_y)) { return None; }
+        let grid_x = contents.x as usize + 28 * scale;
+        let grid_y = contents.y as usize + 20 * scale;
         if point_x < grid_x.saturating_sub(18 * scale) || point_y < grid_y.saturating_sub(8 * scale)
         {
             return None;
@@ -4922,7 +4916,7 @@ impl ConsoleRuntime {
         let index = if state.view_mode == crate::runtime::object_navigation::ViewMode::List {
             (state.scroll_offset + point_y.saturating_sub(grid_y)) / (34 * scale)
         } else {
-            let gap = width.saturating_sub(sidebar + 55 * scale) / 4;
+            let gap = (contents.width as usize).saturating_sub(55 * scale) / 4;
             let tile_step = (self.system.framebuffer_height as usize / 23).max(34) + 40 * scale;
             let column = (point_x.saturating_sub(grid_x) / gap.max(1)).min(3);
             let row = (state.scroll_offset+point_y.saturating_sub(grid_y)) / tile_step.max(1);
@@ -8300,11 +8294,11 @@ impl ConsoleRuntime {
                 return false;
             };
             let scale = (self.system.framebuffer_width as usize / 1000).max(1);
-            let (_, _, _, height) = crate::ui::system_layout::SystemLayout::new(
+            let layout = crate::ui::system_layout::SystemLayout::new(
                 self.system.framebuffer_width,
                 self.system.framebuffer_height,
-            )
-            .home_window_geometry_sized(
+            );
+            let (x,y,width,height) = layout.home_window_geometry_sized(
                 self.home_window_x,
                 self.home_window_y,
                 self.home_window_width,
@@ -8317,7 +8311,8 @@ impl ConsoleRuntime {
             } else {
                 (self.system.framebuffer_height / 23).max(34) + 40 * scale
             };
-            let viewport = height.saturating_sub((150 + crate::ui::system_layout::NAVIGATOR_MENU) * scale);
+            let contents = layout.navigator_contents(crate::ui::geometry::Rect { x:x as i32, y:y as i32, width:width as u32, height:height as u32 });
+            let viewport = (contents.height as usize).saturating_sub(20 * scale);
             let _ = crate::runtime::with_runtime(|runtime| {
                 runtime.file_navigator.as_mut().map(|navigator| {
                     navigator.scroll_by(

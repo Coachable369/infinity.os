@@ -9,13 +9,14 @@ impl ConsoleRuntime {
         if !self.home_window_visible{return false;}
         let w=layout.home_window_geometry_sized(self.home_window_x,self.home_window_y,self.home_window_width,self.home_window_height,self.home_window_maximized);
         let pos=layout.point(self.pointer_x,self.pointer_y);let scale=layout.scale();
-        if pos.x<(w.0+w.2.saturating_sub(18*scale))as i32{return false;}
+        let area=layout.navigator_contents(crate::ui::geometry::Rect{x:w.0 as i32,y:w.1 as i32,width:w.2 as u32,height:w.3 as u32});
+        if pos.x < area.right()-18*scale as i32 || !area.contains(pos){return false;}
         let Some(state)=crate::runtime::with_runtime(|r|r.file_navigator).flatten()else{return false;};
         if state.menu_open.is_some()||state.dialog_open.is_some()||state.context_menu_open{return false;}
         let list=state.view_mode==crate::runtime::object_navigation::ViewMode::List;
         let count=navigator_child_count(state.active_namespace_ref.as_bytes());
         let extent=if list{34*scale}else{(self.system.framebuffer_height/23).max(34)+40*scale};
-        let Some(rail)=crate::ui::scroll_capture::file_rail(w,scale,crate::ui::system_layout::NAVIGATOR_MENU,if list{count}else{count.div_ceil(4)},extent,state.scroll_offset)else{return false;};
+        let Some(rail)=crate::ui::scroll_capture::directory_rail(area.right() as usize,area.y as usize+20*scale,(area.height as usize).saturating_sub(20*scale),scale,if list{count}else{count.div_ceil(4)},extent,state.scroll_offset)else{return false;};
         if pos.x>=rail.x+rail.width as i32||pos.y<rail.y||pos.y>=rail.y+rail.height as i32{return false;}
         let grab=if pos.y>=rail.thumb_y && pos.y<rail.thumb_y+rail.thumb_height as i32{pos.y-rail.thumb_y}else{rail.thumb_height as i32/2};
         self.navigator_rail_drag=Some((rail,grab));self.continue_scroll_capture(true,false)

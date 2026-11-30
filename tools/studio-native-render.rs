@@ -163,6 +163,16 @@ fn render_file_preview(width:usize,height:usize,main:bool)->Vec<u8> {
         let window=Rect{x:0,y:0,width:width as u32,height:height as u32};
         display.glass_window_substrate(window,false);
         display.navigator_chrome(window,1,false,0,None,[false;3],false,false,None,true);
+        let area=crate::ui::system_layout::SystemLayout::new(width,height).navigator_contents(window);
+        let content_width=area.width as usize;
+        let x=area.x as usize+28;
+        let y=area.y as usize+20;
+        display.intersect_render_clip(area.x as usize,area.y as usize,content_width,area.height as usize);
+        let gap=content_width.saturating_sub(55)/4;
+        display.navigator_columns(x,y,gap,1);
+        for (index,name) in [b".".as_slice(),b"..",b"Documents",b"Downloads",b"Projects"].iter().enumerate() {
+            display.navigator_item(x,y,gap,74,content_width,1,true,index,index,false,false,3,name,b"Folder",b"0");
+        }
     } else {display.file_preview_overlay();}
     p::close();
     pixels.into_iter().flat_map(|p|[p as u8,(p>>8)as u8,(p>>16)as u8,255]).collect()

@@ -1281,7 +1281,6 @@ impl SystemLayout {
             if rect(browser_left, browser_top, browser_width, title_height).contains(point) {
                 return Some(DesktopTarget::HomeTitle);
             }
-            let tool_top = browser_top + NAVIGATOR_TOOL_Y * self.scale;
             let window = rect(browser_left, browser_top, browser_width, browser_height);
             for index in 0..3 {
                 if self.navigator_history_button(window, index).contains(point)
@@ -1294,7 +1293,7 @@ impl SystemLayout {
                     return Some(if index==0 {DesktopTarget::HomeLocation} else {DesktopTarget::HomeToolbar(index+2)});
                 }
             }
-            let sidebar_width = browser_width * 27 / 100;
+            let contents = self.navigator_contents(window);
             for index in (0..9usize).chain(core::iter::once(11)) {
                 if self
                     .navigator_sidebar_row(
@@ -1306,10 +1305,11 @@ impl SystemLayout {
                     return Some(DesktopTarget::HomeSidebar(index));
                 }
             }
-            let grid_x = browser_left + sidebar_width + 28 * self.scale;
-            let grid_y = tool_top + 58 * self.scale;
-            let gap = (browser_width.saturating_sub(sidebar_width + 55 * self.scale)) / 4;
+            let grid_x = contents.x as usize + 28 * self.scale;
+            let grid_y = contents.y as usize + 20 * self.scale;
+            let gap = (contents.width as usize).saturating_sub(55 * self.scale) / 4;
             let tile_step = (self.height / 23).max(34) + 40 * self.scale;
+            if !contents.contains(point) {return None;}
             for index in 0..7usize {
                 let column = index % 4;
                 let row = index / 4;
@@ -1324,16 +1324,7 @@ impl SystemLayout {
                     return Some(DesktopTarget::HomeItem(index));
                 }
             }
-            if rect(
-                browser_left + sidebar_width,
-                tool_top + 38 * self.scale,
-                browser_width.saturating_sub(sidebar_width),
-                browser_height.saturating_sub((NAVIGATOR_TOOL_Y + 38) * self.scale),
-            )
-            .contains(point)
-            {
-                return Some(DesktopTarget::HomeContent);
-            }
+            return Some(DesktopTarget::HomeContent);
         }
 
         if crate::ui::desktop_template::dock_scene().is_some() {
@@ -2763,6 +2754,18 @@ impl SystemLayout {
     // ------------------=
     pub fn settings_section_geometry(self, state: SettingsWindowState, index: usize) -> Rect {
         self.settings_section_geometry_for_section(state, index, usize::MAX)
+    }
+
+    // ------------------------=
+    // FUNC: navigator_contents
+    // DESC: Shares the authored directory viewport between selection, scrolling, OS and Studio.
+    // ------------------=
+    pub fn navigator_contents(self, window: Rect) -> Rect {
+        let sidebar = window.width * 27 / 100;
+        let top = (NAVIGATOR_TOOL_Y + 38) as u32 * self.scale as u32;
+        let fallback = Rect { x: window.x + sidebar as i32, y: window.y + top as i32,
+            width: window.width - sidebar, height: window.height.saturating_sub(top + 58 * self.scale as u32) };
+        super::app_scene::geometry(b"files.main.contents", window, self.scale, fallback)
     }
 
     // ------------------------=

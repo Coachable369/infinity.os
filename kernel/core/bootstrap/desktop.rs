@@ -4966,7 +4966,6 @@ impl super::DisplayDevice {
             width: browser_width as u32, height: browser_height as u32,
         }, false);
         use crate::ui::system_layout::{NAVIGATOR_MENU,NAVIGATOR_TOOL_Y};
-        let (selection_r,selection_g,selection_b)=self.active_accent_surface(crate::ui::skin::AccentSurface::Selection);
         let tool_top=browser_top+NAVIGATOR_TOOL_Y*scale;
         let sidebar_w=browser_width*27/100;
         let window=crate::ui::geometry::Rect{x:browser_left as i32,y:browser_top as i32,width:browser_width as u32,height:browser_height as u32};
@@ -4974,9 +4973,10 @@ impl super::DisplayDevice {
         self.navigator_chrome(window,scale,window_maximized,home_location,navigator_state.and_then(|s|s.menu_open).map(|m|m.index()),
             navigation,navigator_state.is_some_and(|s|s.location_editing),navigator_state.is_some_and(|s|s.editor_selected),
             navigator_state.as_ref().map(|s|if s.location_editing{s.editor_text.as_bytes()}else{s.active_namespace_ref.as_bytes()}),navigator_list_view);
-        let grid_x = browser_left + sidebar_w + 28 * scale;
-        let grid_y = tool_top + 58 * scale;
-        let gap = (browser_width.saturating_sub(sidebar_w + 55 * scale)) / 4;
+        let contents=crate::ui::system_layout::SystemLayout::new(self.width,self.height).navigator_contents(window);
+        let grid_x=contents.x as usize+28*scale;
+        let grid_y=contents.y as usize+20*scale;
+        let gap=(contents.width as usize).saturating_sub(55*scale)/4;
         let tile_step = (self.height / 23).max(34) + 40 * scale;
         let active_path = navigator_state
             .map(|state| state.active_namespace_ref)
@@ -4994,27 +4994,10 @@ impl super::DisplayDevice {
         let scroll_offset = navigator_state
             .map(|state| state.scroll_offset)
             .unwrap_or(0);
-        if navigator_list_view {
-            self.app_text(
-                grid_x,
-                grid_y.saturating_sub(22 * scale),
-                b"NAME",
-                (132,180,207), true, scale,
-            );
-            self.app_text(
-                grid_x + gap * 2,
-                grid_y.saturating_sub(22 * scale),
-                b"KIND",
-                (132,180,207), true, scale,
-            );
-            self.app_text(
-                grid_x + gap * 3,
-                grid_y.saturating_sub(22 * scale),
-                b"SIZE",
-                (132,180,207), true, scale,
-            );
-        }
-        let viewport = browser_height.saturating_sub((150 + NAVIGATOR_MENU) * scale);
+        let content_clip=self.render_clip;
+        self.intersect_render_clip(contents.x as usize,contents.y as usize,contents.width as usize,contents.height as usize);
+        if navigator_list_view { self.navigator_columns(grid_x, grid_y, gap, scale); }
+        let viewport = (contents.height as usize).saturating_sub(20*scale);
         let extent = if navigator_list_view {
             34 * scale
         } else {
@@ -5025,8 +5008,7 @@ impl super::DisplayDevice {
         let offset=scroll_offset.min(rows.saturating_mul(extent).saturating_sub(viewport));
         let (start_row,end_row)=crate::runtime::object_navigation::FileNavigatorState::visible_range(rows,offset,viewport,extent);
         let (first,end)=(start_row*columns,(end_row*columns).min(child_count));
-        let content_clip=self.render_clip;
-        self.intersect_render_clip(browser_left+sidebar_w,grid_y.saturating_sub(8*scale),browser_width.saturating_sub(sidebar_w),viewport+8*scale);
+        self.intersect_render_clip(contents.x as usize,grid_y.saturating_sub(8*scale),contents.width as usize,viewport+8*scale);
         let grid_y=grid_y.saturating_sub(offset%extent.max(1));
         for index in first..end {
             let navigation_name: Option<&[u8]> = match index {
@@ -5082,44 +5064,6 @@ impl super::DisplayDevice {
             } else {
                 base_name
             };
-            let column = index % 4;
-            let row = (index - first) / 4;
-            if navigator_list_view {
-                let row_y = grid_y + (index - first) * 34 * scale;
-                self.fill_rect_alpha(
-                    grid_x.saturating_sub(18 * scale),
-                    row_y.saturating_sub(7 * scale),
-                    browser_width.saturating_sub(sidebar_w + 48 * scale),
-                    30 * scale,
-                    8,
-                    28,
-                    44,
-                    if index % 2 == 0 { 170 } else { 105 },
-                );
-                if selected_index as usize == index {
-                    self.fill_rounded_rect_alpha(
-                        grid_x.saturating_sub(18 * scale),
-                        row_y.saturating_sub(7 * scale),
-                        browser_width.saturating_sub(sidebar_w + 48 * scale),
-                        30 * scale,
-                        6 * scale,
-                        selection_r,
-                        selection_g,
-                        selection_b,
-                        190,
-                    );
-                }
-                let _ = self.themed_icon(grid_x, row_y + 7 * scale, icon_role, 22 * scale);
-                self.app_label(crate::ui::geometry::Rect {
-                    x: (grid_x + 22 * scale) as i32, y: row_y.saturating_sub(4 * scale) as i32,
-                    width: (gap * 2).saturating_sub(34 * scale) as u32, height: (26 * scale) as u32,
-                }, name, (215,229,238), false, scale);
-                if is_renaming {
-                    self.app_field_caret(crate::ui::geometry::Rect {
-                        x:(grid_x+22*scale) as i32,y:row_y.saturating_sub(4*scale) as i32,
-                        width:(gap*2).saturating_sub(34*scale) as u32,height:(26*scale) as u32,
-                    },name,2,scale);
-                }
                 let kind_name = match kind {
                     Some(crate::storage::object::ObjectType::NamespaceNode) => b"Folder".as_slice(),
                     Some(crate::storage::object::ObjectType::Text) => b"Text document".as_slice(),
@@ -5129,10 +5073,6 @@ impl super::DisplayDevice {
                     }
                     _ => b"Object".as_slice(),
                 };
-                self.app_label(crate::ui::geometry::Rect {
-                    x: (grid_x + gap * 2) as i32, y: row_y.saturating_sub(4 * scale) as i32,
-                    width: gap.saturating_sub(12 * scale) as u32, height: (26 * scale) as u32,
-                }, kind_name, (164,190,205), false, scale);
                 let mut size_text = [0u8; 16];
                 let size_len = navigator_decimal(
                     &mut size_text,
@@ -5140,52 +5080,12 @@ impl super::DisplayDevice {
                         .map(|value| value.logical_size as usize)
                         .unwrap_or(0),
                 );
-                self.app_label(crate::ui::geometry::Rect {
-                    x: (grid_x + gap * 3) as i32, y: row_y.saturating_sub(4 * scale) as i32,
-                    width: gap.saturating_sub(12 * scale) as u32, height: (26 * scale) as u32,
-                }, &size_text[..size_len], (164,190,205), false, scale);
-            } else {
-                let center_x = grid_x + column * gap;
-                let center_y = grid_y + row * tile_step;
-                if selected_index as usize == index {
-                    self.fill_rounded_rect_alpha(
-                        center_x.saturating_sub(6 * scale),
-                        center_y.saturating_sub(8 * scale),
-                        gap.max(44 * scale),
-                        tile_step.max(54 * scale),
-                        8 * scale,
-                        selection_r,
-                        selection_g,
-                        selection_b,
-                        190,
-                    );
-                }
-                let _ = self.themed_icon(center_x, center_y, icon_role, 52 * scale);
-                self.ui_text_centered(
-                    center_x.saturating_sub(gap / 2),
-                    gap,
-                    center_y + 34 * scale,
-                    name,
-                    215,
-                    229,
-                    238,
-                    1,
-                );
-                if is_renaming {
-                    let name_width = self.ui_text_width(name, 1);
-                    self.text_field_caret(
-                        center_x.saturating_sub(name_width / 2),
-                        center_y + 28 * scale,
-                        28 * scale,
-                        name,
-                        true,
-                        2,
-                    );
-                }
-            }
+            self.navigator_item(grid_x, grid_y, gap, tile_step, contents.width as usize, scale,
+                navigator_list_view, index, index-first, selected_index as usize == index, is_renaming,
+                icon_role, name, kind_name, &size_text[..size_len]);
         }
         self.render_clip=content_clip;
-        if let Some(rail)=crate::ui::scroll_capture::file_rail((browser_left,browser_top,browser_width,browser_height),scale,NAVIGATOR_MENU,rows,extent,offset){
+        if let Some(rail)=crate::ui::scroll_capture::directory_rail(contents.right().max(0) as usize,contents.y as usize+20*scale,viewport,scale,rows,extent,offset){
             self.fill_rounded_rect_alpha(rail.x as usize,rail.y as usize,rail.width as usize,rail.height as usize,4*scale,16,27,58,220);
             self.fill_rounded_rect_alpha(rail.x as usize+2*scale,rail.thumb_y as usize,rail.width as usize-4*scale,rail.thumb_height as usize,4*scale,108,137,174,255);
         }
