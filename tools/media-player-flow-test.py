@@ -3,7 +3,10 @@ import runpy
 import sys
 import types
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"sdk/python"))
+from unittest.mock import patch
+
+repo = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(repo / "sdk/python"), str(repo / "runtime/install/System")]
 
 class Widget:
     # ------------------------=
@@ -104,7 +107,8 @@ sys.modules["tkinter"] = types.SimpleNamespace(**{name: Widget for name in
     ("Frame", "Label", "PhotoImage", "Scale", "IntVar", "StringVar", "Button")}, TclError=RuntimeError)
 codec = Codec()
 sys.modules["_infinity_media"] = codec
-Player = runpy.run_path(str(Path(__file__).resolve().parents[1] / "runtime/install/System/media-player.py"))["Player"]
+with patch("infinity_uikit.workspace_header", return_value={"menu": Widget(), "search.field": Widget()}):
+    Player = runpy.run_path(str(repo / "runtime/install/System/media-player.py"))["Player"]
 root = Widget()
 player = Player(root, "/home/Alex/music/Chime.wav")
 root.pending.pop(1)()

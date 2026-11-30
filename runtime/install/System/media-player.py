@@ -4,6 +4,7 @@ import time
 import tkinter as tk
 import _infinity_media as codec
 
+from infinity_uikit import workspace_header
 from infinity_uikit_artwork import COLORS
 
 NAVY, PANEL, BLUE, LIGHT, MUTED = (COLORS[key] for key in ("canvas","panel","accent","text","muted"))
@@ -22,8 +23,9 @@ class Player:
     # FUNC: __init__
     # DESC: Builds the native player window and loads the selected object or opens its library.
     # ------------------=
-    def __init__(self, root, initial=None):
+    def __init__(self, root, initial=None, scene_path="/System/app-screens.json"):
         self.root = root
+        self.scene_path = scene_path
         root.title("Media Player")
         root.configure(bg=NAVY)
         root.geometry("640x600")
@@ -37,11 +39,18 @@ class Player:
         self.current = None
         self.ticket = None
         self.rate = max(16000, codec.io(2, b"", 0))
-        self.title = tk.StringVar(value="Media Player")
+        self.title = tk.StringVar(value="Now playing")
         self.status = tk.StringVar(value="Choose a file from your library")
+        menus = (
+            ("File", (("Open library", self.library), ("Close", self.close))),
+            ("Playback", (("Play or pause", self.toggle), ("Previous", lambda: self.step(-1)),
+                          ("Next", lambda: self.step(1)))),
+            ("Help", (("Player controls", lambda: self.status.set(
+                "Search for a file and press Enter. Use Playback for transport controls.")),)),
+        )
+        self.header = workspace_header(root, menus, "Search library", self.library)
         head = tk.Frame(root, bg=NAVY)
         head.pack(fill="x", padx=20, pady=10)
-        self.button(head, "Library", self.library).pack(side="right", padx=(12, 0))
         tk.Label(head, textvariable=self.title, anchor="w", font=("Inter", 15, "bold"),
                  bg=NAVY, fg=LIGHT).pack(side="left", expand=True, fill="x")
         # Reserve the transport before the expandable artwork in Tk's pack order.
@@ -79,9 +88,11 @@ class Player:
         factor = max(1, (original.width()+287)//288, (original.height()+239)//240)
         self.art = original.subsample(factor, factor)
         self.screen.configure(image=self.art)
-        root.bind("<space>", lambda e: self.toggle())
+        root.bind("<space>", lambda e: self.toggle() if e.widget is not self.header["search.field"] else None)
         from infinity_app_design import apply
-        apply(root, "media", content=viewport)
+        apply(root, "media", menu=self.header["menu"], content=viewport)
+        widgets = dict(self.header, track=head, artwork=viewport, transport=controls)
+        self.workspace_scene = self.bind_screen(root, "workspace", widgets)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.scan()
         if initial:
@@ -138,33 +149,80 @@ class Player:
     # FUNC: library
     # DESC: Opens a single reusable chooser of accessible media objects.
     # ------------------=
-    def library(self):
+    def library(self, query=""):
         if getattr(self, "picker", None) and self.picker.winfo_exists():
+            self.library_query.set(query)
             self.picker.lift()
             return
         self.scan()
         self.picker = win = tk.Toplevel(self.root, bg=NAVY)
         win.title("Media Library")
-        tk.Label(win, text="Media Library", font=("Inter", 16, "bold"), bg=NAVY, fg=LIGHT).pack(anchor="w", padx=16, pady=10)
-        items = tk.Listbox(win, width=50, height=9, bg=PANEL, fg=LIGHT, selectbackground=BLUE,
-                           font=("Inter", 11), exportselection=False)
-        items.pack(fill="both", expand=True, padx=12)
-        for path in self.paths:
-            items.insert("end", path)
+        win.geometry("560x360")
+        win.minsize(420, 280)
+        self.library_query = tk.StringVar(win, value=query)
+        # ------------------------=
+        # FUNC: choose
+        # DESC: Opens the selected visible file after filtering.
+        # ------------------=
         def choose(event=None):
             if items.curselection():
-                path = self.paths[items.curselection()[0]]
+                path = items.get(items.curselection()[0])
                 win.destroy()
                 self.open(path)
+        menus = (("File", (("Play selection", choose), ("Close library", win.destroy))),)
+        header = workspace_header(win, menus, "Search library", self.filter_library)
+        header["search.field"].configure(textvariable=self.library_query)
+        items = tk.Listbox(win, width=50, height=9, bg=PANEL, fg=LIGHT, selectbackground=BLUE,
+                           font=("Inter", -16), exportselection=False)
+        items.pack(fill="both", expand=True, padx=12)
+        self.library_items = items
+        self.library_query.trace_add("write", lambda *_: self.filter_library(self.library_query.get()))
         items.bind("<Return>", choose)
         items.bind("<Double-Button-1>", choose)
-        if self.paths:
-            items.selection_set(0)
-            self.button(win, "Play selection", choose, True).pack(pady=8)
-        else:
-            tk.Label(win, text="No supported media files in your personal storage.", bg=NAVY, fg=MUTED).pack(pady=8)
+        self.play_selection = self.button(win, "Play selection", choose, True)
+        self.play_selection.pack(pady=8)
+        self.library_scene = self.bind_screen(win, "library", dict(header, results=items, play=self.play_selection))
+        self.filter_library(query)
         win.bind("<Escape>", lambda e: win.destroy())
         items.focus_set()
+
+    # ------------------------=
+    # FUNC: bind_screen
+    # DESC: Attaches Studio geometry to the player or library while retaining each playback callback.
+    # ------------------=
+    def bind_screen(self, window, screen, widgets):
+        from infinity_app_scene import ScreenBindings, load
+        registry = {"menu": (None, "panel"), "menu.file": ("menu", "button"),
+                    "search": (None, "panel"), "search.label": ("search", "label"),
+                    "search.field": ("search", "field")}
+        if screen == "workspace":
+            registry.update({"menu.playback": ("menu", "button"), "menu.help": ("menu", "button"),
+                             "track": (None, "panel"), "artwork": (None, "panel"),
+                             "transport": (None, "panel")})
+        else:
+            registry.update({"results": (None, "table"), "play": (None, "button")})
+        try:
+            return ScreenBindings(window, load("media", screen, registry, self.scene_path), widgets)
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError) as error:
+            self.status.set("Media layout: " + str(error))
+            return None
+
+    # ------------------------=
+    # FUNC: filter_library
+    # DESC: Filters authorized paths and selects the first visible match for keyboard playback.
+    # ------------------=
+    def filter_library(self, query):
+        items = self.library_items
+        items.delete(0, "end")
+        query = query.strip().casefold()
+        for path in self.paths:
+            if query in path.casefold():
+                items.insert("end", path)
+        self.play_selection.configure(state="normal" if items.size() else "disabled")
+        if items.size():
+            items.selection_set(0)
 
     # ------------------------=
     # FUNC: open

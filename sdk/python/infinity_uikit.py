@@ -67,6 +67,46 @@ def workspace_menu(button, menu):
     button.bind("<B1-Leave>", lambda event: "break")
 
 # ------------------------=
+# FUNC: workspace_header
+# DESC: Builds fixed menu and search rows from application-owned actions and returns their live widgets.
+# ------------------=
+def workspace_header(root, menus, search_label, submit):
+    import tkinter as tk
+    from tkinter import ttk
+    from infinity_uikit_artwork import COLORS
+    style = ttk.Style(root)
+    if style.theme_use() != "clam":
+        style.theme_use("clam")
+    workspace_controls(root._root(), style)
+    surface = COLORS["panel"]
+    menu = tk.Frame(root, height=MENU_HEIGHT, bg=surface)
+    menu.pack(fill="x")
+    menu.pack_propagate(False)
+    controls = {"menu": menu}
+    for title, commands in menus:
+        button = ttk.Menubutton(menu, text=title, style="Workspace.TMenubutton", takefocus=True)
+        popup = tk.Menu(button, tearoff=False, background=surface, foreground=COLORS["text"],
+                        activebackground=COLORS["accent"], activeforeground=COLORS["text"])
+        for label, callback in commands:
+            popup.add_command(label=label, command=callback)
+        workspace_menu(button, popup)
+        button.pack(side="right" if title == "Help" else "left", fill="y", padx=4)
+        controls["menu." + title.lower()] = button
+    search = tk.Frame(root, height=TOOLBAR_HEIGHT, bg=surface)
+    search.pack(fill="x")
+    search.pack_propagate(False)
+    label = ttk.Label(search, text=search_label)
+    label.pack(side="left", padx=(12, 8))
+    entry = ttk.Entry(search)
+    entry.pack(side="left", expand=True, fill="both", padx=(0, 12), pady=4)
+    entry.bind("<Return>", lambda event: submit(entry.get()))
+    for shortcut in ("<Control-f>", "<Command-f>"):
+        root.bind(shortcut, lambda event: entry.focus_set(), add="+")
+    controls.update({"search": search, "search.label": label, "search.field": entry})
+    return controls
+
+
+# ------------------------=
 # FUNC: workspace_controls
 # DESC: Share production-rendered UIKit button and field states with native ttk consumers at their explicit content scale.
 # ------------------=
