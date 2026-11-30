@@ -323,6 +323,14 @@ unsafe fn start_snapshot(console:&ConsoleRuntime,path:&[u8],arguments:&[&[u8]],e
     if let Some(bytes)=candidate {if bytes.len()>LIMIT{return Err(b"Repair exceeds Python source limit.");}
         job.files[0].bytes[..bytes.len()].copy_from_slice(bytes);job.files[0].len=bytes.len();}
     job.count = 1;
+    if bundled_ide || [fabric_manager::PATH, memory_browser::PATH, media::PLAYER].contains(&path) {
+        for design in [b"/System/app-design.json".as_slice(), b"/System/app-screens.json"] {
+            let (_, length) = crate::storage::object_read_path(design, None, &mut job.archive)
+                .map_err(|_| b"Cannot read installed Studio design.".as_slice())?;
+            job.filesystem.mount_readonly(design, &job.archive[..length])
+                .map_err(|_| b"Cannot mount installed Studio design.".as_slice())?;
+        }
+    }
     if bundled_ide {
         // The bundled IDE imports only the read-only interpreter library. Keep its original owned /data identity.
         job.filesystem.mount_readonly(path,&job.files[0].bytes[..job.files[0].len]).map_err(|_|b"Cannot mount InfinityCode.".as_slice())?;
