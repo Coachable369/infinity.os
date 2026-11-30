@@ -134,7 +134,7 @@ impl ConsoleRuntime {
             return false;
         }
         if clicked {
-            for menu in [Menu::File, Menu::Edit, Menu::Selection, Menu::View] {
+            for menu in [Menu::File, Menu::Edit, Menu::Selection, Menu::View, Menu::Help] {
                 if g.menu_button(menu).contains(p) {
                     self.editor_tools
                         .open_menu(if self.editor_tools.menu == menu {

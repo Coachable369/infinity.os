@@ -389,7 +389,12 @@ fn verify_editor_bindings() -> Result<(), String> {
         assert_eq!(close.right(),tab.right());
         assert!(tab.contains(Point { x:close.x+1,y:close.y+1 }));
         let save=layout.toolbar_action(2);
-        assert_eq!(save.right(),layout.menu_bar.right()-6*s);
+        assert_eq!(save.right(),layout.menu_bar.right()-78*s);
+        let help=layout.menu_button(Menu::Help);
+        assert_eq!(help.right(),layout.menu_bar.right()-8*s);
+        assert!(save.right() <= help.x);
+        assert_eq!(Menu::Help.count(),3);
+        assert!(Menu::Help.entry(0).is_some());
         assert!(layout.menu_bar.contains(Point { x:save.x+1,y:save.y+1 }));
         let dialog = crate::ui::editor_chrome::unsaved_dialog_geometry(window,scale);
         assert_eq!(dialog.cancel.y,dialog.sheet.y+138*s);

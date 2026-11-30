@@ -270,3 +270,21 @@ Manifests: `20261130T043457263264Z-11078.json`,
 This verifies header placement and dispatch state, not installed OS visual parity
 or full editable coverage of the Help catalog. ARM publication remains pending
 complete application coverage and installed rendering acceptance.
+
+
+## Editor Help and compact dialog correction (2026-11-29)
+
+The menu row now includes right-anchored Help with working command-palette,
+app-assistant and document-search actions. Save moves left to preserve spacing.
+Studio and the production renderer share its authored geometry. Narrow unsaved
+sheets reflow the action group when authored button widths would overlap.
+
+Native menu-state and resize tests pass, as do production binding checks and
+seven Studio save/reload tests. Reviewed production-painter capture:
+`builds/validation/app-scene/editor-help-header.png`. Manifests include
+`20261130T044705312398Z-12373.json` (suite includes behavioral checks and separately
+labeled static gates), `20261130T044429245144Z-11824.json` (Studio), and
+`20261130T044443621438Z-11894.json` (ARM compile before compact-dialog correction).
+The permanent search row preserves document geometry when Find gains focus.
+Installed OS acceptance and remaining app/screen adapters are still open; this
+change does not publish an ISO or modify audio.

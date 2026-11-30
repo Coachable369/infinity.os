@@ -87,12 +87,19 @@ pub fn unsaved_dialog_geometry(content: Rect, scale: usize) -> UnsavedDialogGeom
         height: (40 * scale) as u32,
     };
     let sheet = Rect { x, y, width: width as u32, height: height as u32 };
-    UnsavedDialogGeometry {
+    let mut result = UnsavedDialogGeometry {
         sheet,
         cancel: super::app_scene::geometry(b"editor.unsaved.sheet.cancel", sheet, scale, button(0)),
         discard: super::app_scene::geometry(b"editor.unsaved.sheet.discard", sheet, scale, button(button_width + gap)),
         save: super::app_scene::geometry(b"editor.unsaved.sheet.save", sheet, scale, button((button_width + gap) * 2)),
+    };
+    // Reflow the action group when fixed authored widths cannot fit the viewport.
+    if result.cancel.right() >= result.discard.x || result.discard.right() >= result.save.x {
+        result.cancel = button(0);
+        result.discard = button(button_width + gap);
+        result.save = button((button_width + gap) * 2);
     }
+    result
 }
 
 // ------------------------=
@@ -124,6 +131,7 @@ pub enum Menu {
     Edit,
     Selection,
     View,
+    Help,
     Syntax,
     Schemes,
     Fonts,
@@ -304,6 +312,11 @@ const VIEW: [Entry; 8] = [
         command: Command::Performance,
     },
 ];
+const HELP: [Entry; 3] = [
+    Entry { label: b"Find a command", shortcut: b"Ctrl+P", command: Command::Palette },
+    Entry { label: b"Ask about this document", shortcut: b"", command: Command::Assistant },
+    Entry { label: b"Find in document", shortcut: b"Ctrl+F", command: Command::Find },
+];
 impl Menu {
     // ------------------------=
     // FUNC: count
@@ -316,6 +329,7 @@ impl Menu {
             Self::Edit => EDIT.len(),
             Self::Selection => SELECTION.len(),
             Self::View => VIEW.len(),
+            Self::Help => HELP.len(),
             Self::Syntax => super::editor_tools::LANGUAGES.len(),
             Self::Schemes => 10,
             Self::Fonts => 4,
@@ -367,6 +381,7 @@ impl Menu {
             Self::Edit => &EDIT,
             Self::Selection => &SELECTION,
             Self::View => &VIEW,
+            Self::Help => &HELP,
             _ => &[],
         };
         entries.get(index).copied()
@@ -503,10 +518,11 @@ impl Layout {
     }
     // ------------------------=
     // FUNC: menu_button
-    // DESC: Keeps File, Edit, Selection and View hit targets identical to their painted locations.
+    // DESC: Keeps menu hit targets identical to their painted locations, including right-anchored Help.
     // ------------------=
     pub fn menu_button(self, menu: Menu) -> Rect {
         let (x, w) = match menu {
+            Menu::Help => ((self.menu_bar.width / self.scale as u32) as i32 - 72, 64),
             Menu::File => (8, 48),
             Menu::Edit | Menu::Actions => (60, 44),
             Menu::Selection => (108, 92),
@@ -520,6 +536,7 @@ impl Layout {
             32 * self.scale as u32,
         );
         let key: &[u8] = match menu {
+            Menu::Help => b"editor.workspace.menu.help",
             Menu::File => b"editor.workspace.menu.file",
             Menu::Edit | Menu::Actions => b"editor.workspace.menu.edit",
             Menu::Selection => b"editor.workspace.menu.selection",
@@ -536,7 +553,7 @@ impl Layout {
         let s = self.scale as i32;
         let width = 72 * s;
         let fallback = box_at(
-            self.menu_bar.right() - ((3 - index.min(2)) as i32 * width) - 6 * s,
+            self.menu_bar.right() - ((3 - index.min(2)) as i32 * width) - 78 * s,
             self.menu_bar.y + 3 * s,
             width as u32,
             30 * self.scale as u32,

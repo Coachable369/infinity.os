@@ -1650,6 +1650,12 @@ fn menus_and_viewport() {
     {
         assert_eq!(Menu::File.entry(index).unwrap().command, *command);
     }
+    for (index, command) in [Command::Palette, Command::Assistant, Command::Find].iter().enumerate() {
+        state.open_menu(Menu::Help);
+        state.menu_index = index;
+        assert_eq!(state.choose_menu(), Some(*command));
+        assert_eq!(state.menu, Menu::None);
+    }
     for (index, language) in LANGUAGES.iter().enumerate() {
         state.open_menu(Menu::Syntax);
         state.menu_index = index;
@@ -1672,7 +1678,9 @@ fn menus_and_viewport() {
             assert!(docked.columns() < plain.columns());
             assert!(docked.body.right() <= ai::geometry(window, scale as usize, true).panel.x);
             let find = Layout::new(window, scale as usize, true, Field::Find);
-            assert!(find.rows() < docked.rows());
+            assert_eq!(find.rows(), docked.rows());
+            assert_eq!(find.body, docked.body);
+            assert_eq!(find.field, docked.search);
             for layout in [plain, docked, find] {
                 let dialog =
                     ui::editor_chrome::unsaved_dialog_geometry(layout.body, scale as usize);
@@ -1705,6 +1713,7 @@ fn menus_and_viewport() {
                     Menu::Edit,
                     Menu::Selection,
                     Menu::View,
+                    Menu::Help,
                     Menu::Syntax,
                 ] {
                     let popup = layout.popup(menu);

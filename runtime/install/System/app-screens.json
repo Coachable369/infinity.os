@@ -116,7 +116,7 @@
                   "frame" : {
                     "height" : 30,
                     "width" : 72,
-                    "x" : 1200,
+                    "x" : 1128,
                     "y" : 3
                   },
                   "hidden" : false,
@@ -126,6 +126,27 @@
                   "material" : 0,
                   "text" : "Save",
                   "title" : "Save"
+                },
+                {
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "children": [],
+                  "fontSize": 16,
+                  "frame": {
+                    "height": 32,
+                    "width": 64,
+                    "x": 1206,
+                    "y": 2
+                  },
+                  "hidden": false,
+                  "id": "menu.help",
+                  "kind": "button",
+                  "locked": false,
+                  "material": 0,
+                  "text": "Help",
+                  "title": "Help"
                 }
               ],
               "fontSize" : 16,

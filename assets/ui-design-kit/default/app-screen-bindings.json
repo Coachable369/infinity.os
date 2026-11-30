@@ -120,7 +120,7 @@
                   "title": "Save",
                   "kind": "button",
                   "frame": {
-                    "x": 1200,
+                    "x": 1128,
                     "y": 3,
                     "width": 72,
                     "height": 30
@@ -131,6 +131,27 @@
                   ],
                   "locked": false,
                   "text": "Save",
+                  "fontSize": 16,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "menu.help",
+                  "title": "Help",
+                  "kind": "button",
+                  "frame": {
+                    "x": 1206,
+                    "y": 2,
+                    "width": 64,
+                    "height": 32
+                  },
+                  "anchors": [
+                    "right",
+                    "top"
+                  ],
+                  "locked": false,
+                  "text": "Help",
                   "fontSize": 16,
                   "hidden": false,
                   "material": 0,

@@ -148,6 +148,7 @@ impl super::DisplayDevice {
             (Menu::Edit, b"Edit"),
             (Menu::Selection, b"Selection"),
             (Menu::View, b"View"),
+            (Menu::Help, b"Help"),
         ] {
             let r = g.menu_button(m);
             if view.menu == m {
@@ -165,7 +166,7 @@ impl super::DisplayDevice {
                 s,
             );
         }
-        let path_width=g.menu_bar.width.saturating_sub(if g.menu_bar.width>700*s as u32{536*s as u32}else{304*s as u32});
+        let path_width=g.menu_bar.width.saturating_sub(if g.menu_bar.width>700*s as u32{608*s as u32}else{304*s as u32});
         if path_width >= 96 * s as u32 && view.path_len > 0 {
             let path=&view.path[..view.path_len];
             let mut short=[0u8;98];let mut skip=0;
