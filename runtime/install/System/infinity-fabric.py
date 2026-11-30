@@ -99,7 +99,8 @@ class FabricManager:
         cards.bind('<Configure>', self.card_layout)
         center = ttk.Frame(body, padding=12, style='DashboardPanel.TFrame')
         center.grid(row=1, column=0, sticky='nsew')
-        ttk.Label(center, text='Nodes', font=('Inter',-22,'bold'), padding=(8,4)).pack(anchor='w')
+        nodes_heading = ttk.Label(center, text='Nodes', font=('Inter',-22,'bold'), padding=(8,4))
+        nodes_heading.pack(anchor='w')
         self.nodes = ttk.Treeview(center, columns=('state','cpu','memory','trust'), show='tree headings', style='Fabric.Treeview', selectmode='browse', height=2)
         self.nodes.heading('#0', text='Node',anchor='w'); self.nodes.column('#0', width=160, minwidth=140)
         for key, label, width in [('state','Connection',100),('cpu','CPU slots',80),('memory','Memory',100),('trust','Trust',80)]:
@@ -116,7 +117,8 @@ class FabricManager:
         jobs_panel.grid(row=2, column=0, sticky='nsew', pady=(12,0))
         job_header = ttk.Frame(jobs_panel)
         job_header.pack(fill='x', pady=(0,8))
-        ttk.Label(job_header, text='Job activity', font=('Inter',-20,'bold')).pack(side='left')
+        jobs_heading = ttk.Label(job_header, text='Job activity', font=('Inter',-20,'bold'))
+        jobs_heading.pack(side='left')
         self.cancel_button = ttk.Button(job_header, text='Cancel job', command=self.cancel_job, state='disabled')
         self.cancel_button.pack(side='right')
         self.jobs = ttk.Treeview(jobs_panel, columns=('node','state','cpu','memory'),
@@ -188,7 +190,11 @@ class FabricManager:
         from infinity_app_design import apply
         apply(root, "fabric", menu=self.menu_bar, content=body)
         self.header.update({'search.refresh': refresh_button, 'search.connect': connect_button})
-        self.overview_widgets = dict(self.header, body=body, status=status_bar)
+        self.overview_widgets = dict(self.header, body=body, status=status_bar, resources=cards,
+            node_panel=center, node_heading=nodes_heading, node_table=self.nodes, node_scroll=self.node_scroll,
+            job_panel=jobs_panel, job_header=job_header, job_heading=jobs_heading, job_cancel=self.cancel_button,
+            job_table=self.jobs, job_scroll=job_scroll, inspector=inspector_host,
+            inspector_view=self.inspector_canvas, inspector_scroll=inspector_scroll)
         self.bind_scene('overview', self.overview_widgets)
         self.refresh()
         root.after(2000,self.tick)
@@ -212,6 +218,7 @@ class FabricManager:
         if self.scene:
             self.scene.close()
         self.scene = ScreenBindings(self.root, records, widgets)
+        self.scene.parent_scales["body"] = self.zoom
 
     # ------------------------=
     # FUNC: close_guide
@@ -252,6 +259,9 @@ class FabricManager:
         self.style.configure('Fabric.Treeview.Heading', font=font+('bold',))
         for widget, pixels, weight in self.font_widgets:
             widget.configure(font=('Inter', -round(pixels*self.zoom), weight))
+        if self.scene:
+            self.scene.parent_scales["body"] = self.zoom
+            self.scene.schedule()
         self.inspector_host.configure(width=round(312*self.zoom))
         self.card_layout()
         return 'break'

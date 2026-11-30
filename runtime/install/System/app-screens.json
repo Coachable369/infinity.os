@@ -352,7 +352,53 @@
                   "locked": false,
                   "hidden": false,
                   "material": 0,
-                  "children": []
+                  "children": [
+                    {
+                      "id": "toolbox_view",
+                      "title": "Toolbox_view",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 8,
+                        "y": 8,
+                        "width": 180,
+                        "height": 506
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "toolbox_scroll",
+                      "title": "Toolbox_scroll",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 188,
+                        "y": 8,
+                        "width": 14,
+                        "height": 506
+                      },
+                      "anchors": [
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
                 },
                 {
                   "id": "inspector",
@@ -374,7 +420,53 @@
                   "locked": false,
                   "hidden": false,
                   "material": 0,
-                  "children": []
+                  "children": [
+                    {
+                      "id": "inspector_view",
+                      "title": "Inspector_view",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 12,
+                        "y": 12,
+                        "width": 222,
+                        "height": 498
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "inspector_scroll",
+                      "title": "Inspector_scroll",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 234,
+                        "y": 12,
+                        "width": 14,
+                        "height": 498
+                      },
+                      "anchors": [
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
                 },
                 {
                   "id": "tabs",
@@ -397,7 +489,120 @@
                   "locked": false,
                   "hidden": false,
                   "material": 0,
-                  "children": []
+                  "children": [
+                    {
+                      "id": "page",
+                      "title": "Page",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 2,
+                        "y": 34,
+                        "width": 670,
+                        "height": 486
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": true,
+                      "hidden": false,
+                      "material": 0,
+                      "children": [
+                        {
+                          "id": "form_caption",
+                          "title": "Form_caption",
+                          "text": "",
+                          "kind": "label",
+                          "frame": {
+                            "x": 10,
+                            "y": 18,
+                            "width": 230,
+                            "height": 21
+                          },
+                          "anchors": [
+                            "left",
+                            "top"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "form_view",
+                          "title": "Form_view",
+                          "text": "",
+                          "kind": "panel",
+                          "frame": {
+                            "x": 10,
+                            "y": 47,
+                            "width": 636,
+                            "height": 415
+                          },
+                          "anchors": [
+                            "left",
+                            "right",
+                            "top",
+                            "bottom"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "horizontal_scroll",
+                          "title": "Horizontal_scroll",
+                          "text": "",
+                          "kind": "panel",
+                          "frame": {
+                            "x": 10,
+                            "y": 462,
+                            "width": 650,
+                            "height": 14
+                          },
+                          "anchors": [
+                            "left",
+                            "right",
+                            "bottom"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "vertical_scroll",
+                          "title": "Vertical_scroll",
+                          "text": "",
+                          "kind": "panel",
+                          "frame": {
+                            "x": 646,
+                            "y": 47,
+                            "width": 14,
+                            "height": 415
+                          },
+                          "anchors": [
+                            "right",
+                            "top",
+                            "bottom"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             },
@@ -838,7 +1043,53 @@
                   "locked": false,
                   "hidden": false,
                   "material": 0,
-                  "children": []
+                  "children": [
+                    {
+                      "id": "toolbox_view",
+                      "title": "Toolbox_view",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 8,
+                        "y": 8,
+                        "width": 180,
+                        "height": 506
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "toolbox_scroll",
+                      "title": "Toolbox_scroll",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 188,
+                        "y": 8,
+                        "width": 14,
+                        "height": 506
+                      },
+                      "anchors": [
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
                 },
                 {
                   "id": "inspector",
@@ -860,7 +1111,53 @@
                   "locked": false,
                   "hidden": false,
                   "material": 0,
-                  "children": []
+                  "children": [
+                    {
+                      "id": "inspector_view",
+                      "title": "Inspector_view",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 12,
+                        "y": 12,
+                        "width": 222,
+                        "height": 498
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "inspector_scroll",
+                      "title": "Inspector_scroll",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 234,
+                        "y": 12,
+                        "width": 14,
+                        "height": 498
+                      },
+                      "anchors": [
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
                 },
                 {
                   "id": "tabs",
@@ -883,7 +1180,99 @@
                   "locked": false,
                   "hidden": false,
                   "material": 0,
-                  "children": []
+                  "children": [
+                    {
+                      "id": "page",
+                      "title": "Page",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 2,
+                        "y": 34,
+                        "width": 670,
+                        "height": 486
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": true,
+                      "hidden": false,
+                      "material": 0,
+                      "children": [
+                        {
+                          "id": "source",
+                          "title": "Source",
+                          "text": "",
+                          "kind": "panel",
+                          "frame": {
+                            "x": 0,
+                            "y": 0,
+                            "width": 656,
+                            "height": 472
+                          },
+                          "anchors": [
+                            "left",
+                            "right",
+                            "top",
+                            "bottom"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "horizontal_scroll",
+                          "title": "Horizontal_scroll",
+                          "text": "",
+                          "kind": "panel",
+                          "frame": {
+                            "x": 0,
+                            "y": 472,
+                            "width": 656,
+                            "height": 14
+                          },
+                          "anchors": [
+                            "left",
+                            "right",
+                            "bottom"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "vertical_scroll",
+                          "title": "Vertical_scroll",
+                          "text": "",
+                          "kind": "panel",
+                          "frame": {
+                            "x": 656,
+                            "y": 0,
+                            "width": 14,
+                            "height": 486
+                          },
+                          "anchors": [
+                            "right",
+                            "top",
+                            "bottom"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             },
@@ -1324,7 +1713,53 @@
                   "locked": false,
                   "hidden": false,
                   "material": 0,
-                  "children": []
+                  "children": [
+                    {
+                      "id": "toolbox_view",
+                      "title": "Toolbox_view",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 8,
+                        "y": 8,
+                        "width": 180,
+                        "height": 506
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "toolbox_scroll",
+                      "title": "Toolbox_scroll",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 188,
+                        "y": 8,
+                        "width": 14,
+                        "height": 506
+                      },
+                      "anchors": [
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
                 },
                 {
                   "id": "inspector",
@@ -1346,7 +1781,53 @@
                   "locked": false,
                   "hidden": false,
                   "material": 0,
-                  "children": []
+                  "children": [
+                    {
+                      "id": "inspector_view",
+                      "title": "Inspector_view",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 12,
+                        "y": 12,
+                        "width": 222,
+                        "height": 498
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "inspector_scroll",
+                      "title": "Inspector_scroll",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 234,
+                        "y": 12,
+                        "width": 14,
+                        "height": 498
+                      },
+                      "anchors": [
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
                 },
                 {
                   "id": "tabs",
@@ -1369,7 +1850,98 @@
                   "locked": false,
                   "hidden": false,
                   "material": 0,
-                  "children": []
+                  "children": [
+                    {
+                      "id": "page",
+                      "title": "Page",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 2,
+                        "y": 34,
+                        "width": 670,
+                        "height": 486
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": true,
+                      "hidden": false,
+                      "material": 0,
+                      "children": [
+                        {
+                          "id": "methods",
+                          "title": "Methods",
+                          "text": "",
+                          "kind": "panel",
+                          "frame": {
+                            "x": 0,
+                            "y": 62,
+                            "width": 656,
+                            "height": 424
+                          },
+                          "anchors": [
+                            "left",
+                            "right",
+                            "top",
+                            "bottom"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "guidance",
+                          "title": "Guidance",
+                          "text": "",
+                          "kind": "label",
+                          "frame": {
+                            "x": 10,
+                            "y": 10,
+                            "width": 622,
+                            "height": 42
+                          },
+                          "anchors": [
+                            "left",
+                            "top"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "vertical_scroll",
+                          "title": "Vertical_scroll",
+                          "text": "",
+                          "kind": "panel",
+                          "frame": {
+                            "x": 656,
+                            "y": 62,
+                            "width": 14,
+                            "height": 424
+                          },
+                          "anchors": [
+                            "right",
+                            "top",
+                            "bottom"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             },
@@ -1687,7 +2259,321 @@
               "locked": false,
               "hidden": false,
               "material": 0,
-              "children": []
+              "children": [
+                {
+                  "id": "resources",
+                  "title": "Resources",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 824,
+                    "height": 82
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "node_panel",
+                  "title": "Node_panel",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 16,
+                    "y": 110,
+                    "width": 824,
+                    "height": 289
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "node_heading",
+                      "title": "Node_heading",
+                      "text": "",
+                      "kind": "label",
+                      "frame": {
+                        "x": 12,
+                        "y": 12,
+                        "width": 83,
+                        "height": 34
+                      },
+                      "anchors": [
+                        "left",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "node_table",
+                      "title": "Node_table",
+                      "text": "",
+                      "kind": "table",
+                      "frame": {
+                        "x": 12,
+                        "y": 46,
+                        "width": 786,
+                        "height": 231
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "node_scroll",
+                      "title": "Node_scroll",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 798,
+                        "y": 46,
+                        "width": 14,
+                        "height": 231
+                      },
+                      "anchors": [
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "job_panel",
+                  "title": "Job_panel",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 16,
+                    "y": 411,
+                    "width": 824,
+                    "height": 172
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "job_header",
+                      "title": "Job_header",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 12,
+                        "y": 12,
+                        "width": 800,
+                        "height": 40
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": [
+                        {
+                          "id": "job_heading",
+                          "title": "Job_heading",
+                          "text": "",
+                          "kind": "label",
+                          "frame": {
+                            "x": 0,
+                            "y": 8,
+                            "width": 110,
+                            "height": 24
+                          },
+                          "anchors": [
+                            "left",
+                            "top"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        },
+                        {
+                          "id": "job_cancel",
+                          "title": "Job_cancel",
+                          "text": "",
+                          "kind": "button",
+                          "frame": {
+                            "x": 655,
+                            "y": 0,
+                            "width": 145,
+                            "height": 40
+                          },
+                          "anchors": [
+                            "right",
+                            "top"
+                          ],
+                          "fontSize": 16,
+                          "locked": false,
+                          "hidden": false,
+                          "material": 0,
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "id": "job_table",
+                      "title": "Job_table",
+                      "text": "",
+                      "kind": "table",
+                      "frame": {
+                        "x": 12,
+                        "y": 60,
+                        "width": 786,
+                        "height": 100
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "job_scroll",
+                      "title": "Job_scroll",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 798,
+                        "y": 60,
+                        "width": 14,
+                        "height": 100
+                      },
+                      "anchors": [
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "inspector",
+                  "title": "Inspector",
+                  "text": "",
+                  "kind": "panel",
+                  "frame": {
+                    "x": 852,
+                    "y": 16,
+                    "width": 312,
+                    "height": 567
+                  },
+                  "anchors": [
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": [
+                    {
+                      "id": "inspector_view",
+                      "title": "Inspector_view",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 298,
+                        "height": 567
+                      },
+                      "anchors": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    },
+                    {
+                      "id": "inspector_scroll",
+                      "title": "Inspector_scroll",
+                      "text": "",
+                      "kind": "panel",
+                      "frame": {
+                        "x": 298,
+                        "y": 0,
+                        "width": 14,
+                        "height": 567
+                      },
+                      "anchors": [
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "fontSize": 16,
+                      "locked": false,
+                      "hidden": false,
+                      "material": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
             },
             {
               "id": "status",

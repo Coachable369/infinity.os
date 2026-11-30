@@ -29,6 +29,14 @@ class ProjectTests(unittest.TestCase):
                 toolbar = next(element for element in screen["elements"] if element["id"] == "toolbar")
                 button = next(element for element in toolbar["children"] if element["id"] == "toolbar.open")
                 button["frame"]["x"] = 140 + 10 * index
+                if index:
+                    workspace = next(e for e in screen["elements"] if e["id"] == "workspace")
+                    notebook = next(e for e in workspace["children"] if e["id"] == "tabs")
+                    page = next(e for e in notebook["children"] if e["id"] == "page")
+                    editor_id = "source" if index == 1 else "methods"
+                    frame = next(e["frame"] for e in page["children"] if e["id"] == editor_id)
+                    frame["x"] += 20 * index
+                    frame["width"] -= 20 * index
             path = Path(directory) / "screens.json"
             path.write_text(json.dumps(doc))
             root = tk.Tk()
@@ -40,6 +48,8 @@ class ProjectTests(unittest.TestCase):
                     self.assertEqual(app.controls["toolbar.open"].winfo_x(), 140 + 10 * index)
                     if index:
                         editor = app.source if index == 1 else app.methods
+                        self.assertEqual(editor.winfo_x(), 20 * index)
+                        self.assertEqual(app.tabs.select(), str(editor.master))
                         editor.insert("1.0", "needle ")
                         app.search_workspace("needle")
                         self.assertEqual(editor.index("sel.first"), "1.0")

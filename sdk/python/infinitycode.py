@@ -150,7 +150,8 @@ class Studio:
         designer = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(designer, text="Form Designer")
         self.form_label = tk.StringVar(root, "Application form   640 x 420")
-        ttk.Label(designer, textvariable=self.form_label).pack(anchor="w", pady=8)
+        form_caption = ttk.Label(designer, textvariable=self.form_label)
+        form_caption.pack(anchor="w", pady=8)
         viewport = tk.Canvas(designer,background=COLORS["canvas"],highlightthickness=0,
                              scrollregion=(0,0,WIDTH+24,HEIGHT+24))
         x_scroll = ttk.Scrollbar(designer,orient="horizontal",command=viewport.xview)
@@ -190,8 +191,9 @@ class Studio:
         self.source.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
         methods_frame = ttk.Frame(self.tabs)
         self.tabs.add(methods_frame, text="Event Methods")
-        ttk.Label(methods_frame, text="Define methods here; enter a method name in the control's Handler property.\n"
-                  "Methods take no arguments and access native widgets through controls['id'].").pack(anchor="w", padx=10, pady=10)
+        methods_hint = ttk.Label(methods_frame, text="Define methods here; enter a method name in the control's Handler property.\n"
+                  "Methods take no arguments and access native widgets through controls['id'].")
+        methods_hint.pack(anchor="w", padx=10, pady=10)
         self.methods = tk.Text(methods_frame, undo=True, background=COLORS["canvas"], foreground=COLORS["text"],
                                insertbackground=COLORS["focus"], font=("IBM Plex Mono",-16), wrap="none", borderwidth=0)
         methods_scroll = ttk.Scrollbar(methods_frame, orient="vertical", command=self.methods.yview)
@@ -229,6 +231,16 @@ class Studio:
             root.bind(f"<{modifier}-equal>",lambda event:self.set_zoom(self.zoom+0.1))
             root.bind(f"<{modifier}-minus>",lambda event:self.set_zoom(self.zoom-0.1))
             root.bind(f"<{modifier}-0>",lambda event:self.set_zoom(1.0))
+        self.page_controls = {
+            "designer": dict(page=designer, form_caption=form_caption, form_view=viewport,
+                             horizontal_scroll=x_scroll, vertical_scroll=y_scroll),
+            "code": dict(page=source_frame, source=self.source, horizontal_scroll=horizontal,
+                         vertical_scroll=vertical),
+            "methods": dict(page=methods_frame, methods=self.methods, guidance=methods_hint,
+                            vertical_scroll=methods_scroll),
+        }
+        self.controls.update(toolbox_view=toolbox_view, toolbox_scroll=toolbox_scroll,
+                             inspector_view=inspector_view, inspector_scroll=inspector_scroll)
         self.controls.update(workspace=workspace, toolbox=self.toolbox, inspector=self.inspector,
                              tabs=self.tabs, status=footer, path=self.path,
                              path_label=path_label, status_label=status_label)
@@ -269,17 +281,18 @@ class Studio:
         screen = ("designer", "code", "methods")[self.tabs.index("current")]
         if screen == self.scene_id:
             return
-        parents = {widget: name for name, widget in self.controls.items()}
+        controls = dict(self.controls, **self.page_controls[screen])
+        parents = {widget: name for name, widget in controls.items()}
         kinds = {"TLabel":"label", "TEntry":"field", "TButton":"button", "TMenubutton":"button"}
         registry = {name:(parents.get(widget.master), kinds.get(widget.winfo_class(), "panel"))
-                    for name,widget in self.controls.items()}
+                    for name,widget in controls.items()}
         try:
             records = load("code", screen, registry, self.scene_path)
         except (OSError, ValueError):
             return
         if self.scene:
             self.scene.close()
-        self.scene = ScreenBindings(self.root, records, self.controls)
+        self.scene = ScreenBindings(self.root, records, controls)
         self.scene_id = screen
 
     # ------------------------=

@@ -82,18 +82,18 @@ def resolve(record, width, height, scale=1):
     if width < 1 or height < 1:
         return None
     _, base_width, base_height, frame, anchors = record
-    scale = max(1, min(8, int(scale)))
-    x, y, w, h = (frame[k] * scale for k in ('x', 'y', 'width', 'height'))
+    scale = max(.5, min(8, scale))
+    x, y, w, h = (round(frame[k] * scale) for k in ('x', 'y', 'width', 'height'))
     if 'right' in anchors:
         if 'left' in anchors:
-            w += width - base_width * scale
+            w += width - round(base_width * scale)
         else:
-            x += width - base_width * scale
+            x += width - round(base_width * scale)
     if 'bottom' in anchors:
         if 'top' in anchors:
-            h += height - base_height * scale
+            h += height - round(base_height * scale)
         else:
-            y += height - base_height * scale
+            y += height - round(base_height * scale)
     x, y = max(0, min(x, width - 1)), max(0, min(y, height - 1))
     return dict(x=x, y=y, width=max(1, min(w, width-x)), height=max(1, min(h, height-y)))
 
@@ -110,12 +110,18 @@ class ScreenBindings:
             parent = root if record[0] is None else widgets[record[0]]
             if widgets[key].master is not parent:
                 raise ValueError('Live widget parent does not match screen binding')
+            if widgets[key].winfo_manager() == 'notebook' and parent.winfo_class() == 'TNotebook':
+                continue
             if widgets[key].winfo_manager() not in ('', 'place', 'pack', 'grid'):
                 raise ValueError('Screen contains an unsupported geometry manager')
         self.root, self.records, self.widgets, self.scale = root, records, widgets, scale
+        self.parent_scales = {}
         self.pending = None
         self.closed = False
         self.last = {}
+        self.native_pages = {key for key, widget in widgets.items() if widget.winfo_manager() == 'notebook'}
+        self.page_bindings = [(widgets[key], widgets[key].bind('<Configure>', self.schedule, add='+'))
+                              for key in self.native_pages]
         self.configure_binding = root.bind('<Configure>', self.schedule, add='+')
         self.destroy_binding = root.bind('<Destroy>', self.destroy, add='+')
         for widget in widgets.values():
@@ -131,7 +137,8 @@ class ScreenBindings:
     # DESC: Coalesces resize events so a scene has at most one pending layout operation.
     # ------------------=
     def schedule(self, event=None):
-        if not self.closed and self.pending is None and (event is None or event.widget is self.root):
+        if not self.closed and self.pending is None and (event is None or event.widget is self.root or any(
+                event.widget is widget for widget, _ in self.page_bindings)):
             self.pending = self.root.after_idle(self.layout)
 
     # ------------------------=
@@ -144,8 +151,12 @@ class ScreenBindings:
             return
         dimensions = {None: (self.root.winfo_width(), self.root.winfo_height())}
         for key, record in self.records.items():
+            if key in self.native_pages:
+                page = self.widgets[key]
+                dimensions[key] = (page.winfo_width(), page.winfo_height())
+                continue
             size = dimensions[record[0]]
-            rect = resolve(record, *size, self.scale)
+            rect = resolve(record, *size, self.parent_scales.get(record[0], self.scale))
             if rect is None:
                 dimensions[key] = (0, 0)
                 continue
@@ -173,5 +184,8 @@ class ScreenBindings:
         if self.pending is not None:
             self.root.after_cancel(self.pending)
             self.pending = None
+        for page, binding in self.page_bindings:
+            if page.winfo_exists():
+                page.unbind('<Configure>', binding)
         self.root.unbind('<Configure>', self.configure_binding)
         self.root.unbind('<Destroy>', self.destroy_binding)
