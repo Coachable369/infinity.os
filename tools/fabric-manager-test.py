@@ -67,6 +67,14 @@ try:
     assert root.minsize()[0] <= 900 and root.minsize()[1] <= 580
     assert root.winfo_width() <= 900 and root.winfo_height() <= 580
     node=state['nodes'][0]['id']
+    app.filter_nodes('absent-node')
+    assert not app.nodes.get_children()
+    app.refresh()
+    assert not app.nodes.get_children()
+    app.filter_nodes(' THIS COMPUTER ')
+    assert app.nodes.get_children() == (node,)
+    app.filter_nodes('')
+    root.update()
     assert app.nodes.bbox(node), 'First node must be visible at minimum display size'
     assert app.nodes.winfo_height() >= 80
     assert app.jobs.winfo_height() >= 60
@@ -88,11 +96,11 @@ try:
     original = (app.cpu.get(), app.memory.get(), app.selected_node['id'])
     app.set_zoom(1.5); root.update()
     assert tkfont.Font(root=root, font=app.style.lookup('TLabel', 'font')).measure('MMMMMMMMMM') > base_width*1.3
-    assert app.menu_bar.winfo_height() == 54
+    assert app.menu_bar.winfo_height() == header_height
     assert app.inspector_host.winfo_width() == 468
     assert (app.cpu.get(), app.memory.get(), app.selected_node['id']) == original
     root.geometry('1500x900'); root.update()
-    assert app.menu_bar.winfo_height() == 54
+    assert app.menu_bar.winfo_height() == header_height
     assert app.nodes.winfo_width() >= app.nodes.master.winfo_width()-50
     app.set_zoom(1.0); root.update()
     assert app.menu_bar.winfo_height() == 36

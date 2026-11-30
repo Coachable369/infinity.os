@@ -4,7 +4,7 @@ import sys
 import tkinter as tk
 from tkinter import ttk
 from _infinity_app import fabric_request, fabric_node_request
-from infinity_uikit import workspace_controls, workspace_menu, MENU_HEIGHT
+from infinity_uikit import workspace_controls, workspace_header, MENU_HEIGHT, TOOLBAR_HEIGHT
 from infinity_uikit_artwork import COLORS
 from infinity_uikit_dashboard import dashboard_controls
 
@@ -51,29 +51,18 @@ class FabricManager:
         style.map('Fabric.Treeview', background=[('selected', '#164F79')], foreground=[('selected','#FFFFFF')])
         self.images = workspace_controls(root, style, 1.0)
         self.dashboard_images = dashboard_controls(root, style)
-        style.configure('Workspace.TMenubutton', background=COLORS['panel'], borderwidth=0,
-                        lightcolor=COLORS['panel'], darkcolor=COLORS['panel'], bordercolor=COLORS['panel'],
-                        arrowcolor=COLORS['muted'], relief='flat')
-        style.map('Workspace.TMenubutton', background=[('active', COLORS['accent'])])
-        style.layout('Workspace.TMenubutton', [('Menubutton.padding', {'sticky':'nswe', 'children':[('Menubutton.label', {'sticky':'w'})]})])
-        menu_bar = self.menu_bar = ttk.Frame(root, height=MENU_HEIGHT)
-        self.menus = []
-        menu_bar.pack(fill='x'); menu_bar.pack_propagate(False)
-        for title, entries in (('File', (('Refresh', self.refresh), ('Close', root.destroy))),
-                               ('View', (('Zoom in   Cmd +', lambda: self.set_zoom(self.zoom + .1)),
-                                         ('Zoom out   Cmd −', lambda: self.set_zoom(self.zoom - .1)),
-                                         ('Actual size   Cmd 0', lambda: self.set_zoom(1.0)))),
-                               ('Help', (('Connect nodes…', self.connection_guide), ('Resource units', self.explain)))):
-            button = ttk.Menubutton(menu_bar, text=title, takefocus=True, style='Workspace.TMenubutton')
-            menu = tk.Menu(button, tearoff=False, bg=COLORS['panel'], fg=COLORS['text'],
-                           activebackground=COLORS['accent'], font=font)
-            for label, action in entries: menu.add_command(label=label, command=action)
-            self.menus.append(menu)
-            workspace_menu(button, menu)
-            button.pack(side='right' if title=='Help' else 'left', fill='y', padx=8)
-        toolbar = self.toolbar = ttk.Frame(root, height=48)
-        toolbar.pack(fill='x'); toolbar.pack_propagate(False)
-        ttk.Label(toolbar, text='Overview', font=('Inter', -22)).pack(side='left', padx=16)
+        menus = (
+            ('File', (('Refresh', self.refresh), ('Close', root.destroy))),
+            ('View', (('Zoom in   Cmd +', lambda: self.set_zoom(self.zoom + .1)),
+                      ('Zoom out   Cmd −', lambda: self.set_zoom(self.zoom - .1)),
+                      ('Actual size   Cmd 0', lambda: self.set_zoom(1.0)))),
+            ('Help', (('Connect nodes…', self.connection_guide), ('Resource units', self.explain))),
+        )
+        self.header = workspace_header(root, menus, 'Search nodes', self.filter_nodes)
+        self.menu_bar = self.header['menu']
+        self.menus = [self.header['menu.' + title.lower()].winfo_children()[0] for title, _ in menus]
+        toolbar = self.toolbar = self.header['search']
+        self.query = ''
         ttk.Button(toolbar, text='Refresh', command=self.refresh).pack(side='right', padx=12, pady=4)
         ttk.Button(toolbar, text='Connect nodes…', command=self.connection_guide).pack(side='right', padx=8, pady=4)
         self.status = tk.StringVar(value='Connecting to Fabric service…')
@@ -225,8 +214,6 @@ class FabricManager:
         self.style.configure('Fabric.Treeview.Heading', font=font+('bold',))
         for widget, pixels, weight in self.font_widgets:
             widget.configure(font=('Inter', -round(pixels*self.zoom), weight))
-        self.menu_bar.configure(height=round(MENU_HEIGHT*self.zoom))
-        self.toolbar.configure(height=round(48*self.zoom))
         self.inspector_host.configure(width=round(312*self.zoom))
         self.card_layout()
         return 'break'
@@ -270,7 +257,8 @@ class FabricManager:
             guide.lift()
             return
         guide = self.guide = ttk.Frame(self.root)
-        guide.place(x=0, y=MENU_HEIGHT, relwidth=1, relheight=1, height=-MENU_HEIGHT)
+        header_height = MENU_HEIGHT + TOOLBAR_HEIGHT
+        guide.place(x=0, y=header_height, relwidth=1, relheight=1, height=-header_height)
         guide.lift()
         panel = ttk.Frame(guide, padding=20)
         panel.pack(fill='both', expand=True)
@@ -320,8 +308,11 @@ class FabricManager:
         present=set()
         for node in (self.snapshot or {}).get('nodes',[]):
             if node['local']: continue
-            ident=node['id']; present.add(ident)
+            ident=node['id']
             values=(node['reachability'],node['trust'])
+            if self.query and self.query not in ' '.join((ident, *values)).casefold():
+                continue
+            present.add(ident)
             if self.peers.exists(ident): self.peers.item(ident,values=values)
             else: self.peers.insert('','end',iid=ident,text=ident[:20],values=values)
         for ident in self.peers.get_children():
@@ -396,6 +387,38 @@ class FabricManager:
         self.status.set(self.notice)
 
     # ------------------------=
+    # FUNC: filter_nodes
+    # DESC: Filters the latest local snapshot without changing discovery or contribution policy.
+    # ------------------=
+    def filter_nodes(self, query):
+        self.query = query.strip().casefold()
+        if self.snapshot:
+            self.render_nodes(self.snapshot)
+            self.refresh_peers()
+            if not self.nodes.selection() and self.nodes.get_children():
+                self.nodes.selection_set(self.nodes.get_children()[0])
+            self.select()
+
+    # ------------------------=
+    # FUNC: render_nodes
+    # DESC: Reconciles visible node rows with their authoritative identifiers and the current query.
+    # ------------------=
+    def render_nodes(self, snapshot):
+        present = set()
+        for node in snapshot['nodes']:
+            ident = node['id']
+            cpu, memory = node['resources'][:2]
+            values = (node['reachability'],str(cpu['available']),size(memory['available']),node['trust'])
+            label = 'This computer' if node['local'] else ident[:12]
+            if self.query and self.query not in ' '.join((ident, label, *values)).casefold():
+                continue
+            present.add(ident)
+            if self.nodes.exists(ident): self.nodes.item(ident,text=label,values=values)
+            else: self.nodes.insert('', 'end', iid=ident,text=label,values=values,image=self.dashboard_images['monitor'])
+        for ident in self.nodes.get_children():
+            if ident not in present: self.nodes.delete(ident)
+
+    # ------------------------=
     # FUNC: refresh
     # DESC: Reconciles native snapshots while preserving selection and in-progress policy edits.
     # ------------------=
@@ -404,16 +427,7 @@ class FabricManager:
             self.notice = None
         try:
             snapshot = json.loads(fabric_request(0))
-            present = set()
-            for node in snapshot['nodes']:
-                ident = node['id']; present.add(ident)
-                cpu, memory = node['resources'][:2]
-                values = (node['reachability'],str(cpu['available']),size(memory['available']),node['trust'])
-                label = 'This computer' if node['local'] else ident[:12]
-                if self.nodes.exists(ident): self.nodes.item(ident,text=label,values=values)
-                else: self.nodes.insert('', 'end', iid=ident,text=label,values=values,image=self.dashboard_images['monitor'])
-            for ident in self.nodes.get_children():
-                if ident not in present: self.nodes.delete(ident)
+            self.render_nodes(snapshot)
             total = snapshot['totals']
             self.totals[0].set(str(total[0])); self.totals[1].set(size(total[1]))
             self.totals[2].set(str(total[2]) if total[2] else 'Unavailable')
