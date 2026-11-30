@@ -45,6 +45,8 @@ pub use self::spatial_view::{arrival_begin as spatial_arrival_begin, arrival_cap
 mod editor_view;
 #[cfg(feature="native-browser")]
 mod browser_view;
+#[cfg(feature="native-browser")]
+mod browser_start_view;
 mod assistant_view;
 mod app_style;
 mod installer;

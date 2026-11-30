@@ -15,6 +15,8 @@ mod runtime { pub use super::{font_faces,font_preferences,font,face_setup};
     }
 }
 #[path="../kernel/core/bootstrap/file_preview_view.rs"] mod file_preview_view;
+#[cfg(studio_native_preview)]
+#[path="../kernel/core/bootstrap/browser_start_view.rs"] mod browser_start_view;
 #[path="file-preview-proof.rs"] mod file_preview_proof;
 // Transport-only fixture: the production date/time painter reads these values;
 // this harness neither simulates nor claims to verify storage/clock behavior.

@@ -6,6 +6,8 @@
 
 pub mod app_design;
 pub mod app_scene;
+#[cfg(any(feature="native-browser",studio_native_preview))]
+pub mod browser_start;
 pub mod app_assistant;
 pub mod ai_widget;
 pub mod app_features;

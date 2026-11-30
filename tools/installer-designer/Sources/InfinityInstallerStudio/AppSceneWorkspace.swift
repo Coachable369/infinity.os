@@ -30,7 +30,7 @@ struct AppSceneWorkspace: View {
                 AppDesignWorkspace(store: designs, openUIKit: { store.selectUIKit() },
                     openSettings: { store.selectScreenCollection(.systemSettings, screen: 1) })
             }
-        } else if ["editor", "tasks", "terminal", "media", "memory", "fabric", "code"].contains(designs.selectedID), let screen = scenes.selected(designs.selectedID) {
+        } else if ["browser", "editor", "tasks", "terminal", "media", "memory", "fabric", "code"].contains(designs.selectedID), let screen = scenes.selected(designs.selectedID) {
             let previewKey = AppScenePreviewKey(document: scenes.document, app: designs.selectedID,
                 screen: screen.id, designs: designs.designs, theme: store.uiKit.document, searching: searching, viewport: viewport)
             let canvasWidth = viewport?.width ?? screen.width

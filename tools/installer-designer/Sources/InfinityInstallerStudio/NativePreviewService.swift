@@ -181,7 +181,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
         case ("code", "designer"): return 0
         case ("code", "code"): return 1
         case ("code", "methods"): return 2
-        case ("media", "workspace"), ("memory", "workspace"), ("fabric", "overview"): return 0
+        case ("browser", "start"), ("media", "workspace"), ("memory", "workspace"), ("fabric", "overview"): return 0
         case ("media", "library"), ("fabric", "connections"): return 1
         case ("editor", "workspace"): return searching ? 2 : 0
         case ("editor", "unsaved"): return 1
@@ -213,7 +213,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
                 atlas: Data(), glyphs: Data(), styles: Data(), background: Data(), assets: [],
                 tokens: try JSONEncoder().encode(design))
         }
-        guard ["editor", "tasks", "terminal"].contains(where: { store.appScenes.screens($0).contains(screen) }) else {
+        guard ["browser", "editor", "tasks", "terminal"].contains(where: { store.appScenes.screens($0).contains(screen) }) else {
             throw NativePreviewIssue.invalid("This application has no native scene preview adapter yet")
         }
         return try capture(store, width: viewport?.width ?? screen.width,

@@ -2,6 +2,250 @@
   "version": 1,
   "apps": [
     {
+      "id": "browser",
+      "screens": [
+        {
+          "id": "start",
+          "title": "Start Page",
+          "width": 1180,
+          "height": 720,
+          "elements": [
+            {
+              "id": "brand",
+              "title": "Brand",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 32,
+                "y": 28,
+                "width": 660,
+                "height": 20
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "headline",
+              "title": "Headline",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 32,
+                "y": 64,
+                "width": 660,
+                "height": 48
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "continuation",
+              "title": "Headline continuation",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 32,
+                "y": 116,
+                "width": 660,
+                "height": 48
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "description",
+              "title": "Description",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 32,
+                "y": 184,
+                "width": 660,
+                "height": 20
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "browse",
+              "title": "Start browsing",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 32,
+                "y": 220,
+                "width": 164,
+                "height": 36
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "settings",
+              "title": "Browser settings",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 212,
+                "y": 220,
+                "width": 164,
+                "height": 36
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "hero",
+              "title": "Hero artwork",
+              "text": "",
+              "kind": "image",
+              "frame": {
+                "x": 708,
+                "y": 24,
+                "width": 448,
+                "height": 232
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "tabs",
+              "title": "Continue browsing card",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 32,
+                "y": 284,
+                "width": 361,
+                "height": 136
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "bookmarks",
+              "title": "Bookmarks card",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 409,
+                "y": 284,
+                "width": 361,
+                "height": 136
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "personalize",
+              "title": "Personalization card",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 786,
+                "y": 284,
+                "width": 361,
+                "height": 136
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "footer",
+              "title": "Footer",
+              "text": "",
+              "kind": "label",
+              "frame": {
+                "x": 32,
+                "y": 444,
+                "width": 1116,
+                "height": 20
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "code",
       "screens": [
         {

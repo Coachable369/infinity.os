@@ -35,7 +35,7 @@ impl Layout {
     pub fn copy(&self,index:usize)->(Viewport,usize) {
         let w=self.area.width/self.scale;let size=self.headline_size();
         let (y,font)=match index {0=>(28,14),1=>(64,size),2=>(64+size*5/4,size),_=>(self.actions_y()-36,14)};
-        (self.rect(32,y,if self.narrow {w-64}else{w*3/5-48},font+6),font as usize)
+        (self.rect(32,y,if self.narrow {w.saturating_sub(64)}else{w*3/5-48},font+6),font as usize)
     }
     // ------------------------=
     // FUNC: rect
@@ -55,7 +55,7 @@ impl Layout {
     // ------------------=
     pub fn hero(&self)->Viewport {
         let w=self.area.width/self.scale;
-        if self.narrow {self.rect(32,248,w-64,166)}else{let x=w*3/5;self.rect(x,24,w-x-24,self.actions_y()+12)}
+        if self.narrow {self.rect(32,248,w.saturating_sub(64),166)}else{let x=w*3/5;self.rect(x,24,w-x-24,self.actions_y()+12)}
     }
     // ------------------------=
     // FUNC: card
@@ -63,14 +63,14 @@ impl Layout {
     // ------------------=
     pub fn card(&self,index:usize)->Viewport {
         let w=self.area.width/self.scale;
-        if self.narrow {self.rect(32,430+index as u32*86,w-64,76)}
+        if self.narrow {self.rect(32,430+index as u32*86,w.saturating_sub(64),76)}
         else {let width=(w-96)/3;self.rect(32+index as u32*(width+16),self.actions_y()+64,width,136)}
     }
     // ------------------------=
     // FUNC: footer
     // DESC: Keeps the final supporting note below the responsive card column.
     // ------------------=
-    pub fn footer(&self)->Viewport {self.rect(32,if self.narrow {704}else{self.actions_y()+224},self.area.width/self.scale-64,20)}
+    pub fn footer(&self)->Viewport {self.rect(32,if self.narrow {704}else{self.actions_y()+224},(self.area.width/self.scale).saturating_sub(64),20)}
 }
 #[cfg(test)]
 mod tests {

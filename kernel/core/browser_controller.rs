@@ -766,7 +766,10 @@ pub(super) fn chrome_pointer(console:&mut ConsoleRuntime)->bool {
     }
     if view.welcome_open && layout.content.local(x,y).is_some() {
         let welcome=infinity_browser_core::welcome::Layout::new(layout.content,scale as u32,view.welcome_scroll);
-        for index in 0..2 {if welcome.button(index).local(x,y).is_some() {welcome_action(index);}}
+        use crate::ui::browser_start::Element;
+        for (index, action) in [Element::Browse,Element::Settings].iter().enumerate().rev() {
+            if action.placement(&welcome).local(x,y).is_some() {welcome_action(index);break;}
+        }
         return true;
     }
     if view.welcome_open && layout.tab(0,1).is_some_and(|(_,close)|close.local(x,y).is_some()) {
@@ -852,7 +855,7 @@ pub(super) fn scroll(console:&ConsoleRuntime,vertical:i8)->bool {
         let system=SystemLayout::new(console.system.framebuffer_width,console.system.framebuffer_height);
         let bounds=system.desktop_app_window_geometry(s.x,s.y,s.width,s.height,s.maximized).window;
         let l=infinity_browser_core::welcome::Layout::new(infinity_browser_core::Viewport{x:0,y:0,width:bounds.width,height},scale,0);
-        let limit=l.height().saturating_sub(height);
+        let limit=crate::ui::browser_start::page_height(&l).saturating_sub(height);
         let next=(view.welcome_scroll as i32-vertical as i32*32*scale as i32).clamp(0,limit as i32) as u32;
         crate::runtime::browser::welcome_presentation(true,view.welcome_focus,next);return true;
     }
