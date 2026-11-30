@@ -67,14 +67,14 @@ def load(app_id, screen_id, bindings, path='/System/app-screens.json'):
                 raise ValueError('Invalid element anchors')
             appearance = item.get('appearance', {})
             if (type(appearance) is not dict or set(appearance) - {'caption', 'family', 'pixels', 'surface'}
-                    or (appearance and expected_kind not in ('button', 'label'))
-                    or ('caption' in appearance and (type(appearance['caption']) is not str
+                    or (appearance and expected_kind not in ('button', 'label', 'field'))
+                    or ('caption' in appearance and (expected_kind == 'field' or type(appearance['caption']) is not str
                         or len(appearance['caption'].encode('utf-8')) > 512))
                     or ('family' in appearance and appearance['family'] not in ('Inter', 'IBM Plex Mono'))
                     or ('pixels' in appearance and (type(appearance['pixels']) is not int
                         or not 12 <= appearance['pixels'] <= 48))
                     or ('surface' in appearance and appearance['surface'] not in (('primary', 'secondary')
-                        if expected_kind == 'button' else ('canvas', 'panel', 'raised')))):
+                        if expected_kind == 'button' or (expected_kind == 'field' and key != 'inspector.editor') else ('canvas', 'panel', 'raised')))):
                 raise ValueError('Invalid control appearance')
             records[key] = (parent, width, height, frame.copy(), tuple(anchors), appearance)
             visit(item.get('children', []), key, w, h, depth + 1)
@@ -127,7 +127,7 @@ class ScreenBindings:
                 raise ValueError('Screen contains an unsupported geometry manager')
             if record[5]:
                 widget = widgets[key]
-                if widget.winfo_class() not in ('TButton', 'Label', 'TLabel'):
+                if widget.winfo_class() not in ('TButton', 'TMenubutton', 'Label', 'TLabel', 'TEntry', 'TCombobox', 'Text'):
                     raise ValueError('Unsupported control appearance')
                 if 'caption' in record[5] and str(widget.cget('textvariable')):
                     raise ValueError('Cannot replace live application data with a caption')
@@ -135,8 +135,10 @@ class ScreenBindings:
         for key, widget in widgets.items():
             appearance = records[key][5]
             if appearance:
-                if widget.winfo_class() == 'TButton':
+                if widget.winfo_class() in ('TButton', 'TMenubutton'):
                     self.apply_button(widget, appearance)
+                elif widget.winfo_class() in ('TEntry', 'TCombobox'):
+                    self.apply_entry(widget, appearance)
                 else:
                     self.apply_label(widget, appearance)
         self.root, self.records, self.widgets, self.scale = root, records, widgets, scale
@@ -168,6 +170,14 @@ class ScreenBindings:
         original = str(widget.cget('style'))
         base = {'primary': 'Accent.TButton', 'secondary': 'TButton'}.get(
             appearance.get('surface'), original or 'TButton')
+        if widget.winfo_class() == 'TMenubutton':
+            menu_base = original or 'TMenubutton'
+            if 'surface' in appearance:
+                element, config = style.layout(base)[0]
+                base = 'Scene' + appearance['surface'].capitalize() + '.' + menu_base
+                style.layout(base, [(element, dict(config, children=style.layout(menu_base)))])
+            else:
+                base = menu_base
         self.appearance_defaults.append((widget, dict(style=original, text=str(widget.cget('text')))))
         if 'pixels' in appearance or 'family' in appearance:
             inherited = style.lookup(base, 'font') or 'TkDefaultFont'
@@ -182,6 +192,32 @@ class ScreenBindings:
         widget.configure(style=base)
         if 'caption' in appearance:
             widget.configure(text=appearance['caption'])
+
+    # ------------------------=
+    # FUNC: apply_entry
+    # DESC: Changes the UIKit field skin and font while retaining the native editor, arrow and bound value.
+    # ------------------=
+    def apply_entry(self, widget, appearance):
+        from tkinter import font, ttk
+        style = ttk.Style(widget)
+        original = str(widget.cget('style'))
+        base = original or widget.winfo_class()
+        options = {}
+        if 'surface' in appearance:
+            layout = style.layout(base)
+            element, children = layout[0]
+            if element.endswith('.Field'):
+                skin = element.rsplit('.', 1)[0] + '.' + appearance['surface'].capitalize()
+                name = 'Scene' + skin + '.' + base
+                style.layout(name, [(skin, children)] + layout[1:])
+                options['style'] = name
+        if 'family' in appearance or 'pixels' in appearance:
+            inherited = font.Font(root=widget, font=widget.cget('font') or 'TkTextFont')
+            options['font'] = (appearance.get('family', inherited.cget('family')),
+                               -appearance['pixels'] if 'pixels' in appearance else inherited.cget('size'),
+                               inherited.cget('weight'), inherited.cget('slant'))
+        self.appearance_defaults.append((widget, {key: widget.cget(key) for key in options}))
+        widget.configure(**options)
 
     # ------------------------=
     # FUNC: apply_label

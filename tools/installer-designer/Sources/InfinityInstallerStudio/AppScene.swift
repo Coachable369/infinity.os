@@ -40,21 +40,27 @@ struct AppSceneElement: Codable, Equatable, Identifiable {
     // DESC: Identifies command surfaces backed by the packaged UIKit button recipes.
     // ------------------=
     func supportsAppearance(in app: String) -> Bool {
+        if ["code", "memory", "fabric", "media"].contains(app) && kind == .field && !locked { return true }
         if app == "holographic" && kind == .panel && !locked { return true }
         if app == "files" && ["file", "performance", "view", "navigate", "help", "home", "personal", "documents",
                               "downloads", "pictures", "music", "videos", "projects", "trash", "storage", "list", "grid"].contains(id)
             && kind == .button && !locked { return true }
         if app == "browser" && ["file_menu", "settings_menu", "edit_menu", "view_menu", "browse", "settings"].contains(id) && kind == .button && !locked { return true }
-        if app == "memory" && kind == .label && !locked { return true }
+        if ["memory", "code", "fabric"].contains(app) && kind == .label && !locked { return true }
         return ["code", "fabric", "media", "memory"].contains(app) && kind == .button &&
-            !id.hasPrefix("menu.") && !["toggle", "snap"].contains(id) && !locked
+            !["toggle", "snap"].contains(id) && !locked
     }
 
     var appearanceMaterials: [String] {
-        kind == .label || kind == .panel ? ["canvas", "panel", "raised"] : AppControlAppearance.surfaces
+        kind == .label || kind == .panel || id == "inspector.editor" ? ["canvas", "panel", "raised"] : AppControlAppearance.surfaces
     }
     var hasEditableCaption: Bool {
-        kind == .button || (kind == .panel && ["focused","left","right","far_left","far_right"].contains(id)) || ["capture.label", "search.label", "inspector.fact-label"].contains(id)
+        if kind == .button { return true }
+        if kind == .panel { return ["focused", "left", "right", "far_left", "far_right"].contains(id) }
+        guard kind == .label else { return false }
+        return id.hasSuffix(".caption") || id.hasSuffix(".label") ||
+            ["inspector.fact-label", "heading", "layers_heading", "path_label", "node_heading", "job_heading",
+             "title", "guidance", "codeLabel"].contains(id)
     }
 
     // ------------------------=
@@ -396,8 +402,7 @@ struct AppSceneDocument: Codable, Equatable {
         try registered.validate()
         guard !registered.apps.isEmpty else { throw UIKitIssue.invalid("Runtime screen registry is empty") }
         try document.validateBindings(against: registered)
-        // The current native adapter encodes geometry only. Reject unsupported edits
-        // rather than saving a style or label which the OS would silently ignore.
+        // The registry describes factory defaults. Persist user styling separately in appearance.
         for app in document.apps {
             for screen in app.screens {
                 let reference = registered.apps.first { $0.id == app.id }!.screens.first { $0.id == screen.id }!
@@ -413,7 +418,7 @@ struct AppSceneDocument: Codable, Equatable {
                         guard let binding = reference.element(item.id), item.text == binding.text,
                               item.fontSize == binding.fontSize, item.hidden == binding.hidden,
                               item.material == binding.material else {
-                            throw UIKitIssue.invalid("This runtime binding supports geometry edits only: \(item.id)")
+                            throw UIKitIssue.invalid("Edit this control through its appearance properties: \(item.id)")
                         }
                         try validateProjection(item.children)
                     }

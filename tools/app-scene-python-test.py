@@ -127,6 +127,28 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(label.cget('text'), 'Busy')
 
     # ------------------------=
+    # FUNC: test_field_skin_retains_native_value
+    # DESC: Edits a bound field through its new skin and restores its original font and style.
+    # ------------------=
+    def test_field_skin_retains_native_value(self):
+        from tkinter import ttk
+        from infinity_uikit import workspace_controls
+        style = ttk.Style(self.root)
+        workspace_controls(self.root, style)
+        item = self.document['apps'][0]['screens'][0]['elements'][0]['children'][0]
+        item.update(kind='field', appearance=dict(surface='primary', family='IBM Plex Mono', pixels=22))
+        self.registry['save'] = ('panel', 'field')
+        value = tk.StringVar(value='A')
+        entry = ttk.Entry(self.panel, textvariable=value)
+        original = [str(entry.cget(key)) for key in ('style', 'font')]
+        self.adapter = ScreenBindings(self.root, self.records(), {'panel': self.panel, 'save': entry})
+        self.assertEqual(style.layout(entry.cget('style'))[0][0], style.layout('Accent.TButton')[0][0])
+        entry.insert('end', 'B')
+        self.assertEqual(value.get(), 'AB')
+        self.adapter.close()
+        self.assertEqual([str(entry.cget(key)) for key in ('style', 'font')], original)
+
+    # ------------------------=
     # FUNC: test_invalid_binding_leaves_layout_intact
     # DESC: Rejects detached, missing, out-of-bounds and mistyped bindings before touching widgets.
     # ------------------=

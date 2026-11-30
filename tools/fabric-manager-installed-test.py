@@ -34,8 +34,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--reuse-installed', action='store_true')
     parser.add_argument('--update-kernel', type=Path)
+    parser.add_argument('--work', type=Path, default=Path('build/validation/fabric-manager-installed'))
     options = parser.parse_args()
-    work = ROOT / 'build/validation/fabric-manager-installed'
+    work = (ROOT / options.work).resolve()
+    work.relative_to(ROOT / 'build/validation')
     artifacts = work / 'artifacts'
     work.mkdir(parents=True, exist_ok=options.reuse_installed)
     artifacts.mkdir(exist_ok=options.reuse_installed)

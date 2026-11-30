@@ -81,7 +81,7 @@ pub(super) fn paint_card(
     let pill_w = (d.ui_text_width_weighted(app_name, 1, true) + 32).min(p.2.saturating_sub(32));
     let pill_x = p.0 + (p.2 - pill_w) / 2;
     let pill_y = p.1 + p.3 - pill_h - 16;
-    if let Some(style) = style {
+    if let Some(style) = style.filter(|s| s.caption.is_some() || s.face != 0 || s.pixels != 0) {
         let r = crate::ui::geometry::Rect { x:(p.0+8) as i32, y:pill_y as i32, width:p.2.saturating_sub(16) as u32, height:pill_h as u32 };
         d.glass_label_pill(r.x as usize,pill_y,r.width as usize,pill_h,b"",selected);
         d.authored_caption(r,&style,app_name,(227,238,247),24,1,true);

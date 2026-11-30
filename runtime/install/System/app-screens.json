@@ -5520,6 +5520,7 @@
                 {
                   "id": "search.refresh",
                   "title": "Refresh",
+                  "appearance": {"caption": "Refresh nodes", "family": "Inter", "pixels": 18, "surface": "secondary"},
                   "text": "",
                   "kind": "button",
                   "frame": {
@@ -6081,6 +6082,7 @@
                 {
                   "id": "search.refresh",
                   "title": "Refresh",
+                  "appearance": {"caption": "Refresh nodes", "family": "Inter", "pixels": 18, "surface": "secondary"},
                   "text": "",
                   "kind": "button",
                   "frame": {

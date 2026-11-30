@@ -64,7 +64,14 @@ fn personalization_panels_and_pointer_pixels() {
 use crate::primitives::UI_FONT_CELL_HEIGHT;
 #[path = "../kernel/core/bootstrap/holographic_card.rs"]
 mod holographic_card;
-use holographic_card::paint_card;
+// ------------------------=
+// FUNC: paint_card
+// DESC: Renders the production fallback thumbnail for shelf fixtures without retained window surfaces.
+// ------------------=
+fn paint_card(d: &mut DisplayDevice, preview: &crate::ui::spatial::Preview,
+              bounds: (usize,usize,usize,usize), selected: bool, key: &[u8]) {
+    holographic_card::paint_card(d, preview.app, bounds, selected, key, |_, _| false);
+}
 
 #[test]
 // ------------------------=
@@ -193,7 +200,7 @@ fn holographic_glass_cards_render_on_isolated_stage() {
     let before=pixels.clone();
     for (app,p,selected) in [(0,(150,280,330,290),false),(4,(960,280,330,290),false),(2,(470,235,500,395),true)] {
         let mut preview=crate::ui::spatial::Preview::EMPTY; preview.app=app;
-        holographic_card::paint_card(&mut d,&preview,p,selected);
+        paint_card(&mut d, &preview, p, selected, if selected { b"focused" } else { b"left" });
     }
     assert_ne!(pixels,before);
     assert_eq!(&pixels[..width*200],&before[..width*200]);
