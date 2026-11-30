@@ -1208,6 +1208,49 @@
           "height": 300,
           "elements": [
             {
+              "id": "tabs",
+              "title": "Tab strip",
+              "text": "",
+              "kind": "panel",
+              "frame": {
+                "x": 16,
+                "y": 12,
+                "width": 1004,
+                "height": 36
+              },
+              "anchors": [
+                "left",
+                "right",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "favorite",
+              "title": "Favorite star",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 16,
+                "y": 132,
+                "width": 28,
+                "height": 28
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 14,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
               "id": "file_menu",
               "title": "File",
               "text": "",

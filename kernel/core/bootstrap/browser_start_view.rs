@@ -245,3 +245,35 @@ impl DisplayDevice {
         self.browser_label_color(r,text,pixels,center,(222,228,246));
     }
 }
+
+impl DisplayDevice {
+    // ------------------------=
+    // FUNC: browser_named_tab
+    // DESC: Composes the same themed tab, title and close control in Studio and the desktop.
+    // ------------------=
+    pub(super) fn browser_named_tab(&mut self,tab:Viewport,close:Viewport,title:&[u8],active:bool,hover:bool,hovered_close:bool,scale:usize) {
+            self.browser_tab(tab,active,hover);
+            if tab.width>=112*scale as u32 {
+                self.browser_glyph(Viewport{x:tab.x+20*scale as i32,y:tab.y+10*scale as i32,width:16*scale as u32,height:16*scale as u32},10,true,scale);
+            }
+            self.browser_label(Viewport{x:tab.x+44*scale as i32,y:tab.y+10*scale as i32,
+                width:tab.width.saturating_sub(92*scale as u32),height:20*scale as u32},
+                title,14*scale,false);
+            if hover && hovered_close {
+                let (r,g,b)={let c=self.active_accent_rgb();((c>>16)as u8,(c>>8)as u8,c as u8)};
+                self.fill_rounded_rect_alpha(close.x as usize,close.y as usize,close.width as usize,close.height as usize,6*scale,r,g,b,48);
+            }
+            self.browser_glyph(close,9,true,scale);
+    }
+        // ------------------------=
+    // FUNC: browser_tab
+    // DESC: Paints soft sloping tabs using the current OS Primary and Accent colors.
+    // ------------------=
+    fn browser_tab(&mut self,r:Viewport,active:bool,hover:bool) {
+        let primary=self.active_primary_rgb();let accent=self.active_accent_rgb();
+        for y in 0..r.height {for x in 0..r.width {
+            let (red,green,blue,alpha)=infinity_browser_core::tab_style::themed_pixel(r.width,r.height,x,y,active,hover,primary,accent);
+            if alpha!=0 {self.blend_color(r.x+x as i32,r.y+y as i32,red,green,blue,alpha);}
+        }}
+    }
+}

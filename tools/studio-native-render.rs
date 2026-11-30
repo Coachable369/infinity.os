@@ -192,6 +192,14 @@ fn render_browser_page(width:usize,height:usize,screen:u8)->Vec<u8> {
             let [r,g,b]=infinity_browser_core::tab_style::toolbar_color(display.active_primary_rgb());
             display.fill_rect(0,0,width,height,r,g,b);
             display.browser_welcome(layout.content,1,0,0);
+            let layout=layout.with_tab_count(1);
+            if let Some((tab,close))=layout.tab(0,1) {
+                display.browser_named_tab(tab,close,b"Welcome",true,false,false,1);
+            }
+            display.browser_glyph(layout.new_tab,11,true,1);
+            display.browser_glyph(layout.favorite,12,true,1);
+            display.browser_label(infinity_browser_core::Viewport{x:layout.favorite.x+36,y:layout.favorite.y+7,
+                width:layout.favorites.width.saturating_sub(160),height:20},b"Save a favorite with the star or Ctrl+D",14,false);
             display.browser_navigation(&layout,0,0,1,0,0,true,false,false,false,b"",0);
         }
     } else if screen==1 {display.browser_preferences(area,1,0,infinity_browser_core::settings::Settings::new(),false,0,0);}

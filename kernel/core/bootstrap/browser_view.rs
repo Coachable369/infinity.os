@@ -7,12 +7,6 @@ static mut REVISION:Option<u64>=None;
 static mut PAGE_KEY:Option<infinity_browser_core::damage::PageKey>=None;
 static mut FRAME:Option<Frame<'static,16384000>>=None;
 
-// ------------------------=
-// FUNC: rgb
-// DESC: Unpacks the shared sapphire design recipe without allocating.
-// ------------------=
-fn rgb(value:u32)->(u8,u8,u8) {((value>>16) as u8,(value>>8) as u8,value as u8)}
-
 impl DisplayDevice {
     // ------------------------=
     // FUNC: browser_window
@@ -62,18 +56,9 @@ impl DisplayDevice {
         for index in 0..tab_count {
             let Some((tab,close))=layout.tab(index,tab_count) else {continue;};
             let tab=offset(tab);let close=offset(close);let entry=&view.tabs[index];
-            self.browser_tab(tab,view.welcome_open || entry.id==view.active_tab,entry.id==view.hovered_tab);
-            if tab.width>=112*scale as u32 {
-                self.browser_glyph(Viewport{x:tab.x+20*scale as i32,y:tab.y+10*scale as i32,width:16*scale as u32,height:16*scale as u32},10,true,scale);
-            }
-            self.browser_label(Viewport{x:tab.x+44*scale as i32,y:tab.y+10*scale as i32,
-                width:tab.width.saturating_sub(92*scale as u32),height:20*scale as u32},
-                if view.welcome_open {b"Welcome"}else if entry.length==0 {b"New tab"}else{&entry.title[..entry.length]},14*scale,false);
-            if view.hovered_tab==entry.id && view.hovered_close {
-                let (r,g,b)=rgb(self.active_accent_rgb());
-                self.fill_rounded_rect_alpha(close.x as usize,close.y as usize,close.width as usize,close.height as usize,6*scale,r,g,b,48);
-            }
-            self.browser_glyph(close,9,true,scale);
+            let title:&[u8]=if view.welcome_open {b"Welcome"}else if entry.length==0 {b"New tab"}else{&entry.title[..entry.length]};
+            self.browser_named_tab(tab,close,title,view.welcome_open || entry.id==view.active_tab,
+                entry.id==view.hovered_tab,view.hovered_close,scale);
         }
         let new_tab=offset(layout.new_tab);
         self.browser_glyph(new_tab,11,true,scale);
@@ -238,17 +223,7 @@ impl DisplayDevice {
         }
     }
 
-        // ------------------------=
-    // FUNC: browser_tab
-    // DESC: Paints soft sloping tabs using the current OS Primary and Accent colors.
-    // ------------------=
-    fn browser_tab(&mut self,r:Viewport,active:bool,hover:bool) {
-        let primary=self.active_primary_rgb();let accent=self.active_accent_rgb();
-        for y in 0..r.height {for x in 0..r.width {
-            let (red,green,blue,alpha)=infinity_browser_core::tab_style::themed_pixel(r.width,r.height,x,y,active,hover,primary,accent);
-            if alpha!=0 {self.blend_color(r.x+x as i32,r.y+y as i32,red,green,blue,alpha);}
-        }}
-    }
+
 
         // ------------------------=
     // FUNC: browser_download_button

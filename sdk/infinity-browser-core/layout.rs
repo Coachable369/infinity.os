@@ -7,6 +7,7 @@ pub const MENU_PADDING: u32 = 6;
 pub enum Control { Back, Forward, Reload, Address, Go, Downloads, Menu, FileMenu, SettingsMenu, Minimize, Maximize, Close, Content, NewTab, Favorite, FavoritesPrevious, FavoritesNext }
 
 pub struct Layout {
+    scale:u32,
     pub file_menu:Viewport,
     pub settings_menu:Viewport,
     pub edit_menu:Viewport,
@@ -41,7 +42,7 @@ impl Layout {
     // DESC: Expands the downloads drawer within page bounds without changing viewport or action targets.
     // ------------------=
     pub fn with_download_list(mut self,count:usize)->Self {
-        let scale=self.tabs.height/36;
+        let scale=self.scale;
         let extra=(count.min(8) as u32*28*scale).min(self.download_card.y.saturating_sub(self.content.y+8*scale as i32).max(0)as u32);
         self.download_card.y-=extra as i32;self.download_card.height+=extra;self
     }
@@ -50,7 +51,7 @@ impl Layout {
     // DESC: Shares bounded search field and previous, next, close targets with the native painter.
     // ------------------=
     pub fn find_control(&self,index:usize)->Viewport {
-        let s=self.tabs.height/36;let c=self.content;
+        let s=self.scale;let c=self.content;
         if index==0 {Viewport{x:c.x+8*s as i32,y:c.y+4*s as i32,width:c.width-144*s,height:32*s}}
         else {Viewport{x:c.x+c.width as i32-((4-index) as u32*40*s) as i32,y:c.y+4*s as i32,width:32*s,height:32*s}}
     }
@@ -60,7 +61,7 @@ impl Layout {
     // ------------------=
     pub fn menu_item(&self,menu:u8,index:usize)->Option<Viewport> {
         if index>=match menu {1=>3,2|3=>1,4=>8,_=>0} {return None;}
-        let s=self.tabs.height/36;let anchor=match menu {1=>self.file_menu,2=>self.settings_menu,3=>self.edit_menu,_=>self.view_menu};
+        let s=self.scale;let anchor=match menu {1=>self.file_menu,2=>self.settings_menu,3=>self.edit_menu,_=>self.view_menu};
         let top=anchor.y+anchor.height as i32+(MENU_PADDING*s)as i32;
         let height=if menu==4 {(MENU_ROW_HEIGHT*s).min((self.status.y-top).max(0) as u32/8)}else{MENU_ROW_HEIGHT*s};
         Some(Viewport{x:anchor.x+4*s as i32,y:top+(index as u32*height) as i32,
@@ -81,7 +82,7 @@ impl Layout {
     // ------------------=
     pub fn with_tab_count(mut self,count:usize)->Self {
         if let Some((last,_))=count.checked_sub(1).and_then(|index|self.tab(index,count)) {
-            self.new_tab.x=last.x+last.width as i32+(8*self.tabs.height/36) as i32;
+            self.new_tab.x=last.x+last.width as i32+(8*self.scale) as i32;
         }
         self
     }
@@ -110,6 +111,7 @@ impl Layout {
         let favorites_y = title_height + menu_height + toolbar_height;
         let content_y = favorites_y + 36*scale;
         Some(Self {
+            scale,
             file_menu:rect(gutter,title_height,56*scale,menu_height),
             settings_menu:rect(gutter+64*scale,title_height,88*scale,menu_height),
             edit_menu:rect(gutter+160*scale,title_height,56*scale,menu_height),
@@ -163,13 +165,13 @@ impl Layout {
     // FUNC: favorite_slots
     // DESC: Keeps readable favorites targets and reserves fixed overflow controls.
     // ------------------=
-    pub fn favorite_slots(&self)->usize {let scale=self.tabs.height/36;((self.favorites.width-144*scale)/(144*scale)).max(1) as usize}
+    pub fn favorite_slots(&self)->usize {let scale=self.scale;((self.favorites.width-144*scale)/(144*scale)).max(1) as usize}
     // ------------------------=
     // FUNC: favorite_item
     // DESC: Shares exact favorite row geometry between painting and pointer dispatch.
     // ------------------=
     pub fn favorite_item(&self,index:usize)->Option<Viewport> {
-        if index>=self.favorite_slots() {return None;}let scale=self.tabs.height/36;
+        if index>=self.favorite_slots() {return None;}let scale=self.scale;
         Some(Viewport{x:((52+144*index as u32)*scale) as i32,y:self.favorites.y+(4*scale) as i32,width:136*scale,height:28*scale})
     }
     // ------------------------=
@@ -178,10 +180,10 @@ impl Layout {
     // ------------------=
     pub fn tab(&self, index: usize, count: usize) -> Option<(Viewport, Viewport)> {
         if count == 0 || count > 8 || index >= count {return None;}
-        let scale = self.tabs.height / 36;
+        let scale = self.scale;
         let slot = (self.tabs.width / count as u32).min(232 * scale);
         let tab = Viewport { x: self.tabs.x + (index as u32 * slot) as i32,
-            y: self.tabs.y, width: slot - 8 * scale, height: 36 * scale };
+            y: self.tabs.y, width: slot.saturating_sub(8 * scale), height: self.tabs.height };
         let close_inset = (40 * scale).min(tab.width / 2 + 12 * scale);
         let close = Viewport { x: tab.x + tab.width as i32 - close_inset as i32,
             y: tab.y + (6 * scale) as i32, width: 24 * scale, height: 24 * scale };

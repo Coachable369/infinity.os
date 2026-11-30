@@ -71,6 +71,8 @@ pub fn chrome_layout(width:u32,height:u32,scale:u32)->Option<infinity_browser_co
         (b"browser.navigation.settings_menu".as_slice(), &mut layout.settings_menu),
         (b"browser.navigation.edit_menu".as_slice(), &mut layout.edit_menu),
         (b"browser.navigation.view_menu".as_slice(), &mut layout.view_menu),
+        (b"browser.navigation.tabs".as_slice(), &mut layout.tabs),
+        (b"browser.navigation.favorite".as_slice(), &mut layout.favorite),
         (b"browser.navigation.back".as_slice(), &mut layout.back),
         (b"browser.navigation.forward".as_slice(), &mut layout.forward),
         (b"browser.navigation.reload".as_slice(), &mut layout.reload),
