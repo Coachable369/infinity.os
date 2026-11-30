@@ -78,6 +78,10 @@ def workspace_header(root, menus, search_label, submit):
     if style.theme_use() != "clam":
         style.theme_use("clam")
     workspace_controls(root._root(), style)
+    style.layout("Workspace.TMenubutton", [("Menubutton.padding", {"sticky": "nsew", "children":
+        [("Menubutton.label", {"sticky": "w"})]})])
+    style.configure("Workspace.TMenubutton", padding=(8, 2), relief="flat")
+    style.map("Workspace.TMenubutton", background=[("active", COLORS["accent"]), ("focus", COLORS["accent"])])
     surface = COLORS["panel"]
     menu = tk.Frame(root, height=MENU_HEIGHT, bg=surface)
     menu.pack(fill="x")

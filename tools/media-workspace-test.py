@@ -68,7 +68,7 @@ try:
         for widget, expected in (("menu", 36), ("search", 48)):
             assert player.library_scene.widgets[widget].winfo_height() == expected
         player.library_query.set("absent")
-        assert player.library_items.size() == 0 and player.play_selection["state"] == "disabled"
+        assert player.library_items.size() == 0 and player.play_selection.instate(["disabled"])
         opened = []
         player.open = opened.append
         player.library_query.set("aurora")

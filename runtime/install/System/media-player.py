@@ -2,6 +2,7 @@
 import sys
 import time
 import tkinter as tk
+from tkinter import ttk
 import _infinity_media as codec
 
 from infinity_uikit import workspace_header
@@ -34,7 +35,6 @@ class Player:
         self.pcm = bytearray()
         self.target = self.duration = self.position = 0.0
         self.playing = self.dragging = self.eof = False
-        self.buttons = {}
         self.paths = []
         self.current = None
         self.ticket = None
@@ -119,18 +119,8 @@ class Player:
     # DESC: Creates a keyboard-accessible transport control.
     # ------------------=
     def button(self, parent, label, action, primary=False):
-        if primary not in self.buttons:
-            self.buttons[primary] = [tk.PhotoImage(data=codec.io(6, b"", int(primary)+2*state),
-                                                  format="PPM") for state in range(3)]
-        normal, hover, pressed = self.buttons[primary]
-        button = tk.Button(parent, text=label, command=action, image=normal, compound="center",
-                           bg=NAVY, fg=LIGHT, activebackground=NAVY, activeforeground=LIGHT,
-                           relief="flat", borderwidth=0, padx=0, pady=0, highlightthickness=0,
-                           font=("Inter", 11))
-        for event, image in (("<Enter>",hover),("<Leave>",normal),("<ButtonPress-1>",pressed),
-                             ("<ButtonRelease-1>",hover),("<FocusIn>",hover),("<FocusOut>",normal)):
-            button.bind(event, lambda e, img=image: button.configure(image=img), add="+")
-        return button
+        return ttk.Button(parent, text=label, command=action,
+                          style="Accent.TButton" if primary else "TButton")
 
     # ------------------------=
     # FUNC: scan

@@ -178,6 +178,8 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     // ------------------=
     static func applicationScreenIndex(app: String, screen: String, searching: Bool) throws -> Int {
         switch (app, screen) {
+        case ("media", "workspace"), ("memory", "workspace"): return 0
+        case ("media", "library"): return 1
         case ("editor", "workspace"): return searching ? 2 : 0
         case ("editor", "unsaved"): return 1
         case ("terminal", "workspace"): return searching ? 2 : 0
@@ -199,6 +201,15 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     // ------------------=
     @MainActor static func captureAppScene(_ store: TemplateStore, screen: AppScene,
                                          viewport: NativePreviewViewport? = nil, searching: Bool = false) throws -> Self {
+        if let app = ["media", "memory"].first(where: { store.appScenes.screens($0).contains(screen) }),
+           let root = store.projectRoot {
+            let design = AppDesignStore.Document(apps: store.appDesigns.designs)
+            return Self(projectRoot: root, template: try JSONEncoder().encode(store.appScenes.document),
+                kind: app, screen: try applicationScreenIndex(app: app, screen: screen.id, searching: false),
+                width: viewport?.width ?? screen.width, height: viewport?.height ?? screen.height,
+                atlas: Data(), glyphs: Data(), styles: Data(), background: Data(), assets: [],
+                tokens: try JSONEncoder().encode(design))
+        }
         guard ["editor", "tasks", "terminal"].contains(where: { store.appScenes.screens($0).contains(screen) }) else {
             throw NativePreviewIssue.invalid("This application has no native scene preview adapter yet")
         }
@@ -435,7 +446,17 @@ struct NativePreviewRunner: NativePreviewRunning {
                 let candidates = [executableOverride, Bundle.main.executableURL?.deletingLastPathComponent().appending(path: "InfinityStudioNativeRenderer"),
                     root.appending(path: "builds/.studio-work/behavior-tests/infinity-studio-native-renderer"),
                     root.appending(path: "builds/InfinityOS Installer Studio.app/Contents/MacOS/InfinityStudioNativeRenderer")].compactMap { $0 }
-                guard let executable = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0.path) }) else {
+                let executable: URL
+                if ["media", "memory"].contains(snapshot.kind) {
+                    let path = Bundle.main.url(forResource: "preview-python", withExtension: nil)
+                        .flatMap { try? String(contentsOf: $0, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines) }
+                    executable = URL(fileURLWithPath: path ?? "/usr/bin/env")
+                    arguments = (path == nil ? ["python3"] : []) + [root.appending(path: "tools/studio-tk-preview.py").path,
+                        snapshot.kind, String(snapshot.screen), template.path, tokens.path, output.path,
+                        String(snapshot.width), String(snapshot.height)]
+                } else if let renderer = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0.path) }) {
+                    executable = renderer
+                } else {
                     throw NativePreviewIssue.invalid("Native renderer is not installed. Build Infinity Studio through build-kit studio.")
                 }
                 let process = Process(), errors = Pipe()

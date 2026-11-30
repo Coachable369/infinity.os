@@ -36,6 +36,7 @@ swift build "${swift_paths[@]}" --package-path "$script_dir" -c release
 
 rm -rf "$app_dir"
 mkdir -p "$contents_dir/MacOS" "$contents_dir/Resources"
+python3 -c 'import sys, tkinter; assert tkinter.TkVersion >= 8.6, "Studio previews require Tk 8.6+"; print(sys._base_executable)' > "$contents_dir/Resources/preview-python"
 cp "$binary_dir/InfinityInstallerStudio" "$contents_dir/MacOS/InfinityInstallerStudio"
 cp "$studio_work/behavior-tests/infinity-studio-native-renderer" "$contents_dir/MacOS/InfinityStudioNativeRenderer"
 cp "$repo_dir/assets/boot/settings-screens.infinityui" "$contents_dir/Resources/settings-screens.infinityui"

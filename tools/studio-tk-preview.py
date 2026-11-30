@@ -1,0 +1,132 @@
+"""Render installed Tk application widgets against Studio's unsaved screen document on macOS."""
+import ctypes
+from pathlib import Path
+import runpy
+import sys
+import tkinter as tk
+import _tkinter
+from types import SimpleNamespace
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+SYSTEM = ROOT / "runtime/install/System"
+sys.path[:0] = [str(ROOT / "sdk/python"), str(SYSTEM)]
+import infinity_app_design
+
+
+class XImage(ctypes.Structure):
+    """Prefix of Tk's XImage including the native destructor in its function table."""
+    _fields_ = ([(key, ctypes.c_int) for key in ("width", "height", "xoffset", "format")]
+                + [("data", ctypes.c_void_p)]
+                + [(key, ctypes.c_int) for key in ("order", "unit", "bitorder", "pad", "depth", "stride", "bits")]
+                + [(key, ctypes.c_ulong) for key in ("red", "green", "blue")]
+                + [(key, ctypes.c_void_p) for key in ("userdata", "create", "destroy")])
+
+
+# ------------------------=
+# FUNC: capture
+# DESC: Copies the mapped Tk window backing store into straight RGBA and releases its native image.
+# ------------------=
+def capture(window, width, height):
+    native = ctypes.CDLL(_tkinter.__file__)
+    pointer = ctypes.c_void_p
+    ulong = ctypes.c_ulong
+    native.Tk_MainWindow.argtypes = [pointer]
+    native.Tk_MainWindow.restype = ctypes.POINTER(pointer)
+    display = native.Tk_MainWindow(window.tk.interpaddr())[0]
+    native.XGetImage.argtypes = [pointer, ulong, ctypes.c_int, ctypes.c_int, ctypes.c_uint, ctypes.c_uint, ulong, ctypes.c_int]
+    native.XGetImage.restype = ctypes.POINTER(XImage)
+    image = native.XGetImage(display, window.winfo_id(), 0, 0, width, height, -1, 2)
+    if not image:
+        raise RuntimeError("Tk could not capture its backing store")
+    try:
+        info = image.contents
+        if ((info.width, info.height, info.bits, info.order) != (width, height, 32, 0)
+                or (info.red, info.green, info.blue) != (0xff0000, 0xff00, 0xff)
+                or not width*4 <= info.stride <= width*4+256):
+            raise RuntimeError("Unsupported Tk backing-store format")
+        data = ctypes.string_at(info.data, info.stride * height)
+        if info.stride != width*4:
+            data = b"".join(data[i:i+width*4] for i in range(0, len(data), info.stride))
+        rgba = bytearray(len(data))
+        rgba[0::4], rgba[1::4], rgba[2::4] = data[2::4], data[1::4], data[0::4]
+        rgba[3::4] = b"\xff" * (width*height)
+        return rgba
+    finally:
+        ctypes.CFUNCTYPE(ctypes.c_int, ctypes.POINTER(XImage))(image.contents.destroy)(image)
+
+
+# ------------------------=
+# FUNC: render
+# DESC: Instantiates the real application with a read-only example catalog and applies the draft bindings.
+# ------------------=
+def render(kind, index, scene, design, output, width, height):
+    if not (320 <= width <= 3840 and 240 <= height <= 2160):
+        raise ValueError("Invalid preview size")
+    catalog = ("Blue Night.mp3", "Aurora.wav")
+
+    # ------------------------=
+    # FUNC: media_io
+    # DESC: Supplies guest artwork and library reads without acquiring a playback device.
+    # ------------------=
+    def media_io(op, data, item):
+        if op == 0 and 0 <= item < len(catalog):
+            return catalog[item]
+        if op == 2:
+            return 48000
+
+    original_image = tk.PhotoImage
+    original_load = infinity_app_design.load
+    modules = {"_infinity_media": SimpleNamespace(io=media_io),
+               "_infinity_app": SimpleNamespace(memory_request=lambda *_: b"summary\t0\t0\t0\t0")}
+
+    # ------------------------=
+    # FUNC: image
+    # DESC: Resolves the installed cover artwork on the Studio host.
+    # ------------------=
+    def image(*args, **kwargs):
+        if kwargs.get("file") == "/System/media-cover.png":
+            kwargs["file"] = str(SYSTEM / "media-cover.png")
+        return original_image(*args, **kwargs)
+
+    root = tk.Tk()
+    try:
+        root.overrideredirect(True)
+        root.attributes("-alpha", 0)
+        with patch.dict(sys.modules, modules), patch.object(tk, "PhotoImage", image), patch.object(
+            infinity_app_design, "load", lambda app, path=None: original_load(app, design)
+        ), patch.object(tk.Misc, "focus_force"), patch.object(tk.Misc, "focus_set"):
+            window = root
+            if kind == "media":
+                player = runpy.run_path(str(SYSTEM / "media-player.py"))["Player"](root, scene_path=scene)
+                bindings = player.workspace_scene
+                if index == 1:
+                    player.library()
+                    window = player.picker
+                    bindings = player.library_scene
+            elif kind == "memory" and index == 0:
+                browser = runpy.run_path(str(SYSTEM / "infinity-memory.py"))["Browser"](root, scene_path=scene)
+                bindings = browser.scene
+            else:
+                raise ValueError("Unknown application screen")
+            if not bindings:
+                raise ValueError("Application rejected its screen bindings")
+            for event in root.tk.call("after", "info"):
+                if root.tk.call("after", "info", event)[1] == "timer":
+                    root.after_cancel(event)
+            window.overrideredirect(True)
+            window.attributes("-alpha", 0)
+            window.minsize(1, 1)
+            window.maxsize(width, height)
+            window.geometry(f"{width}x{height}")
+            root.update()
+            if (window.winfo_width(), window.winfo_height()) != (width, height):
+                raise RuntimeError("Tk did not apply the requested viewport")
+            Path(output).write_bytes(capture(window, width, height))
+    finally:
+        root.destroy()
+
+
+if __name__ == "__main__":
+    kind, index, scene, design, output, width, height = sys.argv[1:]
+    render(kind, int(index), scene, design, output, int(width), int(height))
