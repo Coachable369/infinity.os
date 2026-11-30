@@ -2159,10 +2159,10 @@ impl ConsoleRuntime {
         if !geometry.toolbar.contains(point) && !geometry.content.contains(point) {
             return false;
         }
-        if self.activate_task_management_pointer(geometry, point, scale) { return true; }
         let menu_width = 232 * scale as i32;
-        if point_y >= toolbar_top
-            && point_y < toolbar_top + geometry.toolbar.height as i32
+        if crate::ui::task_management::current().state.tab == crate::ui::task_management::Tab::Processes
+            && point_y >= toolbar_top + 6 * scale as i32
+            && point_y < toolbar_top + geometry.toolbar.height as i32 - 6 * scale as i32
             && point_x >= toolbar_left + 10 * scale as i32
             && point_x < toolbar_left + 104 * scale as i32
         {
@@ -2177,10 +2177,9 @@ impl ConsoleRuntime {
                 && point_y >= menu_top
                 && point_y < menu_top + (crate::ui::app_menu::panel_height(8,false)*scale) as i32
             {
-                let action = ((point_y - menu_top
-                    - (crate::ui::app_menu::PANEL_PADDING*scale) as i32)
-                    / (crate::ui::app_menu::ROW_HEIGHT*scale) as i32)
-                    .clamp(0, 7) as u8;
+                let Some(action) = crate::ui::app_menu::row_at(point_y - menu_top, 8, scale) else {
+                    return true;
+                };
                 self.shell_menu = 0;
                 match action {
                     0 => {
@@ -2198,6 +2197,7 @@ impl ConsoleRuntime {
             }
             self.shell_menu = 0;
         }
+        if self.activate_task_management_pointer(geometry, point, scale) { return true; }
         if let Some(row) = layout.task_manager_process_row(self.pointer_x, self.pointer_y, geometry)
         {
             self.task_manager_selected = self.task_manager_scroll + row;
@@ -2268,8 +2268,9 @@ impl ConsoleRuntime {
             && point_y >= menu_top
             && point_y < menu_top + (crate::ui::app_menu::panel_height(4,false) as i32 * scale)
         {
-            let row = ((point_y-menu_top-(crate::ui::app_menu::PANEL_PADDING as i32*scale))
-                /(crate::ui::app_menu::ROW_HEIGHT as i32*scale)).clamp(0,3);
+            let Some(row) = crate::ui::app_menu::row_at(point_y - menu_top, 4, scale as usize) else {
+                return true;
+            };
             self.shell_menu = 0;
             let image = match self.desktop_app {
                 DesktopAppKind::TextEditor => crate::runtime::task_manager::IMAGE_TEXT_EDITOR,

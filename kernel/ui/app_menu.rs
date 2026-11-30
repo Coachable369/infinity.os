@@ -42,9 +42,39 @@ pub const fn panel_height(rows: usize, overflow: bool) -> usize {
     PANEL_PADDING * 2 + rows * ROW_HEIGHT + if overflow { SCROLL_ROW_HEIGHT * 2 } else { 0 }
 }
 
+// ------------------------=
+// FUNC: row_at
+// DESC: Returns the visible action under a pointer, excluding the menu's padding.
+// ------------------=
+pub fn row_at(offset: i32, rows: usize, scale: usize) -> Option<usize> {
+    let logical = usize::try_from(offset).ok()? / scale.max(1);
+    let row = logical.checked_sub(PANEL_PADDING)? / ROW_HEIGHT;
+    (row < rows).then_some(row)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // ------------------------=
+    // FUNC: padding_never_activates_a_command
+    // DESC: Checks every pixel across scaled four- and eight-command menus.
+    // ------------------=
+    #[test]
+    fn padding_never_activates_a_command() {
+        for rows in [4, 8] {
+            for scale in [1, 2, 3] {
+                let height = panel_height(rows, false) * scale;
+                for y in -1..=height as i32 {
+                    let expected = (0..rows).find(|index| {
+                        let start = ((PANEL_PADDING + index * ROW_HEIGHT) * scale) as i32;
+                        (start..start + (ROW_HEIGHT * scale) as i32).contains(&y)
+                    });
+                    assert_eq!(row_at(y, rows, scale), expected);
+                }
+            }
+        }
+    }
 
     // ------------------------=
     // FUNC: focused_rows_scroll_continuously
