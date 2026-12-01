@@ -16,6 +16,20 @@ const MENU_METRICS: &[u8] = include_bytes!("../../../assets/fonts/InfinityBrowse
 const MENU_KERN: &[u8] = include_bytes!("../../../assets/fonts/InfinityBrowser-Regular-14.kern");
 impl super::DisplayDevice {
     // ------------------------=
+    // FUNC: editor_window_substrate
+    // DESC: Paints the shared Editor and Command Window surface beneath the compositor frame.
+    // ------------------=
+    pub(super) fn editor_window_substrate(&mut self, w: Rect, s: usize) {
+        let x = w.x.max(0) as usize;
+        let y = w.y.max(0) as usize;
+        self.window_substrate(w, crate::ui::panel_recipe::Material {
+            fill: self.active_accent_surface(crate::ui::skin::AccentSurface::Header),
+            edge: self.active_accent_surface(crate::ui::skin::AccentSurface::WindowOutline),
+            opacity: 255, edge_opacity: 0, focus: 0, pressed: false, scale: s }, 0);
+        self.fill_rect(x + s, y + 46 * s, (w.width as usize).saturating_sub(2 * s), s, 33, 58, 85);
+    }
+
+    // ------------------------=
     // FUNC: authored_caption
     // DESC: Aligns and clips the selected installed font inside its authored control.
     // ------------------=
@@ -50,7 +64,11 @@ impl super::DisplayDevice {
         let s=scale.max(1);
         let menus=if terminal {crate::ui::command_terminal::Layout::header_menus(toolbar,s)} else {crate::ui::task_management::header_menus(toolbar,content_height,s)};
         let row=Rect{x:toolbar.x,y:toolbar.y-36*s as i32,width:toolbar.width,height:36*s as u32};
-        self.fill_rect_alpha(row.x.max(0) as usize,row.y.max(0) as usize,row.width as usize,row.height as usize,9,27,53,248);
+        if terminal {
+            self.fill_rect(row.x.max(0) as usize, (row.bottom() - 1).max(0) as usize, row.width as usize, 1, 33, 58, 85);
+        } else {
+            self.fill_rect_alpha(row.x.max(0) as usize,row.y.max(0) as usize,row.width as usize,row.height as usize,9,27,53,248);
+        }
         for (index,label) in [b"File".as_slice(),b"Preferences",b"Performance"].into_iter().enumerate() {
             if index==1 && !terminal {continue;}
             let rect=menus[index];

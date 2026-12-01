@@ -98,6 +98,7 @@ fn render_editor(width:usize,height:usize,screen:u8)->Vec<u8> {
     if screen == 1 {
         display.desktop_editor_unsaved_dialog(window.window,b"Untitled",2,1);
     }
+    display.precision_window_frame(window.window,true,1);
     let mut rgba=Vec::with_capacity(width*height*4);
     for p in pixels {rgba.extend_from_slice(&[p as u8,(p>>8)as u8,(p>>16)as u8,255]);}
     rgba
@@ -224,8 +225,8 @@ fn render_terminal(width:usize,height:usize,screen:u8)->Vec<u8> {
     let mut pixels=vec![0u32;width*height];
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
         render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
-    display.fill_rect(0,0,width,height,9,21,34);
-    display.app_window_title(Rect{x:54,y:0,width:width.saturating_sub(170)as u32,height:48},crate::ui::app_design::title(2,b"Command Window"),(242,246,252),1);
+    display.editor_window_substrate(Rect{x:0,y:0,width:width as u32,height:height as u32},1);
+    display.app_window_title(Rect{x:54,y:0,width:width.saturating_sub(170)as u32,height:48},crate::ui::app_design::title(2,b"Command Window"),crate::app_style::TEXT,1);
     for index in 0..3{display.window_control(width.saturating_sub(106-index*34),11,26,index,false);}
     crate::ui::command_terminal::mutate(|shared| shared.menu = state.menu);
     display.native_application_menu(toolbar,body.height,true,0,1);

@@ -2092,35 +2092,40 @@ impl super::DisplayDevice {
             }
             return;
         }
-        let terminal_header = screen==8 && crate::ui::installer_template::navigation::scene()==0
-            && !crate::ui::native_uikit::presentation().active && !crate::ui::terminal_edit::inspect(|s|s.active)
+        let command_window = screen == 8 && crate::ui::installer_template::navigation::scene() == 0
+            && !crate::ui::native_uikit::presentation().active;
+        let terminal_header = command_window && !crate::ui::terminal_edit::inspect(|s|s.active)
             && crate::ui::command_terminal::inspect(|s|s.authorized);
         let menus=if screen==10 {crate::ui::task_management::header_menus(geometry.toolbar,geometry.content.height,scale)} else {crate::ui::command_terminal::Layout::header_menus(geometry.toolbar,scale)};
         if !content_only {
-            let (header_r, header_g, header_b) =
-                self.active_accent_surface(crate::ui::skin::AccentSurface::Header);
-            self.fill_rounded_rect_alpha(
-                left.saturating_sub(8 * scale),
-                top + 8 * scale,
-                width.saturating_add(16 * scale),
-                height,
-                20 * scale,
-                0,
-                2,
-                10,
-                120,
-            );
-            self.glass_window_substrate(geometry.window, true);
-            self.fill_rect_alpha(
-                left,
-                top,
-                width,
-                48 * scale,
-                header_r,
-                header_g,
-                header_b,
-                238,
-            );
+            if command_window {
+                self.editor_window_substrate(geometry.window, scale);
+            } else {
+                let (header_r, header_g, header_b) =
+                    self.active_accent_surface(crate::ui::skin::AccentSurface::Header);
+                self.fill_rounded_rect_alpha(
+                    left.saturating_sub(8 * scale),
+                    top + 8 * scale,
+                    width.saturating_add(16 * scale),
+                    height,
+                    20 * scale,
+                    0,
+                    2,
+                    10,
+                    120,
+                );
+                self.glass_window_substrate(geometry.window, true);
+                self.fill_rect_alpha(
+                    left,
+                    top,
+                    width,
+                    48 * scale,
+                    header_r,
+                    header_g,
+                    header_b,
+                    238,
+                );
+            }
             let icon_role = if screen == 9 {
                 49
             } else if screen == 10 {
@@ -2145,7 +2150,7 @@ impl super::DisplayDevice {
             self.app_window_title(crate::ui::geometry::Rect {
                 x:(left+54*scale) as i32,y:top as i32,
                 width:width.saturating_sub(170*scale) as u32,height:(48*scale) as u32,
-            },window_title,(242,246,252),scale);
+            },window_title,if command_window { super::app_style::TEXT } else { (242,246,252) },scale);
             if terminal_header || screen == 10 {
                 self.native_application_menu(geometry.toolbar,geometry.content.height, terminal_header, app_menu, scale);
             }
@@ -2161,16 +2166,18 @@ impl super::DisplayDevice {
                     maximized,
                 );
             }
-            self.fill_rect_alpha(
-                toolbar_left,
-                toolbar_top,
-                geometry.toolbar.width as usize,
-                geometry.toolbar.height as usize,
-                5,
-                22,
-                38,
-                224,
-            );
+            if !command_window {
+                self.fill_rect_alpha(
+                    toolbar_left,
+                    toolbar_top,
+                    geometry.toolbar.width as usize,
+                    geometry.toolbar.height as usize,
+                    5,
+                    22,
+                    38,
+                    224,
+                );
+            }
             if screen == 9 {
                 let toolbar = crate::ui::system_layout::SystemLayout::new(self.width, self.height)
                     .desktop_toolbar_geometry(geometry);
