@@ -33,7 +33,8 @@ def installed_guest(work, number, firmware, reuse=False):
     config = json.loads((work / "artifacts/environment.json").read_text())
     guest = INSTALLED.Guest(work, number, firmware, reuse=reuse,
                             width=1280, height=800, memory_mb=config.get("memory_mib_per_node", 16384),
-                            arch=config["arch"], acceleration=config["acceleration"])
+                            arch=config["arch"], acceleration=config["acceleration"],
+                            apple_gpu=number == config.get("apple_gpu_node"))
     guest.boot_timeout_seconds = 1200
     guest.install_timeout_seconds = 1800
     return guest
@@ -337,7 +338,7 @@ def configure_network(guest, count):
 # FUNC: prepare
 # DESC: Creates three independent fresh installs and proves each identity survives cold detached-media boot.
 # ------------------=
-def prepare(work, firmware, arch, acceleration, source):
+def prepare(work, firmware, arch, acceleration, source, apple_gpu_node=None):
     work.mkdir(parents=True, exist_ok=False)
     artifacts = work / "artifacts"
     artifacts.mkdir()
@@ -346,7 +347,7 @@ def prepare(work, firmware, arch, acceleration, source):
     source.relative_to(ROOT)
     (artifacts / "environment.json").write_text(json.dumps({
         "arch": arch, "acceleration": acceleration, "source_media": str(source),
-        "memory_mib_per_node": 16384,
+        "memory_mib_per_node": 16384, "apple_gpu_node": apple_gpu_node,
         "firmware": str(pathlib.Path(firmware).resolve()),
     }, indent=2))
     target = artifacts / "installer.iso"
@@ -413,7 +414,7 @@ def prepare(work, firmware, arch, acceleration, source):
             "vcpus_per_node": 2 if arch == "aarch64" else 1, "memory_mib_per_node": 16384,
             "disk_bytes_per_node": 32 * 1024**3,
             "network": "independent e1000 devices through EthernetHub",
-            "gpu_compute_verified": False,
+            "apple_gpu_node": apple_gpu_node, "gpu_compute_verified": False,
             "execution_under_test": "native bounded counter and checksum workloads",
         },
     }, indent=2))
@@ -669,12 +670,16 @@ def main():
     parser.add_argument("--arch", choices=("aarch64", "x86_64"), default="aarch64")
     parser.add_argument("--accel", choices=("hvf", "tcg"), default="tcg")
     parser.add_argument("--firmware")
+    parser.add_argument("--apple-gpu-node", type=int, choices=(1, 2, 3),
+                        help="Attach Apple paravirtual graphics to this installed ARM HVF node")
     parser.add_argument("--iso", type=pathlib.Path,
                         help="Repository-local machine-compatible installer media; preserved in the receipt")
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--run-only", action="store_true")
     args = parser.parse_args()
     assert not (args.prepare_only and args.run_only)
+    if args.apple_gpu_node and (args.run_only or (args.arch, args.accel) != ("aarch64", "hvf")):
+        parser.error("--apple-gpu-node is set during ARM HVF pool preparation")
     work = args.output.resolve()
     work.relative_to(ROOT / "builds/validation")
     if os.environ.get("INFINITY_BUILD_KIT_ACTIVE") != "1":
@@ -685,7 +690,7 @@ def main():
         args.iso = ROOT / ("build/test-media/InfinityOS-aarch64-qemu-models.bootmedia"
                           if args.arch == "aarch64" else "builds/InfinityOS-x86_64.iso")
     if not args.run_only:
-        prepare(work, args.firmware, args.arch, args.accel, args.iso)
+        prepare(work, args.firmware, args.arch, args.accel, args.iso, args.apple_gpu_node)
     if not args.prepare_only:
         installed_acceptance(work, args.firmware)
 

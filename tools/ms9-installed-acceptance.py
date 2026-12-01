@@ -45,8 +45,11 @@ class Guest:
     # DESC: Creates one isolated machine with a unique blank disk and independently booted installed generation.
     # ------------------=
     def __init__(self, work, number, firmware, reuse=False, width=2048, height=2048, memory_mb=4096,
-                 arch="x86_64", acceleration="tcg"):
+                 arch="x86_64", acceleration="tcg", apple_gpu=False):
         assert arch in ("x86_64", "aarch64") and acceleration in ("tcg", "hvf")
+        if apple_gpu and (arch, acceleration) != ("aarch64", "hvf"):
+            raise ValueError("Apple paravirtual graphics requires an ARM HVF guest")
+        self.apple_gpu = apple_gpu
         self.arch, self.acceleration = arch, acceleration
         self.work = work / f"node-{number}"
         if not reuse:
@@ -109,6 +112,8 @@ class Guest:
                        "-device", f"e1000,netdev=net,mac=02:00:00:00:09:{self.number:02x}",
                        "-qmp", f"unix:{qmp},server=on,wait=off", "-display", "none",
                        "-serial", "stdio", "-monitor", "none", "-no-reboot"]
+            if self.apple_gpu:
+                command += ["-device", "apple-gfx-pci,id=fabric_gpu"]
             if installer:
                 command += ["-drive", f"if=none,id=cd,format=raw,media=cdrom,file={self.work.parent / 'artifacts/installer.iso'}",
                             "-device", "scsi-cd,drive=cd,bootindex=0"]
