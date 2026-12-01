@@ -2690,16 +2690,9 @@ pub fn poll_node_transport(now: u64) {
     if let Some(resource) =
         with_runtime(|runtime| runtime.fabric_resources.offline_notice()).flatten()
     {
-        with_runtime(|runtime| {
-            if let Some(local) = runtime.nodes.local_id() {
-                runtime.compute.node_lost(
-                    resource.owner,
-                    &mut runtime.fabric_resources,
-                    local,
-                    now,
-                );
-            }
-        });
+        // An advertisement lease controls admission to new work. A storage
+        // advertisement may expire while the same peer is executing a CPU job.
+        // Peer disconnects and failed execution RPCs handle in-flight jobs.
         let notice = iop::storage_protocol::StorageCommit {
             event: iop::storage_protocol::EVENT_RESOURCE_CHANGED,
             object: resource.id.0,
