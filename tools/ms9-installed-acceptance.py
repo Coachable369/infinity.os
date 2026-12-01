@@ -132,6 +132,17 @@ class Guest:
         self.channel = self.sock.makefile("rwb")
         json.loads(self.channel.readline())
         self.qmp("qmp_capabilities")
+        if self.apple_gpu:
+            devices = [device for bus in self.qmp("query-pci") for device in bus["devices"]
+                       if device.get("qdev_id") == "fabric_gpu"]
+            assert len(devices) == 1
+            identity = devices[0]["id"]
+            assert (identity["vendor"], identity["device"]) == (0x106B, 0xEEEE)
+            (self.work / "paravirtual-gpu.json").write_text(json.dumps({
+                "pci_identity": identity,
+                "installer_attached": installer,
+                "guest_compute_verified": False,
+            }, indent=2))
 
     # ------------------------=
     # FUNC: qmp
