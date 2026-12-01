@@ -55,7 +55,7 @@ impl ConsoleRuntime {
             4=>s.column_override=if s.column_override==0&&delta>0{80}else{(s.column_override as isize+delta).clamp(0,320)as usize},
             5=>s.opacity=(s.opacity as isize+delta*13).clamp(64,255)as u8,
             6=>s.background=(s.background as isize+delta).rem_euclid(terminal::BACKGROUNDS.len() as isize) as u8,
-            _=>{s.background=0;s.appearance=crate::ui::editor_tools::preferences::Preferences{scheme:1,font:2,size:3};s.row_override=0;s.column_override=0;s.opacity=255;}
+            _=>{s.background=0;s.appearance=terminal::DEFAULT_APPEARANCE;s.row_override=0;s.column_override=0;s.opacity=255;}
         }s.changed();});self.command_terminal_save();
     }
     // ------------------------=
