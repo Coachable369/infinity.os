@@ -500,52 +500,6 @@ def verify_memory_recovery(guest, counters, receipt):
 
 class Guest(base.Guest):
     # ------------------------=
-    # FUNC: click
-    # DESC: Requires observed pointer motion and paired button transitions before accepting a desktop click.
-    # ------------------=
-    def click(self, x, y, press=True, button="left"):
-        target = (x * 1000 // self.width, y * 1000 // self.height)
-        previous=(0,0)
-        divisor=[3,3]
-        for _ in range(80):
-            state = self.state()
-            assert state is not None
-            deltas = (target[0] - state[13], target[1] - state[14])
-            if max(map(abs, deltas)) <= 4:
-                break
-            for axis in range(2):
-                if deltas[axis]*previous[axis]<0:
-                    divisor[axis]*=2
-            previous=deltas
-            events = [{"type": "rel", "data": {"axis": axis,
-                "value": max(-40, min(40, int(delta / divisor[index]) or (1 if delta > 0 else -1)))}}
-                for index,(axis, delta) in enumerate(zip(("x", "y"), deltas)) if abs(delta) > 4]
-            self.qmp("input-send-event", {"events": events})
-            sent_at=time.monotonic()
-            retries=0
-            # ------------------------=
-            # FUNC: moved
-            # DESC: Resends at most two unacknowledged startup gestures while still requiring observed native pointer movement.
-            # ------------------=
-            def moved(current):
-                nonlocal retries
-                if current[13:15]!=state[13:15]:
-                    return True
-                if retries<2 and time.monotonic()-sent_at>=retries+1:
-                    self.qmp("input-send-event", {"events": events})
-                    retries+=1
-                return False
-            self.wait(moved, "browser pointer moved", timeout=30)
-        else:
-            raise AssertionError({"pointer_target":target,"pointer_actual":state[13:15]})
-        if not press:return
-        mask={"left":1,"right":2}[button]
-        for down in (True, False):
-            self.qmp("input-send-event", {"events": [
-                {"type": "btn", "data": {"button": button, "down": down}}]})
-            self.wait(lambda s: bool(s[15] & mask) == down, "browser pointer button", timeout=30)
-
-    # ------------------------=
     # FUNC: boot
     # DESC: Boots actual UEFI media and patches only this disposable installation before its first detached boot.
     # ------------------=
