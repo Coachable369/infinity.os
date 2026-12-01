@@ -95,10 +95,10 @@ def task(values, index):
 
 
 # ------------------------=
-# FUNC: assert_checksum_result
-# DESC: Checks the complete remote result against the submitted zero-reference checksum contract.
+# FUNC: assert_fixture_result
+# DESC: Checks the complete remote result against the submitted zero-reference workload contract.
 # ------------------=
-def assert_checksum_result(result, provider, work, scope):
+def assert_fixture_result(result, provider, work, scope, prior_ticks=None):
     submitted_at = result["correlation"] ^ scope
     expected = bytearray(struct.pack("<QQ", scope, submitted_at))
     for index, byte in enumerate(expected):
@@ -107,7 +107,11 @@ def assert_checksum_result(result, provider, work, scope):
     for index, byte in enumerate(struct.pack("<II", work, result["epoch"])):
         expected[index] ^= byte
         expected[15 - index] = (expected[15 - index] + byte) & 255
-    assert result["node"] == provider and result["cpu_ticks"] == work
+    assert result["node"] == provider
+    if prior_ticks is None:
+        assert result["cpu_ticks"] == work
+    else:
+        assert work + prior_ticks <= result["cpu_ticks"] < 2 * work
     assert struct.pack("<QQ", *result["digest"]) == expected, result
 
 
@@ -457,7 +461,7 @@ def installed_acceptance(work, firmware):
         b.launch("command", 5)
         job = submit(b, authorize_compute(b, 11), "checksum", "restartable", 4096, 600, aid, rights)
         result, state = wait_task(b, job, lambda t, _: t["state"] == 4, "two-node result")
-        assert_checksum_result(result, aid, 4096, 11)
+        assert_fixture_result(result, aid, 4096, 11)
         assert state[12] == 0 and state[13] == 0
         evidence["two_node_pool"] = result
         (work / "two-node-result.json").write_text(json.dumps(result, indent=2))
@@ -546,7 +550,7 @@ def installed_acceptance(work, firmware):
         completed, completed_state = wait_task(
             a, first, lambda current, _: current["state"] == 4 and any(current["digest"]),
             "typed remote result completed", timeout=300)
-        assert_checksum_result(completed, bid, 4096, 11)
+        assert_fixture_result(completed, bid, 4096, 11)
         assert completed_state[12] == 0 and completed_state[13] == 0
         evidence["remote_cpu"] = completed
 
@@ -581,33 +585,44 @@ def installed_acceptance(work, firmware):
 
         recovery_task = submit(a, compute_capability, "counter", "restartable", 32_768, 900,
                                bid, grants["b"], cid, grants["c"])
-        wait_task(a, recovery_task, lambda current, _: current["node"] == bid and current["state"] == 3,
-                  "restartable execution active on B")
-        b.wait_compute(lambda values: values[5] > 0, "restartable remote context on B")
-        b.stop()
-        recovered, _ = wait_task(
-            a, recovery_task, lambda current, _: current["epoch"] == 2 and current["node"] == cid
-            and current["state"] in (2, 3, 4) and current["restarts"] == 1,
-            "node loss re-placed on C", timeout=240)
-        c.wait_compute(lambda values: values[5] > 0 or task_by_id(a.compute_state(), recovery_task)["state"] == 4,
-                       "node C executes recovered task", timeout=180)
-        recovered, _ = wait_task(a, recovery_task, lambda current, _: current["state"] == 4,
-                                 "recovered task completed on C", timeout=240)
-        assert recovered["epoch"] == 2 and recovered["node"] == cid and recovered["restarts"] == 1
-        evidence["restartable_recovery"] = recovered
+        providers = {bid: b, cid: c}
+        running, _ = wait_task(
+            a, recovery_task, lambda t, _: t["state"] == 3 and t["epoch"] == 1
+            and t["node"] in providers, "scheduler selected a running provider")
+        owner = running["node"]
+        alternate = cid if owner == bid else bid
+        victim = providers[owner]
+        victim.wait_compute(lambda state: state[5] == 1, "single provider context executing")
+        assert providers[alternate].compute_state()[5] == 0
+        before_loss = task_by_id(a.compute_state(), recovery_task)
+        assert (before_loss["state"], before_loss["epoch"], before_loss["node"]) == (3, 1, owner)
+        process = victim.process
+        assert process.poll() is None
+        victim.stop()
+        assert process.poll() is not None
+        recovered, released = wait_task(
+            a, recovery_task, lambda t, state: t["state"] == 4 and t["epoch"] == 2
+            and t["node"] == alternate and t["restarts"] == 1 and not any(state[12:14]),
+            "same job completed on surviving provider with reservations released", timeout=360)
+        assert_fixture_result(recovered, alternate, 32_768, 11, before_loss["cpu_ticks"])
+        evidence["restartable_recovery"] = {"before_loss": before_loss, "result": recovered,
+                                            "powered_off_guest": victim.number,
+                                            "exit_status": process.returncode}
 
-        b = installed_guest(work, 2, firmware, reuse=True)
-        b.mesh_port, b.mesh_connect = hub.port, True
-        b.boot(False)
-        guests[1] = b
-        b.authenticate()
-        a.wait(lambda state: state[24] == 2, "returned B rediscovered", timeout=180)
+        last_seen = struct.unpack_from("<Q", projected_peer(a.state(), owner)[1], 76)[0]
+        returned = installed_guest(work, victim.number, firmware, reuse=True)
+        returned.mesh_port, returned.mesh_connect = hub.port, True
+        guests[victim.number - 1] = returned
+        returned.boot(False)
+        assert node_id(returned.authenticate()) == owner
+        a.wait(lambda state: owner in live_peers(state) and
+               struct.unpack_from("<Q", projected_peer(state, owner)[1], 76)[0] > last_seen,
+               "fresh advertisement from returned provider", timeout=180)
         stable, _ = wait_task(a, recovery_task,
-                              lambda current, _: current["epoch"] == 2 and current["node"] == cid
-                              and current["state"] == 4,
-                              "returned B cannot overwrite fenced result")
+                              lambda t, _: t["epoch"] == 2 and t["node"] == alternate
+                              and t["state"] == 4, "recovered result stable after provider return")
         assert stable["digest"] == recovered["digest"]
-        evidence["stale_result_fenced_after_return"] = True
+        evidence["result_stable_after_return"] = True
 
         a.screenshot("compute-console-authoritative")
         a.key("esc")
