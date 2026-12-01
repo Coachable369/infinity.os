@@ -582,6 +582,7 @@ def installed_acceptance(work, firmware):
             and values[12] == 0 and values[13] == 0,
             "deadline failure and cleanup", timeout=180)
         evidence["deadline"] = deadline
+        b.wait_compute(lambda state: state[5] == 0, "expired provider context reclaimed", timeout=180)
 
         recovery_task = submit(a, compute_capability, "counter", "restartable", 32_768, 900,
                                bid, grants["b"], cid, grants["c"])
