@@ -58,6 +58,14 @@ def main():
                             "--screen", str(screen), "--width", "1000", "--height", "800",
                             "--template", template, "--output", output], check=True)
             return output.read_bytes()
+        editor = render(original, "editor", 0)
+        terminal = render(original, "terminal", 0)
+        # Compare the outer edge, title, menu and empty document/transcript at equal scale.
+        for left, top, right, bottom in [(0, 0, 1000, 2), (320, 2, 870, 46),
+                                         (360, 50, 870, 82), (360, 420, 870, 450)]:
+            for y in range(top, bottom):
+                row = slice((1000 * y + left) * 4, (1000 * y + right) * 4)
+                assert terminal[row] == editor[row], (left, y, right)
         for painter, screen, binding, material in [
             ("browser", 2, "browser.navigation.file_menu", 1),
             ("files", 1, "files.main.home", 1),
