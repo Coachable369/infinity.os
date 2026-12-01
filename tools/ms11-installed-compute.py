@@ -60,6 +60,21 @@ def projected_peer(state, peer):
 
 
 # ------------------------=
+# FUNC: live_peers
+# DESC: Reads reachable node identities after network traffic starts on this boot.
+# ------------------=
+def live_peers(state):
+    peers = set()
+    if state[70]:
+        for index in range(min(state[24], 16)):
+            at = 128 + index * 16
+            row = struct.pack("<16Q", *state[at:at + 16])
+            if row[84] == 1:
+                peers.add(row[:32].hex())
+    return peers
+
+
+# ------------------------=
 # FUNC: task
 # DESC: Decodes one authoritative task slot from the fixed compute diagnostic ABI.
 # ------------------=
@@ -158,7 +173,14 @@ def select_peer(guest, peer):
         current = guest.state()
         if struct.pack("<4Q", *current[32:36]).hex() == peer:
             return current
-        guest.key("ret")
+        previous = current[32:36]
+        # A held Enter can repeat after the intended peer was already selected.
+        guest.qmp("input-send-event", {"events": [
+            {"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": "ret"}}}
+            for down in (True, False)
+        ]})
+        guest.wait(lambda values: values[32:36] != previous,
+                   "peer selection advanced after Enter")
     raise AssertionError({"unable_to_select_peer": peer, "state": guest.state()})
 
 
@@ -419,8 +441,9 @@ def installed_acceptance(work, firmware):
             configure_network(guest, 3)
         a, b = guests
         aid, bid, cid = expected
-        for guest in guests:
-            guest.wait(lambda state: state[24] == 1, "two installed nodes discovered", timeout=180)
+        for guest, peer in ((a, bid), (b, aid)):
+            guest.wait(lambda state: live_peers(state) >= {peer},
+                       "two installed nodes discovered", timeout=180)
         pair(a, b)
         b.launch("command", 5)
         policy(b, aid, "object", 0)
@@ -446,8 +469,8 @@ def installed_acceptance(work, firmware):
         assert node_id(c.authenticate()) == cid
         c.fast_commands = True
         configure_network(c, 3)
-        for guest in guests:
-            guest.wait(lambda state: state[24] == 2, "third node discovered", timeout=180)
+        for guest, peers in ((a, {bid, cid}), (b, {aid, cid}), (c, {aid, bid})):
+            guest.wait(lambda state: live_peers(state) >= peers, "third node discovered", timeout=180)
         pair(a, c)
         assert a.state()[25] == 2 and b.state()[25] >= 1 and c.state()[25] >= 1
 
