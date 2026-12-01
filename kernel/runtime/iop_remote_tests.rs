@@ -596,18 +596,21 @@ fn admitted_compute_reclaims_resources_when_authority_changes() {
             causation: 63, payload };
         let mut executor = RemoteComputeExecutor::new();
         let mut execution = ExecutionManager::new();
-        executor.execute_authenticated(request, &mut execution, 6, &mut |_| true).unwrap();
+        assert_eq!(executor.execute_authenticated(request, &mut execution, 6, 4095, &mut |_| true),
+            Err(ComputeError::ResourceUnavailable));
+        assert_eq!(executor.allocation(), (0, 0, 0));
+        executor.execute_authenticated(request, &mut execution, 6, u64::MAX, &mut |_| true).unwrap();
         assert_eq!(executor.allocation(), (4096, 4, 1));
         executor.reconcile_authority(&f.nodes, &mut execution, 7);
         assert_eq!(execution.count(), 1);
         // A valid job cannot silently migrate to another grant or session.
         let mut substituted = request;
         substituted.grant = grant + 1;
-        assert_eq!(executor.execute_authenticated(substituted, &mut execution, 7, &mut |_| true),
+        assert_eq!(executor.execute_authenticated(substituted, &mut execution, 7, u64::MAX, &mut |_| true),
             Err(ComputeError::AccessDenied));
         substituted = request;
         substituted.session_reference[0] ^= 1;
-        assert_eq!(executor.execute_authenticated(substituted, &mut execution, 7, &mut |_| true),
+        assert_eq!(executor.execute_authenticated(substituted, &mut execution, 7, u64::MAX, &mut |_| true),
             Err(ComputeError::AccessDenied));
         assert_eq!(executor.allocation(), (4096, 4, 1));
         match boundary {
@@ -2459,12 +2462,12 @@ fn provider_durable_fences_survive_reboot_and_failed_commits_admit_no_work() {
     let mut execution = ExecutionManager::new();
     let request = compute_payload(local);
     let before = provider.encode_provider_state();
-    assert_eq!(provider.execute_durable(request, &mut execution, local, peer, 1, &mut |_| false),
+    assert_eq!(provider.execute_durable(request, &mut execution, local, peer, 1, u64::MAX, &mut |_| false),
         Err(ComputeError::InvalidState));
     assert_eq!(execution.count(), 0);
     assert_eq!(provider.encode_provider_state(), before);
     let mut disk = before;
-    let result = provider.execute_durable(request, &mut execution, local, peer, 1,
+    let result = provider.execute_durable(request, &mut execution, local, peer, 1, u64::MAX,
         &mut |bytes| { disk.copy_from_slice(bytes); true }).unwrap();
     let mut restored = RemoteComputeExecutor::new();
     restored.restore_provider_state(&disk).unwrap();
@@ -2475,7 +2478,7 @@ fn provider_durable_fences_survive_reboot_and_failed_commits_admit_no_work() {
     newer.epoch += 1;
     assert!(restored.execute(newer, &mut after_boot, local, peer, 2).is_ok());
     // In-process retries return the original slice without a second durable write.
-    assert_eq!(provider.execute_durable(request, &mut execution, local, peer, 2,
+    assert_eq!(provider.execute_durable(request, &mut execution, local, peer, 2, u64::MAX,
         &mut |_| panic!("exact retry must not write or execute again")), Ok(result));
     let caller = SecurityIdentity([63; 16]);
     let mut caps = CapabilityManager::new();
@@ -2518,12 +2521,12 @@ fn early_cancellation_is_scoped_to_consumer_despite_colliding_task_number() {
     request.deadline = 0;
     request.work_units = 128;
     let mut durable = [0u8; PROVIDER_STATE_BYTES];
-    let running = provider.execute_durable(request, &mut execution, local, first, 1,
+    let running = provider.execute_durable(request, &mut execution, local, first, 1, u64::MAX,
         &mut |state| { durable.copy_from_slice(state); true }).unwrap();
     let allocation = provider.allocation();
     let mut cancel = request;
     cancel.operation = OperationId::ComputeCancel as u32;
-    let cancelled = provider.execute_durable(cancel, &mut execution, local, second, 2,
+    let cancelled = provider.execute_durable(cancel, &mut execution, local, second, 2, u64::MAX,
         &mut |state| { durable.copy_from_slice(state); true }).unwrap();
     assert_eq!(cancelled.state, ComputeState::Cancelled as u8);
     assert_eq!(provider.allocation(), allocation);

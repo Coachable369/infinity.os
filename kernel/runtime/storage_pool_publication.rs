@@ -271,10 +271,9 @@ fn step(r: &mut InfinityRuntime, now: u64) -> Result<bool, RemoteError> {
             .fabric_resources
             .reserved_for(resource.id, resource.generation)
             .unwrap_or(0);
-        resource.available = resource.available.saturating_sub(reserved);
-        resource.reserved = 0;
         resource = fabric::management::advertised_provider_resource(
-            resource, r.remote_compute.limits().0, r.remote_compute.allocation());
+            resource, r.remote_compute.limits().0, r.remote_compute.allocation(),
+            reserved, crate::runtime::native_memory::free_native_bytes());
         resource.sequence = now.max(resource.sequence.saturating_add(1));
         resource
     };

@@ -2502,7 +2502,7 @@ pub fn poll_node_transport(now: u64) {
         runtime.remote_compute.reconcile_authority(nodes, execution, now);
         let remote_compute = &mut runtime.remote_compute;
         iop.execute_remote_compute(nodes, now, |request| {
-            let result = remote_compute.execute_authenticated(request, execution, now, &mut persist_provider_state);
+            let result = remote_compute.execute_authenticated(request, execution, now, native_memory::free_native_bytes(), &mut persist_provider_state);
             if request.payload.used_ticks == 0 || result.as_ref().map_or(true, |reply| reply.state != compute::ComputeState::Running as u8) {
                 runtime.fabric_journal.push(now, fabric::journal::Event::Provider {
                     peer: request.peer, task: request.payload.task_id, epoch: request.payload.epoch,

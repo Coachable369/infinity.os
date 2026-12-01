@@ -2,6 +2,10 @@
 //! The boot loader reserves the arena, so no page returned here can alias firmware,
 //! kernel, framebuffer, or payload memory.
 
+use core::sync::atomic::{AtomicU64, Ordering};
+
+static FREE_NATIVE_BYTES: AtomicU64 = AtomicU64::new(0);
+
 pub const PAGE_SIZE: u64 = 4096;
 const MAX_POOL_PAGES: usize = 65_536;
 const BITMAP_WORDS: usize = MAX_POOL_PAGES / 64;
@@ -43,6 +47,8 @@ pub enum MemoryError {
 pub struct NativeMemory {
     base: u64,
     page_count: usize,
+    free_pages: usize,
+    free_bytes_observer: Option<&'static AtomicU64>,
     bitmap: [u64; BITMAP_WORDS],
     allocations: [Option<FrameAllocation>; MAX_ALLOCATIONS],
     next_allocation_id: u32,
@@ -58,6 +64,8 @@ impl NativeMemory {
         Self {
             base: 0,
             page_count: 0,
+            free_pages: 0,
+            free_bytes_observer: None,
             bitmap: [0; BITMAP_WORDS],
             allocations: [None; MAX_ALLOCATIONS],
             next_allocation_id: 1,
@@ -88,6 +96,8 @@ impl NativeMemory {
         }
         self.base = base;
         self.page_count = pages;
+        self.free_pages = pages;
+        self.publish_free_bytes();
         self.bitmap.fill(0);
         self.allocations.fill(None);
         self.next_allocation_id = 1;
@@ -145,6 +155,8 @@ impl NativeMemory {
         };
         self.next_allocation_id = self.next_allocation_id.wrapping_add(1).max(1);
         self.allocations[record] = Some(allocation);
+        self.free_pages -= requested;
+        self.publish_free_bytes();
         Ok(allocation)
     }
 
@@ -163,6 +175,8 @@ impl NativeMemory {
             self.set_used(page, false);
         }
         self.allocations[record] = None;
+        self.free_pages += allocation.page_count as usize;
+        self.publish_free_bytes();
         Ok(())
     }
 
@@ -185,10 +199,17 @@ impl NativeMemory {
     // DESC: Reports currently unowned pages in the reserved arena.
     // ------------------=
     pub fn available_pages(&self) -> usize {
-        self.page_count
-            - (0..self.page_count)
-                .filter(|page| self.is_used(*page))
-                .count()
+        self.free_pages
+    }
+
+    // ------------------------=
+    // FUNC: publish_free_bytes
+    // DESC: Publishes completed ownership changes without exposing the allocator to concurrent readers.
+    // ------------------=
+    fn publish_free_bytes(&self) {
+        if let Some(observer) = self.free_bytes_observer {
+            observer.store(self.free_pages as u64 * PAGE_SIZE, Ordering::Relaxed);
+        }
     }
 
     // ------------------------=
@@ -1344,7 +1365,17 @@ static mut NATIVE_MEMORY: NativeMemory = NativeMemory::empty();
 // DESC: Initializes the process frame allocator from the versioned boot-time reservation.
 // ------------------=
 pub fn initialize(base: u64, bytes: u64) -> Result<(), MemoryError> {
-    unsafe { (&mut *(&raw mut NATIVE_MEMORY)).initialize(base, bytes) }
+    let memory = memory_mut();
+    memory.free_bytes_observer = Some(&FREE_NATIVE_BYTES);
+    memory.initialize(base, bytes)
+}
+
+// ------------------------=
+// FUNC: free_native_bytes
+// DESC: Reads the latest free physical capacity without borrowing the native frame allocator.
+// ------------------=
+pub fn free_native_bytes() -> u64 {
+    FREE_NATIVE_BYTES.load(Ordering::Relaxed)
 }
 
 // ------------------------=

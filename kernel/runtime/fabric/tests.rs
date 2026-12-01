@@ -847,17 +847,17 @@ fn provider_advertisement_respects_limits_and_active_allocations() {
     use crate::runtime::compute::ProviderComputeLimits;
     let limits = ProviderComputeLimits { enabled: true, memory_bytes: 1024, cpu_units: 8, concurrent_tasks: 4 };
     let original = resource(5, NodeId([7; 32]));
-    assert_eq!(advertised_provider_resource(original, limits, (512, 2, 1)), original);
+    assert_eq!(advertised_provider_resource(original, limits, (512, 2, 1), 0, u64::MAX), original);
     for (kind, expected) in [(ResourceKind::Memory, 512), (ResourceKind::Compute, 3)] {
         let local = Resource { kind, ..original };
-        let shared = advertised_provider_resource(local, limits, (512, 2, 1));
+        let shared = advertised_provider_resource(local, limits, (512, 2, 1), 0, u64::MAX);
         assert_eq!(shared.available, expected);
         assert_eq!(shared.capacity, local.capacity);
         assert_eq!(shared.id, local.id);
         assert_eq!(local.available, 2048);
         let packet = super::resource_protocol::encode(shared, 60).unwrap();
         assert_eq!(super::resource_protocol::decode(packet, local.owner, 10).unwrap().available, expected);
-        let disabled = advertised_provider_resource(local, ProviderComputeLimits { enabled: false, ..limits }, (0, 0, 0));
+        let disabled = advertised_provider_resource(local, ProviderComputeLimits { enabled: false, ..limits }, (0, 0, 0), 0, u64::MAX);
         assert_eq!(disabled.available, 0);
         assert_eq!(disabled.capabilities & 1, 0);
         let mut directory = Directory::new();
@@ -865,12 +865,15 @@ fn provider_advertisement_respects_limits_and_active_allocations() {
         let capacity = directory.capacity(kind, NodeId([9; 32]), 2).unwrap();
         assert_eq!(capacity.remote.usable_resources, 0);
         assert_eq!(capacity.remote.capacity, 0);
-        assert_eq!(advertised_provider_resource(local, limits, (2048, 16, 8)).available, 0);
+        assert_eq!(advertised_provider_resource(local, limits, (2048, 16, 8), 0, u64::MAX).available, 0);
     }
     let compute = Resource { kind: ResourceKind::Compute, ..original };
-    assert_eq!(advertised_provider_resource(compute, limits, (0, 8, 0)).available, 0);
+    assert_eq!(advertised_provider_resource(compute, limits, (0, 8, 0), 0, u64::MAX).available, 0);
+    let memory = Resource { kind: ResourceKind::Memory, ..original };
+    assert_eq!(advertised_provider_resource(memory, limits, (256, 2, 1), 64, 512).available, 192);
+    assert_eq!(advertised_provider_resource(memory, limits, (256, 2, 1), 64, 128).available, 0);
     let scarce = Resource { kind: ResourceKind::Memory, available: 10, ..original };
-    assert_eq!(advertised_provider_resource(scarce, limits, (0, 0, 0)).available, 10);
+    assert_eq!(advertised_provider_resource(scarce, limits, (0, 0, 0), 0, u64::MAX).available, 10);
 }
 
 // ------------------------=

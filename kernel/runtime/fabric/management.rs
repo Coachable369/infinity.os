@@ -168,17 +168,19 @@ pub(crate) fn advertised_provider_resource(
     mut resource: super::resources::Resource,
     limits: crate::runtime::compute::ProviderComputeLimits,
     allocation: (u64, u64, usize),
+    local_reservations: u64,
+    free_native_bytes: u64,
 ) -> super::resources::Resource {
     use super::resources::ResourceKind;
     let allowance = match resource.kind {
         ResourceKind::Compute => Some((limits.concurrent_tasks as u64)
             .saturating_sub(allocation.2 as u64)
             .min((limits.cpu_units as u64).saturating_sub(allocation.1))),
-        ResourceKind::Memory => Some(limits.memory_bytes.saturating_sub(allocation.0)),
+        ResourceKind::Memory => Some(limits.memory_bytes.min(free_native_bytes).saturating_sub(allocation.0)),
         _ => None,
     };
     if let Some(allowance) = allowance {
-        resource.available = if limits.enabled { resource.available.min(allowance) } else { 0 };
+        resource.available = if limits.enabled { resource.available.min(allowance).saturating_sub(local_reservations) } else { 0 };
         if !limits.enabled { resource.capabilities &= !1; }
     }
     resource

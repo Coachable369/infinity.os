@@ -454,7 +454,7 @@ impl RemoteComputeExecutor {
         peer: NodeId,
         now: u64,
     ) -> Result<ComputeDispatchV1, ComputeError> {
-        self.execute_durable(dispatch, execution, local, peer, now, &mut |_| true)
+        self.execute_durable(dispatch, execution, local, peer, now, u64::MAX, &mut |_| true)
     }
 
     // ------------------------=
@@ -463,7 +463,7 @@ impl RemoteComputeExecutor {
     // ------------------=
     pub fn execute_authenticated(
         &mut self, request: super::iop::remote::AuthenticatedComputeRequest,
-        execution: &mut ExecutionManager, now: u64, commit: &mut impl FnMut(&[u8]) -> bool,
+        execution: &mut ExecutionManager, now: u64, free_native_bytes: u64, commit: &mut impl FnMut(&[u8]) -> bool,
     ) -> Result<ComputeDispatchV1, ComputeError> {
         let payload = request.payload;
         if payload.operation != super::iop::OperationId::ComputeCancel as u32 {
@@ -475,7 +475,7 @@ impl RemoteComputeExecutor {
                 }
             }
         }
-        let result = self.execute_durable(payload, execution, request.local, request.peer, now, commit)?;
+        let result = self.execute_durable(payload, execution, request.local, request.peer, now, free_native_bytes, commit)?;
         if let Some(job) = self.active.iter_mut().flatten()
             .find(|job| job.peer == request.peer && job.task_id == payload.task_id && job.epoch == payload.epoch) {
             if job.authority.is_none() { job.authority = Some(request); }
@@ -512,7 +512,7 @@ impl RemoteComputeExecutor {
     // ------------------=
     pub fn execute_durable(
         &mut self, mut dispatch: ComputeDispatchV1, execution: &mut ExecutionManager,
-        local: NodeId, peer: NodeId, now: u64, commit: &mut impl FnMut(&[u8]) -> bool,
+        local: NodeId, peer: NodeId, now: u64, free_native_bytes: u64, commit: &mut impl FnMut(&[u8]) -> bool,
     ) -> Result<ComputeDispatchV1, ComputeError> {
         ComputeDispatchV1::decode(&dispatch.encode())?;
         self.expire(execution, now);
@@ -588,7 +588,7 @@ impl RemoteComputeExecutor {
                 .ok_or(ComputeError::Full)?;
             let (memory, cpu, count) = self.allocation();
             if !self.limits.enabled
-                || memory.saturating_add(dispatch.memory_bytes) > self.limits.memory_bytes
+                || memory.saturating_add(dispatch.memory_bytes) > self.limits.memory_bytes.min(free_native_bytes)
                 || cpu.saturating_add(dispatch.cpu_units as u64) > self.limits.cpu_units as u64
                 || count >= self.limits.concurrent_tasks as usize {
                 return Err(ComputeError::ResourceUnavailable);

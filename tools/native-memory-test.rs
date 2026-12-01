@@ -167,4 +167,16 @@ fn main() {
     second_process.release(&mut memory).unwrap();
     process.release(&mut memory).unwrap();
     assert_eq!(memory.available_pages(), initial_pages);
+
+    // Fabric publications read this snapshot while local applications change ownership.
+    native_memory::initialize(arena.base(), arena.layout.size() as u64).unwrap();
+    let capacity = native_memory::free_native_bytes();
+    assert_eq!(capacity, arena.layout.size() as u64);
+    let pages = native_memory::memory_mut().allocate(3, 17).unwrap();
+    assert_eq!(native_memory::free_native_bytes(), capacity - 3 * PAGE_SIZE);
+    let wrong_owner = FrameAllocation { owner: 18, ..pages };
+    assert_eq!(native_memory::memory_mut().release(wrong_owner), Err(MemoryError::UnknownAllocation));
+    assert_eq!(native_memory::free_native_bytes(), capacity - 3 * PAGE_SIZE);
+    native_memory::memory_mut().release(pages).unwrap();
+    assert_eq!(native_memory::free_native_bytes(), capacity);
 }

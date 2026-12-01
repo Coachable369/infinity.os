@@ -179,10 +179,9 @@ pub(super) fn poll(r: &mut InfinityRuntime, now: u64) {
                     .fabric_resources
                     .reserved_for(observed.id, observed.generation)
                     .unwrap_or(0);
-                observed.available = observed.available.saturating_sub(reserved);
-                observed.reserved = 0;
                 observed = fabric::management::advertised_provider_resource(
-                    observed, r.remote_compute.limits().0, r.remote_compute.allocation());
+                    observed, r.remote_compute.limits().0, r.remote_compute.allocation(),
+                    reserved, crate::runtime::native_memory::free_native_bytes());
                 observed.sequence = now.max(observed.sequence.saturating_add(1));
                 fabric::resource_protocol::encode(observed, 60)
                     .map_err(|_| RemoteError::MalformedRequest)?
