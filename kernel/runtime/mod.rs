@@ -344,6 +344,8 @@ pub struct InfinityRuntime {
     network_event_capabilities: [Option<u64>; NETWORK_EVENT_TYPES.len()],
     node_event_capabilities: [Option<u64>; NODE_EVENT_TYPES.len()],
     compute_event_capabilities: [Option<u64>; COMPUTE_EVENT_TYPES.len()],
+    pub fabric_journal: fabric::journal::Journal,
+    compute_notice_logged: u64,
     compute_notice_published: u64,
     pub node_projection: node::reconciliation::Projection,
     pub node_selection: Option<node::types::NodeId>,
@@ -497,6 +499,8 @@ impl InfinityRuntime {
             network_event_capabilities: [None; NETWORK_EVENT_TYPES.len()],
             node_event_capabilities: [None; NODE_EVENT_TYPES.len()],
             compute_event_capabilities: [None; COMPUTE_EVENT_TYPES.len()],
+            fabric_journal: fabric::journal::Journal::new(),
+            compute_notice_logged: 0,
             compute_notice_published: 0,
             node_projection: node::reconciliation::Projection::new(),
             node_selection: None,
@@ -2417,7 +2421,9 @@ pub fn submit_compute_request(
         &mut runtime.fabric_resources,
         local,
         now,
-    )?;
+    ).inspect_err(|&error| runtime.fabric_journal.push(now, fabric::journal::Event::Rejected {
+        correlation: request.correlation_id, error,
+    }))?;
     if let Err(error) =
         runtime
             .compute_coordinator
@@ -2445,6 +2451,7 @@ pub fn poll_node_transport(now: u64) {
     with_runtime(|runtime| {
         if let Some(owner) = runtime.service_identity(SERVICE_NODE_DISCOVERY) {
             runtime.node_links.reconcile(
+                &mut runtime.fabric_journal,
                 &mut runtime.nodes,
                 &mut runtime.node_transport,
                 &mut runtime.network,
@@ -2495,9 +2502,17 @@ pub fn poll_node_transport(now: u64) {
         runtime.remote_compute.reconcile_authority(nodes, execution, now);
         let remote_compute = &mut runtime.remote_compute;
         iop.execute_remote_compute(nodes, now, |request| {
-            remote_compute
-                .execute_authenticated(request, execution, now, &mut persist_provider_state)
-                .map_err(|error| match error {
+            let result = remote_compute.execute_authenticated(request, execution, now, &mut persist_provider_state);
+            if request.payload.used_ticks == 0 || result.as_ref().map_or(true, |reply| reply.state != compute::ComputeState::Running as u8) {
+                runtime.fabric_journal.push(now, fabric::journal::Event::Provider {
+                    peer: request.peer, task: request.payload.task_id, epoch: request.payload.epoch,
+                    requested_cpu: request.payload.cpu_units, requested_bytes: request.payload.memory_bytes,
+                    used_ticks: result.as_ref().map_or(0, |reply| reply.used_ticks),
+                    state: result.as_ref().map_or(compute::ComputeState::Failed as u8, |reply| reply.state),
+                    error: result.as_ref().err().copied(),
+                });
+            }
+            result.map_err(|error| match error {
                     compute::ComputeError::AccessDenied => iop::remote::RemoteError::AccessDenied,
                     compute::ComputeError::DeadlineExceeded => {
                         iop::remote::RemoteError::DeadlineExceeded
@@ -2643,6 +2658,9 @@ pub fn poll_node_transport(now: u64) {
     if let Some(notice) = membership {
         let _ = publish_committed_node_control(notice, now);
     }
+    if let Some(observation) = change {
+        with_runtime(|runtime| runtime.fabric_journal.push(now, fabric::journal::Event::Peer(observation)));
+    }
     let event = match change {
         Some(node::transport::DiscoveryChange::Discovered(peer)) => {
             Some((EVENT_NODE_DISCOVERED, peer))
@@ -2733,6 +2751,14 @@ pub fn poll_node_transport(now: u64) {
 // ------------------=
 fn publish_committed_compute_notices(now: u64) {
     with_runtime(|runtime| {
+        for index in 0..runtime.compute.notice_count() {
+            if let Some(notice) = runtime.compute.notice_nth(index) {
+                if notice.sequence > runtime.compute_notice_logged {
+                    runtime.fabric_journal.push(now, fabric::journal::Event::Compute(notice));
+                    runtime.compute_notice_logged = notice.sequence;
+                }
+            }
+        }
         let Some(source) = runtime.service_identity(SERVICE_RUNTIME) else {
             return;
         };

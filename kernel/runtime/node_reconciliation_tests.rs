@@ -426,6 +426,7 @@ fn durable_link_configuration_provisions_and_reclaims_exact_authority() {
     let rules_before = runtime.network.policy.count();
     for tick in 2..50 {
         runtime.node_links.reconcile(
+            &mut runtime.fabric_journal,
             &mut runtime.nodes,
             &mut runtime.node_transport,
             &mut runtime.network,
@@ -434,6 +435,15 @@ fn durable_link_configuration_provisions_and_reclaims_exact_authority() {
             tick,
         );
     }
+    for (tick, delay) in [(2, 1), (3, 2), (5, 4), (9, 8), (17, 16), (33, 32)] {
+        let entry = runtime.fabric_journal.pending(49).unwrap();
+        assert_eq!(entry.uptime, tick);
+        assert!(matches!(entry.event, fabric::journal::Event::EndpointFailed {
+            remote: [10, 42, 0, 2], port: 49152, retry_seconds, ..
+        } if retry_seconds == delay));
+        runtime.fabric_journal.finish(entry.sequence, true, 49);
+    }
+    assert!(runtime.fabric_journal.pending(49).is_none());
     assert!(runtime.node_links.errors[0].is_some());
     assert_eq!(runtime.capabilities.count(), caps_before);
     assert_eq!(runtime.network.policy.count(), rules_before);
@@ -459,6 +469,7 @@ fn durable_link_configuration_provisions_and_reclaims_exact_authority() {
         .connections
         .bind_native_address(Some([10, 42, 0, 1]));
     runtime.node_links.reconcile(
+        &mut runtime.fabric_journal,
         &mut runtime.nodes,
         &mut runtime.node_transport,
         &mut runtime.network,
@@ -480,6 +491,7 @@ fn durable_link_configuration_provisions_and_reclaims_exact_authority() {
         .commit_link_configuration(OperationId::NodeLinkRemove, remove, 51, 3, 4, |_| true)
         .unwrap();
     runtime.node_links.reconcile(
+        &mut runtime.fabric_journal,
         &mut runtime.nodes,
         &mut runtime.node_transport,
         &mut runtime.network,

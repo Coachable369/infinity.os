@@ -39,6 +39,8 @@ struct CoordinatedTask {
     authority_count: u8,
     flight: Option<Flight>,
     cancel_sent: bool,
+    missed_replies: u8,
+    retry_at: u64,
 }
 
 pub struct ComputeCoordinator {
@@ -111,6 +113,8 @@ impl ComputeCoordinator {
             authority_count,
             flight: None,
             cancel_sent: false,
+            missed_replies: 0,
+            retry_at: 0,
         });
         Ok(())
     }
@@ -169,7 +173,7 @@ impl ComputeCoordinator {
                         directory,
                         local,
                         now,
-                        coordinated.task,
+                        &mut coordinated,
                         flight,
                         result,
                     );
@@ -250,6 +254,10 @@ impl ComputeCoordinator {
                 }
                 continue;
             }
+            if now < coordinated.retry_at && (snapshot.deadline == 0 || now < snapshot.deadline) {
+                self.tasks[index] = Some(coordinated);
+                continue;
+            }
             match self.submit_remote(
                 compute,
                 iop,
@@ -294,16 +302,23 @@ impl ComputeCoordinator {
         directory: &mut Directory,
         local: NodeId,
         now: u64,
-        task: u64,
+        coordinated: &mut CoordinatedTask,
         flight: Flight,
         result: RemoteResult<ComputeDispatchV1>,
     ) {
         if flight.operation == OperationId::ComputeCancel {
             return;
         }
+        let task = coordinated.task;
         match result.result {
             Ok(payload) => {
-                let _ = compute.accept_remote_result(task, payload, directory, now);
+                coordinated.missed_replies = 0;
+                coordinated.retry_at = 0;
+                if let Err(error) = compute.accept_remote_result(task, payload, directory, now) {
+                    // The router correlated this reply to the active flight. Fence its epoch
+                    // before releasing the reservation for a malformed reply.
+                    let _ = compute.remote_transport_failed(task, flight.epoch, error, directory, local, now);
+                }
             }
             Err(error) => {
                 // The IOP request lease is intentionally shorter than the
@@ -313,6 +328,7 @@ impl ComputeCoordinator {
                 // rather than being terminally misreported as deadline expiry.
                 let snapshot = compute.inspect(task).ok();
                 if error == RemoteError::DeadlineExceeded
+                    && coordinated.missed_replies < 3
                     && snapshot.is_some_and(|snapshot| {
                         (snapshot.deadline == 0 || now < snapshot.deadline)
                             && directory.entries().iter().flatten().any(|resource| {
@@ -323,13 +339,20 @@ impl ComputeCoordinator {
                             })
                     })
                 {
+                    coordinated.retry_at = now.saturating_add(1 << coordinated.missed_replies);
+                    coordinated.missed_replies += 1;
                     return;
                 }
+                coordinated.retry_at = 0;
+                coordinated.missed_replies = 0;
                 let error = if error == RemoteError::DeadlineExceeded
                     && snapshot
                         .is_some_and(|snapshot| snapshot.deadline == 0 || now < snapshot.deadline)
                 {
-                    ComputeError::NodeLost
+                    if directory.entries().iter().flatten().any(|r| {
+                        snapshot.is_some_and(|s| s.resource == r.id && s.node == r.owner)
+                            && r.online && now < r.expires
+                    }) { ComputeError::ResourceUnavailable } else { ComputeError::NodeLost }
                 } else {
                     map_remote_error(error)
                 };

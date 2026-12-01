@@ -12,6 +12,14 @@ pub mod payload;
 pub(crate) mod app_errors;
 pub mod object;
 #[cfg(any(target_arch="aarch64",target_arch="x86_64"))]
+// ------------------------=
+// FUNC: append_fabric_log
+// DESC: Commits a complete Fabric event using the bounded system journal writer.
+// ------------------=
+pub(crate) fn append_fabric_log(entry: &[u8]) -> Result<(), object::ObjectError> {
+    with_store(|store| store.append_app_error(b"/Logs/fabric.log", entry))
+}
+#[cfg(any(target_arch="aarch64",target_arch="x86_64"))]
 pub(crate) mod ssh;
 mod hermes_memory_store;
 pub(crate) mod aikit_memory;

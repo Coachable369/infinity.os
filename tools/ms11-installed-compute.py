@@ -389,23 +389,48 @@ def installed_acceptance(work, firmware):
     evidence = {"boundary": "three independently installed detached-media QEMU guests",
                 "installation": receipt}
     try:
-        for number in range(1, 4):
+        # Configure the third endpoint in advance, but keep C powered off while
+        # exercising the two-member pool. B is the consumer in this phase so
+        # the later A/C colliding-task-ID check still starts from fresh counters.
+        for number in (1, 2):
             guest = installed_guest(work, number, firmware, reuse=True)
             guest.mesh_port, guest.mesh_connect = hub.port, True
-            guest.boot(False)
             guests.append(guest)
-        with ThreadPoolExecutor(max_workers=3) as workers:
-            authenticated = list(workers.map(lambda guest: guest.authenticate(), guests))
-            for guest in guests:
-                guest.fast_commands = True
-            list(workers.map(lambda guest: configure_network(guest, 3), guests))
-        assert [node_id(state) for state in authenticated] == expected
-        for guest in guests:
-            guest.wait(lambda state: state[24] == 2 and state[22] == 0,
-                       "all installed peers discovered", timeout=180)
-        a, b, c = guests
+            guest.boot(False)
+            assert node_id(guest.authenticate()) == expected[number - 1]
+            guest.fast_commands = True
+            configure_network(guest, 3)
+        a, b = guests
         aid, bid, cid = expected
+        for guest in guests:
+            guest.wait(lambda state: state[24] == 1, "two installed nodes discovered", timeout=180)
         pair(a, b)
+        b.launch("command", 5)
+        policy(b, aid, "object", 0)
+        advert = grant(b, aid, "resource-advertise", 0)
+        a.launch("command", 5)
+        a.command(f"pool advertise peer=node:{bid} grant={advert}")
+        b.wait_compute(lambda values: values[10] >= 2 and values[11] >= 2,
+                       "two-node compute and memory inventory")
+        policy(a, bid, "compute", 11)
+        rights = (grant(a, bid, "compute-request", 11), grant(a, bid, "compute-cancel", 11))
+        b.launch("command", 5)
+        job = submit(b, authorize_compute(b, 11), "checksum", "restartable", 4096, 600, aid, rights)
+        result, state = wait_task(b, job, lambda t, _: t["state"] == 4, "two-node result")
+        assert result["node"] == aid and result["cpu_ticks"] == 4096 and any(result["digest"])
+        assert state[12] == 0 and state[13] == 0
+        evidence["two_node_pool"] = result
+        (work / "two-node-result.json").write_text(json.dumps(result, indent=2))
+
+        c = installed_guest(work, 3, firmware, reuse=True)
+        c.mesh_port, c.mesh_connect = hub.port, True
+        guests.append(c)
+        c.boot(False)
+        assert node_id(c.authenticate()) == cid
+        c.fast_commands = True
+        configure_network(c, 3)
+        for guest in guests:
+            guest.wait(lambda state: state[24] == 2, "third node discovered", timeout=180)
         pair(a, c)
         assert a.state()[25] == 2 and b.state()[25] >= 1 and c.state()[25] >= 1
 

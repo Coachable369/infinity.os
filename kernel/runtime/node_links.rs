@@ -21,7 +21,15 @@ struct Applied {
     connect: u64,
     policies: [PolicyId; 2],
 }
+#[derive(Clone, Copy)]
+struct Retry {
+    configuration: LinkConfiguration,
+    exponent: u8,
+    deadline: u64,
+    interface_ready: bool,
+}
 pub struct NodeLinks {
+    retries: [Option<Retry>; MAX_CONFIGURED_LINKS],
     tick: Option<u64>,
     next_beacon: u64,
     nearby: [Option<(LinkConfiguration,u64)>; MAX_CONFIGURED_LINKS],
@@ -35,6 +43,7 @@ impl NodeLinks {
     // ------------------=
     pub const fn new() -> Self {
         Self {
+            retries: [None; MAX_CONFIGURED_LINKS],
             tick: None,
             next_beacon: 0,
             nearby: [None; MAX_CONFIGURED_LINKS],
@@ -86,6 +95,7 @@ impl NodeLinks {
     // ------------------=
     pub fn reconcile(
         &mut self,
+        journal: &mut super::fabric::journal::Journal,
         nodes: &mut NodeRuntime,
         transport: &mut NodeTransport,
         network: &mut NetworkRuntime,
@@ -113,16 +123,41 @@ impl NodeLinks {
                     for policy in applied.policies {
                         let _ = network.policy.delete(policy);
                     }
+                    journal.push(now, super::fabric::journal::Event::EndpointClosed {
+                        remote: applied.configuration.remote, connection: applied.connection,
+                    });
                     self.applied[index] = None;
                 }
             }
             if self.applied[index].is_none() {
-                self.errors[index] = None;
                 if let Some(configuration) = desired {
+                    let ready = network.interfaces.interface(2).is_some_and(|nic| nic.enabled && nic.device.link_state == LinkState::Up)
+                        && (0..network.interfaces.address_count()).filter_map(|i| network.interfaces.address_nth(i))
+                            .any(|a| a.interface_id == 2 && a.address == IpAddress::V4(configuration.local));
+                    let previous = self.retries[index].filter(|retry| retry.configuration == configuration && retry.interface_ready == ready);
+                    if previous.is_some_and(|retry| now < retry.deadline) { continue; }
                     match provision(configuration, transport, network, caps, owner, now) {
-                        Ok(applied) => self.applied[index] = Some(applied),
-                        Err(error) => self.errors[index] = Some(error),
+                        Ok(applied) => {
+                            self.applied[index] = Some(applied);
+                            self.errors[index] = None;
+                            self.retries[index] = None;
+                            journal.push(now, super::fabric::journal::Event::EndpointOpened {
+                                remote: configuration.remote, port: configuration.remote_port, connection: applied.connection,
+                            });
+                        }
+                        Err(error) => {
+                            let exponent = previous.map_or(0, |retry| retry.exponent);
+                            let delay = 1u64 << exponent;
+                            self.retries[index] = Some(Retry { configuration, exponent: (exponent + 1).min(5), deadline: now.saturating_add(delay), interface_ready: ready });
+                            self.errors[index] = Some(error);
+                            journal.push(now, super::fabric::journal::Event::EndpointFailed {
+                                remote: configuration.remote, port: configuration.remote_port, error, retry_seconds: delay,
+                            });
+                        }
                     }
+                } else {
+                    self.retries[index] = None;
+                    self.errors[index] = None;
                 }
             }
         }

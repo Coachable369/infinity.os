@@ -73,6 +73,8 @@ pub fn poll() {
                     super::ssh_client::poll(nic, now / 1_000_000);
                 }
                 crate::runtime::poll_node_transport(now / 1_000_000_000);
+                #[cfg(target_os = "none")]
+                crate::runtime::fabric::journal::flush();
             }
         }
         BUSY.store(false, Ordering::Release);

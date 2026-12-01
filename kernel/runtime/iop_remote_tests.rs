@@ -1295,6 +1295,13 @@ fn coordinator_binds_placed_task_to_remote_iop_result_and_releases_reservations(
         ),
         (ComputeState::Running, f.peer, 1, 0)
     );
+    assert!(f.router.remote.pending.iter().flatten().all(|pending|
+        !pending.request.message.payload.compute().is_ok_and(|p| p.task_id == failover_task)
+    ));
+    coordinator.poll(
+        &mut compute, &mut f.router, &mut f.caps, &f.nodes, &mut local_execution,
+        &mut directory, local, f.caller, 37,
+    );
     let pending_b = f
         .router
         .remote

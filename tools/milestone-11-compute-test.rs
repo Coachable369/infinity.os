@@ -113,7 +113,28 @@ fn main() {
     let state_id = installed.resolve(b"/system/runtime").unwrap(); let mut installed_state = [0; runtime::compute::COMPUTE_STATE_BYTES];
     let mut runtime_state = [0; 16 + runtime::compute::COMPUTE_STATE_BYTES]; assert_eq!(installed.read(state_id, None, &mut runtime_state).unwrap(), runtime_state.len()); installed_state.copy_from_slice(&runtime_state[16..]);
     let mut fresh_compute = ComputeService::new(); fresh_compute.restore_state(&installed_state).unwrap(); assert_eq!(fresh_compute.task_count(), 0);
-    drop(installed); let remounted = ObjectStore::mount(disk, 0).unwrap(); assert_eq!(remounted.resolve(b"/system/runtime").unwrap(), state_id);
+    use runtime::fabric::journal::{Event, Journal, format_record};
+    let mut journal = Journal::new();
+    for n in 0..33 {
+        journal.push(n, Event::Rejected { correlation: n, error: ComputeError::AccessDenied });
+    }
+    let retained = journal.pending(40).unwrap();
+    assert_eq!(retained.sequence, 2);
+    journal.finish(retained.sequence, false, 40);
+    assert!(journal.pending(44).is_none());
+    let retry = journal.pending(45).unwrap();
+    assert_eq!(retry.sequence, retained.sequence);
+    let encoded = format_record(retry, Some(1_700_000_000));
+    assert!(!encoded.truncated());
+    installed.append_app_error(b"/Logs/fabric.log", encoded.bytes()).unwrap();
+    journal.finish(retry.sequence, true, 45);
+    assert_eq!(journal.pending(45).unwrap().sequence, 3);
+    drop(installed); let mut remounted = ObjectStore::mount(disk, 0).unwrap(); assert_eq!(remounted.resolve(b"/system/runtime").unwrap(), state_id);
+
+    let log = remounted.resolve(b"/Logs/fabric.log").unwrap();
+    let mut persisted_log = [0; 768];
+    let count = remounted.read(log, None, &mut persisted_log).unwrap();
+    assert_eq!(&persisted_log[..count], encoded.bytes());
 
     let local = node(1); let peer_b = node(2); let peer_c = node(3); let caller = SecurityIdentity([9; 16]);
     let mut directory = Directory::new(); add_node_resources(&mut directory, local, 10, false); add_node_resources(&mut directory, peer_b, 20, false); add_node_resources(&mut directory, peer_c, 30, true);

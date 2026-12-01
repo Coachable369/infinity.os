@@ -1209,6 +1209,9 @@ impl ComputeResultV1 {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ComputeNotice {
+    pub accounting: ComputeAccounting,
+    pub error: Option<ComputeError>,
+    pub workload: WorkloadKind,
     pub sequence: u64,
     pub task_id: u64,
     pub epoch: u32,
@@ -2378,6 +2381,9 @@ impl ComputeService {
         }
         let snapshot = self.tasks[index].unwrap().snapshot;
         self.notices[self.notice_len] = Some(ComputeNotice {
+            accounting: snapshot.accounting,
+            error: snapshot.error,
+            workload: snapshot.workload_kind,
             sequence: self.next_notice,
             task_id: snapshot.task_id,
             epoch: snapshot.epoch,
