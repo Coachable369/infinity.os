@@ -1069,23 +1069,34 @@ fn coordinator_binds_placed_task_to_remote_iop_result_and_releases_reservations(
         (remote_runtime.active_count(), remote_execution.count()),
         (0, 0)
     );
+    // The provider applied the cancellation, but the first acknowledgement was lost.
     pending_cancel.result = Some(RemoteResult {
         request_id: cancel_envelope.id,
         correlation_id: cancel_envelope.correlation,
         causation_id: cancel_envelope.causation,
-        result: Ok(Payload::Compute(cancelled)),
+        result: Err(RemoteError::DeadlineExceeded),
     });
-    coordinator.poll(
-        &mut compute,
-        &mut f.router,
-        &mut f.caps,
-        &f.nodes,
-        &mut local_execution,
-        &mut directory,
-        local,
-        f.caller,
-        16,
-    );
+    coordinator.poll(&mut compute, &mut f.router, &mut f.caps, &f.nodes,
+                     &mut local_execution, &mut directory, local, f.caller, 16);
+    assert_eq!(coordinator.task_count(), 1);
+    coordinator.poll(&mut compute, &mut f.router, &mut f.caps, &f.nodes,
+                     &mut local_execution, &mut directory, local, f.caller, 17);
+    let retry = f.router.remote.pending.iter_mut().flatten()
+        .find(|entry| entry.request.message.payload.compute().is_ok_and(|payload|
+            payload.operation == OperationId::ComputeCancel as u32)).unwrap();
+    let envelope = retry.request.message;
+    assert_ne!(envelope.id, cancel_envelope.id);
+    assert_eq!(envelope.payload.compute().unwrap(), cancel_envelope.payload.compute().unwrap());
+    let acknowledged = remote_runtime.execute(envelope.payload.compute().unwrap(),
+        &mut remote_execution, f.peer, local, 17).unwrap();
+    assert_eq!(acknowledged, cancelled);
+    assert_eq!((remote_runtime.active_count(), remote_execution.count()), (0, 0));
+    retry.result = Some(RemoteResult {
+        request_id: envelope.id, correlation_id: envelope.correlation,
+        causation_id: envelope.causation, result: Ok(Payload::Compute(acknowledged)),
+    });
+    coordinator.poll(&mut compute, &mut f.router, &mut f.caps, &f.nodes,
+                     &mut local_execution, &mut directory, local, f.caller, 18);
     assert_eq!(
         compute.inspect(cancelled_task).unwrap().state,
         ComputeState::Cancelled

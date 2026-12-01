@@ -15,6 +15,7 @@ use super::{
 };
 
 pub const MAX_COORDINATED_COMPUTE: usize = 8;
+const MAX_CANCEL_ATTEMPTS: u8 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RemoteComputeAuthority {
@@ -38,7 +39,7 @@ struct CoordinatedTask {
     authorities: [RemoteComputeAuthority; 2],
     authority_count: u8,
     flight: Option<Flight>,
-    cancel_sent: bool,
+    cancel_attempts: u8,
     missed_replies: u8,
     retry_at: u64,
 }
@@ -112,7 +113,7 @@ impl ComputeCoordinator {
             authorities,
             authority_count,
             flight: None,
-            cancel_sent: false,
+            cancel_attempts: 0,
             missed_replies: 0,
             retry_at: 0,
         });
@@ -168,15 +169,29 @@ impl ComputeCoordinator {
                 {
                     let _ = capabilities.retire_leaf(flight.service_capability, service);
                     coordinated.flight = None;
-                    self.apply_completion(
-                        compute,
-                        directory,
-                        local,
-                        now,
-                        &mut coordinated,
-                        flight,
-                        result,
-                    );
+                    if flight.operation == OperationId::ComputeCancel {
+                        match result.result {
+                            Err(RemoteError::DeadlineExceeded | RemoteError::TransportClosed
+                                | RemoteError::QueueFull | RemoteError::ServiceUnavailable
+                                | RemoteError::PersistenceFailed) => {
+                                coordinated.retry_at = now.saturating_add(1 << (coordinated.cancel_attempts - 1));
+                            }
+                            _ => {
+                                self.tasks[index] = None;
+                                continue;
+                            }
+                        }
+                    } else {
+                        self.apply_completion(
+                            compute,
+                            directory,
+                            local,
+                            now,
+                            &mut coordinated,
+                            flight,
+                            result,
+                        );
+                    }
                 } else {
                     self.tasks[index] = Some(coordinated);
                     continue;
@@ -194,12 +209,17 @@ impl ComputeCoordinator {
                 continue;
             }
             if snapshot.state == ComputeState::Cancelled {
-                if snapshot.node == local || coordinated.cancel_sent {
+                if snapshot.node == local || coordinated.cancel_attempts >= MAX_CANCEL_ATTEMPTS
+                    || (snapshot.deadline != 0 && now >= snapshot.deadline) {
                     self.tasks[index] = None;
                     continue;
                 }
-                if self
-                    .submit_remote(
+                if coordinated.cancel_attempts > 0 && now < coordinated.retry_at {
+                    self.tasks[index] = Some(coordinated);
+                    continue;
+                }
+                coordinated.cancel_attempts += 1;
+                match self.submit_remote(
                         compute,
                         iop,
                         capabilities,
@@ -210,13 +230,13 @@ impl ComputeCoordinator {
                         now,
                         &mut coordinated,
                         true,
-                    )
-                    .is_err()
-                {
-                    self.tasks[index] = None;
-                } else {
-                    coordinated.cancel_sent = true;
-                    self.tasks[index] = Some(coordinated);
+                    ) {
+                    Ok(()) => self.tasks[index] = Some(coordinated),
+                    Err(ComputeError::ResourceUnavailable | ComputeError::Full) => {
+                        coordinated.retry_at = now.saturating_add(1 << (coordinated.cancel_attempts - 1));
+                        self.tasks[index] = Some(coordinated);
+                    }
+                    Err(_) => self.tasks[index] = None,
                 }
                 continue;
             }
@@ -306,9 +326,6 @@ impl ComputeCoordinator {
         flight: Flight,
         result: RemoteResult<ComputeDispatchV1>,
     ) {
-        if flight.operation == OperationId::ComputeCancel {
-            return;
-        }
         let task = coordinated.task;
         match result.result {
             Ok(payload) => {
