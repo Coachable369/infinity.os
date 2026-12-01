@@ -80,6 +80,23 @@ def task(values, index):
 
 
 # ------------------------=
+# FUNC: assert_checksum_result
+# DESC: Checks the complete remote result against the submitted zero-reference checksum contract.
+# ------------------=
+def assert_checksum_result(result, provider, work, scope):
+    submitted_at = result["correlation"] ^ scope
+    expected = bytearray(struct.pack("<QQ", scope, submitted_at))
+    for index, byte in enumerate(expected):
+        shift = index % 7
+        expected[index] = ((byte << shift) | (byte >> (8 - shift))) & 255
+    for index, byte in enumerate(struct.pack("<II", work, result["epoch"])):
+        expected[index] ^= byte
+        expected[15 - index] = (expected[15 - index] + byte) & 255
+    assert result["node"] == provider and result["cpu_ticks"] == work
+    assert struct.pack("<QQ", *result["digest"]) == expected, result
+
+
+# ------------------------=
 # FUNC: tasks
 # DESC: Returns every published authoritative task without inferring state from Console output.
 # ------------------=
@@ -417,7 +434,7 @@ def installed_acceptance(work, firmware):
         b.launch("command", 5)
         job = submit(b, authorize_compute(b, 11), "checksum", "restartable", 4096, 600, aid, rights)
         result, state = wait_task(b, job, lambda t, _: t["state"] == 4, "two-node result")
-        assert result["node"] == aid and result["cpu_ticks"] == 4096 and any(result["digest"])
+        assert_checksum_result(result, aid, 4096, 11)
         assert state[12] == 0 and state[13] == 0
         evidence["two_node_pool"] = result
         (work / "two-node-result.json").write_text(json.dumps(result, indent=2))
@@ -506,7 +523,7 @@ def installed_acceptance(work, firmware):
         completed, completed_state = wait_task(
             a, first, lambda current, _: current["state"] == 4 and any(current["digest"]),
             "typed remote result completed", timeout=300)
-        assert completed["node"] == bid and completed["cpu_ticks"] == 4096
+        assert_checksum_result(completed, bid, 4096, 11)
         assert completed_state[12] == 0 and completed_state[13] == 0
         evidence["remote_cpu"] = completed
 
