@@ -58,6 +58,27 @@ def main():
                             "--screen", str(screen), "--width", "1000", "--height", "800",
                             "--template", template, "--output", output], check=True)
             return output.read_bytes()
+        # A draft icon override changes only the selected application's title icon.
+        template.write_bytes(original)
+        design_path = Path(scratch) / "app-design.bin"
+        baseline = (KIT.parent / design_path.name).read_bytes()
+        for app in range(12):
+            args = [RENDERER, "--studio-native-render", "--kind", "app-title",
+                    "--screen", str(app), "--width", "600", "--height", "48",
+                    "--template", template, "--output", output,
+                    "--asset", f"app-design.bin={design_path}"]
+            frames = []
+            for role in (49, 62):
+                draft = bytearray(baseline)
+                draft[app * 128 + 7] = role + 1
+                design_path.write_bytes(draft)
+                subprocess.run(args, check=True)
+                frames.append(output.read_bytes())
+            changed_pixels = [i for i in range(600 * 48)
+                              if frames[0][4*i:4*i+4] != frames[1][4*i:4*i+4]]
+            assert changed_pixels and all(16 <= i % 600 < 40 and 12 <= i // 600 < 36
+                                          for i in changed_pixels), app
+
         editor = render(original, "editor", 0)
         terminal = render(original, "terminal", 0)
         # Compare the outer edge, title, menu and empty document/transcript at equal scale.

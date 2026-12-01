@@ -82,6 +82,7 @@ impl Layout {
     // ------------------=
     pub fn with_tab_count(mut self,count:usize)->Self {
         if let Some((last,_))=count.checked_sub(1).and_then(|index|self.tab(index,count)) {
+            self.new_tab.y=last.y+(2*self.scale) as i32;
             self.new_tab.x=last.x+last.width as i32+(8*self.scale) as i32;
         }
         self
@@ -101,14 +102,15 @@ impl Layout {
         let status_height = 24 * scale;
         let tab_height = 36 * scale;
         let menu_height=32*scale;
-        let y = title_height + menu_height + gap;
+        let tabs_y = title_height + menu_height;
+        let y = tabs_y + tab_height + gap;
         let rect = |x: u32, y: u32, width, height| Viewport { x: x as i32, y: y as i32, width, height };
         let address_x = gutter + 3 * (control + gap);
         let menu_x = width - gutter - control;
         let downloads_x = menu_x - gap - control;
-        let window_control = 32 * scale;
-        let close_x = width - gutter - window_control;
-        let favorites_y = title_height + menu_height + toolbar_height;
+        let window_control = 26 * scale;
+        let close_x = width - 12 * scale - window_control;
+        let favorites_y = tabs_y + tab_height + toolbar_height;
         let content_y = favorites_y + 36*scale;
         Some(Self {
             scale,
@@ -117,8 +119,8 @@ impl Layout {
             edit_menu:rect(gutter+160*scale,title_height,56*scale,menu_height),
             view_menu:rect(gutter+224*scale,title_height,64*scale,menu_height),
             title: rect(0, 0, width, title_height),
-            tabs: rect(16 * scale, 12 * scale, width - 176 * scale, tab_height),
-            new_tab: rect(width - 152 * scale, 14 * scale, 32 * scale, 32 * scale),
+            tabs: rect(16 * scale, tabs_y, width - 176 * scale, tab_height),
+            new_tab: rect(width - 152 * scale, tabs_y + 2 * scale, 32 * scale, 32 * scale),
             back: rect(gutter, y, control, control),
             forward: rect(gutter + control + gap, y, control, control),
             reload: rect(gutter + 2 * (control + gap), y, control, control),
@@ -126,9 +128,9 @@ impl Layout {
             go: rect(0, 0, 0, 0),
             downloads: rect(downloads_x, y, control, control),
             menu: rect(menu_x, y, control, control),
-            minimize: rect(close_x - 2 * (window_control + gap), 14 * scale, window_control, window_control),
-            maximize: rect(close_x - window_control - gap, 14 * scale, window_control, window_control),
-            close: rect(close_x, 14 * scale, window_control, window_control),
+            minimize: rect(close_x - 2 * (window_control + gap), (title_height - window_control) / 2, window_control, window_control),
+            maximize: rect(close_x - window_control - gap, (title_height - window_control) / 2, window_control, window_control),
+            close: rect(close_x, (title_height - window_control) / 2, window_control, window_control),
             content: rect(0, content_y, width, height - content_y - status_height),
             status: rect(0, height - status_height, width, status_height),
             favorites: rect(0,favorites_y,width,36*scale),

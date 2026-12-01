@@ -431,7 +431,7 @@ pub struct SettingsAccentGeometry {
 
 /// Logical heights shared by File Navigator's compositor, controls and input routing.
 pub const NAVIGATOR_CONTENT_INSET: usize = 32;
-pub const NAVIGATOR_TITLE: usize = 34;
+pub const NAVIGATOR_TITLE: usize = 48;
 pub const NAVIGATOR_MENU: usize = 32;
 pub const NAVIGATOR_TOOL_Y: usize = NAVIGATOR_TITLE + NAVIGATOR_MENU;
 pub const NAVIGATOR_MENUS: [(&[u8], usize, usize); 5] = [
@@ -2201,6 +2201,26 @@ impl SystemLayout {
     }
 
     // ------------------------=
+    // FUNC: map_settings_layer
+    // DESC: Anchors the title row at the native height and reflows authored content below it.
+    // ------------------=
+    pub fn map_settings_layer(self, section: usize, window: Rect, frame: crate::ui::installer_template::InstallerTemplateRect,
+        console: crate::ui::installer_template::InstallerTemplateRect) -> Rect {
+        let header = crate::ui::settings_template::element(section, crate::ui::installer_template::InstallerTemplateRole::Masthead)
+            .map(|entry|entry.frame.y.saturating_sub(console.y) as usize + entry.frame.height as usize)
+            .unwrap_or(0).min(console.height as usize);
+        let height = window.height as usize;
+        let fixed = (48 * self.scale).min(height);
+        let map_y = |y: usize| if header == 0 { y * height / console.height.max(1) as usize }
+            else if y <= header { y * fixed / header }
+            else { fixed + (y-header) * (height-fixed) / (console.height as usize-header).max(1) };
+        let y = frame.y.saturating_sub(console.y) as usize;
+        rect(window.x.max(0) as usize + frame.x.saturating_sub(console.x) as usize * window.width as usize / console.width.max(1) as usize,
+            window.y.max(0) as usize + map_y(y), frame.width as usize * window.width as usize / console.width.max(1) as usize,
+            map_y(y+frame.height as usize).saturating_sub(map_y(y)))
+    }
+
+    // ------------------------=
     // FUNC: settings_window_geometry_for_section
     // DESC: Derives Settings chrome with section-specific intrinsic content height for accurate overflow behavior.
     // ------------------=
@@ -2247,14 +2267,7 @@ impl SystemLayout {
         let map =
             |frame: crate::ui::installer_template::InstallerTemplateRect,
              console: crate::ui::installer_template::InstallerTemplateRect| {
-                rect(
-                    left + (frame.x.saturating_sub(console.x) as usize * width
-                        / console.width.max(1) as usize),
-                    top + (frame.y.saturating_sub(console.y) as usize * height
-                        / console.height.max(1) as usize),
-                    frame.width as usize * width / console.width.max(1) as usize,
-                    frame.height as usize * height / console.height.max(1) as usize,
-                )
+                self.map_settings_layer(section,rect(left,top,width,height),frame,console)
             };
         let authored_title = authored.map(|(console, title, _, _)| map(title, console));
         let authored_navigation =
@@ -2262,7 +2275,7 @@ impl SystemLayout {
         let authored_content = authored.map(|(console, _, _, content)| map(content, console));
         let title_height = authored_title
             .map(|value| value.height as usize)
-            .unwrap_or(54 * self.scale);
+            .unwrap_or(48 * self.scale);
         let navigation_width = authored_navigation
             .map(|value| value.width as usize)
             .unwrap_or(width * 28 / 100);
@@ -3021,18 +3034,7 @@ impl SystemLayout {
         let window = self
             .settings_window_geometry_for_section(state, section)
             .window;
-        Some(rect(
-            window.x.max(0) as usize
-                + element.frame.x.saturating_sub(console.frame.x) as usize * window.width as usize
-                    / console.frame.width.max(1) as usize,
-            window.y.max(0) as usize
-                + element.frame.y.saturating_sub(console.frame.y) as usize * window.height as usize
-                    / console.frame.height.max(1) as usize,
-            element.frame.width as usize * window.width as usize
-                / console.frame.width.max(1) as usize,
-            element.frame.height as usize * window.height as usize
-                / console.frame.height.max(1) as usize,
-        ))
+        Some(self.map_settings_layer(section,window,element.frame,console.frame))
     }
 
     // ------------------------=

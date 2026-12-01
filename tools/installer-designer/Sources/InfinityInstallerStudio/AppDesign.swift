@@ -5,6 +5,11 @@ import SwiftUI
 struct AppDesign: Codable, Equatable, Identifiable {
     var id: String
     var title: String
+    var titleIcon: Int?
+    static let titleIcons = [(3, "File Navigator"), (49, "Text Editor"), (25, "Command Window"),
+        (19, "Task Manager"), (26, "Settings"), (60, "Infinity Browser"), (62, "InfinityCode"),
+        (61, "Infinity Memory"), (9, "Fabric"), (8, "Media Player"), (59, "World Shift"),
+        (58, "Holographic Desktop"), (32, "Security")]
     var enabled = false
     var menuAlignment = "leading"
     var contentInset = 16
@@ -17,7 +22,6 @@ struct AppDesign: Codable, Equatable, Identifiable {
         ("code", "InfinityCode"), ("memory", "Infinity Memory"),
         ("fabric", "Infinity Fabric"), ("media", "Media Player"),
         ("world", "World Shift"), ("holographic", "Holographic Desktop")]
-    var supportsTitle: Bool { !["browser", "world", "holographic"].contains(id) }
     var supportsWorkspace: Bool { ["code", "memory", "fabric", "media"].contains(id) }
     static var defaults: [AppDesign] { catalog.map { AppDesign(id: $0.0, title: $0.1) } }
 }
@@ -82,6 +86,7 @@ struct AppDesign: Codable, Equatable, Identifiable {
         for app in designs {
             guard !app.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 app.title.utf8.count <= 96, !app.title.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }),
+                app.titleIcon.map({ icon in AppDesign.titleIcons.contains { $0.0 == icon } }) ?? true,
                 ["leading", "trailing"].contains(app.menuAlignment),
                 ["left", "right"].contains(app.inspectorSide),
                 (8...48).contains(app.contentInset), (200...400).contains(app.inspectorWidth) else {
@@ -113,6 +118,7 @@ struct AppDesign: Codable, Equatable, Identifiable {
             let title = Array(app.title.utf8)
             record[0] = UInt8(title.count)
             record[6] = app.enabled ? 1 : 0
+            record[7] = UInt8((app.titleIcon ?? -1) + 1)
             record[1] = UInt8(app.contentInset)
             record[2] = app.menuAlignment == "trailing" ? 1 : 0
             record[3] = app.inspectorSide == "left" ? 1 : 0
@@ -140,9 +146,14 @@ struct AppDesignWorkspace: View {
             Text("Application design").foregroundStyle(.secondary)
             Form {
                 Section("Window") {
-                    Toggle("Use app-specific design", isOn: binding(\.enabled)).disabled(!store.selected.supportsTitle)
-                    TextField("Title", text: binding(\.title)).disabled(!store.selected.supportsTitle)
-                    if !store.selected.supportsTitle { Text("This app uses a specialized surface. Its app-specific adapter is not available yet.").font(.caption).foregroundStyle(.secondary) }
+                    Picker("Title bar icon", selection: binding(\.titleIcon)) {
+                        Text("Application default").tag(Optional<Int>.none)
+                        ForEach(AppDesign.titleIcons, id: \.0) { role, name in
+                            Text(name).tag(Optional(role))
+                        }
+                    }
+                    Toggle("Use app-specific design", isOn: binding(\.enabled))
+                    TextField("Title", text: binding(\.title))
                     Button("Edit shared UIKit surfaces, buttons and window frame", action: openUIKit)
                     Text("The system compositor owns the frame and window controls. Title and menu heights stay fixed when resizing.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -161,7 +172,7 @@ struct AppDesignWorkspace: View {
                     }
                     Stepper("Inspector width: \(store.selected.inspectorWidth) px", value: binding(\.inspectorWidth), in: 200...400, step: 10)
                     }
-                    } else { Text("This native app currently supports title and shared UIKit styling. Per-app menu and content layout integration is pending.").foregroundStyle(.secondary) }
+                    } else { Text("Use the screen canvas to edit this app’s registered controls.").foregroundStyle(.secondary) }
                 }
             }.formStyle(.grouped).scrollContentBackground(.hidden)
         }.padding(24).frame(minWidth: 680, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

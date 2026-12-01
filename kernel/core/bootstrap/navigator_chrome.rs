@@ -16,27 +16,9 @@ impl DisplayDevice {
             self.active_accent_surface(crate::ui::skin::AccentSurface::Selection);
         use crate::ui::system_layout::{NAVIGATOR_TITLE, NAVIGATOR_MENU, NAVIGATOR_MENUS, NAVIGATOR_TOOL_Y};
         let title_h = NAVIGATOR_TITLE * scale;
-        self.fill_rect_alpha(
-            browser_left,
-            browser_top,
-            browser_width,
-            title_h,
-            header_r,
-            header_g,
-            header_b,
-            225,
-        );
-        let title_center_y = browser_top + title_h / 2;
-        self.app_label(
-            crate::ui::geometry::Rect {
-                x: (browser_left + 14 * scale) as i32,
-                y: title_center_y.saturating_sub(12 * scale) as i32,
-                width: (140 * scale) as u32,
-                height: (24 * scale) as u32,
-            },
-            crate::ui::app_design::title(0, b"File Navigator"),
-            (226, 237, 245), true, scale,
-        );
+        let title = Rect { height: title_h as u32, ..window };
+        self.editor_window_substrate(title, scale);
+        self.application_title(title, 0, crate::ui::app_design::title(0, b"File Navigator"), scale);
         let menu_top = browser_top + title_h;
         self.fill_rect_alpha(browser_left, menu_top, browser_width, NAVIGATOR_MENU * scale,
             header_r, header_g, header_b, 215);

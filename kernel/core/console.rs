@@ -15103,7 +15103,7 @@ fn poll_native_ai_inner() {
 // FUNC: native_gui_frames
 // DESC: Presents committed native surfaces without exposing retained kernel pointers to applications.
 // ------------------=
-pub fn native_gui_frames(render:impl FnMut(crate::ui::window::Window,crate::ui::compositor::SurfaceFrame<'_>,bool)) {
+pub fn native_gui_frames(render:impl FnMut(crate::ui::window::Window,crate::ui::compositor::SurfaceFrame<'_>,bool,usize)) {
     #[cfg(all(feature="native-python",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
     {python_commands::gui_frames(render);}
     #[cfg(not(all(feature="native-python",target_os="none",any(target_arch="aarch64",target_arch="x86_64"))))]

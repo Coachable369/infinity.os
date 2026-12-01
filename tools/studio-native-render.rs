@@ -174,8 +174,30 @@ fn render_file_preview(width:usize,height:usize,main:bool)->Vec<u8> {
         for (index,name) in [b".".as_slice(),b"..",b"Documents",b"Downloads",b"Projects"].iter().enumerate() {
             display.navigator_item(x,y,gap,74,content_width,1,true,index,index,false,false,3,name,b"Folder",b"0");
         }
+        display.render_clip = None;
+        display.precision_window_frame(window,true,1);
     } else {display.file_preview_overlay();}
     p::close();
+    pixels.into_iter().flat_map(|p|[p as u8,(p>>8)as u8,(p>>16)as u8,255]).collect()
+}
+
+// ------------------------=
+// FUNC: render_application_title
+// DESC: Uses compositor title artwork for Studio canvases whose content comes from a client surface.
+// ------------------=
+fn render_application_title(width:usize,height:usize,app:u8)->Vec<u8> {
+    const TITLES:[&[u8];12]=[b"File Navigator",b"Text Editor",b"Command Window",b"Task Manager",b"System Settings",b"Infinity Browser",b"InfinityCode",b"Infinity Memory",b"Infinity Fabric",b"Media Player",b"World Shift",b"Holographic Desktop"];
+    let mut pixels=vec![0u32;width*height];
+    let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
+        render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
+    let title=crate::ui::geometry::Rect{x:0,y:0,width:width as u32,height:height as u32};
+    display.editor_window_substrate(title,1);
+    display.application_title(title,app as usize,crate::ui::app_design::title(app as usize,TITLES[app as usize]),1);
+    for (index, button) in crate::ui::app_launcher::window_controls::bounds(title,title.height,1).into_iter().enumerate() {
+        display.window_control(button.x as usize,button.y as usize,button.width as usize,index,false);
+    }
+    // The client canvas begins below this strip. Clip the full window frame to its title.
+    display.precision_window_frame(crate::ui::geometry::Rect { height: 680, ..title }, true, 1);
     pixels.into_iter().flat_map(|p|[p as u8,(p>>8)as u8,(p>>16)as u8,255]).collect()
 }
 
@@ -192,6 +214,12 @@ fn render_browser_page(width:usize,height:usize,screen:u8)->Vec<u8> {
         if let Some(layout)=crate::ui::browser_start::chrome_layout(width as u32,height as u32,1) {
             let [r,g,b]=infinity_browser_core::tab_style::toolbar_color(display.active_primary_rgb());
             display.fill_rect(0,0,width,height,r,g,b);
+            let title=crate::ui::geometry::Rect{x:0,y:0,width:width as u32,height:layout.title.height};
+            display.editor_window_substrate(title,1);
+            display.application_title(title,5,crate::ui::app_design::title(5,b"Infinity Browser"),1);
+            for (index,area) in [layout.minimize,layout.maximize,layout.close].into_iter().enumerate() {
+                display.window_control(area.x as usize,area.y as usize,area.width as usize,index,false);
+            }
             display.browser_welcome(layout.content,1,0,0);
             let layout=layout.with_tab_count(1);
             if let Some((tab,close))=layout.tab(0,1) {
@@ -202,6 +230,7 @@ fn render_browser_page(width:usize,height:usize,screen:u8)->Vec<u8> {
             display.browser_label(infinity_browser_core::Viewport{x:layout.favorite.x+36,y:layout.favorite.y+7,
                 width:layout.favorites.width.saturating_sub(160),height:20},b"Save a favorite with the star or Ctrl+D",14,false);
             display.browser_navigation(&layout,0,0,1,0,0,true,false,false,false,b"",0);
+            display.precision_window_frame(crate::ui::geometry::Rect{x:0,y:0,width:width as u32,height:height as u32},true,1);
         }
     } else if screen==1 {display.browser_preferences(area,1,0,infinity_browser_core::settings::Settings::new(),false,0,0);}
     else {display.browser_welcome(area,1,0,0);}
@@ -226,7 +255,7 @@ fn render_terminal(width:usize,height:usize,screen:u8)->Vec<u8> {
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
         render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
     display.editor_window_substrate(Rect{x:0,y:0,width:width as u32,height:height as u32},1);
-    display.app_window_title(Rect{x:54,y:0,width:width.saturating_sub(170)as u32,height:48},crate::ui::app_design::title(2,b"Command Window"),crate::app_style::TEXT,1);
+    display.application_title(Rect{x:0,y:0,width:width as u32,height:48},2,crate::ui::app_design::title(2,b"Command Window"),1);
     for index in 0..3{display.window_control(width.saturating_sub(106-index*34),11,26,index,false);}
     crate::ui::command_terminal::mutate(|shared| shared.menu = state.menu);
     display.native_application_menu(toolbar,body.height,true,0,1);
@@ -257,8 +286,8 @@ fn render_tasks(width:usize,height:usize,screen:u8)->Vec<u8> {
     let content=Rect{x:16,y:144,width:width.saturating_sub(32)as u32,height:height.saturating_sub(160)as u32};
     let mut pixels=vec![0u32;width*height];
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
-    display.precision_surface(bounds,Surface::WindowFill,Material{fill:(9,15,38),edge:(134,199,255),opacity:255,edge_opacity:0,focus:0,pressed:false,scale:1});
-    display.app_window_title(Rect{x:54,y:0,width:width.saturating_sub(170) as u32,height:48},crate::ui::app_design::title(3,b"Task Manager"),(242,246,252),1);
+    display.editor_window_substrate(bounds,1);
+    display.application_title(Rect{x:0,y:0,width:width as u32,height:48},3,crate::ui::app_design::title(3,b"Task Manager"),1);
     for index in 0..3{display.window_control(width.saturating_sub(106-index*34),11,26,index,false);}
     crate::ui::task_management::publish(view);
     display.native_application_menu(toolbar,content.height,false,0,1);
@@ -562,7 +591,7 @@ pub(crate) fn run()->Result<(),String> {
             "--template"=>template=Some(PathBuf::from(value)),
             "--output"=>output=Some(PathBuf::from(value)),
             "--background"=>background=Some(PathBuf::from(value)),
-            "--kind"=>kind=match value.as_str(){"installer"=>0,"configuration"=>1,"settings"=>2,"boot"=>3,"login"=>4,"desktop"=>5,"editor"=>6,"tasks"=>7,"terminal"=>8,"browser"=>9,"files"=>10,"world"=>11,"holographic"=>12,_=>return Err("Unknown preview collection".into())},
+            "--kind"=>kind=match value.as_str(){"installer"=>0,"configuration"=>1,"settings"=>2,"boot"=>3,"login"=>4,"desktop"=>5,"editor"=>6,"tasks"=>7,"terminal"=>8,"browser"=>9,"files"=>10,"world"=>11,"holographic"=>12,"app-title"=>13,_=>return Err("Unknown preview collection".into())},
             "--screen"=>screen=value.parse().map_err(|_|"Invalid preview screen")?,
             "--width"=>width=value.parse().map_err(|_|"Invalid preview width")?,
             "--height"=>height=value.parse().map_err(|_|"Invalid preview height")?,
@@ -629,7 +658,7 @@ pub(crate) fn run()->Result<(),String> {
     let background_data=read_bounded(&background,&root,128*1024*1024)?;
     if crate::ui::bitmap::RuntimeBitmap::parse(&background_data).is_none() {return Err("Invalid native preview background".into());}
     ASSETS.set(PreviewAssets{values,precision,background:background_data.clone(),template:bytes.clone()}).map_err(|_|"Preview process already initialized")?;
-    let rgba=if kind==12 && screen==1 {render_carousel(width,height)} else if kind==12 {render_world_card(width,height,None)} else if kind==11 {if screen>3{return Err("Invalid world".into())} render_world_card(width,height,Some(screen as usize)) } else if kind==10 { render_file_preview(width,height,screen==1) } else if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_page(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
+    let rgba=if kind==13 {if screen>=12 || height!=48{return Err("Invalid application header".into())}render_application_title(width,height,screen)} else if kind==12 && screen==1 {render_carousel(width,height)} else if kind==12 {render_world_card(width,height,None)} else if kind==11 {if screen>3{return Err("Invalid world".into())} render_world_card(width,height,Some(screen as usize)) } else if kind==10 { render_file_preview(width,height,screen==1) } else if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_page(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
     let output=output.ok_or("Missing output path")?;
     let parent=output.parent().ok_or("Output requires a parent directory")?.canonicalize().map_err(|error|error.to_string())?;
     if !(parent.starts_with(root.join("build")) || parent.starts_with(root.join("builds"))) || output.extension().and_then(|value|value.to_str())!=Some("rgba") {

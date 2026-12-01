@@ -42,6 +42,9 @@ impl DisplayDevice {
         self.window_substrate(window,crate::ui::panel_recipe::Material {
             fill:(r/2,g/2,b/2),edge:(r/2,g/2,b/2),opacity:255,
             edge_opacity:0,focus:0,pressed:false,scale },0);
+        let title = crate::ui::geometry::Rect { height: layout.title.height, ..window };
+        self.editor_window_substrate(title, scale);
+        self.application_title(title, 5, crate::ui::app_design::title(5, b"Infinity Browser"), scale);
         let offset=|r:Viewport|Viewport{x:r.x+window.x,y:r.y+window.y,..r};
         self.fill_rect(left+1,top+48*scale,window.width as usize-2,layout.content.y as usize-48*scale,r,g,b);
         self.fill_rect(left+1,top+80*scale,window.width as usize-2,scale,r+14,g+14,b+14);

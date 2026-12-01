@@ -232,14 +232,8 @@ impl DisplayDevice {
         let settings_template = crate::ui::settings_template::template();
         let authored_rect = |element: crate::ui::installer_template::InstallerTemplateElement<'static>| {
             let console = template_console?;
-            Some((
-                left + element.frame.x.saturating_sub(console.frame.x) as usize * width
-                    / console.frame.width.max(1) as usize,
-                top + element.frame.y.saturating_sub(console.frame.y) as usize * height
-                    / console.frame.height.max(1) as usize,
-                element.frame.width as usize * width / console.frame.width.max(1) as usize,
-                element.frame.height as usize * height / console.frame.height.max(1) as usize,
-            ))
+            let r = layout.map_settings_layer(focus, geometry.window, element.frame, console.frame);
+            Some((r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize))
         };
         let (header_r, header_g, header_b) =
             self.active_accent_surface(crate::ui::skin::AccentSurface::Header);
@@ -271,19 +265,12 @@ impl DisplayDevice {
             style.corners=1;style.radius=0;
             self.precision_surface_styled(geometry.window,Surface::WindowFill,Material{fill:(element.fill[0],element.fill[1],element.fill[2]),edge:(0,0,0),opacity:(u16::from(element.fill[3])*u16::from(element.opacity)/100)as u8,edge_opacity:0,focus:80,pressed:false,scale},style);
         }else{self.glass_window_substrate(geometry.window,true);}
-        self.settings_template_surface(geometry.title,authored_panel(authored_header),Material{fill:(header_r,header_g,header_b),edge:(0,0,0),opacity:panel_alpha(222),edge_opacity:0,focus:0,pressed:false,scale});
-        let title_center_y = top + title_height / 2;
-        self.small_infinity_mark(left + 25 * scale, title_center_y, 31 * scale);
-        self.app_window_title(
-            crate::ui::geometry::Rect {
-                x: (left + 50 * scale) as i32,
-                y: top as i32,
-                width: (width.saturating_sub(170 * scale)) as u32,
-                height: title_height as u32,
-            },
-            crate::ui::app_design::title(4, b"System Settings"),
-            (242, 246, 252), scale,
-        );
+        if authored_header.is_some_and(|header| header.surface_material != 0) {
+            self.settings_template_surface(geometry.title,authored_panel(authored_header),Material{fill:(header_r,header_g,header_b),edge:(0,0,0),opacity:panel_alpha(222),edge_opacity:0,focus:0,pressed:false,scale});
+        } else {
+            self.editor_window_substrate(geometry.title, scale);
+        }
+        self.application_title(geometry.title, 4, crate::ui::app_design::title(4, b"System Settings"), scale);
         for (index,control) in crate::ui::app_launcher::window_controls::bounds(
             geometry.window,geometry.title.height,scale).into_iter().enumerate() {
             self.window_control(

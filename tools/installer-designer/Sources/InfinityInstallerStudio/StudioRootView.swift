@@ -195,6 +195,10 @@ private struct ScreenSidebar: View {
                     ForEach(AppDesign.catalog, id: \.0) { app in
                         if app.0 == "settings" {
                             DisclosureGroup("System Settings") {
+                                Button("Window appearance") {
+                                    store.editingUIKit = false; store.editingMenu = false
+                                    store.appDesigns.selectedID = app.0; store.editingApps = true; store.editingAppAppearance = true
+                                }
                                 screenRows(for: .systemSettings, screens: store.settingsDocument.screens)
                             }
                         } else {

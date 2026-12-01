@@ -42,7 +42,7 @@ final class AppDesignTests: XCTestCase {
         let store = AppDesignStore(root: root)
         store.selectedID = "code"
         let original = store.selected
-        store.update { $0.title = "Éditeur"; $0.contentInset = 24; $0.inspectorSide = "left" }
+        store.update { $0.title = "Éditeur"; $0.titleIcon = 25; $0.contentInset = 24; $0.inspectorSide = "left" }
         let edited = store.selected
         store.undo(); XCTAssertEqual(store.selected, original)
         store.redo(); XCTAssertEqual(store.selected, edited)
@@ -59,6 +59,7 @@ final class AppDesignTests: XCTestCase {
         XCTAssertEqual(Array(bytes[(6*128+16)..<(6*128+16+Int(bytes[6*128]))]), Array(edited.title.utf8))
         XCTAssertEqual(bytes[6*128+1], 24)
         XCTAssertEqual(bytes[6*128+3], 1)
+        XCTAssertEqual(bytes[6*128+7], 26)
     }
     // ------------------------=
     // FUNC: testMalformedCatalogPreservesSafeSelection

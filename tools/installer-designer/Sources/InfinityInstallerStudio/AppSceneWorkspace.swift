@@ -14,6 +14,7 @@ private struct AppScenePreviewKey: Equatable {
 struct AppSceneWorkspace: View {
     @ObservedObject var store: TemplateStore
     @StateObject private var preview = NativePreviewService()
+    @StateObject private var titlePreview = NativePreviewService()
     @State private var previewFailure: String?
     @ObservedObject var scenes: AppSceneStore
     @ObservedObject var designs: AppDesignStore
@@ -35,6 +36,7 @@ struct AppSceneWorkspace: View {
                 screen: screen.id, designs: designs.designs, theme: store.uiKit.document, searching: searching, viewport: viewport)
             let canvasWidth = viewport?.width ?? screen.width
             let canvasHeight = viewport?.height ?? screen.height
+            let clientCanvas = ["code", "memory", "media", "fabric"].contains(designs.selectedID)
             HSplitView {
                 VStack(spacing: 0) {
                     HStack {
@@ -65,6 +67,14 @@ struct AppSceneWorkspace: View {
                     }.padding(16)
                     Divider()
                     ScrollView([.horizontal, .vertical]) {
+                        VStack(spacing: 0) {
+                            if clientCanvas {
+                                Group {
+                                    if displayedPreviewKey == previewKey, let image = titlePreview.image {
+                                        Image(decorative: image, scale: 1).resizable()
+                                    } else { Color.clear }
+                                }.frame(width: CGFloat(canvasWidth), height: 48)
+                            }
                         ZStack(alignment: .topLeading) {
                             if displayedPreviewKey == previewKey, let image = preview.image {
                                 Image(decorative: image, scale: 1).resizable().interpolation(.none)
@@ -79,8 +89,9 @@ struct AppSceneWorkspace: View {
                             }
                         }
                         .frame(width: CGFloat(canvasWidth), height: CGFloat(canvasHeight))
+                        }
                         .scaleEffect(zoom, anchor: .topLeading)
-                        .frame(width: CGFloat(canvasWidth) * zoom, height: CGFloat(canvasHeight) * zoom, alignment: .topLeading)
+                        .frame(width: CGFloat(canvasWidth) * zoom, height: CGFloat(canvasHeight + (clientCanvas ? 48 : 0)) * zoom, alignment: .topLeading)
                         .padding(24)
                     }
                     HStack {
@@ -103,12 +114,18 @@ struct AppSceneWorkspace: View {
                     previewFailure = nil
                     try await Task.sleep(for: .milliseconds(140))
                     let snapshot = try NativePreviewSnapshot.captureAppScene(store, screen: screen, viewport: viewport, searching: searching)
+                    if clientCanvas {
+                        let title = try NativePreviewSnapshot.captureTitle(store, screen: screen, width: canvasWidth)
+                        await titlePreview.update(title)
+                        try Task.checkCancellation()
+                        if let error = titlePreview.errorMessage { throw NativePreviewIssue.invalid(error) }
+                    }
                     await preview.update(snapshot)
                     try Task.checkCancellation()
                     if preview.phase == .ready { displayedPreviewKey = previewKey }
                 } catch is CancellationError {} catch { previewFailure = error.localizedDescription }
             }
-            .onDisappear { preview.cancel() }
+            .onDisappear { preview.cancel(); titlePreview.cancel() }
         } else {
             VStack(alignment: .leading, spacing: 16) {
                 Label("Runtime screen bindings pending", systemImage: "link.badge.plus").font(.title2)

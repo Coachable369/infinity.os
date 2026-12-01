@@ -42,7 +42,7 @@ impl DisplayDevice {
     // FUNC: native_gui_window
     // DESC: Presents real toolkit client pixels with the existing glass title, Inter typography, authored controls and exterior resize affordances.
     // ------------------=
-    pub(super) fn native_gui_window(&mut self, window: crate::ui::window::Window, frame: crate::ui::compositor::SurfaceFrame<'_>, active:bool) {
+    pub(super) fn native_gui_window(&mut self, window: crate::ui::window::Window, frame: crate::ui::compositor::SurfaceFrame<'_>, active:bool, app:usize) {
         use crate::ui::window::WindowState;
         let scale=self.ui_scale();
         if window.z_class==crate::ui::window::ZOrderClass::Desktop { self.widget_shadow(window.bounds,scale); }
@@ -59,15 +59,9 @@ impl DisplayDevice {
         let bottom=title.bottom().max(0).min(self.height as i32) as usize;
         if right>left&&bottom>top {
             self.intersect_render_clip(left,top,right-left,bottom-top);
-            self.glass_window_substrate(title,true);
+            self.editor_window_substrate(title, scale);
             let controls=crate::ui::app_launcher::window_controls::bounds(title,title.height,scale);
-            let tx=title.x.saturating_add((16*scale) as i32);
-            let available=controls[0].x.saturating_sub(tx).saturating_sub((12*scale) as i32).max(0) as usize;
-            if tx>=0&&title.y>=0 {
-                let mut text=window.title().as_bytes();
-                while !text.is_empty()&&self.app_text_width(text,true,scale)>available {text=&text[..text.len()-1];}
-                self.app_text(tx as usize,title.y as usize+10*scale,text,(226,242,252),true,scale);
-            }
+            self.application_title(title, app, window.title().as_bytes(), scale);
             for (index,rect) in controls.into_iter().enumerate() {
                 if rect.x>=0&&rect.y>=0 {
                     self.window_control(rect.x as usize,rect.y as usize,rect.width as usize,index,window.state==WindowState::Maximized);
@@ -2098,42 +2092,7 @@ impl super::DisplayDevice {
             && crate::ui::command_terminal::inspect(|s|s.authorized);
         let menus=if screen==10 {crate::ui::task_management::header_menus(geometry.toolbar,geometry.content.height,scale)} else {crate::ui::command_terminal::Layout::header_menus(geometry.toolbar,scale)};
         if !content_only {
-            if command_window {
-                self.editor_window_substrate(geometry.window, scale);
-            } else {
-                let (header_r, header_g, header_b) =
-                    self.active_accent_surface(crate::ui::skin::AccentSurface::Header);
-                self.fill_rounded_rect_alpha(
-                    left.saturating_sub(8 * scale),
-                    top + 8 * scale,
-                    width.saturating_add(16 * scale),
-                    height,
-                    20 * scale,
-                    0,
-                    2,
-                    10,
-                    120,
-                );
-                self.glass_window_substrate(geometry.window, true);
-                self.fill_rect_alpha(
-                    left,
-                    top,
-                    width,
-                    48 * scale,
-                    header_r,
-                    header_g,
-                    header_b,
-                    238,
-                );
-            }
-            let icon_role = if screen == 9 {
-                49
-            } else if screen == 10 {
-                19
-            } else {
-                25
-            };
-            let _ = self.themed_icon(left + 30 * scale, top + 24 * scale, icon_role, 32 * scale);
+            self.editor_window_substrate(geometry.window, scale);
             let native_ui=crate::ui::native_uikit::presentation();
             let authored_window = screen == 8 && crate::ui::installer_template::navigation::scene() != 0;
             let window_title:&[u8]=if authored_window {
@@ -2147,10 +2106,8 @@ impl super::DisplayDevice {
             } else {
                 crate::ui::app_design::title(2, b"Command Window")
             };
-            self.app_window_title(crate::ui::geometry::Rect {
-                x:(left+54*scale) as i32,y:top as i32,
-                width:width.saturating_sub(170*scale) as u32,height:(48*scale) as u32,
-            },window_title,if command_window { super::app_style::TEXT } else { (242,246,252) },scale);
+            self.application_title(crate::ui::geometry::Rect { height: (48 * scale) as u32,
+                ..geometry.window }, if screen == 10 { 3 } else if command_window { 2 } else { usize::MAX }, window_title, scale);
             if terminal_header || screen == 10 {
                 self.native_application_menu(geometry.toolbar,geometry.content.height, terminal_header, app_menu, scale);
             }
@@ -3115,8 +3072,8 @@ impl super::DisplayDevice {
         if matches!(screen,2|4|8|9|10|11) {
             let stack=crate::ui::desktop_stack::current();
             self.desktop_base(scale,desktop_items,desktop_item_positions,false);
-            crate::console::native_gui_frames(|window,frame,_| {
-                if window.z_class==crate::ui::window::ZOrderClass::Desktop {self.native_gui_window(window,frame,false);}
+            crate::console::native_gui_frames(|window,frame,_,app| {
+                if window.z_class==crate::ui::window::ZOrderClass::Desktop {self.native_gui_window(window,frame,false,app);}
             });
             for id in stack.order {
                 if !stack.visible[id] {continue;}
@@ -3126,7 +3083,7 @@ impl super::DisplayDevice {
                     if dim!=0 {self.fill_rect_alpha(0,top_bar,self.width,self.height.saturating_sub(top_bar),3,10,19,dim);}
                 }
                 if id==crate::ui::desktop_stack::NATIVE {
-                    crate::console::native_gui_frames(|window,frame,active|{if window.z_class!=crate::ui::window::ZOrderClass::Desktop {self.native_gui_window(window,frame,active);}});
+                    crate::console::native_gui_frames(|window,frame,active,app|{if window.z_class!=crate::ui::window::ZOrderClass::Desktop {self.native_gui_window(window,frame,active,app);}});
                     continue;
                 }
                 if id==0 {
@@ -7039,7 +6996,7 @@ pub fn system_ui_present(
                 let mut native_windows = [None; 8];
                 let mut generations = [0; 8];
                 let mut native_count = 0;
-                crate::console::native_gui_frames(|window, frame, _| {
+                crate::console::native_gui_frames(|window, frame, _, _| {
                     if native_count < native_windows.len() {
                         native_windows[native_count] = Some(window);
                         generations[native_count] = frame.descriptor.content_generation;

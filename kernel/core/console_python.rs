@@ -1266,7 +1266,7 @@ pub(super) fn gui_moving()->bool{unsafe{(&*(&raw const JOB)).gui.moving()}}
 // ------------------=
 pub(super) fn gui_visible_and_focused() -> (bool,bool) {
     let mut visible=false;
-    gui_frames(|window,frame,_| {visible |= frame.visible && window.state!=crate::ui::window::WindowState::Minimized;});
+    gui_frames(|window,frame,_,_| {visible |= frame.visible && window.state!=crate::ui::window::WindowState::Minimized;});
     (visible,visible && unsafe{(&*(&raw const JOB)).gui_keyboard})
 }
 
@@ -1274,7 +1274,7 @@ pub(super) fn gui_visible_and_focused() -> (bool,bool) {
 // FUNC: gui_frames
 // DESC: Borrows committed context-owned pixels only during the serialized desktop render pass, in authoritative native window order.
 // ------------------=
-pub(super) fn gui_frames(mut render: impl FnMut(crate::ui::window::Window,crate::ui::compositor::SurfaceFrame<'_>,bool)) {
+pub(super) fn gui_frames(mut render: impl FnMut(crate::ui::window::Window,crate::ui::compositor::SurfaceFrame<'_>,bool,usize)) {
     unsafe {
         let job = &*(&raw const JOB);
         let _ = crate::runtime::with_runtime(|runtime| {
@@ -1289,7 +1289,12 @@ pub(super) fn gui_frames(mut render: impl FnMut(crate::ui::window::Window,crate:
                 if let Some(window) = runtime.ui.windows.ordered_window(index).filter(|w|w.owner==owner) {
                     if let Some(frame) = job.gui.surfaces.frame(runtime,window.surface) {
                         if frame.visible || window.state==crate::ui::window::WindowState::Minimized {
-                            render(*window,frame,runtime.ui.windows.focused()==Some(window.id));
+                            let file = &job.files[0];
+                            let path = &file.path[..file.path_len];
+                            let app = if job.memory_browser { 7 } else if path == fabric_manager::PATH { 8 }
+                                else if path == media::PLAYER { 9 } else if path.ends_with(b"/documents/InfinityCode.py") { 6 }
+                                else { usize::MAX };
+                            render(*window,frame,runtime.ui.windows.focused()==Some(window.id),app);
                         }
                     }
                 }

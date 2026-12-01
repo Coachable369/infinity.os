@@ -61,7 +61,7 @@ struct ChromeDrag { window: WindowId, part: ChromePart, start: Point, bounds: Re
 // DESC: Places shared OS chrome outside native client pixels; minimized windows reside only in the tray.
 // ------------------=
 pub fn title_bounds(window: Window, scale: usize) -> Rect {
-    let height = if matches!(window.z_class,crate::ui::window::ZOrderClass::Desktop|crate::ui::window::ZOrderClass::Menu) || matches!(window.state,WindowState::Fullscreen|WindowState::Withdrawn|WindowState::Minimized) { 0 } else { 44 * scale.max(1) as u32 };
+    let height = if matches!(window.z_class,crate::ui::window::ZOrderClass::Desktop|crate::ui::window::ZOrderClass::Menu) || matches!(window.state,WindowState::Fullscreen|WindowState::Withdrawn|WindowState::Minimized) { 0 } else { 48 * scale.max(1) as u32 };
     Rect { x: window.bounds.x, y: window.bounds.y.saturating_sub(height as i32), width: window.bounds.width, height }
 }
 

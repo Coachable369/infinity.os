@@ -210,6 +210,20 @@ struct NativePreviewSnapshot: Equatable, Sendable {
     }
 
     // ------------------------=
+    // FUNC: captureTitle
+    // DESC: Projects unsaved app and theme choices into the native title renderer above a client canvas.
+    // ------------------=
+    @MainActor static func captureTitle(_ store: TemplateStore, screen: AppScene, width: Int) throws -> Self {
+        let draft = try capture(store, width: width, height: screen.height, appScene: screen)
+        guard let index = AppDesign.catalog.firstIndex(where: { $0.0 == draft.kind }) else {
+            throw NativePreviewIssue.invalid("Unknown application identity")
+        }
+        return Self(projectRoot: draft.projectRoot, template: draft.template, kind: "app-title", screen: index,
+                    width: width, height: 48, atlas: draft.atlas, glyphs: draft.glyphs, styles: draft.styles,
+                    background: draft.background, assets: draft.assets, tokens: draft.tokens)
+    }
+
+    // ------------------------=
     // FUNC: captureAppScene
     // DESC: Combines unsaved application bindings and kit materials for the production native painter.
     // ------------------=
@@ -342,7 +356,7 @@ struct NativePreviewFrame: Equatable, Sendable {
     // DESC: Accepts only a complete native RGBA framebuffer matching the requested viewport.
     // ------------------=
     static func validated(_ pixels: Data, width: Int, height: Int) throws -> Self {
-        guard (320...3840).contains(width), (240...2160).contains(height), pixels.count == width * height * 4 else {
+        guard (320...3840).contains(width), (height == 48 || (240...2160).contains(height)), pixels.count == width * height * 4 else {
             throw NativePreviewIssue.invalid("The native renderer returned an incomplete framebuffer")
         }
         return Self(pixels: pixels, width: width, height: height)

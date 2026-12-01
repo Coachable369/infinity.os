@@ -22,11 +22,35 @@ impl super::DisplayDevice {
     pub(super) fn editor_window_substrate(&mut self, w: Rect, s: usize) {
         let x = w.x.max(0) as usize;
         let y = w.y.max(0) as usize;
-        self.window_substrate(w, crate::ui::panel_recipe::Material {
+        let material = crate::ui::panel_recipe::Material {
             fill: self.active_accent_surface(crate::ui::skin::AccentSurface::Header),
             edge: self.active_accent_surface(crate::ui::skin::AccentSurface::WindowOutline),
-            opacity: 255, edge_opacity: 0, focus: 0, pressed: false, scale: s }, 0);
-        self.fill_rect(x + s, y + 46 * s, (w.width as usize).saturating_sub(2 * s), s, 33, 58, 85);
+            opacity: 255, edge_opacity: 0, focus: 0, pressed: false, scale: s };
+        let header_height = (48 * s).min(w.height as usize);
+        if w.height as usize > header_height {
+            self.window_substrate(w, material, 0);
+        }
+        // Sample the same top portion of an Editor-sized sapphire panel at every window height.
+        let previous_clip = self.render_clip;
+        self.intersect_render_clip(x, y, w.width as usize, header_height);
+        self.window_substrate(Rect { height: (480 * s) as u32, ..w }, material, 0);
+        self.render_clip = previous_clip;
+        self.fill_rect(x + s, y + (46 * s).min((w.height as usize).saturating_sub(2 * s)), (w.width as usize).saturating_sub(2 * s), s, 33, 58, 85);
+    }
+
+    // ------------------------=
+    // FUNC: application_title
+    // DESC: Places the app identity artwork and Editor typography inside the shared title row.
+    // ------------------=
+    pub(super) fn application_title(&mut self, title: Rect, app: usize, text: &[u8], s: usize) {
+        let size = 24 * s;
+        let cx = title.x + (28 * s) as i32;
+        let cy = title.y + title.height as i32 / 2;
+        if cx >= 0 && cy >= 0 {
+            self.launcher_icon(cx as usize, cy as usize, crate::ui::app_design::icon_role(app), size);
+        }
+        self.app_window_title(Rect { x: title.x + (54 * s) as i32,
+            width: title.width.saturating_sub((170 * s) as u32), ..title }, text, TEXT, s);
     }
 
     // ------------------------=

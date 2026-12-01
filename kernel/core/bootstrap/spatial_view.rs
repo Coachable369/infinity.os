@@ -523,7 +523,12 @@ pub fn present(
             } else {
                 b"SPATIAL DESKTOP"
             };
-            d.ui_text_strong(p.0, p.1, surface_title, 200, 236, 255, 1);
+            let app = if tab == 1 && !switcher { 10 } else { 11 };
+            let scale = d.ui_scale().max(1);
+            let title = crate::ui::geometry::Rect { x: p.0 as i32, y: p.1.saturating_sub(12*scale) as i32,
+                width: (dw * 82 / 100) as u32, height: (48*scale) as u32 };
+            d.editor_window_substrate(title, scale);
+            d.application_title(title, app, crate::ui::app_design::title(app, surface_title), scale);
             let p = rect(897, if shelf { 585 } else if tab >= 2 { 72 } else { 95 }, 44, 38);
             d.window_control(p.0 + (p.2.saturating_sub(p.3)) / 2, p.1, p.3, 2, false);
             for (i, label) in TABS.iter().enumerate() {
