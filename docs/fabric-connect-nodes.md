@@ -22,6 +22,20 @@ Disable **Contribute resources** and apply to stop offering new work. **Mesh Hea
 
 ## Scope and verification
 
+### Inspect connection and job history
+
+On each participating node, open `/Logs/fabric.log` in File Navigator. The log
+records endpoint setup failures with the retry delay, peer discovery and loss,
+and job allocation, cancellation and completion. Each entry has a UTC timestamp
+when the system clock is available, an uptime, a local sequence number and a
+severity. Use the consumer node identity, task ID and execution epoch to
+correlate an execution on its provider. Two consumers can use the same task ID.
+Reserved bytes describe the execution budget. Used ticks are workload accounting
+units. Each node retains 4 KiB of recent entries, so copy the log promptly when
+investigating a failure.
+
+### Interpreting resource totals
+
 CPU values are scheduling slots. Memory shown here is a provider execution allowance, not transparent shared addressable RAM. GPU execution requires a compatible provider. This UI does not establish arbitrary-workload CPU/RAM/GPU pooling as complete.
 
 The connection instructions follow the native typed Settings actions and authority checks. Host interaction checks cover peer arrival/removal, manual confirmation, trust-gated sharing, preserved input, contribution controls, selection, and zoom. Native network checks cover LAN broadcast delivery, discovery limits, subnet isolation, profile opt-out, and authenticated pairing reconciliation. This delivery does not claim a new two-node installed pairing acceptance run or large-display visual parity.

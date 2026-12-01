@@ -94,6 +94,24 @@ fn hex<const N: usize>(s: &str) -> Result<[u8;N], &'static str> {
 // ------------------=
 fn run() -> Result<String,String> {
     let a: Vec<String> = std::env::args().collect();
+    if a.get(1).is_some_and(|s| s == "--fabric-journal") {
+        if a.len() != 5 || a[2] != "--vm-stopped" {
+            return Err("usage: installed-pool-verify --fabric-journal --vm-stopped RAW OUTPUT".into());
+        }
+        let file = File::open(&a[3]).map_err(|_| "open_failed")?;
+        let length = file.metadata().map_err(|_| "metadata_failed")?.len();
+        let mut disk = FileDisk { file, sectors: length / 512 };
+        let start = container(&mut disk)?;
+        let mut store = ObjectStore::mount(disk, start).map_err(|_| "native_mount_failed")?;
+        let id = store.resolve(b"/Logs/fabric.log").map_err(|_| "journal_missing")?;
+        let mut bytes = [0; 4096];
+        let used = store.read(id, None, &mut bytes).map_err(|_| "journal_unreadable")?;
+        if used == 0 { return Err("journal_empty".into()); }
+        use std::io::Write;
+        let mut output = File::create_new(&a[4]).map_err(|_| "output_creation_failed")?;
+        output.write_all(&bytes[..used]).map_err(|_| "output_write_failed")?;
+        return Ok(format!("{{\"bytes\":{used}}}"));
+    }
     if a.get(1).is_some_and(|s| s == "--ssh-account-key") {
         if a.len() != 6 || a[2] != "--vm-stopped" { return Err("usage: installed-pool-verify --ssh-account-key --vm-stopped RAW HANDLE OUTPUT".into()); }
         return ssh_export::run(&a[3], &a[4], &a[5]);
