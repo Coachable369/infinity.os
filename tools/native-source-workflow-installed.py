@@ -74,7 +74,9 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
     guest.key("ret")
     started = time.monotonic()
     next_activity = started + 20
-    deliveries = []
+    draft_lengths = []
+    first_draft_seconds = None
+    first_verified_document_seconds = None
     reloaded = False
     next_capture = 0
     with (directory / "progress.jsonl").open("w") as log:
@@ -93,8 +95,16 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                         and receipt["path"] == prior_source["path"] \
                         and editor[16] == prior_source["editor_fingerprint"]:
                     reloaded = True
-                if progress["editor_bytes"] and (not deliveries or deliveries[-1] != progress["editor_bytes"]):
-                    deliveries.append(progress["editor_bytes"])
+                if progress["source_bytes"] and (not draft_lengths or draft_lengths[-1] != progress["source_bytes"]):
+                    draft_lengths.append(progress["source_bytes"])
+                    if first_draft_seconds is None:
+                        first_draft_seconds = row["elapsed_seconds"]
+                if (first_verified_document_seconds is None and receipt["saved"]
+                        and receipt["version"] > (prior_source["version"] if prior_source else 0)
+                        and receipt["source"] != "00" * 16 and receipt["bound_source"] == receipt["source"]
+                        and receipt["artifact"] != "00" * 16
+                        and receipt["document_bytes"] == editor[7] and editor[7] > 0):
+                    first_verified_document_seconds = row["elapsed_seconds"]
                 assert receipt["plan_state"] not in (4, 6, 7), row
                 if terminal_receipt(receipt, before["goal"], language, launch):
                     if prior_source:
@@ -102,7 +112,7 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                         assert receipt["source"] == prior_source["source"]
                         assert receipt["path"] == prior_source["path"]
                         assert receipt["version"] > prior_source["version"]
-                    assert deliveries, {"source_not_delivered_to_editor": row}
+                    assert first_verified_document_seconds is not None, {"missing_verified_document": row}
                     assert receipt["path"].endswith(".py" if language else ".c")
                     if language:
                         native = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)
@@ -118,7 +128,9 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                         native = harness.read(guest, "INFINITY_NATIVE_BUILD_SNAPSHOT", 10)
                         assert native[2] > build_before and native[3] == 3, native
                     result = {**receipt, "request": text, "editor_fingerprint": editor[16], "python_live": python_live,
-                              "native_receipt": list(native), "delivered_lengths": deliveries,
+                              "native_receipt": list(native), "draft_lengths": draft_lengths,
+                              "first_draft_seconds": first_draft_seconds,
+                              "first_verified_document_seconds": first_verified_document_seconds,
                               "elapsed_seconds": time.monotonic() - started, "named_reload": reloaded}
                     (directory / "result.json").write_text(json.dumps(result, indent=2) + "\n")
                     guest.screenshot(directory.name + "-completed")
