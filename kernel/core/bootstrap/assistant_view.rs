@@ -88,7 +88,10 @@ impl super::DisplayDevice {
                 (self.assistant_lines(text,g.body.width.saturating_sub(24*s as u32) as usize,s)*24*s+24*s) as u32});
             let total=heights.iter().filter(|&&h|h>0).map(|h|h+12*s as u32).sum::<u32>();
             let maximum=total.saturating_sub(g.body.height);
-            let offset=panel.scroll.min(maximum);
+            let following_draft = !draft.is_empty()
+                && panel.generation == assistant::GenerationStatus::Running
+                && panel.scroll == panel.scroll_max;
+            let offset = if following_draft { maximum } else { panel.scroll.min(maximum) };
             let mut top=g.body.y-offset as i32;
             for ((text,color),height) in parts.into_iter().zip(heights) {
                 if height==0 {continue;}
