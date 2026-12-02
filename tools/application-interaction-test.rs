@@ -31,6 +31,7 @@ fn publish(registry: &mut Registry, id: u64, revision: u64, risk: Risk) {
 // ------------------=
 fn main() {
     generic_creation_opponent();
+    existing_source_updates();
     host_packets();
     typed_actions();
     approvals();
@@ -82,6 +83,57 @@ fn main() {
     let relaunched=registry.register([1;16],[2;16]).unwrap();
     assert_ne!(id,relaunched);
     assert!(matches!(registry.observe(id,[1;16],[2;16]),Err(Error::Missing)));
+}
+
+// ------------------------=
+// FUNC: existing_source_updates
+// DESC: Routes direct named-source changes across sentence boundaries without inventing launch or unrelated system authority.
+// ------------------=
+fn existing_source_updates() {
+    use editor_compile_intent::{update,source_request,software_workflow,requests_launch,may_relaunch};
+    for (request,target,launch) in [
+        (b"Update the calculator app. Add simple algebra.".as_slice(),b"calculator".as_slice(),false),
+        (b"Please\tUPDATE the calculator app.\nAdd simple algebra.",b"calculator",false),
+        (b"Modify the calendar application: Add weekly navigation and launch.",b"calendar",true),
+        (b"extend NebulaTiles: please support keyboard input",b"NebulaTiles",false),
+        (b"update calculator.py. Add algebra",b"calculator.py",false),
+        (b"update /home/default/documents/report.v2.py: Add totals and relaunch",b"/home/default/documents/report.v2.py",true),
+        (b"update /home/default/documents/calculator.c. Add algebra",b"/home/default/documents/calculator.c",false),
+        (b"update the calculator app and add numeric buttons",b"calculator",false),
+        (b"modify the calendar app to add weekly navigation and launch",b"calendar",true),
+        (b"update /home/default/documents/report.py with totals and relaunch",b"/home/default/documents/report.py",true),
+        (b"improve this app with keyboard shortcuts",b"this",false),
+        (b"Update it. Add simple algebra.",b"it",false),
+        (b"Update the current file. Add simple algebra.",b"current file",false),
+        (b"update Profile app: Add an avatar",b"Profile",false),
+        (b"update OS Compass app: Add a heading",b"OS Compass",false),
+        (b"update profile.py: Add an avatar",b"profile.py",false),
+    ] {
+        let intent=update(request).unwrap();
+        assert_eq!(intent.target,target);assert_eq!(intent.launch,launch);
+        assert!(source_request(request));assert!(software_workflow(request));
+        assert_eq!(requests_launch(request),launch);
+        assert_eq!(may_relaunch(request,b"/owned/app.c",b"/owned/app.c",true),launch);
+        assert!(!may_relaunch(request,b"/owned/app.c",b"/other/app.c",true));
+        assert!(!may_relaunch(request,b"/owned/app.c",b"/owned/app.c",false));
+    }
+    for request in [
+        b"Update the calculator app.".as_slice(),b"Update the calculator app. Add.",
+        b"Update the calculator app: ",b"Update the calculator app. Explain algebra.",
+        b"Update the calculator app.Add algebra",b"Update the calculator app and",
+        b"Add simple algebra.",b"Please add simple algebra to it.",
+        b"Explain how to update the calculator app. Add algebra.",
+        b"Do not update the calculator app. Add algebra.",b"Update calculator. Do not add algebra.",
+        b"\"Update the calculator app. Add algebra.\"",b"Update calculator. Add algebra; delete files",
+        b"Update the OS. Add security patches.",b"Update the OS with security patches",
+        b"Update my profile. Add an avatar.",b"Update my profile with an avatar",
+        b"Update the operating system: Add drivers",b"Update firmware with patches",
+    ] {
+        assert!(update(request).is_none());assert!(!source_request(request));
+        assert!(!software_workflow(request));assert!(!requests_launch(request));
+    }
+    let mut oversized=b"Update calculator. Add ".to_vec();oversized.resize(257,b'x');
+    assert!(update(&oversized).is_none());
 }
 
 // ------------------------=

@@ -1360,6 +1360,8 @@ def main():
     parser.add_argument("--editor-terminal-only", action="store_true", help="Verify native C/Python dock Run/Stop/Restart, real stdin/output, diagnostics, persisted layout, registered launch and Python control hooks")
     parser.add_argument("--widget-controls-only", action="store_true", help="Verify desktop composer focus, overflow, real status-menu actions and cancellation on a detached installation")
     parser.add_argument("--source-workflows", action="store_true", help="Verify real Python creation plus named C updates, no-launch completion and explicit relaunch through the installed native services")
+    parser.add_argument("--source-followup-only", action="store_true", help="Create a C calculator, minimize its editor, and verify the exact algebra follow-up changes the same saved source without relaunching")
+    parser.add_argument("--source-followup-evidence", type=pathlib.Path, help="New repository-local validation directory for the focused follow-up; defaults to a unique directory and preserves prior reports")
     parser.add_argument("--source-workflows-python-evidence", type=pathlib.Path, help="Reuse a byte-verified completed Python stage from a prior report; run only the failed C stages in this guest")
     parser.add_argument("--source-workflows-update-evidence", type=pathlib.Path, help="Independently verify updates of prior actual generated C source; does not claim the prior application's UI passed")
     parser.add_argument("--streaming-only", action="store_true", help="Verify real incremental model/editor output and cancellation/readmission only; not generated application acceptance")
@@ -1378,6 +1380,13 @@ def main():
     parser.add_argument("--trace-native-faults", action="store_true", help="Enable address-only HVF fault tracing at compilation, not during boot or model inference")
     parser.add_argument("work", type=pathlib.Path)
     args = parser.parse_args()
+    if args.source_followup_only and (args.source_workflows or args.boot_only or args.editor_lifecycle_only
+            or args.editor_terminal_only or args.widget_controls_only or args.streaming_only or args.benchmark_generation
+            or args.generate_request or args.application_case or args.create_application or args.create_ui_application
+            or args.compiler_only or args.generation_only or args.save_compile):
+        parser.error("--source-followup-only cannot be combined with another focused case")
+    if args.source_followup_evidence and not args.source_followup_only:
+        parser.error("--source-followup-evidence requires --source-followup-only")
     if args.editor_terminal_only and (args.source_workflows or args.boot_only or args.editor_lifecycle_only or args.widget_controls_only
             or args.streaming_only or args.benchmark_generation or args.generate_request or args.application_case
             or args.create_application or args.create_ui_application or args.compiler_only or args.generation_only or args.save_compile):
@@ -1433,12 +1442,12 @@ def main():
         args.application_case.relative_to(ROOT)
     if args.arch == "aarch64" and args.iso is None:
         parser.error("ARM QEMU requires explicit --iso media linked for its RAM layout; the published ARM ISO targets VirtualBox")
-    if args.generate_request or args.streaming_only or args.editor_lifecycle_only or args.editor_terminal_only or args.widget_controls_only or args.source_workflows:
+    if args.generate_request or args.streaming_only or args.editor_lifecycle_only or args.editor_terminal_only or args.widget_controls_only or args.source_workflows or args.source_followup_only:
         if os.environ.get("INFINITY_BUILD_KIT_ACTIVE") != "1":
             parser.error("Generated application acceptance must run through ./build-kit run")
     # Both app artifact export and the benchmark's read-only profile validation
     # depend on this native ObjectStore helper; do not require a stale prior build.
-    if (args.generate_request and not args.streaming_only) or args.source_workflows:
+    if (args.generate_request and not args.streaming_only) or args.source_workflows or args.source_followup_only:
         (ROOT / "build/tools").mkdir(parents=True, exist_ok=True)
         subprocess.run(["rustc", "--edition=2021", "-A", "warnings", str(ROOT / "tools/installed-object-test.rs"),
                         "-o", str(ROOT / "build/tools/installed-object-test")], check=True)
@@ -1450,6 +1459,12 @@ def main():
     artifacts.mkdir(exist_ok=reuse_disk)
     source_iso = args.iso.resolve() if args.iso else ROOT / f"builds/InfinityOS-{args.arch}.iso"
     source_iso.relative_to(ROOT)
+    followup_evidence = None
+    if args.source_followup_only:
+        followup_evidence = (args.source_followup_evidence or ROOT / "builds/validation/native-apps"
+                             / f"{args.arch}-source-followup-{time.time_ns()}").resolve()
+        followup_evidence.relative_to(ROOT / "builds/validation")
+        followup_evidence.mkdir(parents=True, exist_ok=False)
     previous_report = json.loads((work / "evidence.json").read_text()) if reuse_disk else None
     if previous_report:
         if args.reuse_installed:
@@ -1465,7 +1480,7 @@ def main():
             shutil.copyfile(source_iso, installer)
         packaged = desktop.extract_media_kernels(artifacts / "installer.iso", artifacts, args.arch)
     guest = NativeGuest(work, 1, f"/opt/homebrew/share/qemu/edk2-{args.arch}-code.fd",
-                           reuse=reuse_disk, width=1024, height=768, memory_mb=20480 if args.source_workflows else 12288)
+                           reuse=reuse_disk, width=1024, height=768, memory_mb=20480 if args.source_workflows or args.source_followup_only else 12288)
     guest.arch = args.arch
     guest.acceleration = args.accel or ("hvf" if args.arch == "aarch64" else "tcg")
     guest.trace_native_faults = args.trace_native_faults
@@ -1514,13 +1529,17 @@ def main():
             report["installed_acceptance"] = report["editor_terminal"]["passed"]
             report["generated_workflow_passed"] = False
             return
-        if args.source_workflows:
+        if args.source_workflows or args.source_followup_only:
             workflow_spec = importlib.util.spec_from_file_location("native_source_workflows", ROOT / "tools/native-source-workflow-installed.py")
             workflow = importlib.util.module_from_spec(workflow_spec)
             workflow_spec.loader.exec_module(workflow)
-            report["source_workflows"] = workflow.verify(guest, sys.modules[__name__], args.generation_timeout,
-                                                        args.source_workflows_python_evidence,
-                                                        args.source_workflows_update_evidence)
+            if args.source_followup_only:
+                report["source_workflows"] = workflow.verify_followup(guest, sys.modules[__name__], args.generation_timeout)
+                report["domain_behavior_verified"] = False
+            else:
+                report["source_workflows"] = workflow.verify(guest, sys.modules[__name__], args.generation_timeout,
+                                                            args.source_workflows_python_evidence,
+                                                            args.source_workflows_update_evidence)
             report["installed_acceptance_scope"] = report["source_workflows"]["scope"]
             report["installed_boot_verified"] = True
             report["generated_workflow_passed"] = report["source_workflows"]["passed"]
@@ -1660,7 +1679,7 @@ def main():
                     guest.process.kill()
                     guest.process.wait(timeout=20)
         export_failed = False
-        if args.source_workflows and report.get("source_workflows", {}).get("stages"):
+        if (args.source_workflows or args.source_followup_only) and report.get("source_workflows", {}).get("stages"):
             try:
                 report["stored_artifacts"] = export_generated_artifacts(guest, None, args.arch)
                 report["source_export_verification"] = workflow.verify_exports(report["stored_artifacts"], report["source_workflows"])
@@ -1682,10 +1701,12 @@ def main():
                 report["artifact_export_failure"] = repr(error)
                 export_failed = report.get("generated_workflow_passed", False)
                 report["installed_acceptance"] = False
-        (work / "evidence.json").write_text(json.dumps(report, indent=2) + "\n")
-        evidence = ROOT / "builds/validation/native-apps" / (args.arch + "-installed")
+        report_path = (followup_evidence or work) / "evidence.json"
+        report_path.write_text(json.dumps(report, indent=2) + "\n")
+        evidence = followup_evidence or ROOT / "builds/validation/native-apps" / (args.arch + "-installed")
         evidence.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(work / "evidence.json", evidence / "evidence.json")
+        if report_path != evidence / "evidence.json":
+            shutil.copyfile(report_path, evidence / "evidence.json")
         for screenshot in guest.work.glob("*.ppm"):
             shutil.copyfile(screenshot, evidence / screenshot.name)
         if export_failed:

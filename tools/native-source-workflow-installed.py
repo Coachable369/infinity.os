@@ -485,6 +485,51 @@ def cold_boot_catalog(guest, harness, stages):
 
 
 # ------------------------=
+# FUNC: verify_followup
+# DESC: Creates one real calculator, minimizes its retained source editor, and verifies the exact follow-up updates that same saved object without relaunching it.
+# ------------------=
+def verify_followup(guest, harness, timeout):
+    directory = guest.work.parent / f"source-followup-{time.time_ns()}"
+    directory.mkdir()
+    result = {"directory": str(directory), "passed": False, "stages": [],
+              "scope": "calculator-create-minimize-exact-followup",
+              "domain_behavior_verified": False}
+    guest.source_workflow_evidence = result
+    try:
+        created = request(guest, harness, "Create a simple C UIKit calculator app",
+                          0, True, timeout, directory / "01-calculator")
+        result["stages"].append(created)
+        running = harness.interaction_state(guest)["instance"]
+        assert running == created["context"] and running != 0
+        guest.launch("text", 5)
+        editor = harness.ui.wait_feature(guest, lambda row: row[12] == 2 and row[11])
+        assert editor[7] == created["document_bytes"] and editor[16] == created["editor_fingerprint"]
+        before = state(guest, harness)
+        assert (before["source"], before["path"], before["version"]) == (
+            created["source"], created["path"], created["version"])
+        harness.editor_window_control(guest, "minimize")
+        minimized = harness.ui.wait_feature(guest, lambda row: row[12] != 2)
+        chrome = harness.read(guest, "INFINITY_WINDOW_CONTROL_SNAPSHOT", 81)
+        assert chrome[:2] == (0x494e465743545231, 1)
+        assert chrome[3] & (1 << 7) and chrome[32] == 0  # Editor shelf identity and window visibility.
+        assert minimized[7] == created["document_bytes"] and minimized[16] == created["editor_fingerprint"]
+        assert minimized[11]
+        result["minimized_editor"] = {"window_controls": list(chrome), "features": list(minimized)}
+        guest.screenshot("source-followup-editor-minimized")
+        updated = request(guest, harness, "Update the calculator app. Add simple algebra.",
+                          0, False, timeout, directory / "02-exact-followup", created)
+        result["stages"].append(updated)
+        native = list(harness.read(guest, "INFINITY_NATIVE_APP_SNAPSHOT", 8))
+        assert native[:2] == [0x494e464341505031, 1] and native[3] == 1
+        assert harness.interaction_state(guest)["instance"] == running
+        result["no_launch_verified"] = {"context": running, "native": native}
+        result["passed"] = True
+        return result
+    finally:
+        (directory / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+
+
+# ------------------------=
 # FUNC: verify
 # DESC: Exercises installed model generation and source updates, optionally retaining separately attributed, byte-verified Python evidence from an earlier guest.
 # ------------------=

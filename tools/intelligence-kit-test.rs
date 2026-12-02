@@ -983,8 +983,15 @@ fn language_and_update_plans() {
         for (request,launch) in [
             (b"Create Hello world in Python".as_slice(),true),
             (b"update the calculator app and add numeric buttons and traditional mathematic calculator operators",false),
+            (b"Update the calculator app. Add simple algebra.",false),
+            (b"Update it. Add keyboard shortcuts.",false),
+            (b"Update current file. Add a reset action and relaunch.",true),
             (b"update the calendar app and add weekly navigation and launch",true),
         ] {
+            assert_eq!(Service::classify(request, false), RequestClass::ComplexGoal);
+            let mut model_output = b"OS_CONTEXT:".to_vec();
+            model_output.extend_from_slice(request);
+            assert!(runtime::ai::control::Command::decode(&model_output).is_none());
             let mut ai=runtime::ai::AiRuntime::new();ai.bind_chat_owner(owner);
             for byte in request {assert!(ai.chat.push_input(*byte));}
             assert!(if voice {ai.submit_voice_chat()} else {ai.submit_chat()});ai.poll_qwen();

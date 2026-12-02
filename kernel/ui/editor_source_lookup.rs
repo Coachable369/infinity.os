@@ -21,7 +21,8 @@ pub(crate) fn snapshot_matches(expected: ([u8; 16], u32), read_object: [u8; 16],
 // DESC: Recognizes only explicit references to the document already open in the editor.
 // ------------------=
 pub(crate) fn current_target(target: &[u8]) -> bool {
-    [b"current".as_slice(), b"this", b"current file", b"current document", b"open file", b"this file", b"this document"]
+    [b"current".as_slice(), b"this", b"it", b"open", b"current file", b"current document", b"current source",
+        b"open file", b"open document", b"open source", b"this file", b"this document", b"this source"]
         .iter().any(|value| target.eq_ignore_ascii_case(value))
 }
 
@@ -86,5 +87,19 @@ mod tests {
         assert!(matches(b"/home/default/documents/chess.c", b"/home/default/documents/chess.c"));
         assert!(current_target(b"current document"));
         assert!(!current_target(b"calculator"));
+    }
+
+    // ------------------------=
+    // FUNC: followup_references_bind_only_to_the_current_document
+    // DESC: Recognizes direct editor references while keeping ambiguous and named targets out of the current-document shortcut.
+    // ------------------=
+    #[test]
+    fn followup_references_bind_only_to_the_current_document() {
+        for target in [b"it".as_slice(), b"this", b"open", b"current", b"current source", b"open document", b"THIS FILE"] {
+            assert!(current_target(target));
+        }
+        for target in [b"that".as_slice(), b"previous", b"another app", b"calculator", b"profile", b"OS", b""] {
+            assert!(!current_target(target));
+        }
     }
 }

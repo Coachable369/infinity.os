@@ -394,6 +394,7 @@ fn main() {
     surgical_source_transactions();
     source_frame_tests::run();
     python_and_existing_source_workflows();
+    calculator_follow_up_preserves_current_source();
     raw_python_generation_frames();
     prefaced_source_generation_frames();
     continued_source_transactions();
@@ -857,6 +858,108 @@ fn python_and_existing_source_workflows() {
     assert!(!intent::may_relaunch(request,b"",b"",true));
     assert!(!intent::may_relaunch(b"update the calculator app and add buttons",path,path,true));
     assert!(!intent::may_relaunch(b"create a calculator app",path,path,true));
+}
+
+// ------------------------=
+// FUNC: calculator_follow_up_preserves_current_source
+// DESC: Carries a completed calculator creation into the exact widget follow-up, preserving its bound source and language while fencing private edits and launch authority.
+// ------------------=
+fn calculator_follow_up_preserves_current_source() {
+    use ai::{editor_compile_intent as intent, GenerationStatus as S, SourceSaveTarget};
+    let request = b"Update the calculator app. Add simple algebra.";
+    let object = [0x31; 16];
+    let version = 7;
+    for (creation, language, source, search, replacement, expected) in [
+        (b"Create a calculator app in Python".as_slice(), intent::SourceLanguage::Python,
+            b"# calculator\ndef add(a, b):\n    return a + b\n\ndef solve(a, b):\n    return None".as_slice(),
+            b"def solve(a, b):\n    return None".as_slice(),
+            b"def solve(a, b):\n    return -b / a if a != 0 else None".as_slice(),
+            b"# calculator\ndef add(a, b):\n    return a + b\n\ndef solve(a, b):\n    return -b / a if a != 0 else None".as_slice()),
+        (b"Create a C calculator app".as_slice(), intent::SourceLanguage::C,
+            b"/* calculator */\ndouble add(double a, double b) { return a + b; }\nint solve(double a, double b, double *x) { return 0; }".as_slice(),
+            b"int solve(double a, double b, double *x) { return 0; }".as_slice(),
+            b"int solve(double a, double b, double *x) { if (a == 0) return 0; *x = -b / a; return 1; }".as_slice(),
+            b"/* calculator */\ndouble add(double a, double b) { return a + b; }\nint solve(double a, double b, double *x) { if (a == 0) return 0; *x = -b / a; return 1; }".as_slice()),
+    ] {
+        let mut document = TextDocument::new();
+        let mut panel = ai::Panel::new();
+        panel.request[..creation.len()].copy_from_slice(creation);
+        panel.request_len = creation.len();
+        panel.document_revision = 1;
+        panel.workflow_goal = Some(90);
+        panel.source_language = language;
+        panel.generation = S::Running;
+        assert!(intent::create_application(creation));
+        assert_eq!(panel.effective_language(), language);
+        let framed = [b"REPLACE_COMPILE\n".as_slice(), source, b"\nEND_ACTION"].concat();
+        assert!(panel.accept_for_owner(2, &framed, true));
+        panel.generation = S::Complete;
+        assert!(panel.permits_generated_launch());
+        assert_eq!(panel.source_save_target(), Some(SourceSaveTarget::New));
+        let action = panel.take_action(1);
+        assert_eq!(action, Action::ReplaceCompile);
+        assert!(panel.edit_document(action, &mut document));
+        assert_eq!(document.bytes(), source);
+        document.save();
+        panel.source_binding = Some((object, version));
+        let receipt = panel.source_binding.unwrap();
+
+        // The resolver supplies the existing document and its inspected receipt;
+        // no source filename or language appears in this user follow-up.
+        document.set_cursor(source.len() - 1);
+        let revision = ai::fingerprint(document.bytes(), document.cursor(), document.selection());
+        assert!(panel.queue_user_update(request, revision, document.bytes(), language, 91));
+        assert_eq!(panel.source_save_target(), None);
+        panel.source_binding = Some(receipt);
+        assert_eq!(panel.generation, S::Queued);
+        assert_eq!(panel.workflow_goal, Some(91));
+        assert_eq!(panel.effective_language(), language);
+        assert_eq!(panel.source_save_target(), Some(SourceSaveTarget::Bound(object, version)));
+        assert!(panel.source_binding_matches(object, version));
+        assert!(!panel.source_binding_matches(object, version + 1));
+        assert!(!panel.source_binding_matches([0x32; 16], version));
+        assert!(!panel.permits_generated_launch());
+        assert_eq!(ai::generation_budget(2, request), ai::GenerationBudget::ApplicationSource);
+        assert_eq!(document.bytes(), source);
+        assert!(document.is_saved());
+        let mut prompt = [0; 16384];
+        assert!(panel.update_prompt(document.bytes(), &mut prompt).is_some());
+
+        panel.generation = S::Running;
+        let hunk = [b"REPLACE_COMPILE\n<<<<<<< SEARCH\n".as_slice(), search,
+            b"\n=======\n", replacement, b"\n>>>>>>> END\nEND_ACTION"].concat();
+        assert!(panel.accept_for_owner(2, &hunk, true));
+        assert!(panel.resolve_local_edit(document.bytes()).is_ok());
+        assert_eq!(&panel.argument[..panel.argument_len], expected);
+        assert!(!panel.apply_existing_source(&mut document, revision, None));
+        assert_eq!(document.bytes(), source);
+        panel.generation = S::Complete;
+        assert!(!panel.apply_existing_source(&mut document, revision ^ 1, None));
+        assert_eq!(document.bytes(), source);
+
+        // A real user edit invalidates the completed candidate before delivery.
+        let mut cancelled = panel;
+        assert!(document.replace_selection(b" "));
+        let edited = document.bytes().to_vec();
+        let edited_revision = ai::fingerprint(document.bytes(), document.cursor(), document.selection());
+        assert_ne!(edited_revision, revision);
+        assert!(cancelled.cancel_source_on_revision(edited_revision));
+        assert_eq!(cancelled.generation, S::Cancelled);
+        assert!(!cancelled.apply_existing_source(&mut document, edited_revision, None));
+        assert_eq!(document.bytes(), edited);
+        assert!(document.undo());
+        assert_eq!(document.bytes(), source);
+
+        assert!(panel.apply_existing_source(&mut document, revision, None));
+        assert_eq!(document.bytes(), expected);
+        assert!(document.saved_source_matches(source));
+        assert_eq!(panel.source_save_target(), Some(SourceSaveTarget::Bound(object, version)));
+        assert!(!panel.permits_generated_launch());
+        assert!(!panel.apply_existing_source(&mut document, revision, None));
+        assert!(document.undo());
+        assert_eq!(document.bytes(), source);
+        assert!(document.is_saved());
+    }
 }
 
 // ------------------------=

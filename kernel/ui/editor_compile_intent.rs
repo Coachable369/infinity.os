@@ -45,21 +45,53 @@ pub fn language(input: &[u8]) -> SourceLanguage {
 pub fn update(input: &[u8]) -> Option<UpdateIntent<'_>> {
     if input.len()>256 {return None;}
     let mut text=core::str::from_utf8(input).ok()?.trim().trim_end_matches('.');
-    if text.get(..7).is_some_and(|prefix|prefix.eq_ignore_ascii_case("please ")) {text=text[7..].trim_start();}
-    let (verb,body)=text.split_once(' ')?;
+    if let Some((first,rest))=text.split_once(|c:char|c.is_ascii_whitespace()) {
+        if first.eq_ignore_ascii_case("please") {text=rest.trim_start();}
+    }
+    let (verb,body)=text.split_once(|c:char|c.is_ascii_whitespace())?;
+    let body=body.trim_start();
     if !["update","modify","extend","enhance","improve"].iter().any(|v|verb.eq_ignore_ascii_case(v)) {return None;}
-    if body.bytes().any(|b|!b.is_ascii() || matches!(b,b'\n'|b'\r'|b';'|b'`'|b'"')) {return None;}
+    if body.bytes().any(|b|!b.is_ascii() || matches!(b,b';'|b'`'|b'"') || (b.is_ascii_control() && !b.is_ascii_whitespace())) {return None;}
     if body.split_ascii_whitespace().any(|word|["never","don't","not"].iter().any(|v|word.eq_ignore_ascii_case(v))) {return None;}
-    let boundary=[b" and ".as_slice(),b" with ",b" to "].iter()
-        .filter_map(|separator|body.as_bytes().windows(separator.len()).position(|part|part.eq_ignore_ascii_case(separator)))
-        .min()?;
+    let (boundary,change,punctuation)=body.char_indices().find_map(|(at,c)| {
+        if c==':' || (c=='.' && body.as_bytes().get(at+1).is_some_and(u8::is_ascii_whitespace)) {
+            return Some((at,body[at+1..].trim_start(),true));
+        }
+        if c.is_ascii_whitespace() {
+            let (link,tail)=body[at..].trim_start().split_once(|c:char|c.is_ascii_whitespace())?;
+            if ["and","with","to"].iter().any(|v|link.eq_ignore_ascii_case(v)) {
+                return Some((at,tail.trim_start(),false));
+            }
+        }
+        None
+    })?;
+    if change.is_empty() || (punctuation && !update_modification(change)) {return None;}
     let mut target=body[..boundary].trim();
     for article in ["the ","my "] {if target.get(..article.len()).is_some_and(|head|head.eq_ignore_ascii_case(article)) {target=target[article.len()..].trim();break;}}
-    for suffix in [" application"," program"," app"] {if target.len()>suffix.len() && target[target.len()-suffix.len()..].eq_ignore_ascii_case(suffix) {target=target[..target.len()-suffix.len()].trim_end();break;}}
+    let mut explicit_app=false;
+    for suffix in [" application"," program"," app"] {if target.len()>suffix.len() && target[target.len()-suffix.len()..].eq_ignore_ascii_case(suffix) {target=target[..target.len()-suffix.len()].trim_end();explicit_app=true;break;}}
     if target.is_empty() || target.len()>95 || !target.bytes().all(|b|b.is_ascii_alphanumeric() || matches!(b,b' '|b'.'|b'/'|b'_'|b'-')) {return None;}
-    let launch=[" and launch"," and relaunch"," and run"," and then launch"," and then relaunch"]
-        .iter().any(|suffix|text.len()>suffix.len() && text[text.len()-suffix.len()..].eq_ignore_ascii_case(suffix));
+    if !explicit_app && ["os","operating system","system","infinityos","profile","account","password","settings","firmware","drivers","packages"]
+        .iter().any(|domain|target.eq_ignore_ascii_case(domain)) {return None;}
+    let mut ending=text.split_ascii_whitespace().rev();
+    let action=ending.next().unwrap_or("");
+    let mut link=ending.next().unwrap_or("");
+    if link.eq_ignore_ascii_case("then") {link=ending.next().unwrap_or("");}
+    let launch=link.eq_ignore_ascii_case("and") && ["launch","relaunch","run"].iter().any(|v|action.eq_ignore_ascii_case(v));
     Some(UpdateIntent{target:target.as_bytes(),launch})
+}
+
+// ------------------------=
+// FUNC: update_modification
+// DESC: Requires a deliberate change with an object after a sentence or colon separator.
+// ------------------=
+fn update_modification(change: &str) -> bool {
+    let mut words=change.split_ascii_whitespace();
+    let mut action=words.next().unwrap_or("");
+    if action.eq_ignore_ascii_case("please") {action=words.next().unwrap_or("");}
+    ["add","remove","replace","change","fix","correct","implement","include","support","allow","enable","disable",
+        "make","use","extend","improve","enhance","refactor","rename"]
+        .iter().any(|v|action.eq_ignore_ascii_case(v)) && words.next().is_some()
 }
 
 // ------------------------=
