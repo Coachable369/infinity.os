@@ -622,7 +622,12 @@ impl ConsoleRuntime {
                     panel.compiler_repair_prompt(if panel.argument_len>0 && panel.repair_attempts>0 {&panel.argument[..panel.argument_len]}else{self.editor_document.bytes()},&mut prompt[..capacity])
                 } else if assistant::editor_compile_intent::update(&panel.request[..panel.request_len]).is_some() {
                     panel.update_prompt(self.editor_document.bytes(),&mut prompt[..capacity])
-                } else {panel.generation_prompt(true,b"",&mut prompt[..capacity])};
+                } else {
+                    let plan = panel.workflow_goal.and_then(|goal|
+                        crate::runtime::ai::with_ai_runtime(|ai| ai.editor_plan(goal)));
+                    panel.generation_prompt(true, plan.as_ref().map_or(&[][..], |steps| steps.bytes()),
+                        &mut prompt[..capacity])
+                };
                 let prompt_length = prompt_length.and_then(|n| if python { self.append_python_libraries(&mut prompt, n,
                     &panel.request[..panel.request_len]) } else { Some(n) });
                 if let Some(n)=prompt_length {
