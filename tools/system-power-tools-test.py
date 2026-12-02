@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,6 +31,17 @@ def main():
     assert result.returncode == 0
     assert json.loads(result.stdout) == {'b': 2, 'a': [True, None]}
     assert run('jsonfmt', b'{broken').returncode != 0
+    with tempfile.TemporaryDirectory(dir=ROOT / 'build') as work:
+        source = Path(work) / 'counter.py'
+        original = b'value = 0\nvalue += 0\n# value += 0\n'
+        source.write_bytes(original)
+        edit = run('sed', b'', '-i.bak', '2s/0/1/', str(source))
+        assert edit.returncode == 0, edit.stderr
+        assert source.read_bytes() == original.replace(b'\nvalue += 0', b'\nvalue += 1')
+        assert Path(str(source) + '.bak').read_bytes() == original
+        before = source.read_bytes()
+        assert run('sed', b'', '-i', '2s/[/x/', str(source)).returncode != 0
+        assert source.read_bytes() == before
     print('Power tool behavior passed')
 
 if __name__ == '__main__':

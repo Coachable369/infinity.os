@@ -6,7 +6,7 @@ value = 0
 # DESC: Publishes current data and legal controls using native UIKit.
 # ------------------=
 def render():
-    ui.state(False, False, str(value))
+    ui.state(True, False, str(value))
     ui.display(3, 20, 20, 280, 32, str(value))
     ui.button(1, 20, 72, 112, 48, "+")
     ui.button(2, 156, 72, 112, 48, "-")
