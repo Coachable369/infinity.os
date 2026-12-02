@@ -199,7 +199,7 @@ impl ApplicationName{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ContextRequest {
     pub target: Option<App>,
-    pub bytes: [u8; 256],
+    pub bytes: [u8; editor_compile_intent::MAX_SOFTWARE_REQUEST_BYTES],
     pub length: usize,
 }
 
@@ -210,7 +210,8 @@ impl ContextRequest {
     // ------------------=
     pub fn parse(input: &[u8]) -> Option<Self> {
         let input = input.trim_ascii();
-        if input.len() > 256 {
+        if input.len() > editor_compile_intent::MAX_SOFTWARE_REQUEST_BYTES
+            || (input.len() > 256 && !editor_compile_intent::create_application(input)) {
             return None;
         }
         let input = if input
@@ -284,7 +285,7 @@ impl ContextRequest {
         }
         let mut request = Self {
             target: None,
-            bytes: [0; 256],
+            bytes: [0; editor_compile_intent::MAX_SOFTWARE_REQUEST_BYTES],
             length: input.len(),
         };
         request.bytes[..input.len()].copy_from_slice(input);
@@ -335,7 +336,7 @@ impl ContextRequest {
                     let mut value=Self::operation_start(&operation[verb.len()..]).trim_ascii_end();
                     if value.len()>=2 && matches!(value[0], b'"'|b'\'') && value.last()==Some(&value[0]) {value=&value[1..value.len()-1];}
                     if value.is_empty() || value.len()>249 {return None;}
-                    let mut request=Self{target:Some(app),bytes:[0;256],length:7+value.len()};
+                    let mut request=Self{target:Some(app),bytes:[0;editor_compile_intent::MAX_SOFTWARE_REQUEST_BYTES],length:7+value.len()};
                     request.bytes[..7].copy_from_slice(b"insert ");
                     request.bytes[7..request.length].copy_from_slice(value);
                     return Some(request);

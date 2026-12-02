@@ -1,5 +1,7 @@
 //! Explicit current-document compiler intent shared by voice and attached chat.
 
+pub const MAX_SOFTWARE_REQUEST_BYTES: usize = 512;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ApplicationStyle {
     Terminal,
@@ -168,7 +170,7 @@ pub fn application_kind(input: &[u8]) -> Option<ApplicationKind> {
         return None;
     };
     let text = text.trim().trim_end_matches('.');
-    if text.len() > 256 {
+    if text.len() > MAX_SOFTWARE_REQUEST_BYTES {
         return None;
     }
     let mut words = text.split_ascii_whitespace();
