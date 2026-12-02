@@ -883,14 +883,28 @@ impl Panel {
             };
             let redraw=&self.response[..self.response_len]!=message;
             if redraw {self.reply(message);}
-            let visible_draft_changed = self.expanded && progressed &&
-                (previous_length == 0 || previous_length / 64 != self.argument_len / 64);
+            let added = self.argument.get(previous_length..self.argument_len).unwrap_or_default();
+            let visible_draft_changed = progressed && !self.preserves_existing_source()
+                && (previous_length == 0 || previous_length / 32 != self.argument_len / 32
+                    || added.contains(&b'\n'));
             StreamUpdate {progressed,redraw: redraw || visible_draft_changed}
         }else{
             self.reply(output);
             StreamUpdate {progressed:true,redraw:true}
         }
     }
+    // ------------------------=
+    // FUNC: editor_draft
+    // DESC: Exposes in-progress source only to the originating document while validation is pending.
+    // ------------------=
+    pub fn editor_draft(&self, revision: u64) -> Option<&[u8]> {
+        (self.document_revision == revision && self.argument_len > 0
+            && matches!(self.generation, GenerationStatus::Running | GenerationStatus::Complete)
+            && !self.preserves_existing_source()
+            && editor_compile_intent::source_request(&self.request[..self.request_len]))
+            .then(|| &self.argument[..self.argument_len])
+    }
+
     // ------------------------=
     // FUNC: completed_output_length
     // DESC: Recognizes a complete framed model action so app inference can hand it off without waiting for an unrelated model end token.
@@ -1528,9 +1542,9 @@ fn geometry_on_side(window: Rect, scale: usize, _expanded: bool, tab_left: bool)
             height: (apply.y - panel.y - 84 * s as i32).max(0) as u32,
         },
         scrollbar: Rect {
-            x: panel.right() - 20 * s as i32,
+            x: panel.right() - 22 * s as i32,
             y: panel.y + 72 * s as i32,
-            width: 12 * s,
+            width: 14 * s,
             height: (apply.y - panel.y - 84 * s as i32).max(0) as u32,
         },
         close: Rect {
@@ -1583,7 +1597,7 @@ pub fn scroll_thumb(g: Geometry, offset: u32, maximum: u32) -> Rect {
     let track = g.scrollbar;
     let height = ((track.height as u64 * track.height as u64
         / (track.height as u64 + maximum as u64).max(1)) as u32)
-        .max(track.width * 2)
+        .max(32 * (track.width / 14).max(1))
         .min(track.height);
     Rect {
         x: track.x,

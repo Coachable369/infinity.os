@@ -669,7 +669,7 @@ impl ConsoleRuntime {
             return true;
         }
         // Native compilation consumes a completed candidate. During inference
-        // the adorner already draws the live draft from the stream snapshot.
+        // the editor viewport draws the live draft from the stream snapshot.
         #[cfg(all(feature="native-compiler",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
         if panel.generation == assistant::GenerationStatus::Running { return false; }
         let previewed=self.apply_streamed_editor_source();

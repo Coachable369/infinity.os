@@ -76,9 +76,8 @@ impl super::DisplayDevice {
                 else {b"Ask this app for help, or type help to see its supported commands.".as_slice()};
             let plan = panel.workflow_goal.and_then(|goal|
                 crate::runtime::ai::with_ai_runtime(|ai| ai.editor_plan(goal)));
-            let draft = if id == 2 && panel.generation == assistant::GenerationStatus::Running {
-                &panel.argument[panel.argument_len.saturating_sub(384)..panel.argument_len]
-            } else if panel.pending != Action::None && !panel.apply_generated_compile_requested() {
+            let source = id == 2 && assistant::editor_compile_intent::source_request(&panel.request[..panel.request_len]);
+            let draft = if !source && panel.pending != Action::None && !panel.apply_generated_compile_requested() {
                 &panel.argument[..panel.argument_len]
             } else { &[] };
             let parts=[(&panel.request[..panel.request_len],(20,36,56)),
@@ -88,10 +87,9 @@ impl super::DisplayDevice {
                 (self.assistant_lines(text,g.body.width.saturating_sub(24*s as u32) as usize,s)*24*s+24*s) as u32});
             let total=heights.iter().filter(|&&h|h>0).map(|h|h+12*s as u32).sum::<u32>();
             let maximum=total.saturating_sub(g.body.height);
-            let following_draft = !draft.is_empty()
-                && panel.generation == assistant::GenerationStatus::Running
-                && panel.scroll == panel.scroll_max;
-            let offset = if following_draft { maximum } else { panel.scroll.min(maximum) };
+            let offset = if !panel.scroll_drag && panel.scroll == panel.scroll_max {
+                maximum
+            } else { panel.scroll.min(maximum) };
             let mut top=g.body.y-offset as i32;
             for ((text,color),height) in parts.into_iter().zip(heights) {
                 if height==0 {continue;}
@@ -105,9 +103,18 @@ impl super::DisplayDevice {
                 let mut updated=panel;updated.scroll_max=maximum;updated.scroll=offset;assistant::write(id,updated);
             }
             if maximum>0 {
-                self.app_card(g.scrollbar,(11,18,32),(33,58,85),s);
-                let thumb=assistant::scroll_thumb(g,offset,maximum);
-                self.app_card(thumb,(75,152,192),(93,182,216),s);
+                use crate::ui::panel_recipe::{self, Surface};
+                let colors = crate::ui::skin::kit_tokens::runtime_colors();
+                let track = g.scrollbar;
+                let bg = colors[0];
+                self.fill_rect(track.x.max(0) as usize, track.y.max(0) as usize,
+                    track.width as usize, track.height as usize, (bg>>16) as u8, (bg>>8) as u8, bg as u8);
+                let thumb = assistant::scroll_thumb(g, offset, maximum);
+                let state = if panel.scroll_drag {2} else {crate::ui::app_launcher::window_controls::state(thumb)};
+                let inset = 3*s as u32;
+                let shape = Rect{x:thumb.x+inset as i32,width:thumb.width.saturating_sub(2*inset),..thumb};
+                self.precision_surface_styled(shape, Surface::Secondary,
+                    panel_recipe::scroll_thumb_material(&colors,state as u8,s), panel_recipe::SCROLL_THUMB_STYLE);
             }
             if panel.pending != Action::None {
                 self.app_button(g.apply, b"Apply", true, s);

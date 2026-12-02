@@ -426,6 +426,25 @@ impl super::DisplayDevice {
     // DESC: Paints code and selection using the same reflowed monospace grid as navigation and hit testing.
     // ------------------=
     fn code_editor(&mut self, g: Layout, input: &[u8], scroll: usize, s: usize) {
+        if input.is_empty() {
+            use crate::ui::app_assistant as assistant;
+            let view = editor_tools::current();
+            let revision = assistant::fingerprint(input, view.cursor, view.selection)
+                ^ assistant::fingerprint(&view.path[..view.path_len], 0, None);
+            let panel = assistant::read(2);
+            if let Some(draft) = panel.editor_draft(revision) {
+                self.paint_editor_source(g, draft, usize::MAX, s, true);
+                return;
+            }
+        }
+        self.paint_editor_source(g, input, scroll, s, false);
+    }
+
+    // ------------------------=
+    // FUNC: paint_editor_source
+    // DESC: Draws document or provisional source in the same editor grid.
+    // ------------------=
+    fn paint_editor_source(&mut self, g: Layout, input: &[u8], scroll: usize, s: usize, draft: bool) {
         let view = editor_tools::current();
         let appearance = editor_tools::preferences::current();
         let cell = appearance.cell();
@@ -495,7 +514,7 @@ impl super::DisplayDevice {
                 }
                 continue;
             }
-            if view.cursor >= start && view.cursor <= start + take {
+            if !draft && view.cursor >= start && view.cursor <= start + take {
                 self.fill_rect(
                     x + 77 * s,
                     line_y,
@@ -538,7 +557,7 @@ impl super::DisplayDevice {
                 self.editor_glyph(cx, line_y + 3 * s, byte, s, appearance.color(role));
             }
             if let Some((visible, cursor)) = crate::ui::text_input::caret(4) {
-                if visible && view.field == Field::None && cursor >= start && cursor <= start + take
+                if !draft && visible && view.field == Field::None && cursor >= start && cursor <= start + take
                 {
                     self.fill_rect(
                         x + (CODE_INSET + (cursor - start) * cell) * s,

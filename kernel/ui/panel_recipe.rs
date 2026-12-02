@@ -617,3 +617,18 @@ fn collection_pixel(w:usize,h:usize,x:usize,y:usize,m:Material,s:SurfaceStyle)->
 pub fn button_caption(style:SurfaceStyle,color:Rgb)->Rgb {
     if style.material==8 {(24,34,50)}else{color}
 }
+
+pub const SCROLL_THUMB_STYLE: SurfaceStyle = SurfaceStyle {
+    material: 2, corners: 2, radius: 4, fill: None, border: None,
+};
+
+// ------------------------=
+// FUNC: scroll_thumb_material
+// DESC: Resolves normal, hovered, pressed and disabled scrollbar artwork from the shared palette.
+// ------------------=
+pub fn scroll_thumb_material(colors: &[u32;13], state: u8, scale: usize) -> Material {
+    let rgb = |v:u32| ((v>>16) as u8,(v>>8) as u8,v as u8);
+    Material { fill: rgb(colors[if state==2 {6} else {5}]), edge: rgb(colors[3]),
+        opacity: if state==3 {80} else {255}, edge_opacity: 0,
+        focus: if state==1 {255} else {0}, pressed: state==2, scale }
+}

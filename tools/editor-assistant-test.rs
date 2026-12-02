@@ -1308,9 +1308,11 @@ fn generated_redraw_batching() {
     ai::write(2, panel);
     let revision = ai::revision();
     assert!(ai::stream_window_output(2, &response[..prefix.len()+15]).progressed);
-    assert_eq!(ai::revision(), revision);
+    assert_ne!(ai::revision(), revision);
     let update=panel.stream_model_output(2,&response[..prefix.len()+15]);
-    assert!(update.progressed && !update.redraw);
+    assert!(update.progressed && update.redraw);
+    assert_eq!(panel.editor_draft(panel.document_revision),Some(&source[..panel.argument_len]));
+    assert!(panel.editor_draft(panel.document_revision.wrapping_add(1)).is_none());
     assert!(panel.argument_len > 0);
     assert_eq!(ai::read(2).argument_len, panel.argument_len);
     let mut document=TextDocument::new();
@@ -1321,9 +1323,11 @@ fn generated_redraw_batching() {
     let first_length=document.bytes().len();
     let mut progressed=0;
     for end in prefix.len()+16..=response.len() {
+        let previous=panel.argument_len;
         let update=panel.stream_model_output(2,&response[..end]);
         progressed+=usize::from(update.progressed);
-        assert!(!update.redraw);
+        let added=&panel.argument[previous..panel.argument_len];
+        assert_eq!(update.redraw, added.contains(&b'\n') || previous/32!=panel.argument_len/32);
         let now=1+end as u64*ai::generation_stream::FLUSH_INTERVAL_NS/(response.len() as u64+1);
         assert!(panel.stream.ready(&panel.argument[..panel.argument_len],Some(now),false).is_none());
         assert_eq!(document.bytes().len(),first_length);
