@@ -252,6 +252,8 @@ impl DisplayDevice {
         motion: Option<crate::ui::authentication_motion::Presentation>) -> bool {
         let Ok(template) = InstallerTemplate::parse_login(bytes) else { return false; };
         let Some(count) = template.element_count(1) else { return false; };
+        let voice_frame=super::login_voice_view::refresh();
+        if self.render_clip.is_none() {super::login_voice_view::invalidate();}
         for index in 0..count {
             let Some(mut element) = template.layer_at(1, index) else { return false; };
             if element.hidden || element.opacity == 0 { continue; }
@@ -268,7 +270,11 @@ impl DisplayDevice {
             let action = crate::ui::installer_template::login_action(&element);
             if action == Some(0) { element.text = account; }
             if action == Some(3) {
-                element.text=b"Sign In with Voice and Face";
+                element.text=match voice_frame.stage {
+                    crate::ui::login_voice_feedback::Stage::Verified=>b"Voice and face verified",
+                    crate::ui::login_voice_feedback::Stage::Failed=>b"Sign-in interrupted - retry",
+                    _=>b"Sign In with Voice and Face",
+                };
                 #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
                 {element.text=crate::runtime::voice_identity_host::caption().unwrap_or(b"Sign In with Voice and Face");}
             }
@@ -283,7 +289,17 @@ impl DisplayDevice {
                 self.configuration_template_text_layer(element);
             } else if matches!(element.kind, 1 | 4 | 5) {
                 // Reuse the shared glass renderer and its native primary/secondary states.
-                self.access_template_control_with_focus(element, None, (0, 0), Some(action == Some(focus)));
+                let rect=scale_template_rect(element.frame,self.width,self.height);
+                let covered=(index+1..count).filter_map(|i|template.layer_at(1,i))
+                    .filter(|e|!e.hidden && e.opacity>0).any(|e| {
+                        let above=scale_template_rect(e.frame,self.width,self.height);
+                        rect.left<above.left+above.width && above.left<rect.left+rect.width
+                            && rect.top<above.top+above.height && above.top<rect.top+rect.height
+                    });
+                if action!=Some(3) || element.kind!=5
+                    || !self.login_voice_button(element,action==Some(focus),voice_frame,!covered) {
+                    self.access_template_control_with_focus(element, None, (0, 0), Some(action == Some(focus)));
+                }
             } else {
                 self.template_element(element, template.asset(element.image_asset), None);
             }

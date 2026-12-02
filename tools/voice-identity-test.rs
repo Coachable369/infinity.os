@@ -3,6 +3,7 @@ mod identity {#[derive(Clone,Copy,PartialEq,Eq)] pub struct StableId(pub [u8;16]
 #[path="../kernel/runtime/face_login.rs"] mod face_login;
 #[path="../kernel/runtime/biometric_autostart.rs"] mod biometric_autostart;
 #[path="../kernel/runtime/voice_identity_login.rs"] mod voice_identity_login;
+#[path="../kernel/runtime/voice_identity_recognition.rs"] mod voice_identity_recognition;
 #[path="../kernel/runtime/crypto.rs"] mod crypto;
 #[path="../kernel/runtime/voice_identity_vault.rs"] mod voice_identity_vault;
 // ------------------------=
@@ -116,4 +117,77 @@ fn failed_face_attempt_restarts_with_fresh_factors(){
  assert!(fresh.accept_greeting(a,start+1,start+2,b"Infinity Hello"));
  assert!(fresh.accept_voice(a,start+1,start+3));
  assert!(fresh.complete(a,face_login::Proof::new(a,start+4),start+5).unwrap().consume(a,start+6));
+}
+
+// ------------------------=
+// FUNC: busy_admission_retries_without_account_or_password_bypass
+// DESC: Retries rejected worker admission after the existing cooldown while preventing duplicate starts, stale-account rearming and password interference.
+// ------------------=
+#[test]
+fn busy_admission_retries_without_account_or_password_bypass(){
+ use identity::StableId;
+ let a=StableId([1;16]);let b=StableId([2;16]);
+ let mut gate=biometric_autostart::Gate::new();
+ assert!(!gate.poll(Some(a),true,false,0));
+ assert!(gate.poll(Some(a),true,false,750));
+ gate.admission_deferred(a,750);
+ for tick in [751,1250,2749]{
+  gate.admission_deferred(a,tick);
+  assert!(!gate.poll(Some(a),true,false,tick));
+ }
+ assert!(gate.poll(Some(a),true,false,2750));
+ assert!(!gate.poll(Some(a),true,false,4750));
+ assert!(!gate.poll(Some(b),true,false,5000));
+ assert!(gate.poll(Some(b),true,false,5750));
+ gate.admission_deferred(a,5750);
+ assert!(!gate.poll(Some(b),true,false,7750));
+ gate.admission_deferred(b,7750);
+ assert!(!gate.poll(Some(b),true,true,8000));
+ assert!(!gate.poll(Some(b),true,false,9750));
+ assert!(!gate.poll(None,true,false,10_000));
+ assert!(!gate.poll(Some(b),false,false,10_001));
+ assert!(!gate.poll(Some(b),false,false,10_751));
+ assert!(gate.poll(Some(b),true,false,10_752));
+}
+
+// ------------------------=
+// FUNC: stage_budget_keeps_original_ordered_proof_expiry
+// DESC: Gives later stages only the remaining ninety-second attempt budget and rejects expiry, clock regression and account substitution.
+// ------------------=
+#[test]
+fn stage_budget_keeps_original_ordered_proof_expiry(){
+ use identity::StableId;use voice_identity_login::{Pending,ATTEMPT_MS};
+ let a=StableId([1;16]);let b=StableId([2;16]);let start=1000;
+ let mut pending=Pending::begin(a,start);
+ assert_eq!(pending.remaining_ms(a,start),Some(ATTEMPT_MS));
+ assert_eq!(pending.remaining_ms(b,start),None);
+ assert_eq!(pending.remaining_ms(a,start-1),None);
+ assert!(pending.accept_greeting(a,start+1,start+45_000,b"Hello Infinity"));
+ assert_eq!(pending.remaining_ms(a,start+45_000),Some(45_000));
+ assert!(pending.accept_voice(a,start+1,start+89_000));
+ assert_eq!(pending.remaining_ms(a,start+89_000),Some(1000));
+ assert_eq!(pending.remaining_ms(a,start+ATTEMPT_MS-1),Some(1));
+ assert_eq!(pending.remaining_ms(a,start+ATTEMPT_MS),None);
+ assert!(pending.complete(a,face_login::Proof::new(a,start+ATTEMPT_MS),start+ATTEMPT_MS).is_none());
+ let mut fresh=Pending::begin(a,start);
+ assert!(fresh.accept_greeting(a,start+1,start+2,b"Infinity Hello"));
+ assert!(fresh.accept_voice(a,start+1,start+3));
+ assert!(fresh.complete(a,face_login::Proof::new(a,start+4),start+5).unwrap().consume(a,start+6));
+}
+
+// ------------------------=
+// FUNC: repeated_wrong_greetings_do_not_extend_attempt_authority
+// DESC: Keeps repeated greeting captures inside the original deadline and accepts neither a phrase nor a speaker proof at expiry.
+// ------------------=
+#[test]
+fn repeated_wrong_greetings_do_not_extend_attempt_authority(){
+ use identity::StableId;use voice_identity_login::{Pending,ATTEMPT_MS};
+ let account=StableId([1;16]);let start=1000;let mut pending=Pending::begin(account,start);
+ for elapsed in [10_000,30_000,60_000,89_999]{
+  assert!(!pending.accept_greeting(account,start+elapsed-1,start+elapsed,b"unrelated speech"));
+  assert_eq!(pending.remaining_ms(account,start+elapsed),Some(ATTEMPT_MS-elapsed));
+ }
+ assert!(!pending.accept_greeting(account,start+89_999,start+ATTEMPT_MS,b"Hello Infinity"));
+ assert!(!pending.accept_voice(account,start+89_999,start+ATTEMPT_MS));
+ assert_eq!(pending.remaining_ms(account,start+ATTEMPT_MS),None);
 }

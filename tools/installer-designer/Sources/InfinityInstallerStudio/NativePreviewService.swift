@@ -31,12 +31,31 @@ struct NativePreviewAsset: Equatable, Sendable {
     let bytes: Data
 }
 
+enum NativePreviewLoginStage: Int, CaseIterable, Identifiable, Sendable {
+    case idle = 0, preparing, listening, checkingPhrase, verifyingVoice, checkingFace
+    var id: Int { rawValue }
+    var title: String {
+        switch self {
+        case .idle: "Idle"
+        case .preparing: "Preparing sign-in"
+        case .listening: "Listening"
+        case .checkingPhrase: "Checking phrase"
+        case .verifyingVoice: "Verifying voice"
+        case .checkingFace: "Checking face"
+        }
+    }
+}
+
 struct NativePreviewSimulation: Equatable, Sendable {
     var enabled = true
     var confirmation = false
     var progress = 42
     var bootPhase = 2400
     var loginPhase = 0
+    var loginVoiceStage = NativePreviewLoginStage.idle
+    var loginVoiceLevel = 1200
+    var loginVoiceTime = 0
+    var loginReducedMotion = false
     var timeZone = 3
     var dateFocus = 2
     var datePart = 0
@@ -84,6 +103,21 @@ struct NativePreviewSimulation: Equatable, Sendable {
             "--control-focus", String(controlFocus)]
         if confirmation { result.append("--confirmation") }
         if expandedRow >= 0 { result += ["--expanded-row", String(expandedRow)] }
+        return result
+    }
+
+    // ------------------------=
+    // FUNC: loginVoiceArguments
+    // DESC: Projects bounded login presentation values without granting microphone, camera or authentication authority.
+    // ------------------=
+    func loginVoiceArguments() throws -> [String] {
+        guard (0...32767).contains(loginVoiceLevel), (0...Int(UInt32.max)).contains(loginVoiceTime) else {
+            throw NativePreviewIssue.invalid("Login activity exceeds native preview bounds")
+        }
+        guard enabled else { return [] }
+        var result = ["--login-voice-stage", String(loginVoiceStage.rawValue),
+            "--login-voice-level", String(loginVoiceLevel), "--login-voice-time-ms", String(loginVoiceTime)]
+        if loginReducedMotion { result.append("--login-reduced-motion") }
         return result
     }
 }
@@ -470,6 +504,7 @@ struct NativePreviewRunner: NativePreviewRunning {
                     "--focus", String(snapshot.state.focus), "--phase-ms", String(snapshot.kind == "boot" ? snapshot.simulation.bootPhase : snapshot.kind == "login" ? snapshot.simulation.loginPhase : snapshot.state.milliseconds)]
                 if snapshot.state.isPressed { arguments.append("--pressed") }
                 arguments += try snapshot.simulation.arguments()
+                if snapshot.kind == "login" { arguments += try snapshot.simulation.loginVoiceArguments() }
                 for (index, asset) in snapshot.assets.enumerated() {
                     let url = scratch.appending(path: "asset-\(index).bmp")
                     try asset.bytes.write(to: url, options: .atomic)

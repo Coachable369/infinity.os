@@ -439,6 +439,7 @@ fn main() {
     if std::env::args().any(|arg|arg=="--desktop-drag-only") {desktop_drag_render_test::verify();return;}
     if std::env::args().any(|arg|arg=="--motion-benchmark-only") {motion_blur_benchmark();return;}
     if std::env::args().any(|arg|arg=="--login-waves-only") {configuration_wizard_render::login_wave_tests::verify();return;}
+    if std::env::args().any(|arg|arg=="--login-voice-feedback-only") {configuration_wizard_render::login_voice_tests::verify();return;}
     if std::env::args().any(|arg|arg=="--task-management-only") {task_management_native_render_tests::verify();return;}
     if std::env::args().any(|arg|arg=="--settings-only") {settings_native_render_tests::verify();return;}
     if std::env::args().any(|arg|arg=="--voice-enrollment-only") {configuration_wizard_render::verify_voice();return;}

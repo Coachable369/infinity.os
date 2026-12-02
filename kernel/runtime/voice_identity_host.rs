@@ -1,11 +1,12 @@
-//! Login-only microphone ownership and isolated speaker inference. Desktop voice
-//! capture, wake detection, recognition, playback and interruption are not used.
+//! Login-only microphone ownership and isolated speaker inference. The existing
+//! recognizer API is shared; desktop conversation orchestration remains unchanged.
 use super::{identity::{StableId,UserState},execution::SecurityIdentity,native_app_task::Task,native_process::State};
 use infinity_speaker_core::{self as speaker,policy};
 use super::ai::voice_pcm::Resampler;
 use zeroize::Zeroizing;
 #[path="face_schedule.rs"] mod schedule;
 #[path="voice_identity_capture.rs"] mod capture_session;
+#[path="voice_identity_recognition.rs"] mod recognition;
 #[cfg(target_arch="aarch64")]
 static WORKER:&[u8]=include_bytes!("../../build/speaker/aarch64/speaker-worker.elf");
 #[cfg(target_arch="x86_64")]
@@ -18,9 +19,48 @@ struct Host{
  account:Option<StableId>,stage:Stage,enrollment:policy::Enrollment,pending:Option<super::voice_identity_login::Pending>,
  proof:Option<super::voice_identity_login::Proof>,template:[u8;policy::BYTES],pcm:[i16;speaker::SAMPLES],length:usize,
  cap:u64,capture_session:capture_session::Session,resampler:Resampler,deadline:u64,captured:u64,level:u16,task:Option<Task>,terminal:Option<State>,scrubbed:usize,result:Option<[f32;speaker::DIM]>,login:bool,greeting_pending:bool,waiting_face:bool,face_started:bool,
+ preparing:bool,greeting_waiting:bool,recognizer_gate:recognition::Gate,timing:[u64;6],
 }
 static mut HOST:Host=Host{account:None,stage:Stage::Idle,enrollment:policy::Enrollment::new(),pending:None,proof:None,
- template:[0;policy::BYTES],pcm:[0;speaker::SAMPLES],length:0,cap:0,capture_session:capture_session::Session::new(),resampler:Resampler::empty(),deadline:0,captured:0,level:0,task:None,terminal:None,scrubbed:0,result:None,login:false,greeting_pending:false,waiting_face:false,face_started:false};
+ template:[0;policy::BYTES],pcm:[0;speaker::SAMPLES],length:0,cap:0,capture_session:capture_session::Session::new(),resampler:Resampler::empty(),deadline:0,captured:0,level:0,task:None,terminal:None,scrubbed:0,result:None,login:false,greeting_pending:false,waiting_face:false,face_started:false,
+ preparing:false,greeting_waiting:false,recognizer_gate:recognition::Gate::new(),timing:[0;6]};
+#[no_mangle]
+#[used]
+pub static mut INFINITY_LOGIN_VOICE_TIMING:[u64;16]=[0;16];
+
+struct Recognizer;
+impl recognition::Backend for Recognizer {
+ // ------------------------=
+ // FUNC: service
+ // DESC: Lets the unchanged recognizer advance queued work and revoke expired capabilities while desktop conversation is inactive.
+ // ------------------=
+ fn service(&mut self){super::ai::voice_input::poll();}
+ // ------------------------=
+ // FUNC: busy
+ // DESC: Leaves queued, running and unconsumed transcripts with their existing owner.
+ // ------------------=
+ fn busy(&self)->bool{matches!(super::ai::voice_input::status().state,super::ai::voice_input::InputState::Queued|super::ai::voice_input::InputState::Recognizing|super::ai::voice_input::InputState::Ready)}
+ // ------------------------=
+ // FUNC: prepared
+ // DESC: Reads completed native speech preparation without changing desktop state.
+ // ------------------=
+ fn prepared(&self)->bool{super::ai::voice_input::prepared()}
+ // ------------------------=
+ // FUNC: failed
+ // DESC: Reads the existing native fault latch for login recovery.
+ // ------------------=
+ fn failed(&self)->bool{super::ai::voice_input::prepare_failed()}
+ // ------------------------=
+ // FUNC: prepare
+ // DESC: Uses the existing asynchronous warmup API before login microphone admission.
+ // ------------------=
+ fn prepare(&mut self)->bool{super::ai::voice_input::prepare()}
+ // ------------------------=
+ // FUNC: recover
+ // DESC: Uses the existing rate-limited recovery API only after recognition has drained.
+ // ------------------=
+ fn recover(&mut self)->bool{super::ai::voice_input::recover_engine()}
+}
 // ------------------------=
 // FUNC: now
 // DESC: Reads the existing monotonic clock without changing audio scheduling.
@@ -32,12 +72,57 @@ fn now()->u64{super::ai::qwen::workers::clock_ns()}
 // ------------------=
 pub fn snapshot()->(Stage,usize,u16){unsafe{let h=&*core::ptr::addr_of!(HOST);(h.stage,h.enrollment.count(),h.level)}}
 // ------------------------=
+// FUNC: login_feedback
+// DESC: Exposes login-only presentation state and fresh listening amplitude without granting authentication authority.
+// ------------------=
+pub fn login_feedback()->Option<(crate::ui::login_voice_feedback::Stage,u16)>{unsafe{
+ feedback(&*core::ptr::addr_of!(HOST))
+}}
+// ------------------------=
+// FUNC: feedback
+// DESC: Maps one immutable login snapshot without reborrowing global host state during diagnostics.
+// ------------------=
+fn feedback(h:&Host)->Option<(crate::ui::login_voice_feedback::Stage,u16)>{
+ if !h.login||h.account.is_none(){return None;}
+ use crate::ui::login_voice_feedback::Stage as Feedback;
+ let stage=if h.preparing{Feedback::Preparing}else if h.waiting_face{Feedback::CheckingFace}else{match h.stage{
+  Stage::Capturing=>Feedback::Listening,
+  Stage::Comparing if h.greeting_waiting||h.greeting_pending=>Feedback::CheckingPhrase,
+  Stage::Comparing=>Feedback::VerifyingVoice,
+  Stage::Verified=>Feedback::Verified,
+  Stage::Failed(_)=>Feedback::Failed,
+  _=>Feedback::Idle,
+ }};
+ Some((stage,if stage==Feedback::Listening{h.level}else{0}))
+}
+// ------------------------=
+// FUNC: publish_timing
+// DESC: Publishes numeric phase timestamps and recognizer status for installed latency inspection without biometric content.
+// ------------------=
+fn publish_timing(h:&Host,clock:u64){unsafe{
+ let mut out=[0u64;16];out[0]=1;out[2]=feedback(h).map_or(0,|v|v.0 as u64);out[3]=clock;
+ out[4..10].copy_from_slice(&h.timing);out[10]=h.deadline;
+ out[11]=h.account.and_then(|a|h.pending.as_ref().and_then(|p|p.remaining_ms(a,clock/1_000_000))).unwrap_or(0);
+ let status=super::ai::voice_input::status();out[12]=match status.state{
+  super::ai::voice_input::InputState::Idle=>0,super::ai::voice_input::InputState::Queued=>1,
+  super::ai::voice_input::InputState::Recognizing=>2,super::ai::voice_input::InputState::Ready=>3,
+  super::ai::voice_input::InputState::Failed=>4,super::ai::voice_input::InputState::Cancelled=>5,
+ };out[13]=status.error as i64 as u64;out[14]=h.task.is_some()as u64;out[15]=h.length as u64;
+ let target=core::ptr::addr_of_mut!(INFINITY_LOGIN_VOICE_TIMING).cast::<u64>();
+ let sequence=core::ptr::read_volatile(target.add(1)).wrapping_add(2)&!1;
+ core::ptr::write_volatile(target.add(1),sequence|1);
+ core::sync::atomic::fence(core::sync::atomic::Ordering::SeqCst);
+ for (index,value)in out.iter().enumerate(){if index!=1{core::ptr::write_volatile(target.add(index),*value);}}
+ core::sync::atomic::fence(core::sync::atomic::Ordering::Release);
+ core::ptr::write_volatile(target.add(1),sequence);
+}}
+// ------------------------=
 // FUNC: caption
 // DESC: Supplies actionable login status while retaining password fallback.
 // ------------------=
-pub fn caption()->Option<&'static[u8]>{unsafe{let h=&*core::ptr::addr_of!(HOST);if !h.login{return None;}if h.waiting_face{return Some(super::face_setup_host::login_caption());}if h.face_started&&matches!(h.stage,Stage::Failed(_)){return Some(b"Face not verified - retry sign-in");}Some(match h.stage{
+pub fn caption()->Option<&'static[u8]>{unsafe{let h=&*core::ptr::addr_of!(HOST);if !h.login{return None;}if h.preparing{return Some(b"Preparing sign-in...");}if h.waiting_face{return Some(super::face_setup_host::login_caption());}if h.face_started&&matches!(h.stage,Stage::Failed(_)){return Some(b"Face not verified - retry sign-in");}Some(match h.stage{
  Stage::Capturing=>b"Say Hello Infinity or Infinity Hello",
- Stage::Comparing if h.greeting_pending=>b"Checking your sign-in phrase...",
+ Stage::Comparing if h.greeting_pending||h.greeting_waiting=>b"Checking your sign-in phrase...",
  Stage::Comparing=>b"Verifying your voice...",
  Stage::Verified=>b"Face and voice verified",
  Stage::Failed(Failure::NoEnrollment)=>b"Voice not enrolled - use your password",
@@ -91,12 +176,12 @@ fn fail(h:&mut Host,error:Failure){
  let stamp=super::ai::clock::SYSTEM.utc_nanoseconds(now()).map(|n|n/1_000_000_000);
  let _=crate::storage::app_errors::record(b"VoiceIdentity",stamp,"enrollment-or-login",format_args!("failure={} samples={} captured_samples={} device={:?}",error as u8,h.enrollment.count(),h.length,crate::drivers::audio::capture_status()));
  if h.login||!matches!(error,Failure::Mismatch|Failure::Quiet|Failure::Clipped|Failure::Timeout|Failure::AnalysisTimeout){stop_capture(h);}
- h.pcm.fill(0);h.length=0;h.pending=None;h.proof=None;h.waiting_face=false;h.result=None;h.template.fill(0);h.stage=Stage::Failed(error);}
+ h.pcm.fill(0);h.length=0;h.pending=None;h.proof=None;h.waiting_face=false;h.result=None;h.template.fill(0);h.preparing=false;h.greeting_waiting=false;h.recognizer_gate=recognition::Gate::new();h.stage=Stage::Failed(error);}
 // ------------------------=
 // FUNC: cancel
 // DESC: Cancels account/page transitions; worker memory is scrubbed cooperatively by the next poll.
 // ------------------=
-pub fn cancel(){unsafe{let h=&mut *core::ptr::addr_of_mut!(HOST);stop_capture(h);h.account=None;h.pending=None;h.proof=None;h.result=None;h.pcm.fill(0);h.template.fill(0);h.enrollment.clear();h.length=0;h.stage=Stage::Idle;h.login=false;h.waiting_face=false;h.face_started=false;}}
+pub fn cancel(){unsafe{let h=&mut *core::ptr::addr_of_mut!(HOST);stop_capture(h);h.account=None;h.pending=None;h.proof=None;h.result=None;h.pcm.fill(0);h.template.fill(0);h.enrollment.clear();h.length=0;h.stage=Stage::Idle;h.login=false;h.waiting_face=false;h.face_started=false;h.preparing=false;h.greeting_waiting=false;h.recognizer_gate=recognition::Gate::new();}}
 // ------------------------=
 // FUNC: begin_enrollment
 // DESC: Authorizes enrollment with the configured account password before granting any microphone access.
@@ -122,28 +207,49 @@ pub fn record()->bool{unsafe{let h=&mut *core::ptr::addr_of_mut!(HOST);
 fn capture(h:&mut Host)->bool{
  h.pcm.fill(0);h.length=0;h.captured=0;h.level=0;h.resampler.clear();
  let clock=now();
+ if h.login&&h.pending.as_ref().is_some_and(|p|!p.valid(h.account.unwrap(),clock/1_000_000)){fail(h,Failure::Timeout);return false;}
  if !h.capture_session.begin(clock,&mut Microphone(&mut h.cap)){fail(h,Failure::Unavailable);return false;}
  let rate=crate::drivers::audio::capture_status().map(|s|s.sample_rate).unwrap_or(0);
  if !h.resampler.configure(rate){fail(h,Failure::Unavailable);return false;}
- if h.login{h.pending=h.account.map(|account|super::voice_identity_login::Pending::begin(account,clock/1_000_000));}
- h.deadline=clock+20_000_000_000;h.stage=Stage::Capturing;true
+ if h.login&&h.pending.is_none(){h.pending=h.account.map(|account|super::voice_identity_login::Pending::begin(account,clock/1_000_000));}
+ let Some(deadline)=phase_deadline(h,clock,20_000_000_000)else{fail(h,Failure::Timeout);return false;};
+ h.deadline=deadline;h.stage=Stage::Capturing;true
 }
 // ------------------------=
+// FUNC: phase_deadline
+// DESC: Shares the unchanged ninety-second login proof budget across capture, recognition and speaker execution.
+// ------------------=
+fn phase_deadline(h:&Host,clock:u64,budget:u64)->Option<u64>{
+ if !h.login{return Some(clock.saturating_add(budget));}
+ let remaining=h.account.and_then(|a|h.pending.as_ref().and_then(|p|p.remaining_ms(a,clock/1_000_000)));
+ recognition::phase_deadline(clock,remaining,budget)
+}
+// ------------------------=
+// FUNC: login_admission_busy
+// DESC: Reports only outstanding worker or biometric ownership that prevents a fresh login attempt.
+// ------------------=
+pub fn login_admission_busy()->bool{unsafe{
+ let h=&*core::ptr::addr_of!(HOST);
+ h.task.is_some()||super::face_setup_host::login_busy()||matches!(h.stage,Stage::Capturing|Stage::Comparing)
+}}
+// ------------------------=
 // FUNC: start_login
-// DESC: Opens the active selected account's speaker template and starts voice capture before any face comparison.
+// DESC: Opens the active account's speaker template and prepares recognition before granting login microphone access.
 // ------------------=
 pub fn start_login(account:StableId)->bool{unsafe{
- let h=&mut *core::ptr::addr_of_mut!(HOST);if h.task.is_some()||super::face_setup_host::login_busy()||matches!(h.stage,Stage::Capturing|Stage::Comparing){return false;}
+ if login_admission_busy(){return false;}
  let authorized=super::with_runtime(|r|r.identity.user(account).is_some_and(|u|u.state==UserState::Active)&&r.identity.user_profile(account).is_some_and(|p|p.face_login_enabled)).unwrap_or(false);
  if !authorized{return false;}
  cancel();let h=&mut *core::ptr::addr_of_mut!(HOST);h.login=true;h.account=Some(account);
- h.pending=Some(super::voice_identity_login::Pending::begin(account,now()/1_000_000));
+ let clock=now();h.timing=[clock,0,0,0,0,0];
  let Some(key)=super::with_runtime(|r|r.nodes.voice_vault_key(&account.0)).flatten() else{fail(h,Failure::NoEnrollment);return false;};
  let mut record=Zeroizing::new([0;super::voice_identity_vault::BYTES]);
  let model:[u8;32]=MODEL[8..40].try_into().unwrap();
  let plain=if crate::storage::voice_identity_load(account.0,&mut *record)==Ok(record.len()){
  super::voice_identity_vault::open(&key,account,&model,&record)}else{None};
- let Some(plain)=plain else{fail(h,Failure::NoEnrollment);return false;};h.template.copy_from_slice(&*plain);capture(h)
+ let Some(plain)=plain else{fail(h,Failure::NoEnrollment);return false;};h.template.copy_from_slice(&*plain);
+ h.deadline=clock.saturating_add(recognition::PREPARATION_NS);h.recognizer_gate.begin(clock,h.deadline);
+ h.preparing=true;h.stage=Stage::Comparing;true
 }}
 // ------------------------=
 // FUNC: waiting_for_face
@@ -158,7 +264,7 @@ pub fn accept_face(account:StableId,face:super::face_login::Proof)->bool{unsafe{
  let h=&mut *core::ptr::addr_of_mut!(HOST);
  if !h.waiting_face||h.account!=Some(account){return false;}
  h.proof=h.pending.take().and_then(|p|p.complete(account,face,now()/1_000_000));h.waiting_face=false;
- if h.proof.is_some(){h.stage=Stage::Verified;true}else{fail(h,Failure::Mismatch);false}
+ if h.proof.is_some(){h.timing[5]=now();h.stage=Stage::Verified;true}else{fail(h,Failure::Mismatch);false}
 }}
 // ------------------------=
 // FUNC: save
@@ -180,9 +286,10 @@ fn save(h:&mut Host)->bool{
 // DESC: Checks login words from the exact private speaker sample; keeps its capability valid until transcript delivery.
 // ------------------=
 fn recognize_greeting(h:&mut Host){
- if super::ai::voice_input::submit(OWNER,h.cap,&h.pcm).is_ok(){
-  h.greeting_pending=true;h.stage=Stage::Comparing;h.deadline=now()+30_000_000_000;
- }else{fail(h,Failure::Unavailable);}
+ let clock=now();let budget=super::ai::voice::RECOGNITION_DEADLINE_SECONDS.saturating_mul(1_000_000_000);
+ let Some(deadline)=phase_deadline(h,clock,budget)else{fail(h,Failure::Timeout);return;};
+ h.timing[2]=clock;h.level=0;h.greeting_waiting=true;h.stage=Stage::Comparing;h.deadline=deadline;
+ h.recognizer_gate.begin(clock,deadline);
 }
 // ------------------------=
 // FUNC: poll_greeting
@@ -190,8 +297,18 @@ fn recognize_greeting(h:&mut Host){
 // ------------------=
 fn poll_greeting(h:&mut Host,clock:u64){
  use super::ai::voice_input::{self,InputState};
- voice_input::poll();
  if clock>=h.deadline{fail(h,Failure::Timeout);return;}
+ if h.greeting_waiting{
+  match h.recognizer_gate.poll(clock,&mut Recognizer){
+   recognition::Status::Waiting=>return,
+   recognition::Status::Expired=>{fail(h,Failure::Timeout);return;},
+   recognition::Status::Ready=>match voice_input::submit(OWNER,h.cap,&h.pcm){
+    Ok(())=>{h.greeting_waiting=false;h.greeting_pending=true;},
+    Err(super::ai::types::AiError::QueueFull)=>return,
+    Err(_)=>{fail(h,Failure::Unavailable);return;},
+   },
+  }
+ }else{voice_input::poll();}
  match voice_input::status().state{
   InputState::Ready=>{
    let mut text=[0u8;512];
@@ -199,7 +316,7 @@ fn poll_greeting(h:&mut Host,clock:u64){
    h.greeting_pending=false;
    let accepted=result.ok().is_some_and(|n|h.pending.as_mut().is_some_and(|p|p.accept_greeting(h.account.unwrap(),h.captured,clock/1_000_000,&text[..n])));
    text.fill(0);
-   if accepted{launch(h);}else{capture(h);}
+   if accepted{h.timing[3]=now();launch(h);}else{capture(h);}
   },
   InputState::Failed|InputState::Cancelled=>fail(h,Failure::Unavailable),
   _=>{},
@@ -210,9 +327,10 @@ fn poll_greeting(h:&mut Host,clock:u64){
 // DESC: Starts only the packaged isolated Rust speaker worker with bounded private model memory.
 // ------------------=
 fn launch(h:&mut Host)->bool{unsafe{
+ let clock=now();let Some(deadline)=phase_deadline(h,clock,60_000_000_000)else{fail(h,Failure::Timeout);return false;};
  if h.login{stop_capture(h);}
  let Some((_,controller))=super::native_compile_job::platform()else{fail(h,Failure::Worker);return false;};
- h.deadline=now()+60_000_000_000;h.result=None;h.scrubbed=0;h.terminal=None;
+ h.deadline=deadline;h.result=None;h.scrubbed=0;h.terminal=None;
  match Task::start_camera_worker(WORKER,OWNER,9,super::native_memory::memory_mut(),controller,h.deadline,128*1024*1024/4096){
  Ok(task)=>{h.task=Some(task);h.stage=Stage::Comparing;true},Err(_)=>{fail(h,Failure::Worker);false}}
 }}
@@ -226,10 +344,20 @@ pub fn poll(enrollment:Option<StableId>,selected:Option<StableId>)->bool{unsafe{
   &&super::with_runtime(|r|h.account.is_some_and(|a|r.identity.user(a).is_some_and(|u|u.state==UserState::Active))).unwrap_or(false);
  if !valid&&h.account.is_some(){cancel();}
  let h=&mut *core::ptr::addr_of_mut!(HOST);
+ if h.login&&h.pending.as_ref().is_some_and(|p|!p.valid(h.account.unwrap(),clock/1_000_000)){fail(h,Failure::Timeout);}
+ if h.preparing{
+  match h.recognizer_gate.poll(clock,&mut Recognizer){
+   recognition::Status::Waiting=>{},
+   recognition::Status::Ready=>{h.preparing=false;h.timing[1]=now();capture(h);},
+   recognition::Status::Expired=>fail(h,Failure::AnalysisTimeout),
+  }
+ }
+ let clock=now();
  if h.waiting_face && (!h.pending.as_ref().is_some_and(|p|p.valid(h.account.unwrap(),clock/1_000_000))||!super::face_setup_host::login_busy()){fail(h,Failure::Mismatch);}
  if !h.capture_session.service(clock,&mut Microphone(&mut h.cap)){fail(h,Failure::Unavailable);}
  if h.cap!=0&&h.stage!=Stage::Capturing{let mut discard=[0i16;4096];crate::drivers::audio::read_capture(OWNER,&mut discard);discard.fill(0);}
  if h.stage==Stage::Capturing{
+  h.level=0;
   if clock>=h.deadline{fail(h,Failure::Timeout);}
   else{
    let mut raw=[0i16;4096];let mut mono=[0i16;4096];
@@ -243,7 +371,7 @@ pub fn poll(enrollment:Option<StableId>,selected:Option<StableId>)->bool{unsafe{
    raw.fill(0);mono.fill(0);
   }
  }
- if h.greeting_pending{poll_greeting(h,clock);}
+ if h.greeting_pending||h.greeting_waiting{poll_greeting(h,now());}
  if let Some(mut task)=h.task.take(){
   if let Some(state)=h.terminal{
    if schedule::reclaim(now,|_|task.scrub_private(&mut h.scrubbed).then_some(())).is_some(){
@@ -286,6 +414,7 @@ pub fn poll(enrollment:Option<StableId>,selected:Option<StableId>)->bool{unsafe{
    h.task=Some(task);
   }
  }
+ publish_timing(h,now());
  before!=(h.stage,h.enrollment.count(),h.greeting_pending)
 }}
 // ------------------------=
@@ -322,6 +451,7 @@ fn finish(h:&mut Host,state:State,alive:bool,clock:u64){
        if policy::matches_combined(&h.template,&vector)==Ok(true){
         let account=h.account.unwrap();
         if h.pending.as_mut().is_some_and(|p|p.accept_voice(account,h.captured,clock)){
+         h.timing[4]=now();
          h.face_started=true;
          if super::face_setup_host::start_login(account){h.waiting_face=true;h.stage=Stage::Verified;}
          else{fail(h,Failure::Unavailable);}

@@ -15,6 +15,13 @@ impl Gate {
         if self.attempted { self.attempted = false; self.entered = now.saturating_add(1250); }
     }
     // ------------------------=
+    // FUNC: admission_deferred
+    // DESC: Rearms a busy rejected start for the same selected account without extending an existing cooldown or clearing password suppression.
+    // ------------------=
+    pub fn admission_deferred(&mut self, account: StableId, now: u64) {
+        if self.account == Some(account) { self.retry(now); }
+    }
+    // ------------------------=
     // FUNC: poll
     // DESC: Starts after settling or retry cooldown; password entry suppresses capture for this visit.
     // ------------------=

@@ -225,7 +225,27 @@ struct InstallerCanvas: View {
 
     @ViewBuilder private var simulationControls: some View {
         if store.selectedCollection == .login {
-            Stepper("Sphere / splash: \(store.nativePreviewSimulation.loginPhase) ms", value: $store.nativePreviewSimulation.loginPhase, in: 0...2400, step: 100)
+            VStack(alignment: .leading, spacing: 8) {
+                Stepper("Sphere / splash: \(store.nativePreviewSimulation.loginPhase) ms", value: $store.nativePreviewSimulation.loginPhase, in: 0...2400, step: 100)
+                HStack(spacing: 12) {
+                    InfinityStudioChoice("Voice and face", selection: $store.nativePreviewSimulation.loginVoiceStage) {
+                        ForEach(NativePreviewLoginStage.allCases) { stage in Text(stage.title).tag(stage) }
+                    }.frame(width: 245)
+                    Toggle("Reduced motion", isOn: $store.nativePreviewSimulation.loginReducedMotion)
+                        .toggleStyle(.checkbox)
+                }
+                HStack(spacing: 8) {
+                    Text("Microphone level")
+                    Slider(value: Binding(get: {
+                        Double(store.nativePreviewSimulation.loginVoiceLevel)
+                    }, set: { store.nativePreviewSimulation.loginVoiceLevel = Int($0) }), in: 0...32767, step: 1)
+                        .accessibilityLabel("Microphone level")
+                    Text("\(store.nativePreviewSimulation.loginVoiceLevel)").monospacedDigit().frame(width: 42)
+                }.disabled(store.nativePreviewSimulation.loginVoiceStage != .listening)
+                Stepper("Activity time: \(store.nativePreviewSimulation.loginVoiceTime) ms",
+                    value: $store.nativePreviewSimulation.loginVoiceTime, in: 0...10000, step: 100)
+                Text("Simulated amplitude only; microphone and camera stay off.").foregroundStyle(.secondary)
+            }
         }
         if store.selectedCollection == .boot {
             VStack(alignment: .leading) {

@@ -1,6 +1,7 @@
 //! Host framebuffer proof of the actual authored first-boot compositor and native Inter painters.
 use super::{DisplayDevice, Region};
 #[path="login-waves-render-test.rs"] pub(super) mod login_wave_tests;
+#[path="login-voice-feedback-render-test.rs"] pub(super) mod login_voice_tests;
 use super::primitives::FontSize;
 use crate::ui::{geometry::Rect, installer_layout::{CONFIGURATION_TEMPLATE_BYTES, scale_template_rect},
     installer_template::{InstallerTemplate, InstallerTemplateRole as Role},
@@ -11,6 +12,7 @@ use crate::ui::{geometry::Rect, installer_layout::{CONFIGURATION_TEMPLATE_BYTES,
 #[path="../kernel/core/bootstrap/access_input_view.rs"] mod access_input_view;
 #[path="../kernel/core/bootstrap/face_setup_view.rs"] mod face_setup_view;
 #[path="../kernel/core/bootstrap/voice_setup_view.rs"] mod voice_setup_view;
+#[path="../kernel/core/bootstrap/login_voice_view.rs"] mod login_voice_view;
 #[path="../kernel/core/bootstrap/face_scan_view.rs"] mod face_scan_view;
 #[cfg(studio_native_preview)]
 #[path="../kernel/core/bootstrap/access_scale.rs"] mod access_scale;
@@ -170,6 +172,7 @@ pub(crate) struct DraftServiceState {
     pub simulated:bool,pub confirmation:bool,pub percent:u8,pub zone:u8,pub date_focus:u8,pub date_part:u8,
     pub expanded:Option<usize>,pub scroll:usize,pub control:usize,
     pub wave_time: u32, pub wave_level: u16,
+    pub login_voice_stage:u8, pub login_voice_level:u16, pub login_voice_time:u32, pub login_reduced:bool,
 }
 impl Default for DraftServiceState {
     // ------------------------=
@@ -177,7 +180,8 @@ impl Default for DraftServiceState {
     // DESC: Defines explicitly simulated service values; preview rendering never reads or changes clock, identity or installation services.
     // ------------------=
     fn default()->Self {Self{simulated:false,confirmation:false,percent:42,zone:3,date_focus:2,date_part:0,
-        expanded:None,scroll:0,control:0,wave_time:0,wave_level:0}}
+        expanded:None,scroll:0,control:0,wave_time:0,wave_level:0,
+        login_voice_stage:0,login_voice_level:0,login_voice_time:0,login_reduced:false}}
 }
 
 // ------------------------=
@@ -377,6 +381,9 @@ pub(super) fn render_draft(bytes:&[u8],kind:u8,screen:u8,width:usize,height:usiz
         }
     } else if kind==4 {
         crate::ui::login_waves::publish(crate::ui::login_waves::Frame { time_ms:state.wave_time, level:state.wave_level });
+        crate::ui::login_voice_feedback::publish(crate::ui::login_voice_feedback::Frame::from_peak(
+            crate::ui::login_voice_feedback::Stage::decode(state.login_voice_stage).ok_or("Invalid login feedback stage")?,
+            state.login_voice_level,state.login_voice_time,state.login_reduced));
         if !target.login_template_scene_motion(bytes, b"Alex Morgan", b"", focus,
             Some(crate::ui::authentication_motion::presentation_at(phase.unwrap_or(0).min(2400) as u16))) {
             return Err("Native login scene rejected the template".into());

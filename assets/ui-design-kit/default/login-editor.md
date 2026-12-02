@@ -67,3 +67,34 @@ shows voice verification progress, then automatically starts the camera only
 after a match. Face comparison feedback replaces voice feedback for the second
 stage. Both factors must pass for the selected account; password sign-in remains
 available. This ordering is native behavior, independent of an authored label.
+
+### Live biometric button feedback
+
+Reuse the existing Voice interaction v2 waveform and shared Access button surface;
+no new image, icon family, microphone lease or desktop voice change is required.
+The saved biometric button rectangle, material, corners, caption font, opacity,
+focus and pointer target remain authoritative. Active feedback occupies a leading
+lane inside that rectangle; the concise status occupies the remaining width.
+
+- Idle: existing sign-in caption and ordinary shared button states.
+- Preparing: the existing eight-segment activity motif and `Preparing sign-in...`;
+  this state does not claim an open microphone.
+- Listening: continuous native waveform driven only by fresh authorized login
+  microphone amplitude, with the existing 12 ms attack / 180 ms release envelope
+  between nonzero measured peaks; zero/stale/revoked input clears immediately.
+  Caption `Say Hello Infinity`. Silence has a fixed quiet trace, never invented speech.
+- Checking phrase, verifying voice, and checking face: a distinct activity orbit
+  and the corresponding caption (`Look at the camera...` for the face stage).
+  Captured amplitude is cleared immediately.
+- Verified: existing native success caption without moving input feedback.
+- Failed/cancelled: no moving or stale microphone trace; existing actionable
+  retry/password feedback remains available.
+- Reduced motion: fixed waveform/orbit phase; measured level and status may still
+  change. No autonomous decorative movement is required to understand progress.
+
+Repaint only the button's saved bounds, restore its clean shared surface before
+each frame, and preserve foreground stacking. Later overlapping authored layers
+disable partial animation rather than being overwritten. No credential samples
+or password bytes are retained by this presentation. Native/Studio use the same
+typed states and painter. Verify low/high amplitude, processing, reduced motion,
+focus, custom material/geometry, hidden control, and outside-button pixel equality.

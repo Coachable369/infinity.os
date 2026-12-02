@@ -5959,6 +5959,7 @@ impl super::DisplayDevice {
     // DESC: Animates authorized audio ribbons behind the authored login foreground while preserving the existing resting-orb choreography.
     // ------------------=
     pub(super) fn system_login_animation(&mut self, phase: usize) {
+        self.animate_login_voice_feedback();
         if self.skin_visual_mode() != 0 { return; }
         let elapsed = crate::ui::performance::monotonic_ns().unwrap_or(0) / 1_000_000;
         let reduced = crate::console::reduced_motion();

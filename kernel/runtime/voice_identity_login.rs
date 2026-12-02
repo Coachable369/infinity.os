@@ -1,5 +1,6 @@
 //! One-use ordered biometric proof: voice first, then a fresh face comparison.
 use super::identity::StableId;
+pub(super) const ATTEMPT_MS:u64=90_000;
 pub struct Pending{account:StableId,started:u64,expires:u64,voice_verified:Option<u64>,greeting_capture:Option<u64>}
 pub struct Proof{account:StableId,issued:u64}
 impl Pending{
@@ -8,13 +9,20 @@ impl Pending{
     // DESC: Binds an explicit voice-first attempt to one account and a bounded deadline without granting session authority.
     // ------------------=
     pub(super) fn begin(account:StableId,now:u64)->Self{
-        Self{account,started:now,expires:now.saturating_add(90_000),voice_verified:None,greeting_capture:None}
+        Self{account,started:now,expires:now.saturating_add(ATTEMPT_MS),voice_verified:None,greeting_capture:None}
+    }
+    // ------------------------=
+    // FUNC: remaining_ms
+    // DESC: Exposes only the unexpired same-account attempt budget so later stages cannot extend biometric authority.
+    // ------------------=
+    pub(super) fn remaining_ms(&self,account:StableId,now:u64)->Option<u64>{
+        (account==self.account&&now>=self.started&&now<self.expires).then(||self.expires-now)
     }
     // ------------------------=
     // FUNC: valid
     // DESC: Rejects selected-account changes, clock regression and expired two-stage attempts.
     // ------------------=
-    pub(super) fn valid(&self,account:StableId,now:u64)->bool{account==self.account&&now>=self.started&&now<self.expires}
+    pub(super) fn valid(&self,account:StableId,now:u64)->bool{self.remaining_ms(account,now).is_some()}
     // ------------------------=
     // FUNC: accept_greeting
     // DESC: Binds either login greeting to the same fresh recording that must subsequently pass speaker matching.

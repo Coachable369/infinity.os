@@ -14936,7 +14936,11 @@ fn poll_native_ai_inner() {
         }
         if (&mut *core::ptr::addr_of_mut!(AUTO_BIOMETRICS)).poll(selected,enabled,runtime.command_length>0,crate::ui::performance::monotonic_ns().unwrap_or(0)/1_000_000) {
             if let Some(account)=selected.filter(|account|crate::storage::biometric_enrollments_present(account.0)) {
-                crate::runtime::voice_identity_host::start_login(account);
+                if !crate::runtime::voice_identity_host::start_login(account)
+                    && crate::runtime::voice_identity_host::login_admission_busy() {
+                    (&mut *core::ptr::addr_of_mut!(AUTO_BIOMETRICS)).admission_deferred(account,
+                        crate::ui::performance::monotonic_ns().unwrap_or(0)/1_000_000);
+                }
                 runtime.redraw();
             }
         }

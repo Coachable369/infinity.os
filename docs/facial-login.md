@@ -5,11 +5,14 @@ encrypted enrollment. Password sign-in remains available. Privacy & Security's
 Facial Recognition Sign-in row toggles the persisted preference; selecting the
 row changes its On/Off value. Existing accounts default to On after migration.
 
-On the login or lock screen, select the account and press Facial Recognition.
-With microphone permission enabled, “Hello Infinity” or “Infinity Hello” starts
-the same comparison. The pre-session speech path accepts only these greetings:
-it never submits commands to the LLM, opens applications, or authenticates by
-voice. Leaving the screen or selecting another account revokes its authority.
+On the login or lock screen, select the account and press **Sign In with Voice
+and Face**. This requires both encrypted voice and facial enrollment. The
+pre-session speech path accepts only “Hello Infinity” or “Infinity Hello” from
+the fresh recording, verifies the enrolled speaker against that same recording,
+then starts the facial comparison. A greeting alone, voice alone, or face alone
+cannot authorize this combined login. No pre-session transcript is submitted to
+the LLM or application dispatcher. Leaving the screen or selecting another
+account cancels the attempt and revokes its authority.
 
 The fixed native face worker receives only the selected account's authenticated
 vault payload and fixed model pair. It must compare three new, spaced, quality
@@ -17,9 +20,10 @@ checked frames against all enrolled views. Stale/out-of-order reports, early
 success, camera loss, model mismatch, disabled preferences, process failure and
 timeouts do not create sessions. Only a clean worker exit following completed
 comparisons produces a non-cloneable, five-second, account-bound result. The
-identity service consumes that result once and creates an ordinary session or
-unlocks exactly the selected account's locked session. Attempts have a global
-15-second admission interval. Private worker memory is scrubbed before reuse.
+combined login coordinator consumes that result after the selected account's
+fresh greeting and voice verification. The identity service consumes the final
+combined result once and creates an ordinary session or unlocks exactly that
+account's locked session. Private worker memory is scrubbed before reuse.
 
 ## Security limitation
 

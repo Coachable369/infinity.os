@@ -243,6 +243,11 @@ domain = "studio"
 command = ["sh", "tools/login-waves-test.sh"]
 clean = false
 
+[profiles.studio-login-voice-feedback-tests]
+domain = "studio"
+command = ["sh", "tools/login-voice-feedback-test.sh"]
+clean = false
+
 [profiles.studio-menu-kernel-check]
 domain = "studio"
 command = ["env", "RUSTC_BOOTSTRAP=1", "cargo", "check", "--offline", "--release", "-Z", "build-std=core", "--features", "native-browser"]
