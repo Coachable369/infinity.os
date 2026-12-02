@@ -538,7 +538,7 @@ unsafe fn start_task(console: &ConsoleRuntime, job: &mut Job, arguments: &[&[u8]
 // FUNC: generated
 // DESC: Validates a saved generated Python file through native CPython before optionally running the exact same immutable source.
 // ------------------=
-pub(super) fn generated(console: &mut ConsoleRuntime, path: &[u8], goal: Option<u64>, launch: bool) -> Result<(), &'static [u8]> {
+pub(super) fn generated(console: &mut ConsoleRuntime, path: &[u8], goal: Option<u64>, launch: bool, staged: bool) -> Result<(), &'static [u8]> {
     if !path.ends_with(b".py") || !console.editor_document.is_saved()
         || path != &console.editor_document_path[..console.editor_document_path_length] {
         return Err(b"python: save the current Python source before validation.");
@@ -550,7 +550,6 @@ pub(super) fn generated(console: &mut ConsoleRuntime, path: &[u8], goal: Option<
         .map_err(|_| b"python: saved source is unavailable.".as_slice())?;
     let panel = crate::ui::app_assistant::read(2);
     if panel.workflow_goal != goal { return Err(b"python: the source request was replaced."); }
-    let staged=panel.repair_attempts>0;
     if staged && !panel.source_binding_matches(metadata.object.id.0,metadata.current_version){return Err(b"The saved source changed.");}
     let generated = Generated { staged,goal, user: console.current_user.0, source: metadata.object.id.0,
         revision: console.assistant_revision(),

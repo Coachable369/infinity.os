@@ -74,9 +74,16 @@ impl super::DisplayDevice {
             self.intersect_render_clip(g.body.x.max(0) as usize,g.body.y.max(0) as usize,g.body.width as usize,g.body.height as usize);
             let intro = if panel.response_len>0 {&panel.response[..panel.response_len]}
                 else {b"Ask this app for help, or type help to see its supported commands.".as_slice()};
-            let preview=panel.pending!=Action::None && panel.argument_len>0;
-            let parts=[(&panel.request[..panel.request_len],(20,36,56)),(intro,(15,27,46)),
-                (if preview {&panel.argument[..panel.argument_len]}else{b""},(14,35,42))];
+            let plan = panel.workflow_goal.and_then(|goal|
+                crate::runtime::ai::with_ai_runtime(|ai| ai.editor_plan(goal)));
+            let draft = if id == 2 && panel.generation == assistant::GenerationStatus::Running {
+                &panel.argument[panel.argument_len.saturating_sub(384)..panel.argument_len]
+            } else if panel.pending != Action::None && !panel.apply_generated_compile_requested() {
+                &panel.argument[..panel.argument_len]
+            } else { &[] };
+            let parts=[(&panel.request[..panel.request_len],(20,36,56)),
+                (plan.as_ref().map_or(&[][..], |p| p.bytes()),(15,27,46)), (intro,(15,27,46)),
+                (draft,(14,35,42))];
             let heights=parts.map(|(text,_)|if text.is_empty(){0}else{
                 (self.assistant_lines(text,g.body.width.saturating_sub(24*s as u32) as usize,s)*24*s+24*s) as u32});
             let total=heights.iter().filter(|&&h|h>0).map(|h|h+12*s as u32).sum::<u32>();

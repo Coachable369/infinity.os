@@ -141,6 +141,8 @@ static mut REOPEN_AT: u64 = 0;
 static mut REOPEN_DEADLINE: u64 = 0;
 static mut RESAMPLER: Resampler = Resampler::empty();
 static mut NOISE_FLOOR: voice_noise_floor::NoiseFloor = voice_noise_floor::NoiseFloor::new();
+// Bounded startup pre-roll, erased at capture boundaries and after calibration.
+static mut CALIBRATION_PCM: [i16; voice_noise_floor::WINDOW] = [0; voice_noise_floor::WINDOW];
 static mut UTTERANCE: Utterance = Utterance::new(300);
 static mut RAW: [i16; 4800] = [0; 4800];
 static mut MONO: [i16; 4800] = [0; 4800];
@@ -688,6 +690,14 @@ unsafe fn arm_explicit_wake() {
 // DESC: Erases the single pending utterance and endpoint carry without touching microphone authority.
 // ------------------=
 unsafe fn clear_captured_turn() {
+    (&mut *(&raw mut CALIBRATION_PCM)).fill(0);
+    reset_endpoint();
+}
+// ------------------------=
+// FUNC: reset_endpoint
+// DESC: Clears endpoint and handoff state before accepting a fresh utterance.
+// ------------------=
+unsafe fn reset_endpoint() {
     LIMIT_WAIT_SINCE = 0;
     (&mut *(&raw mut UTTERANCE)).clear_with_continuation(
         (&*(&raw const NOISE_FLOOR)).threshold(),
@@ -1070,6 +1080,7 @@ fn stop_session(owner: SecurityIdentity,cancel_turn:bool,all_output:bool) -> boo
         }
         retire(RECOGNIZE_CAP);
         RECOGNIZE_CAP = 0;
+        (&mut *(&raw mut CALIBRATION_PCM)).fill(0);
         (&mut *(&raw mut UTTERANCE)).cancel();
         (&mut *(&raw mut HANDOFF_PCM)).fill(0);
         HANDOFF_LENGTH = 0;
@@ -1613,10 +1624,25 @@ unsafe fn capture_frame(duplex: bool) -> bool {
         let playback = crate::drivers::audio::playback_state();
         if playback.as_ref().is_some_and(|state| *state != crate::runtime::audio::PlaybackState::Playing)
         {
-            let consumed = (&mut *(&raw mut NOISE_FLOOR)).push(&(&*(&raw const MONO))[..n]);
-            if (&*(&raw const NOISE_FLOOR)).ready() {
-                clear_captured_turn();
-                (&mut *(&raw mut UTTERANCE)).push(&(&*(&raw const MONO))[consumed..n]);
+            let floor = &mut *(&raw mut NOISE_FLOOR);
+            let offset = floor.sample_count();
+            let mono = &(&*(&raw const MONO))[..n];
+            let prefix = &mut *(&raw mut CALIBRATION_PCM);
+            let retain = !duplex && now >= ECHO_VALID_UNTIL;
+            #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
+            let retain = retain && OWNER != LOGIN_OWNER;
+            let consumed = floor.push_calibration(mono, retain);
+            if retain { prefix[offset..offset + consumed].copy_from_slice(&mono[..consumed]); }
+            else { prefix.fill(0); }
+            if floor.ready() {
+                reset_endpoint();
+                let utterance = &mut *(&raw mut UTTERANCE);
+                if retain { utterance.push(prefix); }
+                prefix.fill(0);
+                utterance.push(&mono[consumed..]);
+                if utterance.state() == VadState::Speech {
+                    UTTERANCE_STARTED_AT = now.max(1);
+                }
                 trace(b"microphone calibration ready");
                 #[cfg(not(test))]
                 voice_trace::capture(
@@ -1627,6 +1653,7 @@ unsafe fn capture_frame(duplex: bool) -> bool {
                 );
             }
         } else if playback == Some(crate::runtime::audio::PlaybackState::Playing) {
+            (&mut *(&raw mut CALIBRATION_PCM)).fill(0);
             NOISE_FLOOR = voice_noise_floor::NoiseFloor::new();
         }
         (&mut *(&raw mut RAW)).fill(0);

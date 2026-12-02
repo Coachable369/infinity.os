@@ -30,7 +30,7 @@ def run(*arguments, capture=False):
 def main():
     assert os.environ.get("INFINITY_BUILD_KIT_ACTIVE") == "1", "Use ./build-kit run"
     parser = argparse.ArgumentParser()
-    parser.add_argument("--variant", choices=("normal", "quiet", "soft-onset"))
+    parser.add_argument("--variant", choices=("normal", "quiet", "soft-onset", "during-calibration"))
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     source = OUT / "source.wav"

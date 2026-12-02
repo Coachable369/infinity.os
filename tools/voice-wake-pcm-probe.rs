@@ -19,13 +19,15 @@ fn main() {
         .expect("fixture has no speech above its ambient level");
     let out = std::path::Path::new(&args[2]);
     std::fs::create_dir_all(out).unwrap();
-    for (name, divisor, soft_onset) in [("normal", 1i32, false), ("quiet", 4, false), ("soft-onset", 1, true)] {
+    for (name, divisor, soft_onset) in [("normal", 1i32, false), ("quiet", 4, false), ("soft-onset", 1, true), ("during-calibration", 1, false)] {
         let mut floor = voice_noise_floor::NoiseFloor::new();
-        floor.push(&[50; 8000]);
-        assert!(floor.ready());
+        let idle = if name == "during-calibration" {
+            assert!(onset < voice_noise_floor::WINDOW);
+            (voice_noise_floor::WINDOW - 2400).saturating_sub(onset)
+        } else { voice_vad::RATE * 2 };
         let mut vad = voice_vad::Utterance::new(floor.threshold());
         vad.clear_with_continuation(floor.threshold(), floor.continuation_threshold());
-        let mut pcm = vec![50; voice_vad::RATE * 2];
+        let mut pcm = vec![50; idle];
         let mut changed_samples = 0;
         for (index, &sample) in original.iter().enumerate() {
             let mut value = i32::from(sample) / divisor;
@@ -39,11 +41,15 @@ fn main() {
         }
         if soft_onset { assert!(changed_samples > 0); }
         pcm.extend_from_slice(&[50; voice_vad::END_SILENCE + 320]);
-        let unsegmented: Vec<_> = pcm[voice_vad::RATE * 2..].iter()
+        let unsegmented: Vec<_> = pcm[idle..].iter()
             .flat_map(|sample| sample.to_le_bytes()).collect();
         std::fs::write(out.join(format!("{name}-unsegmented.raw")), unsegmented).unwrap();
-        let mut consumed = 0;
-        for chunk in pcm.chunks(160) {
+        let prefix = &pcm[..voice_noise_floor::WINDOW];
+        for block in prefix.chunks(173) { floor.push_calibration(block, true); }
+        assert_eq!(floor.sample_count(), prefix.len());
+        vad.clear_with_continuation(floor.threshold(), floor.continuation_threshold());
+        let mut consumed = vad.push(prefix);
+        for chunk in pcm[prefix.len()..].chunks(160) {
             consumed += vad.push(chunk);
             if vad.state() == voice_vad::VadState::Complete { break; }
         }

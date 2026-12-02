@@ -184,6 +184,14 @@ pub(super) fn repair_diagnostics(console:&ConsoleRuntime,output:&mut [u8])->usiz
 // DESC: Persists an authorized complete source transaction at its resolved path or a fresh discoverable Documents name and records actual storage evidence.
 // ------------------=
 pub(super) fn save_generated_source(console:&mut ConsoleRuntime)->Result<([u8;95],usize),StartError> {
+    persist_generated_source(console,true)
+}
+
+// ------------------------=
+// FUNC: persist_generated_source
+// DESC: Binds the source object for private validation or publishes a verified source receipt.
+// ------------------=
+pub(super) fn persist_generated_source(console:&mut ConsoleRuntime,verified:bool)->Result<([u8;95],usize),StartError> {
     if !active(console) {return Err(StartError::SessionUnavailable);}
     if !console.ai_chat_allowed() {return Err(StartError::AiDisabled);}
     let software_goal=assistant::read(2).workflow_goal;
@@ -230,11 +238,11 @@ pub(super) fn save_generated_source(console:&mut ConsoleRuntime)->Result<([u8;95
     let mut saved_panel=assistant::read(2);
     saved_panel.source_binding=Some((metadata.object.id.0,metadata.current_version));
     assistant::write(2,saved_panel);
-    if let Some(goal)=software_goal {
+    if let Some(goal)=software_goal.filter(|_|verified) {
         crate::runtime::ai::with_ai_runtime(|ai|ai.record_software_event(goal,console.current_user.0,
             crate::runtime::ai::intelligence::software::Event::SourceSaved{object:source_object.0,revision:ticks}));
     }
-    generation_progress(console,VoiceStep::Saved);
+    if verified {generation_progress(console,VoiceStep::Saved);}
     console.editor_document.save();console.detect_editor_language();
     Ok((path,length))
 }
@@ -259,7 +267,7 @@ pub(super) fn publish_verified_repair(console:&mut ConsoleRuntime,panel:&mut ass
 // FUNC: save_generated_and_build
 // DESC: Compiles the saved source snapshot and allows relaunch only for the exact explicitly updated running application.
 // ------------------=
-pub(super) fn save_generated_and_build(console:&mut ConsoleRuntime,launch_result:bool)->Result<(),StartError> {unsafe {
+pub(super) fn save_generated_and_build(console:&mut ConsoleRuntime,launch_result:bool,staged:bool)->Result<(),StartError> {unsafe {
     if (&*(&raw const LEASE)).is_some() {return Err(StartError::Busy);}
     let request_panel=assistant::read(2);
     let request=&request_panel.request[..request_panel.request_len];
@@ -270,7 +278,6 @@ pub(super) fn save_generated_and_build(console:&mut ConsoleRuntime,launch_result
         (&*(&raw const APP)).as_ref().is_some_and(|(owner,_)|*owner==SecurityIdentity(console.current_session.0))) {
         return Err(StartError::Busy);
     }
-    let staged=request_panel.repair_attempts>0;
     let (path,length)=if staged{let n=console.editor_document_path_length;let mut p=[0u8;95];if n==0||n>p.len(){return Err(StartError::SaveFailed);}p[..n].copy_from_slice(&console.editor_document_path[..n]);(p,n)}else{save_generated_source(console)?};
     {
         let snapshot:&ConsoleRuntime=console;

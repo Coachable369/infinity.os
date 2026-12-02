@@ -268,7 +268,7 @@ impl Panel {
     // ------------------=
     pub fn source_save_target(&self) -> Option<SourceSaveTarget> {
         let request=&self.request[..self.request_len];
-        if self.repair_attempts>0 || editor_compile_intent::update(request).is_some() {
+        if self.source_binding.is_some() || self.repair_attempts>0 || editor_compile_intent::update(request).is_some() {
             self.source_binding.map(|(object,version)|SourceSaveTarget::Bound(object,version))
         } else if editor_compile_intent::repair(request).is_some() {Some(SourceSaveTarget::Current)}
         else {Some(SourceSaveTarget::New)}
@@ -797,6 +797,7 @@ impl Panel {
             return StreamUpdate { progressed: false, redraw: false };
         }
         if owner==2 && editor_compile_intent::source_request(&self.request[..self.request_len]) {
+            let previous_length = self.argument_len;
             let progressed=self.stage_generated_source(output);
             if self.generation == GenerationStatus::Failed { return StreamUpdate { progressed: false, redraw: true }; }
             let message=match (self.effective_language()==editor_compile_intent::SourceLanguage::Python,
@@ -808,7 +809,9 @@ impl Panel {
             };
             let redraw=&self.response[..self.response_len]!=message;
             if redraw {self.reply(message);}
-            StreamUpdate {progressed,redraw}
+            let visible_draft_changed = self.expanded && progressed &&
+                (previous_length == 0 || previous_length / 64 != self.argument_len / 64);
+            StreamUpdate {progressed,redraw: redraw || visible_draft_changed}
         }else{
             self.reply(output);
             StreamUpdate {progressed:true,redraw:true}

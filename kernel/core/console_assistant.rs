@@ -11,9 +11,8 @@ pub static mut INFINITY_SOURCE_WORKFLOW_PATH:[u8;95]=[0;95];
 // FUNC: publish_source_workflow_snapshot
 // DESC: Exposes owner-scoped goal state and actual source/version receipts for read-only installed validation without admitting actions or exposing source contents.
 // ------------------=
-fn publish_source_workflow_snapshot(console:&ConsoleRuntime) {
+fn publish_source_workflow_snapshot(console:&ConsoleRuntime,panel:&assistant::Panel) {
     use crate::runtime::ai::intelligence::{PlanState,TaskState};
-    let panel=assistant::read(2);
     let mut values=[0u64;20];
     crate::runtime::ai::with_ai_runtime(|ai| {
         if let Some(execution)=ai.software_execution(console.current_user.0) {
@@ -59,8 +58,7 @@ fn publish_source_workflow_snapshot(console:&ConsoleRuntime) {
 // FUNC: publish_generation_snapshot
 // DESC: Publishes seqlocked inference and editor-delivery counts without exposing user source or granting execution authority.
 // ------------------=
-fn publish_generation_snapshot() {
-    let panel=assistant::read(2);
+fn publish_generation_snapshot(panel:&assistant::Panel) {
     let progress=crate::runtime::ai::with_ai_runtime(|ai|ai.app_generation_progress());
     unsafe {
         let target=core::ptr::addr_of_mut!(INFINITY_APP_GENERATION_SNAPSHOT).cast::<u64>();
@@ -596,9 +594,9 @@ impl ConsoleRuntime {
     // DESC: Puts explicitly requested completed C into its original editor and starts compilation once, retaining revision and capability checks.
     // ------------------=
     pub(super) fn apply_completed_editor_compile(&mut self) -> bool {
-        publish_generation_snapshot();
-        publish_source_workflow_snapshot(self);
         let mut panel=assistant::read(2);
+        publish_generation_snapshot(&panel);
+        publish_source_workflow_snapshot(self,&panel);
         if panel.generation==assistant::GenerationStatus::Complete && panel.pending==Action::None
             && panel.stream.delivered>=panel.argument_len {return false;}
         if !crate::runtime::ai::with_ai_runtime(|ai|ai.generation_workflow_current(panel.workflow_goal)) {
@@ -655,6 +653,10 @@ impl ConsoleRuntime {
             }
             return true;
         }
+        // Native compilation consumes a completed candidate. During inference
+        // the adorner already draws the live draft from the stream snapshot.
+        #[cfg(all(feature="native-compiler",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
+        if panel.generation == assistant::GenerationStatus::Running { return false; }
         let previewed=self.apply_streamed_editor_source();
         let current=assistant::read(2);
         if matches!(current.generation,assistant::GenerationStatus::Failed|assistant::GenerationStatus::Cancelled) {
@@ -667,7 +669,7 @@ impl ConsoleRuntime {
         }
         if current.generation==assistant::GenerationStatus::Complete && current.stream.delivered<current.argument_len
             && assistant::editor_compile_intent::source_request(&current.request[..current.request_len]) {return previewed;}
-        if !self.assistant_owner_alive(2) || !assistant::read(2).apply_generated_compile_requested() { return previewed; }
+        if !self.assistant_owner_alive(2) || !current.apply_generated_compile_requested() { return previewed; }
         compiler_commands::generation_progress(self,compiler_commands::VoiceStep::SourceReady);
         self.apply_window_assistant(2) || previewed
     }
@@ -686,10 +688,11 @@ impl ConsoleRuntime {
         // Existing documents remain usable and unchanged while the replacement
         // is being generated. Completion applies one minimal-span transaction.
         #[cfg(all(feature="native-compiler",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
-        if panel.repair_attempts>0 {
+        {
             if !panel.apply_generated_compile_requested(){return false;}
             let candidate=panel.argument[..panel.argument_len].trim_ascii_end();
-            let repeated=candidate==self.editor_document.bytes().trim_ascii_end() || assistant::fingerprint(candidate,0,None)==panel.failed_candidate_hash;
+            let repeated=panel.repair_attempts>0 && (candidate==self.editor_document.bytes().trim_ascii_end() ||
+                assistant::fingerprint(candidate,0,None)==panel.failed_candidate_hash);
             panel.pending=Action::None;panel.stream.replaced(panel.argument_len,now);
             if repeated {
                 panel.generation=assistant::GenerationStatus::Failed;
@@ -697,18 +700,31 @@ impl ConsoleRuntime {
             }else{
                 let launch=panel.permits_generated_launch();
                 assistant::write(2,panel);
+                if panel.source_binding.is_none() {
+                    if compiler_commands::persist_generated_source(self,false).is_err() {
+                        panel.generation=assistant::GenerationStatus::Failed;
+                        panel.reply(b"Could not prepare the source document for validation.");
+                        assistant::write(2,panel);
+                        return true;
+                    }
+                    panel.source_binding=assistant::read(2).source_binding;
+                    panel.document_revision=self.assistant_revision();
+                    assistant::write(2,panel);
+                }
                 let result=if panel.effective_language()==assistant::editor_compile_intent::SourceLanguage::Python {
                     #[cfg(feature="native-python")]
-                    {let path=self.editor_document_path;let n=self.editor_document_path_length;python_commands::generated(self,&path[..n],panel.workflow_goal,launch).is_ok()}
+                    {let path=self.editor_document_path;let n=self.editor_document_path_length;python_commands::generated(self,&path[..n],panel.workflow_goal,launch,true).is_ok()}
                     #[cfg(not(feature="native-python"))]
                     {false}
-                }else{compiler_commands::save_generated_and_build(self,launch).is_ok()};
-                if result {panel.reply(b"Checking the proposed repair privately before updating the editor.");}
+                }else{compiler_commands::save_generated_and_build(self,launch,true).is_ok()};
+                if result {panel.reply(b"Validating generated source before updating the editor.");}
                 else {panel.generation=assistant::GenerationStatus::Failed;panel.reply(b"The repair could not start validation. The editor is unchanged.");}
             }
             if panel.generation==assistant::GenerationStatus::Failed{if let Some(goal)=panel.workflow_goal{crate::runtime::ai::with_ai_runtime(|ai|ai.record_software_event(goal,self.current_user.0,crate::runtime::ai::intelligence::software::Event::Failed{code:2}));}}
             assistant::write(2,panel);return true;
         }
+        #[cfg(not(all(feature="native-compiler",target_os="none",any(target_arch="aarch64",target_arch="x86_64"))))]
+        {
         if panel.preserves_existing_source() {
             let revision = self.assistant_revision();
             let previous = panel.generation;
@@ -730,6 +746,7 @@ impl ConsoleRuntime {
         panel.document_revision=self.assistant_revision();
         assistant::write(2,panel);
         true
+        }
     }
     // ------------------------=
     // FUNC: apply_window_assistant
@@ -927,7 +944,7 @@ impl ConsoleRuntime {
                     if action==Action::ReplaceCompile && panel.effective_language()==assistant::editor_compile_intent::SourceLanguage::Python {
                         #[cfg(feature="native-python")]
                         let result=match compiler_commands::save_generated_source(self) {
-                            Ok((path,length))=>python_commands::generated(self,&path[..length],panel.workflow_goal,launch),
+                            Ok((path,length))=>python_commands::generated(self,&path[..length],panel.workflow_goal,launch,false),
                             Err(_)=>Err(b"Python source could not be saved. Nothing was launched; the document remains in the editor.".as_slice()),
                         };
                         #[cfg(not(feature="native-python"))]
@@ -942,7 +959,7 @@ impl ConsoleRuntime {
                         else {panel.reply(b"Python source saved. The native interpreter is checking its syntax before any authorized execution.");}
                         assistant::write(id,panel);return success;
                     }
-                    let compile=if action==Action::ReplaceCompile {compiler_commands::save_generated_and_build(self,launch)} else {compiler_commands::start(self)};
+                    let compile=if action==Action::ReplaceCompile {compiler_commands::save_generated_and_build(self,launch,false)} else {compiler_commands::start(self)};
                     panel.source_binding=assistant::read(id).source_binding;
                     success=compile.is_ok();
                     if action==Action::ReplaceCompile && !success {panel.generation=assistant::GenerationStatus::Failed;}

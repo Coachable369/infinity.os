@@ -1988,6 +1988,14 @@ impl AiRuntime {
     }
 
     // ------------------------=
+    // FUNC: editor_plan
+    // DESC: Formats the authorized task sequence for its owning editor session.
+    // ------------------=
+    pub fn editor_plan(&self, goal: u64) -> Option<crate::runtime::console_execution::Bytes<1024>> {
+        self.intelligence.inspect(goal, self.chat_owner).map(plan_text)
+    }
+
+    // ------------------------=
     // FUNC: generation_workflow_current
     // DESC: Validates an immutable generation lease against the authenticated active software goal, never a newly captured ambient goal.
     // ------------------=

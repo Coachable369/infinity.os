@@ -1,6 +1,7 @@
 //! Bounded startup noise measurement; retains energy only, never microphone PCM.
 const FRAME: usize = 320;
 const FRAMES: usize = 25;
+pub const WINDOW: usize = FRAME * FRAMES;
 
 pub struct NoiseFloor {
     samples: usize,
@@ -25,6 +26,11 @@ impl NoiseFloor {
             continuation_threshold: 300,
         }
     }
+    // ------------------------=
+    // FUNC: sample_count
+    // DESC: Returns the exact offset of the next calibration sample across driver reads.
+    // ------------------=
+    pub const fn sample_count(&self) -> usize { self.frames * FRAME + self.samples }
     // ------------------------=
     // FUNC: ready
     // DESC: Reports completion from actual captured samples, not elapsed wall time.
@@ -51,6 +57,13 @@ impl NoiseFloor {
     // DESC: Uses the greater of whole-window and settled-tail medians so startup gain ramping cannot underestimate ambient noise.
     // ------------------=
     pub fn push(&mut self, pcm: &[i16]) -> usize {
+        self.push_calibration(pcm, false)
+    }
+    // ------------------------=
+    // FUNC: push_calibration
+    // DESC: For replayable wake input, excludes a strongly modulated tail from the settled ambient estimate.
+    // ------------------=
+    pub fn push_calibration(&mut self, pcm: &[i16], retain_speech: bool) -> usize {
         let mut consumed = 0;
         for &sample in pcm {
             if self.ready() {
@@ -72,7 +85,10 @@ impl NoiseFloor {
                     tail.copy_from_slice(&self.energies[FRAMES - 9..]);
                     tail.sort_unstable();
                     self.energies.sort_unstable();
-                    let baseline = u64::from(self.energies[FRAMES / 2].max(tail[4]));
+                    let median = self.energies[FRAMES / 2];
+                    let speech_tail = retain_speech && tail[6] > 300 * 300
+                        && tail[6] > tail[2].saturating_mul(16);
+                    let baseline = u64::from(if speech_tail { median } else { median.max(tail[4]) });
                     let mut low = 0u64;
                     let mut high = 32769u64;
                     while high - low > 1 {
