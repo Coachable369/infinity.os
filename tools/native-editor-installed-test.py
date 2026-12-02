@@ -1453,7 +1453,12 @@ def main():
         assert previous_report["source_media"] == str(source_iso)
         packaged = previous_report["packaged"]
     else:
-        shutil.copyfile(source_iso, artifacts / "installer.iso")
+        installer = artifacts / "installer.iso"
+        # Keep a private point-in-time image even if packaging replaces the
+        # source later. APFS clones avoid duplicating the entire model payload.
+        if sys.platform != "darwin" or subprocess.run(
+                ["/bin/cp", "-c", str(source_iso), str(installer)], check=False).returncode:
+            shutil.copyfile(source_iso, installer)
         packaged = desktop.extract_media_kernels(artifacts / "installer.iso", artifacts, args.arch)
     guest = NativeGuest(work, 1, f"/opt/homebrew/share/qemu/edk2-{args.arch}-code.fd",
                            reuse=args.reuse_installed, width=1024, height=768, memory_mb=12288)
