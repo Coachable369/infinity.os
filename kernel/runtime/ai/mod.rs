@@ -300,7 +300,7 @@ impl AiRuntime {
         if id > crate::ui::app_assistant::NATIVE_OWNER {
             return Err(b"Unknown application context.");
         }
-        if input.is_empty() { return Err(b"An application request is required."); }
+        if input.iter().all(u8::is_ascii_whitespace) { return Err(b"An application request is required."); }
         self.stop_application_agent();
         self.cancel_app_turn();
         self.interrupt_active_intelligence();
@@ -1007,6 +1007,7 @@ impl AiRuntime {
     // DESC: Applies shared routing and execution boundaries while letting explicit new user input interrupt a stalled app-generation lease.
     // ------------------=
     fn submit_chat_from(&mut self, origin: RequestOrigin) -> bool {
+        if self.chat.input().iter().all(u8::is_ascii_whitespace) { return false; }
         // Native controls do not borrow or cancel a background model lease.
         if self.chat.enabled() && !self.execution.busy() && self.app_owner.is_some() {
             if let Some(command)=control::Command::explicit(self.chat.input())

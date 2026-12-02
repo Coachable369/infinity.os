@@ -755,9 +755,9 @@ def click_native_element(guest, identifier):
     x, y, width, height = owner[21:25]
     display = guest.state()
     scale = 2 if display[11] >= 2560 and display[12] >= 1440 else 1
-    # Shared DesktopAppWindowGeometry reserves 48 title, 42 toolbar, 12 top
+    # Shared DesktopAppWindowGeometry reserves 48 title, 36 menu, 48 toolbar, 12 top
     # content inset, and 16 left/right/bottom units at the current UI scale.
-    content = (x + 16*scale, y + 102*scale, width - 32*scale, height - 118*scale)
+    content = (x + 16*scale, y + 144*scale, width - 32*scale, height - 160*scale)
     target_x = content[0] + (element["x"]*2 + element["width"]) * scale // 2
     target_y = content[1] + (element["y"]*2 + element["height"]) * scale // 2
     adaptive_click(guest, target_x, target_y)

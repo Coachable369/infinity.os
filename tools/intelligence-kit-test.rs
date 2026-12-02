@@ -673,6 +673,12 @@ fn queued_goal_fencing() {
         let mut unrelated=old;unrelated.workflow_goal=Some(99);assistant::write(3,unrelated);
         assert!(ai.generation_workflow_current(Some(1)));
         assert_eq!(ai.software_goal_for_request(b"create a graphical notes app"),Some(1));
+        assert!(!ai.submit_chat());
+        assert!(ai.chat.push_input(b' '));
+        assert!(!ai.submit_chat());
+        assert!(ai.route_application_request(2,b"  ").is_err());
+        assert_eq!(ai.software_execution_id(),Some(1));
+        assert_eq!(assistant::read(2).generation,GenerationStatus::Queued);
         let routed=ai.route_application_request(2,replacement).unwrap();
         let cancelled=assistant::read(2);
         assert_eq!(cancelled.generation,GenerationStatus::Cancelled);
