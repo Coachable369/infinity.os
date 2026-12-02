@@ -698,6 +698,18 @@ fn surgical_source_transactions() {
     assert!(panel.accept_for_owner(2, framed, true));
     assert!(panel.resolve_local_edit(b"return 1; return 1").is_err());
     assert!(panel.resolve_local_edit(b"return 0").is_err());
+    let mut rejected = panel;
+    rejected.generation = ai::GenerationStatus::Complete;
+    rejected.recover_local_edit(7);
+    assert_eq!(rejected.generation, ai::GenerationStatus::Queued);
+    assert_eq!(rejected.repair_attempts, 1);
+    assert_eq!(rejected.argument_len, 0);
+    assert!(rejected.repair_diagnostics_len > 0);
+    let mut stale = panel;
+    stale.generation = ai::GenerationStatus::Complete;
+    stale.recover_local_edit(8);
+    assert_eq!(stale.generation, ai::GenerationStatus::Failed);
+    assert_eq!(stale.repair_attempts, 0);
     assert!(panel.resolve_local_edit(original).is_ok());
     assert_eq!(&panel.argument[..panel.argument_len], changed);
     for state in [ai::GenerationStatus::Queued, ai::GenerationStatus::Running,
@@ -1190,8 +1202,14 @@ fn generated_redraw_batching() {
     assert!(!header.progressed && !header.redraw);
     let source=b"int main(void) {\n    return 0;\n}";
     let mut response=prefix.to_vec();response.extend_from_slice(source);
+    ai::write(2, panel);
+    let revision = ai::revision();
+    assert!(ai::stream_window_output(2, &response[..prefix.len()+15]).progressed);
+    assert_eq!(ai::revision(), revision);
     let update=panel.stream_model_output(2,&response[..prefix.len()+15]);
     assert!(update.progressed && !update.redraw);
+    assert!(panel.argument_len > 0);
+    assert_eq!(ai::read(2).argument_len, panel.argument_len);
     let mut document=TextDocument::new();
     assert!(document.open(b"original"));
     let first=panel.stream.ready(&panel.argument[..panel.argument_len],Some(1),false).unwrap();

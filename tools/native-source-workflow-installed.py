@@ -105,7 +105,9 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                         and receipt["artifact"] != "00" * 16
                         and receipt["document_bytes"] == editor[7] and editor[7] > 0):
                     first_verified_document_seconds = row["elapsed_seconds"]
-                assert receipt["plan_state"] not in (4, 6, 7), row
+                if receipt["plan_state"] in (4, 6, 7):
+                    guest.screenshot(directory.name + "-failed")
+                    raise AssertionError(row)
                 if terminal_receipt(receipt, before["goal"], language, launch):
                     if prior_source:
                         assert reloaded, {"named_source_not_reloaded": row}

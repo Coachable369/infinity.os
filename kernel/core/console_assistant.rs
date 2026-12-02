@@ -701,9 +701,7 @@ impl ConsoleRuntime {
             || panel.document_revision!=self.assistant_revision() || panel.argument_len==0 {return false;}
         if panel.generation == assistant::GenerationStatus::Complete && panel.pending == Action::ReplaceCompile
             && panel.resolve_local_edit(self.editor_document.bytes()).is_err() {
-            panel.pending = Action::None;
-            panel.generation = assistant::GenerationStatus::Failed;
-            panel.reply(b"The edit could not be matched uniquely to the current document. No source was changed.");
+            panel.recover_local_edit(self.assistant_revision());
             assistant::write(2,panel);
             return true;
         }

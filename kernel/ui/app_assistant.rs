@@ -507,6 +507,23 @@ impl Panel {
         Ok(())
     }
     // ------------------------=
+    // FUNC: recover_local_edit
+    // DESC: Retries an unusable patch against the original editor source within the existing revision and repair budget.
+    // ------------------=
+    pub fn recover_local_edit(&mut self, revision: u64) {
+        let request = self.request;
+        let diagnostic = b"The edit hunk was malformed, missing, or ambiguous in the original document. Return the complete corrected source and preserve unrelated code.";
+        if self.queue_compiler_repair(&request[..self.request_len], self.document_revision, revision, diagnostic) {
+            // A rejected hunk is patch syntax, never a source file for the next prompt.
+            self.argument_len = 0;
+            self.reply(b"Retrying the edit against the original source.");
+        } else {
+            self.pending = Action::None;
+            self.generation = GenerationStatus::Failed;
+            self.reply(b"The edit could not be applied to this revision. Your document is intact.");
+        }
+    }
+    // ------------------------=
     // FUNC: update_prompt
     // DESC: Supplies the exact resolved source and requests only the requested changes while returning a complete bounded source transaction.
     // ------------------=
@@ -1590,6 +1607,20 @@ pub fn read(id: usize) -> Panel {
             .copied()
             .unwrap_or(Panel::new())
     }
+}
+// ------------------------=
+// FUNC: stream_window_output
+// DESC: Stages tokens on the owning UI thread and invalidates the compositor only when visible presentation changes.
+// ------------------=
+pub fn stream_window_output(id: usize, output: &[u8]) -> StreamUpdate {
+    let Some(panel) = (unsafe { (&mut *(&raw mut PANELS)).get_mut(id) }) else {
+        return StreamUpdate { progressed: false, redraw: false };
+    };
+    let update = panel.stream_model_output(id, output);
+    if update.redraw {
+        REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+    }
+    update
 }
 // ------------------------=
 // FUNC: editor_generation_needs_service

@@ -510,7 +510,7 @@ impl AiRuntime {
             crate::ui::app_assistant::write(id, panel);
             return true;
         }
-        if crate::ui::app_assistant::read(id).workflow_goal != self.app_workflow_goal
+        if panel.workflow_goal != self.app_workflow_goal
             || !self.generation_workflow_current(self.app_workflow_goal) {
             self.cancel_app_turn();
             return true;
@@ -667,12 +667,10 @@ impl AiRuntime {
                 return true;
             }
             if result == Ok(true) {
-                let mut panel = crate::ui::app_assistant::read(id);
-                let update=panel.stream_model_output(id,service.output());
+                let update = crate::ui::app_assistant::stream_window_output(id, service.output());
                 if update.progressed {
                     self.app_progress_ns = now;
                 }
-                crate::ui::app_assistant::write(id, panel);
                 // The editor consumer requests presentation only when it has
                 // committed a paced buffer. Hidden source bytes alone do not
                 // invalidate the desktop; final/error paths above still do.
