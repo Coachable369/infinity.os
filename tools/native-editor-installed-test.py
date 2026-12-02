@@ -1350,7 +1350,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--arch", choices=("aarch64", "x86_64"), required=True)
     parser.add_argument("--iso", type=pathlib.Path, help="Explicit QEMU-compatible test media for ARM; never substitute silently for the published VirtualBox ISO")
-    parser.add_argument("--reuse-installed", action="store_true", help="Continue failed workflow checks on this harness's already cold-boot-verified disk")
+    resume = parser.add_mutually_exclusive_group()
+    resume.add_argument("--resume-onboarding", action="store_true", help="Resume first boot on this harness’s installed disk after a setup failure")
+    resume.add_argument("--reuse-installed", action="store_true", help="Continue failed workflow checks on this harness's already cold-boot-verified disk")
     parser.add_argument("--accel", choices=("hvf", "tcg"), help="Explicit accelerator for diagnosing installed execution transitions")
     parser.add_argument("--update-kernel", type=pathlib.Path, help="Update only this disposable installed disk; not fresh-install parity evidence")
     parser.add_argument("--boot-only", action="store_true", help="Verify detached installed boot, account setup and cold-boot identity only; retain the stopped private disk without application generation")
@@ -1442,14 +1444,16 @@ def main():
                         "-o", str(ROOT / "build/tools/installed-object-test")], check=True)
     work = args.work.resolve()
     work.relative_to(ROOT / "build")
-    work.mkdir(exist_ok=args.reuse_installed)
+    reuse_disk = args.reuse_installed or args.resume_onboarding
+    work.mkdir(exist_ok=reuse_disk)
     artifacts = work / "artifacts"
-    artifacts.mkdir(exist_ok=args.reuse_installed)
+    artifacts.mkdir(exist_ok=reuse_disk)
     source_iso = args.iso.resolve() if args.iso else ROOT / f"builds/InfinityOS-{args.arch}.iso"
     source_iso.relative_to(ROOT)
-    previous_report = json.loads((work / "evidence.json").read_text()) if args.reuse_installed else None
+    previous_report = json.loads((work / "evidence.json").read_text()) if reuse_disk else None
     if previous_report:
-        assert previous_report["identity"]["cold_boot_identity"]
+        if args.reuse_installed:
+            assert previous_report["identity"]["cold_boot_identity"]
         assert previous_report["source_media"] == str(source_iso)
         packaged = previous_report["packaged"]
     else:
@@ -1461,7 +1465,7 @@ def main():
             shutil.copyfile(source_iso, installer)
         packaged = desktop.extract_media_kernels(artifacts / "installer.iso", artifacts, args.arch)
     guest = NativeGuest(work, 1, f"/opt/homebrew/share/qemu/edk2-{args.arch}-code.fd",
-                           reuse=args.reuse_installed, width=1024, height=768, memory_mb=12288)
+                           reuse=reuse_disk, width=1024, height=768, memory_mb=20480 if args.source_workflows else 12288)
     guest.arch = args.arch
     guest.acceleration = args.accel or ("hvf" if args.arch == "aarch64" else "tcg")
     guest.trace_native_faults = args.trace_native_faults
@@ -1496,8 +1500,9 @@ def main():
             guest.authenticate()
             report["identity"] = previous_report["identity"]
         else:
-            guest.install()
-            guest.stop()
+            if not args.resume_onboarding:
+                guest.install()
+                guest.stop()
             report["identity"] = guest.onboard()
         if args.editor_terminal_only:
             terminal_spec = importlib.util.spec_from_file_location("editor_terminal_acceptance", ROOT / "tools/editor-terminal-installed-test.py")
