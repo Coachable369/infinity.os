@@ -108,6 +108,8 @@ fn generic_creation_opponent() {
         assert_eq!(application_kind(input),None);assert!(!requests_opponent(input));
     }
     assert_eq!(application_kind(b"Create a simple Python UIKit counter app. Show a numeric display initially zero and exactly one increment button. Each click adds one. Publish the actual counter state and an AI increment action using infinity. Handle pointer and AI actions through the same code, acknowledge AI results, and remain open until closed."),Some(ApplicationKind::General));
+    assert_eq!(application_style(b"Create a Python UIKit counter app"),Some(ApplicationStyle::Ui));
+    assert_eq!(application_style(b"Create a Python terminal counter app"),Some(ApplicationStyle::Terminal));
     let mut oversized=vec![b'x';editor_compile_intent::MAX_SOFTWARE_REQUEST_BYTES + 1];oversized.splice(..7,b"create ".iter().copied());
     oversized.extend_from_slice(b" and play me");
     assert_eq!(application_kind(&oversized),None);assert!(!requests_opponent(&oversized));

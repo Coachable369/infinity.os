@@ -254,7 +254,17 @@ pub fn application_style(input: &[u8]) -> Option<ApplicationStyle> {
     if !create_application(input) {
         return None;
     }
-    if language(input)==SourceLanguage::Python {return Some(ApplicationStyle::Terminal);}
+    if language(input) == SourceLanguage::Python {
+        let mut graphical = false;
+        for word in input.split(|byte| !byte.is_ascii_alphanumeric()) {
+            if [b"terminal".as_slice(), b"cli", b"console"].iter().any(|kind| word.eq_ignore_ascii_case(kind)) {
+                return Some(ApplicationStyle::Terminal);
+            }
+            graphical |= [b"ui".as_slice(), b"uikit", b"gui", b"graphical", b"windowed"]
+                .iter().any(|kind| word.eq_ignore_ascii_case(kind));
+        }
+        return Some(if graphical { ApplicationStyle::Ui } else { ApplicationStyle::Terminal });
+    }
     let text = core::str::from_utf8(input).ok()?;
     let terminal=text.split_ascii_whitespace().any(|word|["terminal","cli","command-line"]
         .iter().any(|value|word.trim_matches([',','.']).eq_ignore_ascii_case(value)));
