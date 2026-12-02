@@ -47,6 +47,33 @@ def acceptance_case(receipt, name):
         result["passed"] = True
 
 # ------------------------=
+# FUNC: media_efi_source
+# DESC: Opens a contiguous EFI image at its ISO offset and extracts fragmented images when required.
+# ------------------=
+def media_efi_source(iso, temporary):
+    report = subprocess.run(["xorriso", "-indev", str(iso), "-find", "/efi.img",
+                             "-exec", "report_lba", "--"], check=True, capture_output=True, text=True)
+    extents = []
+    for line in report.stdout.splitlines():
+        if line.startswith("File data lba:"):
+            index, start, blocks, size, _ = line.partition(":")[2].split(",", 4)
+            extents.append(tuple(map(int, (index, start, blocks, size))))
+    if extents:
+        first = extents[0][1]
+        next_block = first
+        for index, (sequence, start, blocks, size) in enumerate(extents):
+            if sequence != index or start != next_block or blocks <= 0 or size != extents[0][3]:
+                break
+            next_block += blocks
+        else:
+            if (next_block - first) == (size + 2047) // 2048 and next_block * 2048 <= iso.stat().st_size:
+                return f"{iso}@@{first * 2048}"
+    image = temporary / "boot.img"
+    subprocess.run(["xorriso", "-osirrox", "on", "-indev", str(iso),
+                    "-extract", "/efi.img", str(image)], check=True)
+    return str(image)
+
+# ------------------------=
 # FUNC: extract_media_kernels
 # DESC: Uses the tested ISO's own live ELF and ordered payload shards, never a loose artifact overwritten by a later build.
 # ------------------=
@@ -55,12 +82,11 @@ def extract_media_kernels(iso, artifacts, arch):
     machine={"x86_64":62,"aarch64":183}[arch]
     with tempfile.TemporaryDirectory(prefix="browser-media-",dir=ROOT / "build" / "tmp") as temporary:
         temporary=Path(temporary)
-        subprocess.run(["xorriso","-osirrox","on","-indev",str(iso),
-            "-extract","/efi.img",str(temporary/"boot.img")],check=True)
+        image = media_efi_source(iso, temporary)
         (temporary/"payload").mkdir()
-        subprocess.run(["mcopy","-i",str(temporary/"boot.img"),
+        subprocess.run(["mcopy","-i",image,
             "::/EFI/INFINITY/KERNEL.ELF",str(temporary/"live.elf")],check=True)
-        subprocess.run(["mcopy","-i",str(temporary/"boot.img"),
+        subprocess.run(["mcopy","-i",image,
             "::/EFI/INFINITY/PAYLOAD/P1-*.BIN",str(temporary/"payload")],check=True)
         parts=sorted((temporary/"payload").glob("P1-*.BIN"))
         assert parts and len(parts)<=8
@@ -76,7 +102,7 @@ def extract_media_kernels(iso, artifacts, arch):
                 assert header[:6]==b"\x7fELF\x02\x01" and int.from_bytes(header[18:20],"little")==machine
                 stream.seek(0)
                 receipt[name]=dict(bytes=source.stat().st_size,sha256=hashlib.file_digest(stream,"sha256").hexdigest())
-            shutil.copyfile(source,artifacts/name)
+            source.replace(artifacts/name)
         return receipt
 
 # ------------------------=
