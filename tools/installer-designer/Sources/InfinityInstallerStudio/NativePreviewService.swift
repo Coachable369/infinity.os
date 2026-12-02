@@ -146,6 +146,10 @@ struct NativePreviewSnapshot: Equatable, Sendable {
             assets.append(NativePreviewAsset(names: [name], bytes: bytes))
         }
         var replacementSources: [String: String] = [:]
+        if collection == .desktop {
+            let galaxy = "assets/ui-design-kit/default/ai-galaxy-glass.bmp"
+            replacementSources[galaxy] = galaxy
+        }
         for replacement in store.uiKit.document.overrides where replacement.format != "rgba" {
             replacementSources[replacement.target] = replacement.source
         }

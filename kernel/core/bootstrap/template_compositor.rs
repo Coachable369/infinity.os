@@ -158,11 +158,41 @@ impl DisplayDevice {
         true
     }
     // ------------------------=
+    // FUNC: ai_widget_surface
+    // DESC: Uses Weather coverage for factory galaxy glass while preserving explicit Studio surfaces without a smoke overlay.
+    // ------------------=
+    pub(crate) fn ai_widget_surface(&mut self,element:InstallerTemplateElement<'_>,image:Option<&[u8]>,r:crate::ui::geometry::Rect) {
+        if element.hidden || element.opacity==0 || r.width==0 || r.height==0 {return;}
+        if !crate::ui::widget_material::factory_ai_surface(element) {
+            self.template_element_in_rect(element,image,None,crate::ui::installer_layout::InstallerRect{
+                left:r.x.max(0)as usize,top:r.y.max(0)as usize,width:r.width as usize,height:r.height as usize});
+            return;
+        }
+        let (left,top,width,height)=(r.x.max(0)as usize,r.y.max(0)as usize,r.width as usize,r.height as usize);
+        let Some(clip)=self.clipped_render_region(left,top,width,height)else{return;};
+        let art=crate::ui::widget_material::galaxy_art();
+        let opacity=(u16::from(element.opacity)*255/100)as u8;
+        for y in clip.top..clip.bottom {for x in clip.left..clip.right {
+            let rgba=crate::ui::widget_material::galaxy_pixel(art,width,height,x-left,y-top,opacity);
+            if rgba[3]!=0 {self.blend_color_unchecked(x,y,rgba[0],rgba[1],rgba[2],rgba[3]);}
+        }}
+        self.mark_dirty_rect(clip.left,clip.top,clip.right-clip.left,clip.bottom-clip.top);
+    }
+
+    // ------------------------=
     // FUNC: desktop_template_scene
     // DESC: Composes authored desktop layers using the production typography, image and glass painters, retaining native value bindings.
     // ------------------=
     pub(crate) fn desktop_template_scene(&mut self, bytes:&[u8], scene:u8, values:&[(u8,&[u8])],
         translation:Option<(i32,i32)>, wallpaper:bool, skip:&[u8])->bool {
+        self.desktop_template_scene_with_ai_panel(bytes,scene,values,translation,wallpaper,skip,None)
+    }
+    // ------------------------=
+    // FUNC: desktop_template_scene_with_ai_panel
+    // DESC: Keeps the AI plate geometry stable during minimized and partial-damage rendering without reshaping other authored layers.
+    // ------------------=
+    pub(crate) fn desktop_template_scene_with_ai_panel(&mut self, bytes:&[u8], scene:u8, values:&[(u8,&[u8])],
+        translation:Option<(i32,i32)>, wallpaper:bool, skip:&[u8], ai_panel:Option<crate::ui::geometry::Rect>)->bool {
         let template = if core::ptr::eq(bytes.as_ptr(),crate::ui::desktop_template::BYTES.as_ptr())
             && bytes.len()==crate::ui::desktop_template::BYTES.len() {
             crate::ui::desktop_template::template()
@@ -177,6 +207,7 @@ impl DisplayDevice {
             let offset = if e.role == InstallerTemplateRole::SceneBackground as u8 { None } else { translation };
             let mut r=if scene==2 { crate::ui::desktop_template::overview_layer(e,self.width,self.height,offset) }
                 else { crate::ui::desktop_template::mapped(e,self.width,self.height,offset) };
+            if scene==3 && e.role==2 {if let Some(panel)=ai_panel {r=panel;}}
             if scene==2 && (60..=64).contains(&e.role) {
                 let pixels=e.font_size as usize*self.height/1000;
                 let inset=r.width.saturating_sub(self.template_text_width(e.text,pixels,false) as u32);
@@ -194,11 +225,13 @@ impl DisplayDevice {
             if wallpaper && matches!(scene,2|3) && e.role==2 {self.widget_shadow(r,self.ui_scale());}
             let old=self.render_clip;
             self.intersect_render_clip(r.x.max(0)as usize,r.y.max(0)as usize,r.width as usize,r.height as usize);
-            if e.role==InstallerTemplateRole::LauncherClose as u8 {
+            if scene==3 && e.role==2 {
+                self.ai_widget_surface(e,template.asset(e.image_asset),r);
+            } else if e.role==InstallerTemplateRole::LauncherClose as u8 {
                 self.kit_close_control(r);
             } else {self.template_element_in_rect(e,template.asset(e.image_asset),None,
                 crate::ui::installer_layout::InstallerRect{left:r.x.max(0)as usize,top:r.y.max(0)as usize,width:r.width as usize,height:r.height as usize});}
-            if matches!(scene,2|3) && e.role==2 {self.smoke_backdrop_alpha(r,8,crate::ui::desktop_widgets::current().material_alpha((scene-2) as usize,255));}
+            if scene==2 && e.role==2 {self.smoke_backdrop_alpha(r,8,crate::ui::desktop_widgets::current().material_alpha(0,255));}
             self.render_clip=old;
         }
         true

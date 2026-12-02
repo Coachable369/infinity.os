@@ -22,6 +22,7 @@ cp "$repo_dir/assets/ui-design-kit/default/window-control-styles-v1.rgba" "$scri
 binary_dir="$(swift build "${swift_paths[@]}" --package-path "$script_dir" -c release --show-bin-path)"
 
 mkdir -p "$studio_work/behavior-tests"
+python3 "$repo_dir/tools/build-ai-galaxy-artwork.py" --preserve-override
 if [[ ! -f "$repo_dir/assets/ui-design-kit/default/stop-audio-v1.bmp" || "$repo_dir/assets/ui-design-kit/default/stop-audio-v1.png" -nt "$repo_dir/assets/ui-design-kit/default/stop-audio-v1.bmp" ]]; then
     python3 "$repo_dir/tools/build-voice-artwork.py"
 fi

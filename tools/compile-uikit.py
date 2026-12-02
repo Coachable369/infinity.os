@@ -20,6 +20,7 @@ BUILDERS = {
     "tools/build-access-artwork.py": ["eclipse-access-glyphs-v1.rgba", "eclipse-access-wallpaper-v1.bmp"],
     "tools/build-browser-glyphs.py": ["browser-glyphs-v1.rgba"],
     "tools/build-window-controls.py": ["window-controls-v1.rgba"],
+    "tools/build-ai-galaxy-artwork.py": ["ai-galaxy-glass.bmp"],
     "tools/build-window-control-styles.py": ["window-control-styles-v1.rgba"],
     "tools/build-assistant-artwork.py": ["ai-window-tab-v1.rgba"],
     "tools/build-wait-artwork.py": ["wait-orbit-v2.rgba"],

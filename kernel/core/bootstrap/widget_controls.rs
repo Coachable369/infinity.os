@@ -100,22 +100,13 @@ impl DisplayDevice {
     // FUNC: weather_sky
     // DESC: Interpolates four aligned cloud keyframes inside the rounded alpha mask, including subdued movement at night.
     // ------------------=
-    fn weather_sky(&mut self,x:usize,y:usize,w:usize,h:usize,opacity:u8,day:bool,phase:u8){
-        const FRAMES:[&[u8];4]=[include_bytes!("../../../assets/ui-design-kit/default/weather-day.bmp"),
-            include_bytes!("../../../assets/ui-design-kit/default/weather-cloud-1.bmp"), include_bytes!("../../../assets/ui-design-kit/default/weather-cloud-2.bmp"),
-            include_bytes!("../../../assets/ui-design-kit/default/weather-cloud-3.bmp")];
-        const NIGHT:&[u8]=include_bytes!("../../../assets/ui-design-kit/default/weather-glass.bmp");
+    pub(crate) fn weather_sky(&mut self,x:usize,y:usize,w:usize,h:usize,opacity:u8,day:bool,phase:u8){
         let Some(clip)=self.clipped_render_region(x,y,w,h) else{return};
-        let index=usize::from(phase/32);let mix=u16::from(phase%32);
-        let (first,next)=(FRAMES[index],FRAMES[(index+1)%4]);
         for py in clip.top..clip.bottom {
-            let row=(255-(py-y)*256/h)*512;
             for px in clip.left..clip.right {
-                let at=54+4*(row+(px-x)*512/w);
-                let channel=|c:usize|{let cloud=(u16::from(first[at+c])*(32-mix)+u16::from(next[at+c])*mix)/32;
-                    if day{cloud as u8}else{((u16::from(NIGHT[at+c])*7+cloud)/8)as u8}};
-                let alpha=(u16::from(first[at+3])*u16::from(opacity)/255)as u8;
-                if alpha>0{self.blend_color_unchecked(px,py,channel(2),channel(1),channel(0),alpha);}
+                let rgba=crate::ui::widget_material::weather_pixel(w,h,px-x,py-y,day,phase);
+                let alpha=(u16::from(rgba[3])*u16::from(opacity)/255)as u8;
+                if alpha>0{self.blend_color_unchecked(px,py,rgba[0],rgba[1],rgba[2],alpha);}
             }
         }
         self.mark_dirty_rect(clip.left,clip.top,clip.right-clip.left,clip.bottom-clip.top);

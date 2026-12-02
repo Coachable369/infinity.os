@@ -70,6 +70,7 @@ mod personalization_view;
 #[path="../kernel/core/bootstrap/panel_view.rs"] mod panel_view;
 #[path="../kernel/core/bootstrap/ai_widget_view.rs"] mod ai_widget_view;
 #[path="ai-widget-tests.rs"] mod ai_widget_tests;
+#[path="ai-galaxy-widget-test.rs"] mod ai_galaxy_widget_tests;
 #[path="../kernel/core/bootstrap/assistant_view.rs"] mod assistant_view;
 #[path="../kernel/core/bootstrap/editor_view.rs"] mod editor_view;
 #[path="../kernel/core/bootstrap/command_terminal_surface.rs"] mod command_terminal_surface;
@@ -449,6 +450,7 @@ fn main() {
     if std::env::args().any(|arg|arg=="--window-substrate-only") {window_substrate_pixels();return;}
     if std::env::args().any(|arg|arg=="--universal-frames-only") {universal_window_frame_pixels();return;}
     if std::env::args().any(|arg|arg=="--editor-terminal-only") {editor_terminal_pixels();return;}
+    if std::env::args().any(|arg|arg=="--ai-galaxy-widget-only") {ai_galaxy_widget_tests::verify();return;}
     if std::env::args().any(|arg|arg=="--ai-widget-only") {
         ai_widget_tests::verify();return;
     }
@@ -474,6 +476,7 @@ fn main() {
     precision_surface_benchmark();
     editor_scheme_pixels();
     ai_widget_tests::verify();
+    ai_galaxy_widget_tests::verify();
     editor_typography_pixels();
     font_library_pixels();
     thinking_text_pixels_test();
@@ -1575,7 +1578,6 @@ fn motion_blur_benchmark(){
     println!("motion benchmark: baseline median {} ns; fast median {} ns; application paints {}",means[0],means[1],paints);
 }
 
-#[cfg(test)]
 #[path="../kernel/core/bootstrap/widget_controls.rs"] mod widget_controls;
 #[cfg(test)]
 #[test]

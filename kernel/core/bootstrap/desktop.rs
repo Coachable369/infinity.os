@@ -5509,8 +5509,8 @@ impl super::DisplayDevice {
         if let Some(base)=crate::ui::desktop_template::bounds(3,2,self.width,self.height) {
             let saved=self.render_clip;
             self.intersect_render_clip(left,top,width,height);
-            self.desktop_template_scene(crate::ui::desktop_template::BYTES,3,&[],
-                Some((geometry.panel.x-base.x,geometry.panel.y-base.y)),false,&[65,66,67,68,69,70,71]);
+            self.desktop_template_scene_with_ai_panel(crate::ui::desktop_template::BYTES,3,&[],
+                Some((geometry.panel.x-base.x,geometry.panel.y-base.y)),false,&[65,66,67,68,69,70,71],Some(geometry.panel));
             self.render_clip=saved;
         }
         if !chat.minimized() && !crate::console::reduced_motion() {

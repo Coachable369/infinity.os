@@ -416,6 +416,30 @@ class UpdateISOTests(unittest.TestCase):
             updater.verify_embedded_ui(kernel, [atlas])
 
     # ------------------------=
+    # FUNC: test_galaxy_receipt_requires_current_native_bitmap_in_both_kernels
+    # DESC: Records validated artwork identity and rejects an installed kernel retaining the previous galaxy pixels.
+    # ------------------=
+    def test_galaxy_receipt_requires_current_native_bitmap_in_both_kernels(self):
+        path = self.work / "ai-galaxy-glass.bmp"
+        payload = (ROOT / "assets/ui-design-kit/default/ai-galaxy-glass.bmp").read_bytes()
+        path.write_bytes(payload)
+        live, installed = self.work / "live.elf", self.work / "installed.elf"
+        live.write_bytes(bytes(128) + payload)
+        installed.write_bytes(bytes(256) + payload)
+        updater.verify_embedded_ui(live, [path])
+        updater.verify_embedded_ui(installed, [path])
+        record = updater.compiled_ui_inventory([path])[path.relative_to(ROOT).as_posix()]
+        self.assertEqual(record, {"bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest(),
+                                 "format_version": 4, "encoding": "bgra8", "width": 512, "height": 768})
+        changed = bytearray(payload)
+        changed[-4] ^= 1
+        path.write_bytes(changed)
+        live.write_bytes(bytes(128) + changed)
+        updater.verify_embedded_ui(live, [path])
+        with self.assertRaises(RuntimeError):
+            updater.verify_embedded_ui(installed, [path])
+
+    # ------------------------=
     # FUNC: test_settings_receipt_records_native_validated_live_and_installed_payloads
     # DESC: Publishes exact current Settings and UIKit identities after proving both consuming kernels contain their native-valid bytes.
     # ------------------=

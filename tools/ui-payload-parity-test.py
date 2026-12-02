@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import subprocess
+import struct
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +45,9 @@ class UIPayloadParityTests(unittest.TestCase):
         atlas = self.root / "assets/ui-design-kit/default/window-control-styles-v1.rgba"
         atlas.write_bytes((ROOT / "assets/ui-design-kit/default/window-control-styles-v1.rgba").read_bytes())
         self.payloads.append(atlas)
+        galaxy = self.root / "assets/ui-design-kit/default/ai-galaxy-glass.bmp"
+        galaxy.write_bytes((ROOT / "assets/ui-design-kit/default/ai-galaxy-glass.bmp").read_bytes())
+        self.payloads.append(galaxy)
         self.live, self.installed = self.root / "live.elf", self.root / "installed.elf"
         self.live.write_bytes(bytes(128) + b"".join(p.read_bytes() for p in self.payloads))
         self.installed.write_bytes(bytes(128) + b"".join(p.read_bytes() for p in self.payloads[1:]))
@@ -80,11 +84,30 @@ class UIPayloadParityTests(unittest.TestCase):
     # DESC: Rejects truncated or oversized raw atlases even when their exact malformed bytes are embedded in the kernel.
     # ------------------=
     def test_control_atlas_requires_all_family_state_cells(self):
-        path = self.payloads[-1]
+        path = next(path for path in self.payloads if path.name == "window-control-styles-v1.rgba")
         original = path.read_bytes()
         self.assertEqual(len(original), 10 * 3 * 96 * 96 * 4)
         for payload in (original[:-1], original[:-96 * 96 * 4], original + b"\x00"):
             with self.subTest(length=len(payload)):
+                path.write_bytes(payload)
+                self.live.write_bytes(bytes(128) + payload)
+                with self.assertRaises(RuntimeError):
+                    parity.verify_embedded_ui(self.live, [path])
+
+    # ------------------------=
+    # FUNC: test_galaxy_bitmap_requires_native_dimensions_alpha_and_complete_pixels
+    # DESC: Rejects malformed galaxy artwork even when the same invalid bytes occur inside the consuming kernel.
+    # ------------------=
+    def test_galaxy_bitmap_requires_native_dimensions_alpha_and_complete_pixels(self):
+        path = self.payloads[-1]
+        original = path.read_bytes()
+        malformed = [original[:-1], original + b"extra"]
+        for offset, value in ((18, 511), (22, -767), (14, 40), (54, 0)):
+            changed = bytearray(original)
+            struct.pack_into("<i", changed, offset, value)
+            malformed.append(bytes(changed))
+        for payload in malformed:
+            with self.subTest(length=len(payload), header=payload[:58]):
                 path.write_bytes(payload)
                 self.live.write_bytes(bytes(128) + payload)
                 with self.assertRaises(RuntimeError):

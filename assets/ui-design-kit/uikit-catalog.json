@@ -1242,6 +1242,16 @@
       "format": "rgba"
     },
     {
+      "id": "desktop.ai.galaxy",
+      "label": "Galaxy glass",
+      "group": "Desktop Widgets",
+      "target": "assets/ui-design-kit/default/ai-galaxy-glass.bmp",
+      "offset": 0,
+      "width": 512,
+      "height": 768,
+      "format": "bmp"
+    },
+    {
       "id": "desktop.ai.smoke",
       "label": "Silver smoke",
       "group": "Desktop Widgets",

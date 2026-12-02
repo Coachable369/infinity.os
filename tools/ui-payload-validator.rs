@@ -32,6 +32,10 @@ fn valid_payload(kind: &str, bytes: &[u8]) -> bool {
         "tokens" => kit_tokens::decode(bytes).is_some(),
         "styles" => panel_recipe::decode_styles(bytes).is_some(),
         "window-control-styles" => bytes.len() == window_controls::STYLE_ATLAS_BYTES,
+        "ai-galaxy" => bytes.len() == 122 + 512 * 768 * 4
+            && bytes.get(14..18) == Some(108u32.to_le_bytes().as_slice())
+            && bytes.get(28..34) == Some([32, 0, 3, 0, 0, 0].as_slice())
+            && bitmap::RuntimeBitmap::parse(bytes).is_some_and(|image| image.width() == 512 && image.height() == 768),
         _ => false,
     }
 }
@@ -43,10 +47,10 @@ fn valid_payload(kind: &str, bytes: &[u8]) -> bool {
 fn main() -> ExitCode {
     let mut arguments = std::env::args_os().skip(1);
     let (Some(kind), Some(path), None) = (arguments.next(), arguments.next(), arguments.next()) else {
-        eprintln!("usage: ui-payload-validator <boot|template|settings|tokens|styles|window-control-styles> <file>");
+        eprintln!("usage: ui-payload-validator <boot|template|settings|tokens|styles|window-control-styles|ai-galaxy> <file>");
         return ExitCode::from(2);
     };
-    let Some(kind) = kind.to_str().filter(|kind| matches!(*kind, "desktop" | "login" | "boot" | "template" | "settings" | "tokens" | "styles" | "window-control-styles")) else {
+    let Some(kind) = kind.to_str().filter(|kind| matches!(*kind, "desktop" | "login" | "boot" | "template" | "settings" | "tokens" | "styles" | "window-control-styles" | "ai-galaxy")) else {
         eprintln!("Unsupported UI payload kind");
         return ExitCode::from(2);
     };

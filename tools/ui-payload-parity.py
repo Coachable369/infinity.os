@@ -16,6 +16,7 @@ PAYLOAD_KINDS = {
     "uikit-tokens.bin": "tokens",
     "uikit-styles.bin": "styles",
     "window-control-styles-v1.rgba": "window-control-styles",
+    "ai-galaxy-glass.bmp": "ai-galaxy",
 }
 
 
@@ -51,6 +52,7 @@ def verify_kernel_pair(live, installed, root=ROOT):
     screens = [root / f"assets/boot/{name}-screens.iuit" for name in ("installer", "configuration", "settings", "boot", "login", "desktop")]
     styles = [root / f"assets/ui-design-kit/default/uikit-{name}.bin" for name in ("tokens", "styles")]
     styles.append(root / "assets/ui-design-kit/default/window-control-styles-v1.rgba")
+    styles.append(root / "assets/ui-design-kit/default/ai-galaxy-glass.bmp")
     snapshot = {path: path.read_bytes() for path in [*screens, *styles]}
     verify_embedded_ui(live, [*screens, *styles], snapshot=snapshot)
     verify_embedded_ui(installed, [*screens[1:], *styles], snapshot=snapshot)
@@ -72,7 +74,7 @@ def main():
     args = parser.parse_args()
     subprocess.run(["make", "build/behavior-tests/ui-payload-validator"], cwd=ROOT, check=True)
     verify_kernel_pair(args.live, args.installed)
-    print("Live and installed screen, palette, surface-style and window-control atlas bytes verified")
+    print("Live and installed screen, palette, surface-style, window-control atlas and AI galaxy bytes verified")
 
 
 if __name__ == "__main__":

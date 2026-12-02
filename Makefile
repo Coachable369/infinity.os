@@ -140,6 +140,7 @@ UIKIT_RUNTIME_ASSETS := assets/ui-design-kit/default/uikit-tokens.bin \
 	assets/ui-design-kit/default/eclipse-access-wallpaper-v1.bmp \
 	assets/ui-design-kit/default/browser-glyphs-v1.rgba \
 	assets/ui-design-kit/default/window-controls-v1.rgba \
+	assets/ui-design-kit/default/ai-galaxy-glass.bmp \
 	assets/ui-design-kit/default/window-control-styles-v1.rgba \
 	assets/ui-design-kit/default/ai-window-tab-v1.rgba \
 	assets/ui-design-kit/default/wait-orbit-v2.rgba \
@@ -150,7 +151,7 @@ UIKIT_SOURCES := assets/ui-design-kit/uikit.infinityui assets/ui-design-kit/uiki
 	$(wildcard assets/ui-design-kit/default/window-control-styles/*-source.png) \
 	$(shell find assets/ui-design-kit/overrides -type f 2>/dev/null) \
 	tools/compile-uikit.py tools/build-sapphire-artwork.py tools/build-precision-artwork.py tools/build-access-artwork.py \
-	tools/build-browser-glyphs.py tools/build-window-controls.py tools/build-window-control-styles.py tools/build-assistant-artwork.py \
+	tools/build-browser-glyphs.py tools/build-window-controls.py tools/build-window-control-styles.py tools/build-assistant-artwork.py tools/build-ai-galaxy-artwork.py \
 	tools/build-wait-artwork.py tools/build-browser-welcome-artwork.py
 DESIGN_KIT_ASSETS += $(UIKIT_RUNTIME_ASSETS)
 DESIGN_KIT_ASSETS += assets/ui-design-kit/uikit.infinityui assets/ui-design-kit/uikit-catalog.json
@@ -326,6 +327,7 @@ $(BUILD)/aarch64/installed-kernel.stamp $(BUILD)/aarch64/kernel.stamp $(BUILD)/a
 uikit-document-test: $(UIKIT_RUNTIME_ASSETS) build/behavior-tests/ui-payload-validator
 	@mkdir -p build/behavior-tests
 	python3 tools/uikit-document-test.py
+	python3 tools/ai-galaxy-artwork-test.py
 	python3 tools/ui-payload-parity-test.py
 	rustc --edition=2021 -Awarnings tools/uikit-tokens-test.rs -o build/behavior-tests/uikit-tokens-test
 	build/behavior-tests/uikit-tokens-test
@@ -341,7 +343,7 @@ build/behavior-tests/libinfinity_browser_core.rlib: $(wildcard sdk/infinity-brow
 	@rustc --edition=2021 --crate-name infinity_browser_core --crate-type rlib -C opt-level=z sdk/infinity-browser-core/lib.rs -o $@
 
 .PHONY: studio-native-renderer
-studio-native-renderer: build/behavior-tests/libinfinity_browser_core.rlib assets/ui-design-kit/default/stop-audio-v1.bmp assets/ui-design-kit/default/window-control-styles-v1.rgba
+studio-native-renderer: build/behavior-tests/libinfinity_browser_core.rlib assets/ui-design-kit/default/stop-audio-v1.bmp assets/ui-design-kit/default/window-control-styles-v1.rgba assets/ui-design-kit/default/ai-galaxy-glass.bmp
 	@rustc --edition=2021 -O -Awarnings --cfg studio_native_preview --extern infinity_browser_core=build/behavior-tests/libinfinity_browser_core.rlib tools/active-painter-test.rs -o build/behavior-tests/infinity-studio-native-renderer
 
 .PHONY: settings-action-test

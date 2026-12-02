@@ -366,6 +366,14 @@ def compiled_ui_inventory(payloads):
     result = {}
     for path in payloads:
         before = file_identity(path)
+        if path.name == "ai-galaxy-glass.bmp":
+            record = artifact_receipt(path)
+            if file_identity(path) != before:
+                raise RuntimeError(f"UI payload changed while recording publication evidence: {path}")
+            result[path.relative_to(ROOT).as_posix()] = {
+                **record, "format_version": 4, "encoding": "bgra8", "width": 512, "height": 768,
+            }
+            continue
         if path.name == "window-control-styles-v1.rgba":
             record = artifact_receipt(path)
             if file_identity(path) != before:
@@ -669,6 +677,7 @@ def update_iso(iso, target):
         templates = [ROOT / f"assets/boot/{name}-screens.iuit" for name in ("installer", "configuration", "settings", "boot", "login", "desktop")]
         styles = [ROOT / f"assets/ui-design-kit/default/uikit-{name}.bin" for name in ("tokens", "styles")]
         styles.append(ROOT / "assets/ui-design-kit/default/window-control-styles-v1.rgba")
+        styles.append(ROOT / "assets/ui-design-kit/default/ai-galaxy-glass.bmp")
         verify_embedded_ui(live_kernel, [*templates, *styles])
         verify_embedded_ui(installed_kernel, [*templates[1:], *styles])
         compiled_ui = compiled_ui_inventory([*templates, *styles])
