@@ -644,7 +644,7 @@ unsafe fn finish_generated(console: &mut ConsoleRuntime, job: &mut Job, generate
                     if let Some(snapshot)=job.recovery.as_mut(){snapshot.binding.context=context;}
                     console.output.write_line(b"Launching Python application:");
                     console.output.write_line(&path[..length]);
-                    panel.reply(b"Syntax validation passed. Launching the saved Python application in a native process; its output appears in Command.");
+                    panel.reply(b"Syntax validation passed. Launching the saved Python application.");
                     assistant::write(2, panel);
                     return true;
                 }

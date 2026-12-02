@@ -46,6 +46,8 @@ def main():
     run("rustc", "--edition=2021", "-O", "tools/voice-wake-pcm-probe.rs", "-o", executable)
     segmented = run(executable, raw, OUT, capture=True)
     rows = [json.loads(line) for line in segmented.stdout.splitlines()]
+    expected = {"normal", "quiet", "soft-onset", "during-calibration"}
+    assert sorted(row["variant"] for row in rows) == sorted(expected), "Missing or duplicated VAD fixture"
     if args.variant:
         rows = [row for row in rows if row["variant"] == args.variant]
     for row in rows:
@@ -57,12 +59,13 @@ def main():
             "--benchmark-only", "--fixture", str(fixture), "--expected", WORDS],
             cwd=ROOT, timeout=360)
         evidence = ROOT / "build/voice-whisper/aarch64/verified-hvf.bin"
-        if evidence.exists():
-            shutil.copyfile(evidence, OUT / f"{name}-recognition.bin")
+        receipt = OUT / f"{name}-recognition.bin"
+        receipt.unlink(missing_ok=True)
         row["probe_exit_code"] = completed.returncode
         row["fixture_sha256"] = hashlib.sha256(fixture.read_bytes()).hexdigest()
         structured = evidence.with_suffix(".json")
         if completed.returncode == 0:
+            shutil.copyfile(evidence, receipt)
             row["recognition"] = json.loads(structured.read_text())
     result = dict(source="synthetic Kokoro fixture through production calibrated VAD",
                   source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),

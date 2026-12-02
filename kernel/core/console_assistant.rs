@@ -201,7 +201,7 @@ impl ConsoleRuntime {
             panel.source_language=assistant::editor_compile_intent::language(input);
             panel.source_binding=None;
             panel.generation=assistant::GenerationStatus::Queued;
-            panel.reply(b"Creating your application. Source will be saved in Documents, validated by its native language toolchain, then launched.");
+            panel.reply(b"Creating your application. The editor will check the generated source before applying it.");
             assistant::write(2,panel);
             compiler_commands::generation_progress(self,compiler_commands::VoiceStep::Planning);
             compiler_commands::generation_progress(self,compiler_commands::VoiceStep::PlanReady);
@@ -731,6 +731,10 @@ impl ConsoleRuntime {
                     if compiler_commands::persist_generated_source(self,false).is_err() {
                         panel.generation=assistant::GenerationStatus::Failed;
                         panel.reply(b"Could not prepare the source document for validation.");
+                        if let Some(goal) = panel.workflow_goal {
+                            crate::runtime::ai::with_ai_runtime(|ai| ai.record_software_event(goal,
+                                self.current_user.0, crate::runtime::ai::intelligence::software::Event::Failed { code: 2 }));
+                        }
                         assistant::write(2,panel);
                         return true;
                     }

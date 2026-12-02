@@ -1597,7 +1597,12 @@ pub fn read(id: usize) -> Panel {
 // ------------------=
 pub fn editor_generation_needs_service() -> bool {
     let panel = unsafe { &(*(&raw const PANELS))[2] };
-    matches!(panel.generation, GenerationStatus::Queued | GenerationStatus::Running) ||
+    // The native editor renders the private draft independently. Its revision
+    // and owner checks run on the sampled tick and again before validation.
+    let live_document_stream = !cfg!(all(feature="native-compiler", target_os="none",
+        any(target_arch="aarch64", target_arch="x86_64")));
+    panel.generation == GenerationStatus::Queued ||
+        (live_document_stream && panel.generation == GenerationStatus::Running) ||
         (panel.generation == GenerationStatus::Complete &&
          (panel.pending != Action::None || panel.stream.delivered < panel.argument_len))
 }
