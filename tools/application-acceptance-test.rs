@@ -24,6 +24,13 @@ fn original_contract_survives_repair() {
         let mut output=[0xa5;6144];
         let capacity=output.len()-if language==SourceLanguage::Python {512} else {0};
         let length=panel.generation_prompt(true,b"",&mut output[..capacity]).unwrap();
+        // Submission transfers ownership of the request out of the composer.
+        panel.generation=ui::app_assistant::GenerationStatus::Queued;
+        panel.input.fill(0);
+        panel.length=0;
+        let mut queued=[0u8;6144];
+        assert_eq!(panel.generation_prompt(true,b"",&mut queued[..capacity]),Some(length));
+        assert_eq!(&queued[..length],&output[..length]);
         let mut short=vec![0xa5;length-1];
         assert_eq!(panel.generation_prompt(true,b"",&mut short),None);
         assert!(short.iter().all(|b|*b==0xa5));

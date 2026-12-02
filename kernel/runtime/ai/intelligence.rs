@@ -1141,11 +1141,22 @@ impl Service {
             required_permissions: u32::from_le_bytes(input[72..76].try_into().unwrap()),
             created_at: read_u64(input, 40),
         };
+        let stored_plan_state = match input[33] {
+            0 => PlanState::Proposed,
+            1 => PlanState::AwaitingApproval,
+            2 => PlanState::Executing,
+            3 => PlanState::Interrupted,
+            4 => PlanState::Completed,
+            5 => PlanState::Failed,
+            6 => PlanState::Cancelled,
+            _ => return Err(ServiceError::Persistence),
+        };
+        let resumable = matches!(stored_plan_state, PlanState::Executing | PlanState::Interrupted);
         let mut plan = Plan {
             goal,
             tasks: [None; MAX_TASKS],
             task_count: count as u8,
-            state: PlanState::Interrupted,
+            state: if resumable { PlanState::Interrupted } else { stored_plan_state },
             limits: ExecutionLimits {
                 maximum_tasks: input[58],
                 maximum_parallel: input[59],
@@ -1166,7 +1177,7 @@ impl Service {
                 deps[i] = read_u16(input, at + 10 + i * 2);
             }
             let stored = decode_task_state(input[at + 2])?;
-            let state = if stored == TaskState::Succeeded {
+            let state = if !resumable || stored == TaskState::Succeeded {
                 stored
             } else {
                 TaskState::Pending
@@ -1207,7 +1218,14 @@ impl Service {
             .ok_or(ServiceError::Full)?;
         self.plans[slot] = Some(plan);
         self.next_goal_id = self.next_goal_id.max(goal_id.saturating_add(1));
-        self.emit(goal_id, None, EventKind::Interrupted);
+        self.emit(goal_id, None, match plan.state {
+            PlanState::Completed => EventKind::Completed,
+            PlanState::Failed => EventKind::Failed,
+            PlanState::Cancelled => EventKind::Cancelled,
+            PlanState::AwaitingApproval => EventKind::ApprovalRequired,
+            PlanState::Proposed => EventKind::Proposed,
+            _ => EventKind::Interrupted,
+        });
         Ok(goal_id)
     }
 

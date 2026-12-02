@@ -155,7 +155,10 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                 print(json.dumps({"source_workflow": directory.name, **row}), flush=True)
                 guest.screenshot(directory.name + "-current")
                 next_capture = time.monotonic() + 15
-            assert guest.state()[4] not in (9, 10), "Authenticated workflow session was lost"
+            session = guest.state()
+            if session is None:
+                session = guest.wait(lambda snapshot: True, "coherent session snapshot", timeout=5)
+            assert session[4] not in (9, 10), "Authenticated workflow session was lost"
             time.sleep(.5)
     raise AssertionError({"workflow_timeout": text, "seconds": timeout, "last": row})
 
@@ -296,6 +299,8 @@ def python_counter_actions(guest, harness):
     while calculator_result(harness.native_ui_state(guest)) != before + 1:
         assert time.monotonic() < deadline, harness.native_ui_state(guest)
         time.sleep(.1)
+    guest.screenshot("generated-counter-incremented")
+    (guest.work / "counter-click.json").write_text(json.dumps({"before": str(before), "after": str(before + 1), "instance": contract["instance"]}))
     contract = harness.interaction_state(guest)
     assert contract["applied"] == 0 and contract["delivered"] == 0, contract
     if not harness.features(guest)[13]:

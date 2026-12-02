@@ -194,8 +194,8 @@ impl ConsoleRuntime {
             panel.pending=Action::None;panel.argument_len=0;panel.awaiting_compile_save=false;
             panel.stream=assistant::generation_stream::Stream::new();
             panel.repair_attempts=0;panel.runtime_repair=false;panel.runtime_repair_noop=false;panel.repair_diagnostics_len=0;
-            panel.input[..input.len()].copy_from_slice(input);panel.length=input.len();
-            panel.request=panel.input;panel.request_len=input.len();
+            panel.request[..input.len()].copy_from_slice(input);panel.request_len=input.len();
+            panel.length=0;panel.caret=0;
             panel.document_revision=self.assistant_revision();
             panel.workflow_goal=Some(goal);
             panel.source_language=assistant::editor_compile_intent::language(input);

@@ -2177,6 +2177,9 @@ impl AiRuntime {
         registry: &R,
     ) -> Result<u64, intelligence::ServiceError> {
         let id=self.intelligence.restore(input, owner, registry)?;
+        // Only work that was executing at shutdown should restart on login.
+        // Explicitly interrupted plans remain available for an intentional resume.
+        if input[33] != intelligence::PlanState::Executing as u8 { return Ok(id); }
         self.intelligence.begin(id,owner,registry)?;
         self.intelligence_goal=Some(id);self.intelligence_summary=None;self.intelligence_checkpoint_pending=true;Ok(id)
     }

@@ -15085,7 +15085,9 @@ fn poll_native_ai_inner() {
             }
         } } }
         unsafe { if let Some(runtime)=(&mut *(&raw mut RUNTIME)).as_mut() { runtime.redraw(); } }
-        if app_turn.is_some() || !desktop_allowed { return; }
+        // Software workflows narrate their own plan and build milestones.
+        if app_turn.is_some() || !desktop_allowed
+            || crate::runtime::ai::with_ai_runtime(|ai| ai.software_execution_id().is_some()) { return; }
         #[cfg(target_os = "none")]
         unsafe { if let Some(runtime)=(&mut *(&raw mut RUNTIME)).as_mut() {
             let enabled = crate::runtime::with_runtime(|r| r.identity.ai_profile(runtime.current_user)

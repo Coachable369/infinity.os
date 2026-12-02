@@ -523,6 +523,10 @@ fn delayed_runtime_failure_keeps_exact_checkpoint() {
     assert_eq!(u64::from_le_bytes(checkpoint[8..16].try_into().unwrap()),1);
     assert_eq!(&checkpoint[16..32],&owner);
     assert_eq!(checkpoint[33],PlanState::Failed as u8);
+    let mut restored = runtime::ai::AiRuntime::new();
+    restored.restore_intelligence(&checkpoint[..length],owner,&InstalledCapabilities).unwrap();
+    assert_eq!(restored.intelligence_plan(1,owner).unwrap().state,PlanState::Failed);
+    assert_eq!(restored.software_execution_id(),None);
     assert_eq!(ai.take_intelligence_checkpoint_request(),Some(2));
     assert_eq!(ai.take_intelligence_checkpoint_request(),None);
     assert_eq!(*ai.intelligence_plan(2,owner).unwrap(),proposed);

@@ -742,7 +742,9 @@ impl Panel {
         context: &[u8],
         output: &mut [u8],
     ) -> Option<usize> {
-        let request = &self.input[..self.length];
+        let request = if self.generation == GenerationStatus::Queued && self.request_len > 0 {
+            &self.request[..self.request_len]
+        } else { &self.input[..self.length] };
         if editor && editor_compile_intent::repair(request).is_some() {
             return self.compiler_repair_prompt(context,output);
         }
@@ -799,7 +801,7 @@ impl Panel {
             typed_interaction,
             context,
             b"\nUSER REQUEST:\n".as_slice(),
-            &self.input[..self.length],
+            request,
         ];
         let size: usize = parts.iter().map(|p| p.len()).sum();
         if size > output.len() {
