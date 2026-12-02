@@ -449,6 +449,7 @@ fn main() {
     if std::env::args().any(|arg|arg=="--precision-benchmark-only") {precision_surface_benchmark();return;}
     if std::env::args().any(|arg|arg=="--window-substrate-only") {window_substrate_pixels();return;}
     if std::env::args().any(|arg|arg=="--universal-frames-only") {universal_window_frame_pixels();return;}
+    if std::env::args().any(|arg|arg=="--editor-draft-only") {generated_source_pixels();return;}
     if std::env::args().any(|arg|arg=="--editor-terminal-only") {editor_terminal_pixels();return;}
     if std::env::args().any(|arg|arg=="--ai-galaxy-widget-only") {ai_galaxy_widget_tests::verify();return;}
     if std::env::args().any(|arg|arg=="--ai-widget-only") {
@@ -679,6 +680,7 @@ fn window_substrate_pixel_regression() { window_substrate_pixels(); }
 // ------------------=
 fn universal_window_frame_pixels() {
     uniform_assistant_pixels();
+    generated_source_pixels();
     use ui::geometry::Rect;
     ui::desktop_effects::reset();
     let (width,height)=(320,220);
@@ -776,6 +778,57 @@ fn uniform_assistant_pixels() {
         }
     }
     ui::app_assistant::reset();
+}
+
+// ------------------------=
+// FUNC: generated_source_pixels
+// DESC: Verifies source chunks change the editor pixels alone and transcript growth respects manual scroll.
+// ------------------=
+fn generated_source_pixels() {
+    use ui::{app_assistant as ai, editor_tools};
+    ai::reset();
+    editor_tools::publish(editor_tools::Presentation::new());
+    let (width,height)=(1280,800);
+    let window=ui::system_layout::SystemLayout::new(width,height).desktop_app_window_geometry(30,35,940,900,false);
+    let mut panel=ai::Panel::new();
+    let request=b"Create a Python counter app";
+    panel.request[..request.len()].copy_from_slice(request);
+    panel.request_len=request.len();
+    panel.expanded=true;
+    panel.generation=ai::GenerationStatus::Running;
+    let render=|panel| {
+        ai::write(2,panel);
+        let mut pixels=vec![0x30201;width*height];
+        let mut display=DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
+            render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
+        display.editor_window(window,b"",0,true,false,1);
+        pixels
+    };
+    let first=b"REPLACE_COMPILE\ncount = 0";
+    assert!(panel.stream_model_output(2,first).redraw);
+    let before=render(panel);
+    let chunk=[first.as_slice(),b"\nprint(count)"].concat();
+    assert!(panel.stream_model_output(2,&chunk).redraw);
+    let after=render(panel);
+    let layout=ui::editor_chrome::Layout::new(window.window,1,true,editor_tools::Field::None);
+    let rail=ai::geometry_for_owner(2,window.window,width,1,true).body;
+    let differs=|rect:ui::geometry::Rect| (rect.y..rect.bottom()).any(|y|{
+        let row=y as usize*width;
+        before[row+rect.x as usize..row+rect.right() as usize]!=after[row+rect.x as usize..row+rect.right() as usize]
+    });
+    assert!(differs(layout.body));
+    assert!(!differs(rail));
+    panel.reply(&b"plan step\n".repeat(52));
+    render(panel);
+    panel=ai::read(2);
+    assert!(panel.scroll_max>0);
+    assert_eq!(panel.scroll,panel.scroll_max);
+    panel.scroll=panel.scroll_max/2;
+    let position=panel.scroll;
+    panel.reply(&b"plan step\n".repeat(65));
+    render(panel);
+    assert_eq!(ai::read(2).scroll,position);
+    ai::reset();
 }
 
 // ------------------------=

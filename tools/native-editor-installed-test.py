@@ -1360,6 +1360,7 @@ def main():
     parser.add_argument("--editor-terminal-only", action="store_true", help="Verify native C/Python dock Run/Stop/Restart, real stdin/output, diagnostics, persisted layout, registered launch and Python control hooks")
     parser.add_argument("--widget-controls-only", action="store_true", help="Verify desktop composer focus, overflow, real status-menu actions and cancellation on a detached installation")
     parser.add_argument("--source-workflows", action="store_true", help="Verify real Python creation plus named C updates, no-launch completion and explicit relaunch through the installed native services")
+    parser.add_argument("--counter-only", action="store_true", help="Run the installed Python counter creation, click and registered launch checks")
     parser.add_argument("--source-followup-only", action="store_true", help="Create a C calculator, minimize its editor, and verify the exact algebra follow-up changes the same saved source without relaunching")
     parser.add_argument("--source-followup-evidence", type=pathlib.Path, help="New repository-local validation directory for the focused follow-up; defaults to a unique directory and preserves prior reports")
     parser.add_argument("--source-workflows-python-evidence", type=pathlib.Path, help="Reuse a byte-verified completed Python stage from a prior report; run only the failed C stages in this guest")
@@ -1380,6 +1381,10 @@ def main():
     parser.add_argument("--trace-native-faults", action="store_true", help="Enable address-only HVF fault tracing at compilation, not during boot or model inference")
     parser.add_argument("work", type=pathlib.Path)
     args = parser.parse_args()
+    if args.counter_only:
+        if args.source_workflows_update_evidence or args.source_workflows_python_evidence:
+            parser.error("--counter-only requires a newly generated counter")
+        args.source_workflows = True
     if args.source_followup_only and (args.source_workflows or args.boot_only or args.editor_lifecycle_only
             or args.editor_terminal_only or args.widget_controls_only or args.streaming_only or args.benchmark_generation
             or args.generate_request or args.application_case or args.create_application or args.create_ui_application
@@ -1539,7 +1544,7 @@ def main():
             else:
                 report["source_workflows"] = workflow.verify(guest, sys.modules[__name__], args.generation_timeout,
                                                             args.source_workflows_python_evidence,
-                                                            args.source_workflows_update_evidence)
+                                                            args.source_workflows_update_evidence, counter_only=args.counter_only)
             report["installed_acceptance_scope"] = report["source_workflows"]["scope"]
             report["installed_boot_verified"] = True
             report["generated_workflow_passed"] = report["source_workflows"]["passed"]

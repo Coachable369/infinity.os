@@ -533,7 +533,7 @@ def verify_followup(guest, harness, timeout):
 # FUNC: verify
 # DESC: Exercises installed model generation and source updates, optionally retaining separately attributed, byte-verified Python evidence from an earlier guest.
 # ------------------=
-def verify(guest, harness, timeout, previous_python=None, previous_created=None):
+def verify(guest, harness, timeout, previous_python=None, previous_created=None, *, counter_only=False):
     directory = guest.work.parent / f"source-workflows-{time.time_ns()}"
     directory.mkdir()
     result = {"directory": str(directory), "passed": False, "stages": [],
@@ -551,6 +551,9 @@ def verify(guest, harness, timeout, previous_python=None, previous_created=None)
             result["python_generated_hooks"] = python_counter_actions(guest, harness)
             result["python_registered_named_launch"] = catalog_launch(guest, harness, python)
             stop_running_application(guest, harness, 1)
+            if counter_only:
+                result.update(scope="python-counter", passed=True)
+                return result
         else:
             result["previous_python_evidence"] = verified_python_evidence(previous_python)
         if previous_created is None:
