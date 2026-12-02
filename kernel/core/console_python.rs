@@ -570,8 +570,9 @@ pub(super) fn generated(console: &mut ConsoleRuntime, path: &[u8], goal: Option<
             let job=&mut *(&raw mut JOB);job.interaction_objective[..request.len()].copy_from_slice(request);job.interaction_length=request.len();
         }
     }
-    console.open_command_window();
-    console.output.write_line(b"Python: validating saved source without running it.");
+    crate::ui::editor_chrome::terminal::mutate(|state| state.attached = true);
+    console.open_execution_console();
+    console.output.write_line(b"Python: checking generated source without running it.");
     console.output.write_line(path);
     console.redraw();
     Ok(())

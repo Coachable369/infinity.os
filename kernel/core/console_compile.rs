@@ -283,6 +283,7 @@ pub(super) fn save_generated_and_build(console:&mut ConsoleRuntime,launch_result
         let snapshot:&ConsoleRuntime=console;
         start_source(snapshot,if staged{&request_panel.argument[..request_panel.argument_len]}else{snapshot.editor_document.bytes()},&path[..length],ReplyTarget::Assistant,true)?;
     }
+    crate::ui::editor_chrome::terminal::mutate(|state| state.attached = true);
     open_build_transcript(console,&path[..length],28);
     if let Some(lease)=(&mut *(&raw mut LEASE)).as_mut() {
         lease.launch=launch_result && request_panel.permits_generated_launch();

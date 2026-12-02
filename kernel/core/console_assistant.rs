@@ -594,9 +594,19 @@ impl ConsoleRuntime {
     // DESC: Puts explicitly requested completed C into its original editor and starts compilation once, retaining revision and capability checks.
     // ------------------=
     pub(super) fn apply_completed_editor_compile(&mut self) -> bool {
+        use core::sync::atomic::{AtomicU64, Ordering};
+        static LAST_SAMPLE: AtomicU64 = AtomicU64::new(0);
+        let now = crate::ui::performance::monotonic_ns();
+        let last = LAST_SAMPLE.load(Ordering::Relaxed);
+        let sample = now.is_none_or(|t| last == 0 || t.wrapping_sub(last) >= 50_000_000);
+        if !sample && !assistant::editor_generation_needs_service() { return false; }
         let mut panel=assistant::read(2);
-        publish_generation_snapshot(&panel);
-        publish_source_workflow_snapshot(self,&panel);
+        if sample {
+            LAST_SAMPLE.store(now.unwrap_or(0), Ordering::Relaxed);
+            publish_generation_snapshot(&panel);
+            publish_source_workflow_snapshot(self,&panel);
+        }
+        if panel.generation == assistant::GenerationStatus::Idle { return false; }
         if panel.generation==assistant::GenerationStatus::Complete && panel.pending==Action::None
             && panel.stream.delivered>=panel.argument_len {return false;}
         if !crate::runtime::ai::with_ai_runtime(|ai|ai.generation_workflow_current(panel.workflow_goal)) {
@@ -689,6 +699,14 @@ impl ConsoleRuntime {
             || !crate::runtime::ai::with_ai_runtime(|ai|ai.generation_workflow_current(panel.workflow_goal))
             || !assistant::editor_compile_intent::source_request(&panel.request[..panel.request_len])
             || panel.document_revision!=self.assistant_revision() || panel.argument_len==0 {return false;}
+        if panel.generation == assistant::GenerationStatus::Complete && panel.pending == Action::ReplaceCompile
+            && panel.resolve_local_edit(self.editor_document.bytes()).is_err() {
+            panel.pending = Action::None;
+            panel.generation = assistant::GenerationStatus::Failed;
+            panel.reply(b"The edit could not be matched uniquely to the current document. No source was changed.");
+            assistant::write(2,panel);
+            return true;
+        }
         let now=crate::ui::performance::monotonic_ns();
         // Existing documents remain usable and unchanged while the replacement
         // is being generated. Completion applies one minimal-span transaction.
@@ -696,12 +714,16 @@ impl ConsoleRuntime {
         {
             if !panel.apply_generated_compile_requested(){return false;}
             let candidate=panel.argument[..panel.argument_len].trim_ascii_end();
-            let repeated=panel.repair_attempts>0 && (candidate==self.editor_document.bytes().trim_ascii_end() ||
-                assistant::fingerprint(candidate,0,None)==panel.failed_candidate_hash);
+            let same_failed = assistant::fingerprint(candidate,0,None)==panel.failed_candidate_hash;
+            let repeated=panel.repair_attempts>0 && (candidate==self.editor_document.bytes().trim_ascii_end() || same_failed);
             panel.pending=Action::None;panel.stream.replaced(panel.argument_len,now);
             if repeated {
-                panel.generation=assistant::GenerationStatus::Failed;
-                panel.reply(b"The proposed repair repeats failing source. The editor is unchanged; review the compiler diagnostics.");
+                if same_failed {
+                    panel.retry_repeated_candidate();
+                } else {
+                    panel.generation=assistant::GenerationStatus::Failed;
+                    panel.reply(b"The proposed repair restored the original document. No changes were saved.");
+                }
             }else{
                 let launch=panel.permits_generated_launch();
                 assistant::write(2,panel);

@@ -390,6 +390,7 @@ fn panels() {
 // ------------------=
 fn main() {
     python_generation_context_tests::run();
+    repeated_private_candidate();
     surgical_source_transactions();
     source_frame_tests::run();
     python_and_existing_source_workflows();
@@ -418,6 +419,37 @@ fn main() {
     for id in 0..ai::PANEL_SLOTS {
         assert!(ai::read(id) == ai::Panel::new());
     }
+}
+
+// ------------------------=
+// FUNC: repeated_private_candidate
+// DESC: Exercises a retained invalid candidate through retry, exhaustion and desktop queue polling.
+// ------------------=
+fn repeated_private_candidate() {
+    use ai::{GenerationStatus as S, Panel};
+    let request = b"Create a Python application";
+    let source = b"print(1+)";
+    let mut panel = Panel::new();
+    panel.request[..request.len()].copy_from_slice(request);
+    panel.request_len = request.len();
+    panel.argument[..source.len()].copy_from_slice(source);
+    panel.argument_len = source.len();
+    panel.generation = S::Complete;
+    assert!(panel.queue_compiler_repair(request, 4, 4, b"SyntaxError: invalid syntax at line 1"));
+    let diagnostics = panel.repair_diagnostics;
+    panel.generation = S::Complete;
+    panel.retry_repeated_candidate();
+    assert_eq!((panel.generation, panel.repair_attempts), (S::Queued, 2));
+    assert_eq!(&panel.argument[..panel.argument_len], source);
+    assert_eq!(panel.repair_diagnostics, diagnostics);
+    ai::write(2, panel);
+    assert!(ai::editor_generation_needs_service());
+    panel.generation = S::Complete;
+    panel.retry_repeated_candidate();
+    assert_eq!(panel.generation, S::Failed);
+    ai::write(2, panel);
+    assert!(!ai::editor_generation_needs_service());
+    ai::reset();
 }
 
 // ------------------------=
@@ -662,9 +694,12 @@ fn surgical_source_transactions() {
     let mut panel = ai::Panel::new();
     assert!(panel.queue_user_update(b"update current file to return a larger value", 7, original,
         ai::editor_compile_intent::SourceLanguage::Python, 3));
-    panel.argument[..changed.len()].copy_from_slice(changed);
-    panel.argument_len = changed.len();
-    panel.pending = Action::ReplaceCompile;
+    let framed = b"REPLACE_COMPILE\n<<<<<<< SEARCH\nreturn 1\n=======\nreturn 12345\n>>>>>>> END\nEND_ACTION";
+    assert!(panel.accept_for_owner(2, framed, true));
+    assert!(panel.resolve_local_edit(b"return 1; return 1").is_err());
+    assert!(panel.resolve_local_edit(b"return 0").is_err());
+    assert!(panel.resolve_local_edit(original).is_ok());
+    assert_eq!(&panel.argument[..panel.argument_len], changed);
     for state in [ai::GenerationStatus::Queued, ai::GenerationStatus::Running,
         ai::GenerationStatus::Cancelled, ai::GenerationStatus::Failed] {
         panel.generation = state;
