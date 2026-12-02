@@ -6,6 +6,29 @@
 #[path = "../kernel/runtime/font.rs"] pub mod font;
 #[path="../kernel/runtime/face_setup.rs"] pub mod face_setup;
 mod runtime { pub use super::{font_faces,font_preferences,font,face_setup};
+    pub mod ai {
+        pub struct PreviewRuntime;
+        pub struct PreviewPlan(pub &'static [u8]);
+        impl PreviewPlan {
+            // ------------------------=
+            // FUNC: bytes
+            // DESC: Exposes plan text to the shared editor painter.
+            // ------------------=
+            pub fn bytes(&self) -> &[u8] { self.0 }
+        }
+        impl PreviewRuntime {
+            // ------------------------=
+            // FUNC: editor_plan
+            // DESC: Studio previews have no authenticated live generation goal.
+            // ------------------=
+            pub fn editor_plan(&self, _goal: u64) -> Option<PreviewPlan> { None }
+        }
+        // ------------------------=
+        // FUNC: with_ai_runtime
+        // DESC: Supplies the editor painter with the offline preview runtime.
+        // ------------------=
+        pub fn with_ai_runtime<R>(read: impl FnOnce(&PreviewRuntime) -> R) -> R { read(&PreviewRuntime) }
+    }
     pub mod object_navigation {
         // ------------------------=
         // FUNC: namespace_basename
