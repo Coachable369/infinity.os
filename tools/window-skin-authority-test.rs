@@ -9,6 +9,7 @@ mod studio_native_render {
     pub static MODE: AtomicU8 = AtomicU8::new(0);
     static TAB: [u8;112*416*4] = [255;112*416*4];
     static CONTROLS: [u8;3*96*96*4] = [255;3*96*96*4];
+    static STYLED_CONTROLS: [u8;10*3*96*96*4] = [255;10*3*96*96*4];
     // ------------------------=
     // FUNC: asset_override
     // DESC: Supplies bounded deterministic draft sprites to the unchanged production sampler.
@@ -16,7 +17,9 @@ mod studio_native_render {
     pub fn asset_override(name:&[u8])->Option<&'static [u8]> {
         match MODE.load(Ordering::SeqCst) {
             1=>match name {b"ai-window-tab-v1.rgba"=>Some(&TAB),b"window-controls-v1.rgba"=>Some(&CONTROLS),_=>None},
-            2=>Some(&[255]),_=>None,
+            2=>Some(&[255]),
+            3=>match name {b"window-control-styles-v1.rgba"=>Some(&STYLED_CONTROLS),_=>None},
+            _=>None,
         }
     }
 }
@@ -38,4 +41,11 @@ fn main() {
     }}
     studio_native_render::MODE.store(2,Ordering::SeqCst);
     assert_eq!(samples(),authored);
+    let styled=window_controls::pixel_styled(26,13,13,0,0,0,false,4);
+    studio_native_render::MODE.store(0,Ordering::SeqCst);
+    assert_eq!(window_controls::pixel_styled(26,13,13,0,0,0,false,4),styled);
+    studio_native_render::MODE.store(3,Ordering::SeqCst);
+    for material in 4..=13 {for state in 0..3 {
+        assert_eq!(window_controls::pixel_styled(26,0,0,state,0,0,false,material),(255,255,255,255));
+    }}
 }

@@ -41,6 +41,9 @@ class UIPayloadParityTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes((ROOT / f"assets/ui-design-kit/default/uikit-{name}.bin").read_bytes())
             self.payloads.append(path)
+        atlas = self.root / "assets/ui-design-kit/default/window-control-styles-v1.rgba"
+        atlas.write_bytes((ROOT / "assets/ui-design-kit/default/window-control-styles-v1.rgba").read_bytes())
+        self.payloads.append(atlas)
         self.live, self.installed = self.root / "live.elf", self.root / "installed.elf"
         self.live.write_bytes(bytes(128) + b"".join(p.read_bytes() for p in self.payloads))
         self.installed.write_bytes(bytes(128) + b"".join(p.read_bytes() for p in self.payloads[1:]))
@@ -61,7 +64,7 @@ class UIPayloadParityTests(unittest.TestCase):
 
     # ------------------------=
     # FUNC: test_each_changed_source_payload_rejects_stale_kernel
-    # DESC: Mutates each screen, palette and style independently and rejects stale embedded bytes.
+    # DESC: Mutates each screen, palette, style and control atlas independently and rejects stale embedded bytes.
     # ------------------=
     def test_each_changed_source_payload_rejects_stale_kernel(self):
         for path in self.payloads:
@@ -71,6 +74,21 @@ class UIPayloadParityTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     parity.verify_kernel_pair(self.live, self.installed, self.root)
                 path.write_bytes(original)
+
+    # ------------------------=
+    # FUNC: test_control_atlas_requires_all_family_state_cells
+    # DESC: Rejects truncated or oversized raw atlases even when their exact malformed bytes are embedded in the kernel.
+    # ------------------=
+    def test_control_atlas_requires_all_family_state_cells(self):
+        path = self.payloads[-1]
+        original = path.read_bytes()
+        self.assertEqual(len(original), 10 * 3 * 96 * 96 * 4)
+        for payload in (original[:-1], original[:-96 * 96 * 4], original + b"\x00"):
+            with self.subTest(length=len(payload)):
+                path.write_bytes(payload)
+                self.live.write_bytes(bytes(128) + payload)
+                with self.assertRaises(RuntimeError):
+                    parity.verify_embedded_ui(self.live, [path])
 
     # ------------------------=
     # FUNC: test_each_installed_payload_is_independently_required
@@ -90,7 +108,7 @@ class UIPayloadParityTests(unittest.TestCase):
     def test_unknown_or_truncated_formats_are_rejected(self):
         for data in (b"IUIT", b"IUIT\x07\x00\x01\x00", b"IUIKIT01" + bytes(55),
                      b"IUIKIT01" + bytes(56), b"IUISTY01" + bytes(75), b"IUISTY01" + bytes(76),
-                     b"IUISTY01\x01\x00\x06\x00" + b"\x04" + bytes(71),
+                     b"IUISTY01\x01\x00\x06\x00" + b"\x1d" + bytes(71),
                      b"UNKNOWN0" + bytes(76)):
             with self.subTest(data=data[:8]):
                 name = "configuration-screens.iuit" if data[:4] == b"IUIT" else (
@@ -153,7 +171,7 @@ class UIPayloadParityTests(unittest.TestCase):
 
         # ------------------------=
         # FUNC: replace_earlier_source
-        # DESC: Lets real decoders validate all nine records, then replaces the live-only source during the last invocation.
+        # DESC: Lets real decoders validate all required records, then replaces the live-only source during the last invocation.
         # ------------------=
         def replace_earlier_source(arguments, **kwargs):
             result = run(arguments, **kwargs)

@@ -3,6 +3,12 @@ use crate::ui::geometry::{Point, Rect};
 const SIDE: usize = 96;
 const IMAGE: &[u8; SIDE * SIDE * 4 * 3] =
     include_bytes!("../../assets/ui-design-kit/default/window-controls-v1.rgba");
+pub const STYLE_FAMILY_COUNT: usize = 10;
+pub const STYLE_ATLAS_BYTES: usize = SIDE * SIDE * 4 * 3 * STYLE_FAMILY_COUNT;
+#[used]
+static STYLE_ATLAS: [u8; STYLE_ATLAS_BYTES] =
+    *include_bytes!("../../assets/ui-design-kit/default/window-control-styles-v1.rgba");
+const STYLE_IMAGE: &[u8; STYLE_ATLAS_BYTES] = &STYLE_ATLAS;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Highlight {
@@ -137,4 +143,32 @@ pub fn pixel(
         channel(0),
         (alpha / ((x1 - x0) * (y1 - y0)) as u32) as u8,
     )
+}
+
+// ------------------------=
+// FUNC: pixel_styled
+// DESC: Samples one of ten generated control families with alpha-weighted filtering and preserves authored control overrides by default.
+// ------------------=
+pub fn pixel_styled(size:usize,x:usize,y:usize,state:usize,primary:u32,accent:u32,close:bool,material:u8)->(u8,u8,u8,u8) {
+    if !(4..=13).contains(&material) {return pixel(size,x,y,state,primary,accent,close);}
+    if size==0 || x>=size || y>=size {return (0,0,0,0);}
+    #[cfg(studio_native_preview)]
+    let image=crate::studio_native_render::asset_override(b"window-control-styles-v1.rgba")
+        .filter(|bytes|bytes.len()==STYLE_IMAGE.len()).unwrap_or(STYLE_IMAGE);
+    #[cfg(not(studio_native_preview))]
+    let image=STYLE_IMAGE;
+    let cell=(usize::from(material)-4)*3+state.min(2);
+    let (x0,y0)=(x*SIDE/size,y*SIDE/size);
+    let (x1,y1)=(((x+1)*SIDE/size).max(x0+1).min(SIDE),((y+1)*SIDE/size).max(y0+1).min(SIDE));
+    let mut channels=[0u32;4];
+    for sy in y0..y1 {for sx in x0..x1 {
+        let at=(cell*SIDE*SIDE+sy*SIDE+sx)*4;
+        let alpha=u32::from(image[at+3]);
+        for channel in 0..3 {channels[channel]+=u32::from(image[at+channel])*alpha;}
+        channels[3]+=alpha;
+    }}
+    let alpha=channels[3];
+    if alpha==0 {return (0,0,0,0);}
+    ((channels[0]/alpha) as u8,(channels[1]/alpha) as u8,(channels[2]/alpha) as u8,
+        (alpha/((x1-x0)*(y1-y0)) as u32) as u8)
 }

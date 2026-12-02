@@ -390,6 +390,32 @@ class UpdateISOTests(unittest.TestCase):
             updater.verify_embedded_ui(kernel, [styles])
 
     # ------------------------=
+    # FUNC: test_control_atlas_parity_and_receipt_require_complete_current_bytes
+    # DESC: Records the raw atlas contract only after native validation and rejects stale or incomplete embedded artwork.
+    # ------------------=
+    def test_control_atlas_parity_and_receipt_require_complete_current_bytes(self):
+        atlas = self.work / "window-control-styles-v1.rgba"
+        payload = (ROOT / "assets/ui-design-kit/default/window-control-styles-v1.rgba").read_bytes()
+        atlas.write_bytes(payload)
+        kernel = self.work / "kernel.elf"
+        kernel.write_bytes(bytes(128) + payload + bytes(128))
+        updater.verify_embedded_ui(kernel, [atlas])
+        record = updater.compiled_ui_inventory([atlas])[atlas.relative_to(ROOT).as_posix()]
+        self.assertEqual(record["bytes"], 10 * 3 * 96 * 96 * 4)
+        self.assertEqual(record["sha256"], hashlib.sha256(payload).hexdigest())
+        self.assertEqual({key: record[key] for key in ("format_version", "encoding", "families", "states", "cell_width", "cell_height")},
+                         {"format_version": 1, "encoding": "rgba8", "families": 10, "states": 3, "cell_width": 96, "cell_height": 96})
+        changed = bytearray(payload)
+        changed[-1] ^= 1
+        atlas.write_bytes(changed)
+        with self.assertRaises(RuntimeError):
+            updater.verify_embedded_ui(kernel, [atlas])
+        atlas.write_bytes(payload[:-1])
+        kernel.write_bytes(bytes(128) + payload[:-1])
+        with self.assertRaises(RuntimeError):
+            updater.verify_embedded_ui(kernel, [atlas])
+
+    # ------------------------=
     # FUNC: test_settings_receipt_records_native_validated_live_and_installed_payloads
     # DESC: Publishes exact current Settings and UIKit identities after proving both consuming kernels contain their native-valid bytes.
     # ------------------=

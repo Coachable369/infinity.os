@@ -9,6 +9,11 @@ mod installer_template;
 mod kit_tokens;
 #[path = "../kernel/ui/panel_recipe.rs"]
 mod panel_recipe;
+#[path = "../kernel/ui/geometry.rs"]
+pub mod geometry;
+mod ui { pub use crate::geometry; }
+#[path = "../kernel/ui/window_controls.rs"]
+mod window_controls;
 
 use std::process::ExitCode;
 use std::io::Read;
@@ -26,6 +31,7 @@ fn valid_payload(kind: &str, bytes: &[u8]) -> bool {
         "settings" => installer_template::InstallerTemplate::parse_settings(bytes).is_ok(),
         "tokens" => kit_tokens::decode(bytes).is_some(),
         "styles" => panel_recipe::decode_styles(bytes).is_some(),
+        "window-control-styles" => bytes.len() == window_controls::STYLE_ATLAS_BYTES,
         _ => false,
     }
 }
@@ -37,10 +43,10 @@ fn valid_payload(kind: &str, bytes: &[u8]) -> bool {
 fn main() -> ExitCode {
     let mut arguments = std::env::args_os().skip(1);
     let (Some(kind), Some(path), None) = (arguments.next(), arguments.next(), arguments.next()) else {
-        eprintln!("usage: ui-payload-validator <boot|template|settings|tokens|styles> <file>");
+        eprintln!("usage: ui-payload-validator <boot|template|settings|tokens|styles|window-control-styles> <file>");
         return ExitCode::from(2);
     };
-    let Some(kind) = kind.to_str().filter(|kind| matches!(*kind, "desktop" | "login" | "boot" | "template" | "settings" | "tokens" | "styles")) else {
+    let Some(kind) = kind.to_str().filter(|kind| matches!(*kind, "desktop" | "login" | "boot" | "template" | "settings" | "tokens" | "styles" | "window-control-styles")) else {
         eprintln!("Unsupported UI payload kind");
         return ExitCode::from(2);
     };

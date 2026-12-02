@@ -638,6 +638,8 @@ pub(crate) fn run()->Result<(),String> {
             if data.len()!=112*416*4 {return Err("Invalid assistant artwork dimensions".into());}
         }else if base==b"window-controls-v1.rgba" {
             if data.len()!=3*96*96*4 {return Err("Invalid window control artwork dimensions".into());}
+        }else if base==b"window-control-styles-v1.rgba" {
+            if data.len()!=crate::ui::app_launcher::window_controls::STYLE_ATLAS_BYTES {return Err("Invalid window control style atlas dimensions".into());}
         }else if base==b"app-design.bin" {
             if data.len()!=1536 || data.chunks_exact(128).any(|r|r[0]>96 || r[6]>1) {return Err("Invalid application title projection".into());}
         }else if base==b"uikit-styles.bin" {

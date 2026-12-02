@@ -20,6 +20,7 @@ BUILDERS = {
     "tools/build-access-artwork.py": ["eclipse-access-glyphs-v1.rgba", "eclipse-access-wallpaper-v1.bmp"],
     "tools/build-browser-glyphs.py": ["browser-glyphs-v1.rgba"],
     "tools/build-window-controls.py": ["window-controls-v1.rgba"],
+    "tools/build-window-control-styles.py": ["window-control-styles-v1.rgba"],
     "tools/build-assistant-artwork.py": ["ai-window-tab-v1.rgba"],
     "tools/build-wait-artwork.py": ["wait-orbit-v2.rgba"],
     "tools/build-browser-welcome-artwork.py": ["browser-welcome-hero-v1.bmp"],
@@ -77,10 +78,10 @@ def style_bytes(document):
     styles = document.get("styles", [])
     if styles is None:
         styles = []
-    if not isinstance(styles, list) or len(styles) not in (0, 6, 7, 8):
-        raise ValueError("UIKit styles require six to eight surface recipes")
+    if not isinstance(styles, list) or len(styles) not in (0, 6, 7, 8, 9):
+        raise ValueError("UIKit styles require six to nine surface recipes")
     styles = list(styles or [{} for _ in range(6)])
-    while len(styles) < 8:
+    while len(styles) < 9:
         styles.append({})
     records = bytearray()
     for index, style in enumerate(styles):
@@ -89,6 +90,8 @@ def style_bytes(document):
         material, corners, radius = (style.get(key, 0) for key in ("material", "corners", "radius"))
         if any(type(value) is not int for value in (material, corners, radius)) or not 0 <= material <= 28 or not 0 <= corners <= 2 or not 0 <= radius <= 40:
             raise ValueError("UIKit material, corners or radius is outside its native range")
+        if index == 8 and material != 0 and not 4 <= material <= 13:
+            raise ValueError("Window controls require authored artwork or one of the ten control styles")
         flags = 0
         colors = []
         for bit, key in ((1, "fill"), (2, "border")):
@@ -99,7 +102,7 @@ def style_bytes(document):
                 flags |= bit
             colors.append(color or 0)
         records.extend(struct.pack("<4B2I", material, corners, radius, flags, *colors))
-    return b"IUISTY01" + struct.pack("<HH", 1, 8) + records
+    return b"IUISTY01" + struct.pack("<HH", 1, 9) + records
 
 # ------------------------=
 # FUNC: native_bitmap

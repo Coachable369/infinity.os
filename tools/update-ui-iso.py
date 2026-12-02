@@ -360,12 +360,21 @@ def artifact_receipt(path):
 
 # ------------------------=
 # FUNC: compiled_ui_inventory
-# DESC: Records versioned header metadata for native-validated UI payloads without duplicating the native schema decoder.
+# DESC: Records header or fixed-atlas metadata for native-validated UI payloads without duplicating the native schema decoder.
 # ------------------=
 def compiled_ui_inventory(payloads):
     result = {}
     for path in payloads:
         before = file_identity(path)
+        if path.name == "window-control-styles-v1.rgba":
+            record = artifact_receipt(path)
+            if file_identity(path) != before:
+                raise RuntimeError(f"UI payload changed while recording publication evidence: {path}")
+            result[path.relative_to(ROOT).as_posix()] = {
+                **record, "format_version": 1, "encoding": "rgba8",
+                "families": 10, "states": 3, "cell_width": 96, "cell_height": 96,
+            }
+            continue
         with path.open("rb") as source:
             header = source.read(12)
         if path.name in ("desktop-screens.iuit", "login-screens.iuit", "boot-screens.iuit", "installer-screens.iuit", "configuration-screens.iuit", "settings-screens.iuit"):
@@ -659,6 +668,7 @@ def update_iso(iso, target):
             require_architecture(source.read(65536), target)
         templates = [ROOT / f"assets/boot/{name}-screens.iuit" for name in ("installer", "configuration", "settings", "boot", "login", "desktop")]
         styles = [ROOT / f"assets/ui-design-kit/default/uikit-{name}.bin" for name in ("tokens", "styles")]
+        styles.append(ROOT / "assets/ui-design-kit/default/window-control-styles-v1.rgba")
         verify_embedded_ui(live_kernel, [*templates, *styles])
         verify_embedded_ui(installed_kernel, [*templates[1:], *styles])
         compiled_ui = compiled_ui_inventory([*templates, *styles])

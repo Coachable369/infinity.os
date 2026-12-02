@@ -27,7 +27,7 @@ fn button_cloud(width:usize,height:usize,x:usize,y:usize)->Rgb {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Surface { Frame, WindowFill, Panel, Primary, Secondary, Field, Current, Inactive }
 
-pub const STYLE_COUNT: usize = 8;
+pub const STYLE_COUNT: usize = 9;
 pub const STYLE_BYTES: usize = 12 + STYLE_COUNT * 12;
 #[used]
 static STYLE_PAYLOAD: &[u8] = include_bytes!("../../assets/ui-design-kit/default/uikit-styles.bin");
@@ -50,17 +50,18 @@ impl SurfaceStyle {
 // DESC: Rejects malformed surface records atomically before exposing geometry, material or optional tint overrides.
 // ------------------=
 pub const fn decode_styles(bytes: &[u8]) -> Option<[SurfaceStyle; STYLE_COUNT]> {
-    if bytes.len() != 84 && bytes.len() != 96 && bytes.len() != STYLE_BYTES { return None; }
+    if bytes.len() != 84 && bytes.len() != 96 && bytes.len() != 108 && bytes.len() != STYLE_BYTES { return None; }
     let magic = b"IUISTY01";
     let mut i = 0;
     while i < 8 { if bytes[i] != magic[i] { return None; } i += 1; }
-    if bytes[8] != 1 || bytes[9] != 0 || (bytes[10] < 6 || bytes[10] > 8) || bytes[11] != 0 { return None; }
+    if bytes[8] != 1 || bytes[9] != 0 || (bytes[10] < 6 || bytes[10] > STYLE_COUNT as u8) || bytes[11] != 0 { return None; }
     let mut result = [SurfaceStyle::AUTHORED; STYLE_COUNT];
     i = 0;
     if bytes.len() != 12 + bytes[10] as usize * 12 { return None; }
     while i < bytes[10] as usize {
         let at = 12 + i * 12;
         if bytes[at] > 28 || bytes[at+1] > 2 || bytes[at+2] > 40 || bytes[at+3] & !3 != 0 { return None; }
+        if i==8 && bytes[at]!=0 && (bytes[at]<4 || bytes[at]>13) { return None; }
         let fill = u32::from_le_bytes([bytes[at+4], bytes[at+5], bytes[at+6], bytes[at+7]]);
         let border = u32::from_le_bytes([bytes[at+8], bytes[at+9], bytes[at+10], bytes[at+11]]);
         result[i] = SurfaceStyle { material: bytes[at], corners: bytes[at+1], radius: bytes[at+2],
@@ -102,6 +103,18 @@ pub fn task_tray_style() -> SurfaceStyle {
     let bytes=STYLE_PAYLOAD;
     let style=decode_styles(bytes).map(|styles|styles[6]).unwrap_or(SurfaceStyle::AUTHORED);
     resolve_task_tray_style(style,surface_style(Surface::Panel))
+}
+
+// ------------------------=
+// FUNC: window_control_style
+// DESC: Loads the independent global window-control recipe while retaining authored controls for older saved kits.
+// ------------------=
+pub fn window_control_style() -> SurfaceStyle {
+    #[cfg(studio_native_preview)]
+    let bytes=crate::studio_native_render::asset_override(b"uikit-styles.bin").unwrap_or(STYLE_PAYLOAD);
+    #[cfg(not(studio_native_preview))]
+    let bytes=STYLE_PAYLOAD;
+    decode_styles(bytes).map(|styles|styles[8]).unwrap_or(SurfaceStyle::AUTHORED)
 }
 
 // ------------------------=

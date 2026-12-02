@@ -1398,12 +1398,19 @@ fn installed_system_hit_geometry_test() {
         square.desktop_target(445, 510, 30, 500, true, false),
         Some(DesktopTarget::HomeControl(2))
     );
+    let (left,top,width,height)=square.home_window_geometry(30,500,false);
+    let home=Rect{x:left as i32,y:top as i32,width:width as u32,height:height as u32};
+    let sidebar=square.navigator_sidebar_row(home,0);
     assert_eq!(
-        square.desktop_target(60, 570, 30, 500, true, false),
+        square.desktop_target((sidebar.x+sidebar.width as i32/2)*1000/1600,
+            (sidebar.y+sidebar.height as i32/2)*1000/1600,30,500,true,false),
         Some(DesktopTarget::HomeSidebar(0))
     );
+    let contents=square.navigator_contents(home);
+    let item_x=contents.x+(32*square.scale()) as i32;
+    let item_y=contents.y+((ui::system_layout::NAVIGATOR_CONTENT_INSET+4)*square.scale()) as i32;
     assert_eq!(
-        square.desktop_target(170, 560, 30, 500, true, false),
+        square.desktop_target(item_x*1000/1600,item_y*1000/1600,30,500,true,false),
         Some(DesktopTarget::HomeItem(0))
     );
     let dock = ui::desktop_template::dock_scene().and_then(|scene|

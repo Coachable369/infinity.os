@@ -70,7 +70,7 @@ class UIKitDocumentTests(unittest.TestCase):
     # ------------------=
     def test_surface_style_binary(self):
         defaults = COMPILER.style_bytes({})
-        self.assertEqual(defaults, b"IUISTY01" + struct.pack("<HH", 1, 8) + bytes(96))
+        self.assertEqual(defaults, b"IUISTY01" + struct.pack("<HH", 1, 9) + bytes(108))
         styles = [dict(material=0, corners=0, radius=0) for _ in range(6)]
         styles[2] = dict(material=2, corners=2, radius=24, fill=0x80123456, border=0xffabcdef)
         data = COMPILER.style_bytes(dict(styles=styles))
@@ -89,6 +89,30 @@ class UIKitDocumentTests(unittest.TestCase):
             selected[3] = dict(material=material, corners=2, radius=24)
             encoded = COMPILER.style_bytes(dict(styles=selected))
             self.assertEqual(struct.unpack_from("<4B2I", encoded, 48), (material, 2, 24, 0, 0, 0))
+
+    # ------------------------=
+    # FUNC: test_window_control_style_compatibility
+    # DESC: Preserves old surface records and independently serializes each global window-control family.
+    # ------------------=
+    def test_window_control_style_compatibility(self):
+        for count in (6, 7, 8):
+            legacy = [dict(material=index % 4) for index in range(count)]
+            encoded = COMPILER.style_bytes(dict(styles=legacy))
+            self.assertEqual(struct.unpack_from("<HH", encoded, 8), (1, 9))
+            self.assertEqual(encoded[108:120], bytes(12))
+            self.assertEqual([encoded[12 + index * 12] for index in range(count)],
+                             [index % 4 for index in range(count)])
+        for material in range(4, 14):
+            selected = [{} for _ in range(9)]
+            selected[8] = dict(material=material)
+            encoded = COMPILER.style_bytes(dict(styles=selected))
+            self.assertEqual(encoded[12:108], bytes(96))
+            self.assertEqual(struct.unpack_from("<4B2I", encoded, 108), (material, 0, 0, 0, 0, 0))
+        for material in (1, 2, 3, 14, 15, 24, 28):
+            selected = [{} for _ in range(9)]
+            selected[8] = dict(material=material)
+            with self.assertRaises(ValueError):
+                COMPILER.style_bytes(dict(styles=selected))
 
     # ------------------------=
     # FUNC: test_exact_cell_pixels

@@ -101,6 +101,7 @@ private struct StudioToolbar: View {
             Divider().frame(height: 28)
             GlobalButtonStylePicker(store: kit)
             GlobalWindowFrameEditor(store: kit)
+            GlobalWindowControlStylePicker(store: kit)
             GlobalTaskTrayStylePicker(store: kit)
             if !store.editingApps && !store.editingUIKit && !store.editingMenu && store.selectedCollection == .desktop {
                 Button(action: store.editInfinityMenu) {

@@ -157,7 +157,7 @@ enum UIKitCornerStyle: Int, Codable, CaseIterable, Identifiable, Hashable {
     }
 }
 
-/// Ordered global native records: frame, window fill, panel, primary, secondary, field.
+/// Ordered native records: frame, fill, panel, primary, secondary, field, tray, tray hover, window controls.
 struct UIKitSurfaceStyle: Codable, Equatable, Hashable {
     var material: UIKitSurfaceMaterial = .authored
     var corners: UIKitCornerStyle = .authored
@@ -166,7 +166,7 @@ struct UIKitSurfaceStyle: Codable, Equatable, Hashable {
     var border: UInt32? = nil
 
     static let authored = UIKitSurfaceStyle()
-    static let defaults = Array(repeating: UIKitSurfaceStyle(), count: 8)
+    static let defaults = Array(repeating: UIKitSurfaceStyle(), count: 9)
 
     // ------------------------=
     // FUNC: index

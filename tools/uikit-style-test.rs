@@ -3,11 +3,52 @@ mod ui { pub use crate::panel_recipe; }
 #[path = "../kernel/ui/dock_material.rs"] mod dock_material;
 use panel_recipe::{Surface, SurfaceStyle, Material};
 
+#[cfg_attr(test,test)]
+// ------------------------=
+// FUNC: style_schema_compatibility
+// DESC: Verifies native style decoding, legacy-record migration and invalid window-control style rejection.
+// ------------------=
+fn style_schema_compatibility() {
+    let mut bytes=[0u8;panel_recipe::STYLE_BYTES];
+    bytes[..8].copy_from_slice(b"IUISTY01");
+    bytes[8]=1;bytes[10]=panel_recipe::STYLE_COUNT as u8;
+    let slot=12+2*12;
+    bytes[slot..slot+4].copy_from_slice(&[2,2,24,3]);
+    bytes[slot+4..slot+8].copy_from_slice(&0x80112233u32.to_le_bytes());
+    bytes[slot+8..slot+12].copy_from_slice(&0xffabcdefu32.to_le_bytes());
+    let decoded=panel_recipe::decode_styles(&bytes).unwrap();
+    assert_eq!(decoded[2],SurfaceStyle{material:2,corners:2,radius:24,fill:Some(0x80112233),border:Some(0xffabcdef)});
+    bytes[slot]=3;
+    assert_eq!(panel_recipe::decode_styles(&bytes).unwrap()[2].material,3);
+    for (at,value) in [(0,0),(8,2),(10,5),(12+1,3),(slot,29),(slot+1,3),(slot+2,41),(slot+3,4)] {
+        let mut invalid=bytes;invalid[at]=value;
+        assert!(panel_recipe::decode_styles(&invalid).is_none());
+    }
+    assert!(panel_recipe::decode_styles(&bytes[..bytes.len()-1]).is_none());
+    for count in 6..=8 {
+        let mut legacy=bytes[..12+count*12].to_vec();legacy[10]=count as u8;
+        let styles=panel_recipe::decode_styles(&legacy).unwrap();
+        assert_eq!(styles[2].material,3);
+        assert_eq!(styles[8],SurfaceStyle::AUTHORED);
+    }
+    for material in 4..=13 {
+        bytes[108]=material;
+        let styles=panel_recipe::decode_styles(&bytes).unwrap();
+        assert_eq!(styles[8].material,material);
+        assert_eq!(styles[2].material,3);
+    }
+    for material in [1,2,3,14,15,24,28] {
+        let mut invalid=bytes;invalid[108]=material;
+        assert!(panel_recipe::decode_styles(&invalid).is_none());
+    }
+}
+
 // ------------------------=
 // FUNC: main
 // DESC: Verifies native style decoding, unchanged authored pixels, real material/geometry transitions and antialiased image borders.
 // ------------------=
 fn main() {
+    style_schema_compatibility();
     let frame=(134,199,255);
     for old in [(33,58,85),(41,72,94),(43,80,104)] {
         assert_eq!(panel_recipe::legacy_panel_edge(old,frame),frame);
@@ -20,22 +61,6 @@ fn main() {
                 panel_recipe::pixel_authored(kind,131,67,x,y,material));
         }}
     }
-    let mut bytes=[0u8;panel_recipe::STYLE_BYTES];
-    bytes[..8].copy_from_slice(b"IUISTY01");
-    bytes[8]=1;bytes[10]=panel_recipe::STYLE_COUNT as u8;
-    let slot=12+2*12;
-    bytes[slot..slot+4].copy_from_slice(&[2,2,24,3]);
-    bytes[slot+4..slot+8].copy_from_slice(&0x80112233u32.to_le_bytes());
-    bytes[slot+8..slot+12].copy_from_slice(&0xffabcdefu32.to_le_bytes());
-    let decoded=panel_recipe::decode_styles(&bytes).unwrap();
-    assert_eq!(decoded[2],SurfaceStyle{material:2,corners:2,radius:24,fill:Some(0x80112233),border:Some(0xffabcdef)});
-    bytes[slot]=3;
-    assert_eq!(panel_recipe::decode_styles(&bytes).unwrap()[2].material,3);
-    for (at,value) in [(0,0),(8,2),(10,5),(12+1,2),(slot,4),(slot+1,3),(slot+2,41),(slot+3,4)] {
-        let mut invalid=bytes;invalid[at]=value;
-        assert!(panel_recipe::decode_styles(&invalid).is_none());
-    }
-    assert!(panel_recipe::decode_styles(&bytes[..bytes.len()-1]).is_none());
     let rounded=SurfaceStyle{corners:2,radius:32,..SurfaceStyle::AUTHORED};
     let square=SurfaceStyle{corners:1,..SurfaceStyle::AUTHORED};
     let matte=SurfaceStyle{material:2,..rounded};

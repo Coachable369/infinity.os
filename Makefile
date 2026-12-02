@@ -140,14 +140,17 @@ UIKIT_RUNTIME_ASSETS := assets/ui-design-kit/default/uikit-tokens.bin \
 	assets/ui-design-kit/default/eclipse-access-wallpaper-v1.bmp \
 	assets/ui-design-kit/default/browser-glyphs-v1.rgba \
 	assets/ui-design-kit/default/window-controls-v1.rgba \
+	assets/ui-design-kit/default/window-control-styles-v1.rgba \
 	assets/ui-design-kit/default/ai-window-tab-v1.rgba \
 	assets/ui-design-kit/default/wait-orbit-v2.rgba \
 	assets/ui-design-kit/default/browser-welcome-hero-v1.bmp
 UIKIT_SOURCES := assets/ui-design-kit/uikit.infinityui assets/ui-design-kit/uikit-catalog.json \
 	assets/ui-design-kit/uikit-baselines.json $(wildcard assets/ui-design-kit/default/*.png) \
+	assets/ui-design-kit/default/window-control-styles/catalog.json \
+	$(wildcard assets/ui-design-kit/default/window-control-styles/*-source.png) \
 	$(shell find assets/ui-design-kit/overrides -type f 2>/dev/null) \
 	tools/compile-uikit.py tools/build-sapphire-artwork.py tools/build-precision-artwork.py tools/build-access-artwork.py \
-	tools/build-browser-glyphs.py tools/build-window-controls.py tools/build-assistant-artwork.py \
+	tools/build-browser-glyphs.py tools/build-window-controls.py tools/build-window-control-styles.py tools/build-assistant-artwork.py \
 	tools/build-wait-artwork.py tools/build-browser-welcome-artwork.py
 DESIGN_KIT_ASSETS += $(UIKIT_RUNTIME_ASSETS)
 DESIGN_KIT_ASSETS += assets/ui-design-kit/uikit.infinityui assets/ui-design-kit/uikit-catalog.json
@@ -329,7 +332,7 @@ uikit-document-test: $(UIKIT_RUNTIME_ASSETS) build/behavior-tests/ui-payload-val
 	rustc --edition=2021 -Awarnings tools/uikit-style-test.rs -o build/behavior-tests/uikit-style-test
 	build/behavior-tests/uikit-style-test
 
-build/behavior-tests/ui-payload-validator: tools/ui-payload-validator.rs kernel/ui/bitmap.rs kernel/ui/installer_template.rs kernel/ui/kit_tokens.rs kernel/ui/panel_recipe.rs assets/ui-design-kit/default/eclipse-precision-v1.rgba assets/ui-design-kit/default/uikit-tokens.bin assets/ui-design-kit/default/uikit-styles.bin
+build/behavior-tests/ui-payload-validator: tools/ui-payload-validator.rs kernel/ui/bitmap.rs kernel/ui/installer_template.rs kernel/ui/kit_tokens.rs kernel/ui/panel_recipe.rs kernel/ui/window_controls.rs kernel/ui/geometry.rs assets/ui-design-kit/default/eclipse-precision-v1.rgba assets/ui-design-kit/default/uikit-tokens.bin assets/ui-design-kit/default/uikit-styles.bin assets/ui-design-kit/default/window-controls-v1.rgba assets/ui-design-kit/default/window-control-styles-v1.rgba
 	@mkdir -p build/behavior-tests
 	@rustc --edition=2021 -Awarnings -O tools/ui-payload-validator.rs -o $@
 
@@ -338,7 +341,7 @@ build/behavior-tests/libinfinity_browser_core.rlib: $(wildcard sdk/infinity-brow
 	@rustc --edition=2021 --crate-name infinity_browser_core --crate-type rlib -C opt-level=z sdk/infinity-browser-core/lib.rs -o $@
 
 .PHONY: studio-native-renderer
-studio-native-renderer: build/behavior-tests/libinfinity_browser_core.rlib assets/ui-design-kit/default/stop-audio-v1.bmp
+studio-native-renderer: build/behavior-tests/libinfinity_browser_core.rlib assets/ui-design-kit/default/stop-audio-v1.bmp assets/ui-design-kit/default/window-control-styles-v1.rgba
 	@rustc --edition=2021 -O -Awarnings --cfg studio_native_preview --extern infinity_browser_core=build/behavior-tests/libinfinity_browser_core.rlib tools/active-painter-test.rs -o build/behavior-tests/infinity-studio-native-renderer
 
 .PHONY: settings-action-test

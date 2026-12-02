@@ -18,6 +18,7 @@ if [[ "${1:-}" == --clean ]]; then
 fi
 app_dir="$repo_dir/builds/InfinityOS Installer Studio.app"
 contents_dir="$app_dir/Contents"
+cp "$repo_dir/assets/ui-design-kit/default/window-control-styles-v1.rgba" "$script_dir/Sources/InfinityInstallerStudio/Resources/window-control-styles-v1.rgba"
 binary_dir="$(swift build "${swift_paths[@]}" --package-path "$script_dir" -c release --show-bin-path)"
 
 mkdir -p "$studio_work/behavior-tests"
@@ -30,6 +31,8 @@ rustc --edition=2021 -O "$repo_dir/tools/studio-precision-parity.rs" -o "$studio
 "$studio_work/behavior-tests/studio-precision-parity" "$studio_work/behavior-tests/studio-precision.parity"
 python3 "$repo_dir/tools/studio-image-parity.py"
 if [[ "${1:-}" != --skip-tests ]]; then
+    rustc --edition=2021 -O --test "$repo_dir/tools/window-controls-test.rs" -o "$studio_work/behavior-tests/window-controls-test"
+    (cd "$repo_dir" && "$studio_work/behavior-tests/window-controls-test" --test-threads=1)
     swift test "${swift_paths[@]}" --package-path "$script_dir"
 fi
 swift build "${swift_paths[@]}" --package-path "$script_dir" -c release
@@ -46,6 +49,7 @@ resource_bundle="$binary_dir/InfinityInstallerStudio_InfinityInstallerStudio.bun
 if [[ -d "$resource_bundle" ]]; then
     cp -R "$resource_bundle" "$contents_dir/Resources/"
 fi
+cmp "$repo_dir/assets/ui-design-kit/default/window-control-styles-v1.rgba" "$contents_dir/Resources/InfinityInstallerStudio_InfinityInstallerStudio.bundle/window-control-styles-v1.rgba"
 
 icon_source="$script_dir/Sources/InfinityInstallerStudio/Resources/InstallerStudioIcon-v1.png"
 iconset_dir="$(mktemp -d)/InstallerStudioIcon.iconset"

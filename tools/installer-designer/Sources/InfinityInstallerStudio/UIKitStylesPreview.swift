@@ -441,7 +441,7 @@ struct GlobalWindowFrameEditor: View {
 private struct UIKitPreviewPressedKey: EnvironmentKey {
     static let defaultValue = false
 }
-private extension EnvironmentValues {
+extension EnvironmentValues {
     var uiKitPreviewPressed: Bool {
         get { self[UIKitPreviewPressedKey.self] }
         set { self[UIKitPreviewPressedKey.self] = newValue }

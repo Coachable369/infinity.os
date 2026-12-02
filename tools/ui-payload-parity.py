@@ -15,12 +15,13 @@ PAYLOAD_KINDS = {
     "settings-screens.iuit": "settings",
     "uikit-tokens.bin": "tokens",
     "uikit-styles.bin": "styles",
+    "window-control-styles-v1.rgba": "window-control-styles",
 }
 
 
 # ------------------------=
 # FUNC: verify_embedded_ui
-# DESC: Uses the native decoders before requiring exact current IUIT, palette and style bytes in a consuming kernel.
+# DESC: Uses native format contracts before requiring exact current screen, palette, style and window-control atlas bytes in a consuming kernel.
 # ------------------=
 def verify_embedded_ui(kernel, payloads, checkpoint=None, *, snapshot=None):
     captured = {path: path.read_bytes() if snapshot is None else snapshot[path] for path in payloads}
@@ -49,6 +50,7 @@ def verify_embedded_ui(kernel, payloads, checkpoint=None, *, snapshot=None):
 def verify_kernel_pair(live, installed, root=ROOT):
     screens = [root / f"assets/boot/{name}-screens.iuit" for name in ("installer", "configuration", "settings", "boot", "login", "desktop")]
     styles = [root / f"assets/ui-design-kit/default/uikit-{name}.bin" for name in ("tokens", "styles")]
+    styles.append(root / "assets/ui-design-kit/default/window-control-styles-v1.rgba")
     snapshot = {path: path.read_bytes() for path in [*screens, *styles]}
     verify_embedded_ui(live, [*screens, *styles], snapshot=snapshot)
     verify_embedded_ui(installed, [*screens[1:], *styles], snapshot=snapshot)
@@ -70,7 +72,7 @@ def main():
     args = parser.parse_args()
     subprocess.run(["make", "build/behavior-tests/ui-payload-validator"], cwd=ROOT, check=True)
     verify_kernel_pair(args.live, args.installed)
-    print("Live and installed screen, palette and surface-style bytes verified")
+    print("Live and installed screen, palette, surface-style and window-control atlas bytes verified")
 
 
 if __name__ == "__main__":

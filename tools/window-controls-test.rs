@@ -6,6 +6,69 @@ use geometry::{Point,Rect};
 
 #[test]
 // ------------------------=
+// FUNC: generated_families_preserve_circle_square_silhouettes
+// DESC: Verifies five circular and five square control families in every state, with empty Clear Outline centers and visible rings.
+// ------------------=
+fn generated_families_preserve_circle_square_silhouettes() {
+    for state in 0..3 {
+        for material in [4,5,6,11,13] {
+            for (x,y) in [(8,8),(87,8),(8,87),(87,87)] {
+                assert_eq!(controls::pixel_styled(96,x,y,state,0,0,false,material).3,0);
+            }
+        }
+        for material in [7,8,9,10,12] {
+            assert!(controls::pixel_styled(96,8,8,state,0,0,false,material).3>=128);
+        }
+        assert_eq!(controls::pixel_styled(96,48,48,state,0,0,false,11).3,0);
+        assert!(controls::pixel_styled(96,48,1,state,0,0,false,11).3>0);
+    }
+}
+
+#[test]
+// ------------------------=
+// FUNC: generated_family_pixels_and_legacy_fallback
+// DESC: Verifies all generated families retain exact native colors, distinct states and authored fallback without changing hit geometry.
+// ------------------=
+fn generated_family_pixels_and_legacy_fallback() {
+    let atlas=include_bytes!("../assets/ui-design-kit/default/window-control-styles-v1.rgba");
+    let mut families=Vec::new();
+    let mut parity_pixels=Vec::new();
+    for material in 4..=13 {
+        let mut states=Vec::new();
+        for state in 0..3 {
+            let mut pixels=Vec::new();
+            for y in 0..96 {for x in 0..96 {
+                let at=((usize::from(material)-4)*3*96*96+state*96*96+y*96+x)*4;
+                let expected=if atlas[at+3]==0 {(0,0,0,0)} else {(atlas[at],atlas[at+1],atlas[at+2],atlas[at+3])};
+                assert_eq!(controls::pixel_styled(96,x,y,state,0,0,false,material),expected);
+            }}
+            for size in [26,52] {
+                for y in 0..size {for x in 0..size {
+                    let pixel=controls::pixel_styled(size,x,y,state,0x091522,0x245ad4,false,material);
+                    assert_eq!(pixel,controls::pixel_styled(size,x,y,state,0xffffff,0,true,material));
+                    pixels.push(pixel);
+                    parity_pixels.extend_from_slice(&[pixel.0,pixel.1,pixel.2,pixel.3]);
+                }}
+                assert_eq!(controls::pixel_styled(size,size,0,state,0,0,false,material),(0,0,0,0));
+            }
+            assert!(pixels.iter().any(|pixel|pixel.3>0));
+            states.push(pixels);
+        }
+        assert_ne!(states[0],states[1]);assert_ne!(states[1],states[2]);
+        assert!(!families.contains(&states[0]));families.push(states.remove(0));
+    }
+    std::fs::create_dir_all("build/validation").unwrap();
+    std::fs::write("build/validation/window-control-styles-samples.rgba",parity_pixels).unwrap();
+    for material in [0,1,3,14,28,255] {
+        for state in 0..3 {for y in 0..26 {for x in 0..26 {
+            assert_eq!(controls::pixel_styled(26,x,y,state,0x091522,0x245ad4,false,material),
+                controls::pixel(26,x,y,state,0x091522,0x245ad4,false));
+        }}}
+    }
+}
+
+#[test]
+// ------------------------=
 // FUNC: geometry_states_and_theme_pixels
 // DESC: Verifies hit bounds, finite hover damage, authored alpha, and distinct states for every palette combination.
 // ------------------=

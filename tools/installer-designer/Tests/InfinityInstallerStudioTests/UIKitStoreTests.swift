@@ -60,7 +60,7 @@ final class UIKitStoreTests: XCTestCase {
         XCTAssertEqual(loaded.document.styles[7], hover)
         let data = try Data(contentsOf: root.appending(path: "assets/ui-design-kit/default/uikit-styles.bin"))
         XCTAssertEqual(data, try loaded.document.runtimeStyles())
-        XCTAssertEqual(data.count, 108)
+        XCTAssertEqual(data.count, 120)
         XCTAssertEqual(Array(data[36..<48]), [2, 1, 0, 3, 0x56, 0x34, 0x12, 0x80, 0xef, 0xcd, 0xab, 0xff])
         XCTAssertEqual(Array(data[48..<52]), [1, 2, 18, 2])
         loaded.resetSurfaceStyle(2)

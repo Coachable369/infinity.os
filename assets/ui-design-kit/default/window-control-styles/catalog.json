@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "generator": "built-in imagegen",
+  "reference": "../style-collection/buttons-v2-reference.png",
+  "families": [
+    {
+      "id": "optical",
+      "name": "Optical Glass",
+      "material": 4,
+      "radius": 0.5,
+      "source": "optical-source.png"
+    },
+    {
+      "id": "liquid",
+      "name": "Liquid Pill",
+      "material": 5,
+      "radius": 0.5,
+      "source": "liquid-source.png"
+    },
+    {
+      "id": "frosted",
+      "name": "Frosted Slate",
+      "material": 6,
+      "radius": 0.5,
+      "source": "frosted-source.png"
+    },
+    {
+      "id": "solid",
+      "name": "Solid Sapphire",
+      "material": 7,
+      "radius": 0.14,
+      "source": "solid-source.png"
+    },
+    {
+      "id": "porcelain",
+      "name": "Porcelain",
+      "material": 8,
+      "radius": 0.2,
+      "source": "porcelain-source.png"
+    },
+    {
+      "id": "carbon",
+      "name": "Carbon",
+      "material": 9,
+      "radius": 0.09,
+      "source": "carbon-source.png"
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora Silk",
+      "material": 10,
+      "radius": 0.26,
+      "source": "aurora-source.png"
+    },
+    {
+      "id": "outline",
+      "name": "Clear Outline",
+      "material": 11,
+      "radius": 0.5,
+      "source": "outline-source.png"
+    },
+    {
+      "id": "floating",
+      "name": "Floating Surface",
+      "material": 12,
+      "radius": 0.24,
+      "source": "floating-source.png"
+    },
+    {
+      "id": "tinted",
+      "name": "Tinted Glass",
+      "material": 13,
+      "radius": 0.5,
+      "source": "tinted-source.png"
+    }
+  ]
+}

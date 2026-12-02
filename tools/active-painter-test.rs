@@ -463,7 +463,7 @@ fn main() {
     }
     if std::env::args().any(|arg|arg=="--file-preview-only") {file_preview_proof::render();return;}
     if std::env::args().any(|arg|arg=="--window-controls-only") {
-        window_controls_test();window_control_states_proof();return;
+        window_controls_test();window_control_states_proof();window_control_style_proof();return;
     }
     file_preview_proof::render();
     task_management_native_render_tests::verify();
@@ -1153,11 +1153,16 @@ fn window_controls_test() {
                     template_typography: [0; 3], recording_surface: true,
                 };
                 display.window_control(8, 8, size, index, maximized);
+                let material=ui::panel_recipe::window_control_style().material;
+                let center=ui::app_launcher::window_controls::pixel_styled(size,size/2,size/2,0,
+                    display.active_primary_rgb(),display.active_accent_rgb(),index==2,material);
+                let luminance=(u32::from(center.0)*54+u32::from(center.1)*183+u32::from(center.2)*19)/256;
+                let glyph=if material==8 || luminance>150 {0x24190f}else{0xfcf2e2};
                 let mut glyph_pixels = 0;
                 for y in 8 + size / 4..8 + size * 3 / 4 + 1 {
                     for x in 8 + size / 4..8 + size * 3 / 4 + 1 {
                         let pixel = pixels[y * 128 + x];
-                        if pixel & 255 > 200 && pixel >> 24 == 255 {
+                        if pixel & 0xffffff == glyph && pixel >> 24 == 255 {
                             glyph_pixels += 1;
                         }
                     }
@@ -1223,6 +1228,31 @@ fn window_control_states_proof() {
     let mut ppm=format!("P6\n{width} {height}\n255\n").into_bytes();
     for pixel in pixels {ppm.extend_from_slice(&[pixel as u8,(pixel>>8) as u8,(pixel>>16) as u8]);}
     std::fs::write("build/window-control-states-proof.ppm",ppm).unwrap();
+}
+
+// ------------------------=
+// FUNC: window_control_style_proof
+// DESC: Renders every global family and state with production minimize/maximize/restore/close glyphs at native control scale.
+// ------------------=
+fn window_control_style_proof() {
+    let (width,height)=(824,820);
+    let mut pixels=vec![0x00221509u32;width*height];
+    let mut display=DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
+        render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:true};
+    for material in 4..=13 {
+        for state in 0..3 {
+            for (slot,(index,maximized)) in [(0,false),(1,false),(1,true),(2,false)].into_iter().enumerate() {
+                let (x,y)=(24+(state*4+slot)*64,20+(usize::from(material)-4)*80);
+                display.window_control_state_styled(x,y,52,index,maximized,state,material);
+                if material==8 {
+                    assert!((y+12..y+40).any(|py|(x+12..x+40).any(|px|pixels[py*width+px]&0xffffff==0x24190f)));
+                }
+            }
+        }
+    }
+    let mut ppm=format!("P6\n{width} {height}\n255\n").into_bytes();
+    for pixel in pixels {ppm.extend_from_slice(&[pixel as u8,(pixel>>8) as u8,(pixel>>16) as u8]);}
+    std::fs::write("build/window-control-styles-proof.ppm",ppm).unwrap();
 }
 
 // ------------------------=

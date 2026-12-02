@@ -34,22 +34,31 @@ impl super::DisplayDevice {
     // DESC: Shares Studio's authored control pixels when an application retains a larger accessible hit rectangle.
     // ------------------=
     pub(super) fn window_control_state(&mut self,x:usize,y:usize,size:usize,index:usize,maximized:bool,state:usize) {
+        let material=crate::ui::panel_recipe::window_control_style().material;
+        self.window_control_state_styled(x,y,size,index,maximized,state,material);
+    }
+
+    // ------------------------=
+    // FUNC: window_control_state_styled
+    // DESC: Paints the selected shared plate and semantic glyph through the same native path used for Studio state previews.
+    // ------------------=
+    pub(super) fn window_control_state_styled(&mut self,x:usize,y:usize,size:usize,index:usize,maximized:bool,state:usize,material:u8) {
         use crate::ui::app_launcher::window_controls as controls;
         let primary=self.active_primary_rgb();
         let accent=self.active_accent_rgb();
         let unit = (size / 20).max(1);
         let Some(clip)=self.clipped_render_region(x,y,size,size) else {return;};
         for py in clip.top-y..clip.bottom-y {for px in clip.left-x..clip.right-x {
-            let (r,g,b,a)=controls::pixel(size,px,py,state,primary,accent,index==2);
+            let (r,g,b,a)=controls::pixel_styled(size,px,py,state,primary,accent,index==2,material);
             if a!=0 {self.blend_color_unchecked(x+px,y+py,r,g,b,a);}
         }}
         self.mark_dirty_rect(clip.left,clip.top,clip.right-clip.left,clip.bottom-clip.top);
         let cx = (x + size / 2) as i32;
         let cy = (y + size / 2) as i32;
         let r = (size / 5).max(3) as i32;
-        let center=controls::pixel(size,size/2,size/2,state,primary,accent,index==2);
+        let center=controls::pixel_styled(size,size/2,size/2,state,primary,accent,index==2,material);
         let luminance=(u32::from(center.0)*54+u32::from(center.1)*183+u32::from(center.2)*19)/256;
-        let color = if luminance>150 {(15,25,36)}else{(226,242,252)};
+        let color = if material==8 || luminance>150 {(15,25,36)}else{(226,242,252)};
         match index {
             0 => {
                 for offset in 0..unit as i32 {

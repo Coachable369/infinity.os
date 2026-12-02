@@ -38,6 +38,40 @@ private actor ControlledNativeRenderer: NativePreviewRunning {
 
 final class NativePreviewTests: XCTestCase {
     // ------------------------=
+    // FUNC: testWindowControlDraftReachesProductionTitle
+    // DESC: Passes unsaved global control styles and the new atlas to the production painter and verifies all ten families change only control pixels.
+    // ------------------=
+    @MainActor func testWindowControlDraftReachesProductionTitle() async throws {
+        let store = TemplateStore(); store.projectRoot = root
+        store.appDesigns.selectedID = "editor"
+        let screen = try XCTUnwrap(store.appScenes.selected("editor"))
+        let runner = NativePreviewRunner()
+        store.uiKit.applyWindowControlPreset(nil)
+        let original = try NativePreviewSnapshot.captureTitle(store, screen: screen, width: 680)
+        let before = try await runner.render(original)
+        XCTAssertEqual(original.styles[108], 0)
+        let asset = try XCTUnwrap(original.assets.first { $0.names == ["window-control-styles-v1.rgba"] })
+        XCTAssertEqual(asset.bytes.count, 10 * 3 * 96 * 96 * 4)
+        var rendered = Set<Data>()
+        for preset in WindowControlPreset.allCases {
+            store.uiKit.applyWindowControlPreset(preset)
+            let snapshot = try NativePreviewSnapshot.captureTitle(store, screen: screen, width: 680)
+            XCTAssertEqual(snapshot.styles[108], UInt8(preset.rawValue))
+            let frame = try await runner.render(snapshot)
+            XCTAssertNotEqual(frame.pixels, before.pixels)
+            rendered.insert(frame.pixels)
+            for offset in stride(from: 0, to: frame.pixels.count, by: 4) where frame.pixels[offset..<offset + 4] != before.pixels[offset..<offset + 4] {
+                let pixel = offset / 4, x = pixel % 680, y = pixel / 680
+                XCTAssertTrue((11..<37).contains(y))
+                XCTAssertTrue([574, 608, 642].contains { ($0..<$0 + 26).contains(x) })
+            }
+            store.uiKit.undo()
+            XCTAssertEqual(try NativePreviewSnapshot.captureTitle(store, screen: screen, width: 680), original)
+        }
+        XCTAssertEqual(rendered.count, 10)
+    }
+
+    // ------------------------=
     // FUNC: testSettingsTitleDraftIsClippedToHeader
     // DESC: Verifies a maximum-length draft changes only the title band and cannot overwrite window controls.
     // ------------------=
