@@ -67,9 +67,21 @@ def attended_activity(guest, now, due):
 def request(guest, harness, text, language, launch, timeout, directory, prior_source=None, python_live=False):
     directory.mkdir()
     before = state(guest, harness)
+    if before["active_goal"]:
+        guest.key("ctrl", "j")
+        guest.key("esc")
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            before = state(guest, harness)
+            if not before["active_goal"]:
+                break
+            time.sleep(.2)
+        else:
+            raise AssertionError({"previous_goal_still_active": before})
     build_before = harness.read(guest, "INFINITY_NATIVE_BUILD_SNAPSHOT", 10)[2]
     python_before = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)[2]
     guest.key("ctrl", "j")
+    guest.key("ctrl", "x")
     harness.ui.text(guest, text)
     guest.key("ret")
     started = time.monotonic()
@@ -89,6 +101,8 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                    "generation": progress, "editor_bytes": editor[7], "editor_fingerprint": editor[16]}
             log.write(json.dumps(row) + "\n")
             log.flush()
+            if row["elapsed_seconds"] > 30 and receipt["goal"] <= before["goal"]:
+                raise AssertionError({"new_goal_not_admitted": row, "previous_goal": before})
             if receipt["goal"] > before["goal"]:
                 if prior_source and receipt["bound_source"] == prior_source["source"] \
                         and receipt["version"] == prior_source["version"] \
