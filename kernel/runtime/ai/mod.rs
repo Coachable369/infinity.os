@@ -2066,7 +2066,7 @@ impl AiRuntime {
                         *slot=Some(goal);
                     }
                 }
-                self.stop_application_agent();
+                self.retire_goal_clients(goal,owner);
                 // The failed app is already retired by its owning lifecycle.
                 // Do not cancel a newer inference request or reopen the plan.
                 if self.intelligence_goal==Some(goal) {
@@ -2104,7 +2104,7 @@ impl AiRuntime {
         let Some(id)=self.intelligence_goal else{return false;};let owner=self.chat_owner;
         let origin=self.intelligence.inspect(id,owner).map(|plan|match plan.goal.origin{intelligence::RequestOrigin::Voice=>RequestOrigin::Voice,intelligence::RequestOrigin::Application(id)=>RequestOrigin::Application(id),intelligence::RequestOrigin::Text=>RequestOrigin::DesktopChat,intelligence::RequestOrigin::NativeService=>RequestOrigin::Model}).unwrap_or(RequestOrigin::DesktopChat);
         let mut executor=NativePlanExecutor{broker:&mut self.execution,active:&mut self.intelligence_execution,result:&mut self.intelligence_result,software:&mut self.software_execution,origin};
-        let Ok(summary)=self.intelligence.poll(id,owner,&intelligence::InstalledCapabilities,&mut executor,crate::ui::performance::monotonic_ns().unwrap_or(0))else{self.intelligence_goal=None;self.cancel_app_turn();self.stop_application_agent();self.chat.update_native_response(b"The goal stopped because its deadline or execution authority changed.");self.chat.generation_state=chat::GenerationState::Failed;return true;};
+        let Ok(summary)=self.intelligence.poll(id,owner,&intelligence::InstalledCapabilities,&mut executor,crate::ui::performance::monotonic_ns().unwrap_or(0))else{self.intelligence_goal=None;self.retire_goal_clients(id,owner);self.chat.update_native_response(b"The goal stopped because its deadline or execution authority changed.");self.chat.generation_state=chat::GenerationState::Failed;return true;};
         if self.intelligence_summary==Some(summary){return false;}self.intelligence_summary=Some(summary);self.intelligence_checkpoint_pending=true;
         match summary.state{
             intelligence::PlanState::Completed=>{
@@ -2116,7 +2116,7 @@ impl AiRuntime {
                 };
                 self.chat.update_native_response(message);self.chat.generation_state=chat::GenerationState::Complete;self.intelligence_goal=None;
             },
-            intelligence::PlanState::Failed=>{self.cancel_app_turn();self.stop_application_agent();self.chat.update_native_response(b"The goal stopped at a failed or unavailable step. Completed verified steps were preserved.");self.chat.generation_state=chat::GenerationState::Failed;self.intelligence_goal=None;},
+            intelligence::PlanState::Failed=>{self.retire_goal_clients(id,owner);self.chat.update_native_response(b"The goal stopped at a failed or unavailable step. Completed verified steps were preserved.");self.chat.generation_state=chat::GenerationState::Failed;self.intelligence_goal=None;},
             intelligence::PlanState::AwaitingApproval|intelligence::PlanState::Executing=>if let Some(plan)=self.intelligence.inspect(id,owner){self.chat.update_native_response(plan_text(plan).bytes());},
             _=>{},
         }true

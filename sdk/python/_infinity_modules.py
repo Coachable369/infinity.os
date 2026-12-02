@@ -475,6 +475,22 @@ def validate_generated_application(source, filename="<generated>"):
     local_names = {node.name for node in tree.body
                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
     rebound, wildcard = module_rebindings(tree)
+    # A common generated entrypoint calls the SDK alias without importing it.
+    # Limit this check to direct module startup calls. Dynamic namespace setup
+    # and nested lexical scopes require runtime resolution.
+    if not wildcard and "ui" not in rebound | local_names:
+        for statement in tree.body:
+            guarded = isinstance(statement, ast.If) and main_guard(statement.test)
+            entry = statement.body[0] if guarded else statement
+            if isinstance(entry, ast.Expr) and isinstance(entry.value, ast.Call) and qualified_name(
+                    entry.value.func) in ("ui.window", "ui.run"):
+                issue = requirement_issue(entry, filename, "ui",
+                    "undefined SDK name ui; import infinity as ui before using it")
+                issue["kind"] = "unbound_sdk_name"
+                raise IncompleteApplicationError((issue,))
+            # An earlier executable statement could install names dynamically.
+            if not scaffold_statement(statement, frozenset()):
+                break
     local_names = set() if wildcard else local_names - rebound
     explicit_empty = next((node for node in tree.body if isinstance(node, ast.Pass)
         or isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)

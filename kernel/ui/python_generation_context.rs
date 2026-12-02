@@ -82,6 +82,16 @@ fn word(text: &[u8], values: &[&[u8]]) -> bool {
 }
 
 // ------------------------=
+// FUNC: needs_service_reference
+// DESC: Includes the logging and networking API catalog when requested or used by the document.
+// ------------------=
+pub fn needs_service_reference(request: &[u8], source: &[u8]) -> bool {
+    word(request, &[b"log", b"logs", b"logging", b"logkit", b"network", b"networking",
+        b"networkkit", b"socket", b"tcp", b"tls", b"http", b"https", b"server", b"client"])
+        || imports(source, b"infinity_log") || imports(source, b"infinity_network")
+}
+
+// ------------------------=
 // FUNC: imports
 // DESC: Finds literal import roots outside Python comments and strings without importing or executing any source.
 // ------------------=

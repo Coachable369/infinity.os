@@ -36,6 +36,12 @@ def main():
     assert stub['issues'][0]['kind'] == 'whole_application_placeholder'
     assert stub['issues'][0]['line'] == 1 and stub['issues'][0]['column'] == 1
     inventory['modules'].append(dict(name='abc', included=True))
+    entry = b'if __name__ == "__main__":\n    ui.window("Counter", 320, 240)\n'
+    missing = validator.validate(entry, 'counter.py', inventory)
+    assert missing['syntax_valid'] and missing['dependencies_valid']
+    assert [(item['kind'], item['line']) for item in missing['issues']] == [('unbound_sdk_name', 2)]
+    for binding in (b'import infinity as ui\n', b'from infinity import *\n', b'ui = object()\n'):
+        assert validator.validate(binding + entry, 'counter.py', inventory)['implementation_lint_valid']
     inherited_stub = validator.validate(
         b'import abc\nclass Piece(abc.ABC):\n'
         b'    @abc.abstractmethod\n    def move(self):\n        pass\n'

@@ -53,6 +53,23 @@ impl AiRuntime {
         }
     }
     // ------------------------=
+    // FUNC: retire_goal_clients
+    // DESC: Releases only inference and interactive sessions bound to the retiring software goal.
+    // ------------------=
+    pub(super) fn retire_goal_clients(&mut self, goal: u64, owner: [u8; 16]) {
+        if self.app_workflow_goal == Some(goal) {
+            self.cancel_app_turn();
+        }
+        if let Some(agent) = &self.application_agent {
+            if self.software_execution(owner).is_some_and(|execution|
+                execution.goal == goal && execution.context == agent.context.instance
+                    && agent.context.owner == owner) {
+                self.stop_application_agent();
+            }
+        }
+    }
+
+    // ------------------------=
     // FUNC: record_application_receipt
     // DESC: Connects real granted application state and action receipts to the exact generating goal without creating execution authority.
     // ------------------=
