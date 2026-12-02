@@ -315,6 +315,11 @@ struct ElementInspector: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                if element.role == .loginAccount {
+                    Label("Selected account’s display name", systemImage: "person.crop.circle")
+                    Text("Studio shows a sample account. At sign-in, this button shows the last signed-in user or the first active account.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
                 TextEditor(text: stringBinding(\.text))
                     .disabled(element.role.hasNativeCaption && element.actionCaptionMode == .native)
                     .font(.body)
@@ -325,6 +330,7 @@ struct ElementInspector: View {
                         InfinityUIKit.Palette.nativePanelRaised,
                         in: RoundedRectangle(cornerRadius: InfinityUIKit.Metrics.controlRadius)
                     )
+                }
                 if element.role.hasNativeCaption && element.actionCaptionMode == .native {
                     Text("The OS supplies this text. Choose Authored caption to replace it.")
                         .font(.caption).foregroundStyle(.secondary)

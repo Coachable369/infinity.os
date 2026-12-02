@@ -377,7 +377,7 @@ pub(super) fn render_draft(bytes:&[u8],kind:u8,screen:u8,width:usize,height:usiz
         }
     } else if kind==4 {
         crate::ui::login_waves::publish(crate::ui::login_waves::Frame { time_ms:state.wave_time, level:state.wave_level });
-        if !target.login_template_scene_motion(bytes, b"Select an account", b"", focus,
+        if !target.login_template_scene_motion(bytes, b"Alex Morgan", b"", focus,
             Some(crate::ui::authentication_motion::presentation_at(phase.unwrap_or(0).min(2400) as u16))) {
             return Err("Native login scene rejected the template".into());
         }

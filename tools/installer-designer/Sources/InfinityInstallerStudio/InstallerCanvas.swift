@@ -933,7 +933,15 @@ private struct CanvasButtonPreview: View {
     }
 
     private var buttonLabel: some View {
-        Text(element.text)
+        let fontSize = max(6, CGFloat(element.fontSize) * canvasScale.height)
+        return HStack(spacing: fontSize / 2) {
+            if element.role == .loginAccount,
+               let icon = InfinityUIKit.EclipseAccess.glyph(4, projectRoot: projectRoot) {
+                Image(nsImage: icon).resizable().scaledToFit()
+                    .frame(width: fontSize * 1.5, height: fontSize * 1.5)
+            }
+            Text(element.role == .loginAccount ? "Alex Morgan" : element.text)
+        }
             .font(InfinityUIKit.EclipseAccess.font(size: max(6, CGFloat(element.fontSize) * canvasScale.height), semibold: true, projectRoot: projectRoot))
             .foregroundStyle(InfinityUIKit.EclipseAccess.text.color)
             .lineLimit(1)

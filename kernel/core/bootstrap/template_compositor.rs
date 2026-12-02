@@ -761,7 +761,15 @@ impl DisplayDevice {
             let previous=self.render_clip;
             self.intersect_render_clip(rect.left,rect.top,rect.width,rect.height);
             let caption=crate::ui::panel_recipe::button_caption(style,(element.caption_color[0],element.caption_color[1],element.caption_color[2]));
-            self.access_text(rect.left+rect.width.saturating_sub(width)/2,
+            let mut label_left = rect.left + rect.width.saturating_sub(width) / 2;
+            if element.role == InstallerTemplateRole::LoginAccount as u8 && !element.text.is_empty() {
+                let icon = (font * 3 / 2).min(rect.height / 2).min(rect.width / 4);
+                let gap = font / 2;
+                let left = rect.left + (rect.width.saturating_sub(icon + gap + width) / 2).max(gap);
+                self.access_glyph(left + icon / 2, rect.top + rect.height / 2, 4, icon, focused);
+                label_left = left + icon + gap;
+            }
+            self.access_text(label_left,
                 rect.top+rect.height.saturating_sub(font*7/6)/2,
                 element.text,caption.0,caption.1,caption.2,text_opacity,font,true);
             self.render_clip=previous;

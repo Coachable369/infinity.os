@@ -4302,6 +4302,10 @@ impl ConsoleRuntime {
             let _ = self.persist_desktop_layout();
             self.locked_desktop_layout.save(layout);
             self.mode = ConsoleMode::Locked;
+            self.system_step = crate::runtime::with_runtime(|r|
+                crate::runtime::face_login::account_selection(self.current_user, r.identity.user_count(),
+                    |index| r.identity.user_nth(index).map(|user| user.id))).unwrap_or(0);
+            self.system_focus = 1;
             self.session_idle.note_activity();
             self.reset_input();
             crate::output_text(if inactive {
@@ -7022,6 +7026,7 @@ impl ConsoleRuntime {
             return;
         }
         match self.system_focus {
+            0 if self.mode == ConsoleMode::Locked => { self.system_focus = 1; return; }
             0 => {
                 let count = crate::runtime::with_runtime(|runtime| runtime.identity.user_count())
                     .unwrap_or(0)

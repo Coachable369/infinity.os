@@ -248,7 +248,7 @@ impl ConsoleRuntime {
         self.settings_editing = false;
         self.desktop_app = DesktopAppKind::None;
         self.mode = ConsoleMode::Authentication;
-        self.system_step = 0;
+        self.system_step = crate::runtime::with_runtime(|r| r.identity.preferred_login_index()).unwrap_or(0);
         self.system_focus = 1;
         self.reset_input();
         self.synchronize_workplace();
