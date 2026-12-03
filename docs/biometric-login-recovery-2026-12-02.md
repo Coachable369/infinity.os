@@ -1,5 +1,61 @@
 # Voice and face login recovery
 
+## December 3: guest-only capture handoff
+
+The user requested an InfinityOS-only fix and an ARM-only ISO. VirtualBox,
+its configuration, and the running VM remain unchanged. The desktop direct
+audio pipeline, speech models and recognition implementation are unchanged.
+
+Previously, login renewed and drained the microphone while recognizing the
+already-complete two-second recording, potentially for the entire 45-second
+phrase phase. Login now closes capture immediately after filling its private
+recording. Recognition waits for confirmed physical shutdown; adapter lock
+contention leaves it pending for at most two seconds within the existing phase
+deadline. Failure to confirm shutdown fails the attempt without submitting PCM.
+
+Stopping capture retires its original capability. A separate, nondelegating
+capability authorizes recognition of the saved recording under the same login
+owner and expires no later than the existing phase deadline. Transcript delivery,
+cancellation, account changes and failures retire it. Login does not renew or
+read the microphone during recognition. Enrollment retains its existing capture
+session behavior.
+
+The phrase and speaker checks still use the exact same captured PCM and timestamp.
+Both must pass before fresh face verification for the selected account. A wrong
+phrase starts a fresh recording only after retiring recognition authority, and
+does not extend the original 90-second attempt. Thresholds are unchanged.
+
+The production coordinator harness (`tools/voice-identity-host-test.rs`) exercises
+the real login coordinator, capability manager, encrypted enrollment, PCM
+conversion and ordered proof with deterministic device, recognition and worker
+boundaries. The audio adapter harness separately exercises the production driver
+and handoff under actual adapter lock contention with a deterministic HDA device.
+These are behavioral checks, not speech-inference or installed-login acceptance.
+
+Focused runs passed through the build kit on December 3:
+
+| Scope | Result | Manifest in `builds/manifests/` |
+| --- | --- | --- |
+| Production login coordinator and included component tests | 21 passed | `20261203T182654490061Z-28843.json` |
+| Production audio adapter and handoff | 8 passed | `20261203T182530562641Z-28620.json` |
+| Existing speaker policy and combined login proof | 2 + 11 passed | `20261203T182347948043Z-28210.json` |
+
+The coordinator tests also exercise expiry between provider polling and transcript
+delivery. Delivery errors fail the attempt with the normal retry cooldown instead
+of reopening capture. A foreign provider's ready result, PCM and capability remain
+owned by that provider. The standard `voice-identity-test` target includes the new
+production coordinator harness.
+
+A December 3 read-only process sample again found the host capture connector
+spinning and guest threads waiting on its device lock. Evidence is retained at
+`builds/validation/biometric-login-dec03/virtualbox-before.sample.txt`; the
+contemporaneous screenshot displays the voice mismatch retry state. Neither
+proves the precise guest transition that triggered the host fault. This change
+removes unnecessary capture activity during recognition; it cannot release an
+already-deadlocked host lock or establish that all host capture triggers are
+eliminated. End-to-end spoken login on the new ARM image remains a separate
+acceptance item.
+
 ## Report and current host evidence
 
 The reported login button remains on “Checking your sign-in phrase…” after
@@ -42,8 +98,8 @@ install a repaired VirtualBox host library.
 - Retry deferred automatic admission after cleanup with the existing cooldown;
   never bypass password activity, account changes, or enrollment requirements.
 - Verify typed lifecycle/proof behavior and native/Studio button pixels.
-- Reproduce microphone-enabled installed login on a repaired host before
-  claiming the reported freeze resolved. Host-side acceptance remains separate
+- Exercise microphone-enabled installed login using the new guest image before
+  claiming the reported freeze resolved. Installed-runtime acceptance remains separate
   from source regression, kernel compilation, and installer packaging.
 
 ## Focused behavioral evidence
@@ -63,7 +119,7 @@ passed on December 2, recorded in
   release. Results are in `build/virtualbox-audio-fix/result.json`.
 
 These tests do not exercise a real microphone or verify login duration in an
-installed VM. The host application remains unchanged pending authorization.
+installed VM. The user declined host changes; the host application remains unchanged.
 
 The final recognition progression regression adds an eleventh typed login case:
 live foreign recognition stays owned by its caller, while the existing provider
@@ -116,5 +172,5 @@ copying the record and accept only matching sequences. Fields are:
 | 10–11 | Most recent voice-phase deadline (ns), combined proof time remaining (ms) |
 | 12–15 | Recognizer state, signed error encoded as u64, worker present, captured sample count |
 
-Measure these stages after the host lockup is repaired before tuning recognition
+Measure these stages on the updated installed guest before tuning recognition
 or claiming physical-device latency acceptance.

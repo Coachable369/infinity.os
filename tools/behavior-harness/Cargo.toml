@@ -92,6 +92,7 @@ path = "../hermes-install-parity.rs"
 
 [dependencies]
 infinity-enterprise-core = { path = "../../sdk/infinity-enterprise-core" }
+infinity-speaker-core = { path = "../../sdk/infinity-speaker-core" }
 infinity-http = { path = "../../kernel/runtime/http" }
 infinity-ssh = { path = "../../kernel/runtime/ssh" }
 libm = { version = "0.2", default-features = false }
@@ -241,3 +242,7 @@ path = "../aikit-memory-test.rs"
 [[bin]]
 name = "voice-identity-test"
 path = "../voice-identity-test.rs"
+
+[[bin]]
+name = "voice-identity-host-test"
+path = "../voice-identity-host-test.rs"

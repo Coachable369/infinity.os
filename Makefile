@@ -1144,4 +1144,4 @@ aikit-memory-test:
 .PHONY: voice-identity-test
 voice-identity-test:
 	@CARGO_TARGET_DIR=build/speaker/cargo cargo test --release --manifest-path sdk/infinity-speaker-core/Cargo.toml
-	@CARGO_TARGET_DIR=build/behavior-tests/cargo cargo test --manifest-path tools/behavior-harness/Cargo.toml --bin voice-identity-test
+	@CARGO_TARGET_DIR=build/behavior-tests/cargo cargo test --manifest-path tools/behavior-harness/Cargo.toml --bin voice-identity-test --bin voice-identity-host-test

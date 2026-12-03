@@ -7,6 +7,9 @@ static READS: AtomicUsize = AtomicUsize::new(0);
 static POSITIONS: AtomicUsize = AtomicUsize::new(0);
 static REENTER: AtomicBool = AtomicBool::new(false);
 static REENTER_DISCARD: AtomicBool = AtomicBool::new(false);
+static REENTER_HANDOFF: AtomicBool = AtomicBool::new(false);
+static HANDOFF_GRANTS: AtomicUsize = AtomicUsize::new(0);
+static HANDOFF: std::sync::Mutex<Option<handoff::Handoff>> = std::sync::Mutex::new(None);
 static CAPTURE_STARTS: AtomicUsize = AtomicUsize::new(0);
 static CAPTURE_STOPS: AtomicUsize = AtomicUsize::new(0);
 static DISCARDS: AtomicUsize = AtomicUsize::new(0);
@@ -16,6 +19,7 @@ const OWNER: execution::SecurityIdentity = execution::SecurityIdentity([1; 16]);
 #[path = "../kernel/runtime/capability.rs"] pub mod capability;
 #[path = "../kernel/runtime/audio.rs"] pub mod audio_contract;
 #[path = "../kernel/drivers/audio.rs"] mod audio;
+#[path = "../kernel/runtime/voice_identity_handoff.rs"] mod handoff;
 pub use runtime::iop;
 
 mod boot_info { pub struct BootInfo { pub boot_reserved: u32 } }
@@ -128,6 +132,11 @@ mod hda {
                 let now = crate::NOW.fetch_add(1_000_000, crate::Ordering::SeqCst);
                 crate::audio::poll();
                 crate::NOW.store(now, crate::Ordering::SeqCst);
+            }
+            if crate::REENTER_HANDOFF.swap(false, crate::Ordering::SeqCst) {
+                assert_eq!(crate::handoff_poll(crate::NOW.load(crate::Ordering::SeqCst)), crate::handoff::Status::Waiting);
+                assert_eq!(crate::HANDOFF.lock().unwrap().as_ref().unwrap().capability(), None);
+                assert_eq!(crate::HANDOFF_GRANTS.load(crate::Ordering::SeqCst), 0);
             }
             let now = crate::NOW.load(crate::Ordering::SeqCst);
             let produced = now.saturating_sub(self.origin_ns) * u64::from(self.sample_rate) / 1_000_000_000;
@@ -307,6 +316,109 @@ fn actual_adapter_time_cadence_and_authority() {
     assert_eq!(audio::playback_state(), Some(PlaybackState::Denied));
     discard_capture_boundary_tests();
     visual_meter_isolation();
+    saved_sample_handoff_stops_hardware_before_recognition_authority();
+}
+
+struct HandoffBackend;
+impl handoff::Backend for HandoffBackend {
+    // ------------------------=
+    // FUNC: stop_capture
+    // DESC: Confirms production adapter closure while treating lock contention and a live stream as pending.
+    // ------------------=
+    fn stop_capture(&mut self) -> bool {
+        audio::stop_capture(OWNER) || audio::capture_status().is_some_and(|status|
+            status.state != audio_contract::CaptureState::Recording)
+    }
+    // ------------------------=
+    // FUNC: grant
+    // DESC: Issues separate bounded recognition authority through the actual capability manager only after quiescence.
+    // ------------------=
+    fn grant(&mut self, deadline_ns: u64) -> Option<u64> {
+        let expires = deadline_ns / 1_000_000_000;
+        let cap = runtime::with_runtime(|r| r.capabilities.grant(capability::CapabilityType::AudioInput,
+            0, 1, 0, OWNER, OWNER, Some(expires), 0).ok()).flatten();
+        if cap.is_some() { HANDOFF_GRANTS.fetch_add(1, Ordering::SeqCst); }
+        cap
+    }
+    // ------------------------=
+    // FUNC: retire
+    // DESC: Revokes only the helper's one-shot recognition authority through native leaf retirement.
+    // ------------------=
+    fn retire(&mut self, cap: u64) {
+        runtime::with_runtime(|r| r.capabilities.retire_leaf(cap, OWNER).unwrap());
+    }
+}
+
+// ------------------------=
+// FUNC: handoff_poll
+// DESC: Advances the production login handoff with the real adapter and capabilities, including reentrant hardware service.
+// ------------------=
+fn handoff_poll(now: u64) -> handoff::Status {
+    HANDOFF.lock().unwrap().as_mut().unwrap().poll(now, &mut HandoffBackend)
+}
+
+// ------------------------=
+// FUNC: saved_sample_handoff_stops_hardware_before_recognition_authority
+// DESC: Requires acknowledged capture stop before recognition authority, preserves saved PCM, and proves hardware remains idle after lease retirement.
+// ------------------=
+fn saved_sample_handoff_stops_hardware_before_recognition_authority() {
+    use capability::{CapabilityError, CapabilityType};
+    let capture_cap = capture(40_000_000_000);
+    audio::poll();
+    let mut saved = [0; 48];
+    assert_eq!(audio::read_capture(OWNER, &mut saved), saved.len());
+    assert_eq!(saved, core::array::from_fn(|i| i as i16));
+    let original = saved;
+    let now = 40_001_000_000;
+    let phase_deadline = now + 45_000_000_000;
+    NOW.store(now, Ordering::SeqCst);
+    let mut gate = handoff::Handoff::new();
+    assert!(gate.begin(now, phase_deadline));
+    *HANDOFF.lock().unwrap() = Some(gate);
+    HANDOFF_GRANTS.store(0, Ordering::SeqCst);
+    let starts = CAPTURE_STARTS.load(Ordering::SeqCst);
+    let stops = CAPTURE_STOPS.load(Ordering::SeqCst);
+    REENTER_HANDOFF.store(true, Ordering::SeqCst);
+    audio::poll(); // The real adapter lock refuses stop; the helper must not issue ASR authority.
+    assert!(!REENTER_HANDOFF.load(Ordering::SeqCst));
+    assert_eq!(audio::capture_status().unwrap().state, audio_contract::CaptureState::Recording);
+    assert_eq!(CAPTURE_STOPS.load(Ordering::SeqCst), stops);
+    runtime::with_runtime(|r| assert_eq!(r.capabilities.validate(capture_cap, OWNER,
+        CapabilityType::AudioInput, 0, 1, 0, now / 1_000_000_000), Ok(())));
+
+    let handoff::Status::Ready(recognition_cap) = handoff_poll(now + 1) else { panic!("Capture handoff did not complete"); };
+    assert_ne!(recognition_cap, capture_cap);
+    assert_eq!(HANDOFF_GRANTS.load(Ordering::SeqCst), 1);
+    assert_eq!(CAPTURE_STOPS.load(Ordering::SeqCst), stops + 1);
+    assert_eq!(audio::capture_status().unwrap().state, audio_contract::CaptureState::Cancelled);
+    let reads = READS.load(Ordering::SeqCst);
+    for elapsed in [1_000_000, 2_000_000, 1_000_000_000, 10_000_000_000, 30_000_000_000] {
+        NOW.store(now + elapsed, Ordering::SeqCst);
+        audio::poll();
+        assert_eq!(audio::read_capture(OWNER, &mut [0; 48]), 0);
+        assert!(!audio::renew_capture(OWNER, recognition_cap));
+        assert_eq!(handoff_poll(now + elapsed), handoff::Status::Ready(recognition_cap));
+    }
+    assert_eq!(READS.load(Ordering::SeqCst), reads);
+    assert_eq!(CAPTURE_STARTS.load(Ordering::SeqCst), starts);
+    assert_eq!(CAPTURE_STOPS.load(Ordering::SeqCst), stops + 1);
+    assert_eq!(HANDOFF_GRANTS.load(Ordering::SeqCst), 1);
+    assert!(!audio::stop_capture(OWNER));
+    runtime::with_runtime(|r| {
+        let now = NOW.load(Ordering::SeqCst) / 1_000_000_000;
+        assert_eq!(r.capabilities.validate(capture_cap, OWNER, CapabilityType::AudioInput, 0, 1, 0, now), Err(CapabilityError::Unknown));
+        assert_eq!(r.capabilities.validate(recognition_cap, OWNER, CapabilityType::AudioInput, 0, 1, 0, now), Ok(()));
+        assert_eq!(r.capabilities.validate(recognition_cap, execution::SecurityIdentity([2; 16]), CapabilityType::AudioInput, 0, 1, 0, now), Err(CapabilityError::Denied));
+        let expires = r.capabilities.get(recognition_cap).unwrap().expires_at.unwrap();
+        assert!(expires * 1_000_000_000 <= phase_deadline);
+        assert_eq!(r.capabilities.validate(recognition_cap, OWNER, CapabilityType::AudioInput, 0, 1, 0, expires), Err(CapabilityError::Expired));
+    });
+    HANDOFF.lock().unwrap().as_mut().unwrap().retire(&mut HandoffBackend);
+    assert_eq!(HANDOFF.lock().unwrap().as_ref().unwrap().capability(), None);
+    runtime::with_runtime(|r| assert_eq!(r.capabilities.validate(recognition_cap, OWNER,
+        CapabilityType::AudioInput, 0, 1, 0, NOW.load(Ordering::SeqCst) / 1_000_000_000), Err(CapabilityError::Unknown)));
+    assert_eq!(saved, original);
+    *HANDOFF.lock().unwrap() = None;
 }
 
 // ------------------------=

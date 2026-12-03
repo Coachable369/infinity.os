@@ -7,6 +7,7 @@ use zeroize::Zeroizing;
 #[path="face_schedule.rs"] mod schedule;
 #[path="voice_identity_capture.rs"] mod capture_session;
 #[path="voice_identity_recognition.rs"] mod recognition;
+#[path="voice_identity_handoff.rs"] mod handoff;
 #[cfg(target_arch="aarch64")]
 static WORKER:&[u8]=include_bytes!("../../build/speaker/aarch64/speaker-worker.elf");
 #[cfg(target_arch="x86_64")]
@@ -20,10 +21,11 @@ struct Host{
  proof:Option<super::voice_identity_login::Proof>,template:[u8;policy::BYTES],pcm:[i16;speaker::SAMPLES],length:usize,
  cap:u64,capture_session:capture_session::Session,resampler:Resampler,deadline:u64,captured:u64,level:u16,task:Option<Task>,terminal:Option<State>,scrubbed:usize,result:Option<[f32;speaker::DIM]>,login:bool,greeting_pending:bool,waiting_face:bool,face_started:bool,
  preparing:bool,greeting_waiting:bool,recognizer_gate:recognition::Gate,timing:[u64;6],
+ handoff:handoff::Handoff,
 }
 static mut HOST:Host=Host{account:None,stage:Stage::Idle,enrollment:policy::Enrollment::new(),pending:None,proof:None,
  template:[0;policy::BYTES],pcm:[0;speaker::SAMPLES],length:0,cap:0,capture_session:capture_session::Session::new(),resampler:Resampler::empty(),deadline:0,captured:0,level:0,task:None,terminal:None,scrubbed:0,result:None,login:false,greeting_pending:false,waiting_face:false,face_started:false,
- preparing:false,greeting_waiting:false,recognizer_gate:recognition::Gate::new(),timing:[0;6]};
+ preparing:false,greeting_waiting:false,recognizer_gate:recognition::Gate::new(),timing:[0;6],handoff:handoff::Handoff::new()};
 #[no_mangle]
 #[used]
 pub static mut INFINITY_LOGIN_VOICE_TIMING:[u64;16]=[0;16];
@@ -159,12 +161,41 @@ impl capture_session::Backend for Microphone<'_>{
  // ------------------=
  fn close(&mut self){if *self.0!=0{crate::drivers::audio::stop_capture(OWNER);super::with_runtime(|r|{let _=r.capabilities.retire_leaf(*self.0,OWNER);});*self.0=0;}}
 }
+struct CaptureHandoff<'a>{session:&'a mut capture_session::Session,cap:&'a mut u64}
+impl handoff::Backend for CaptureHandoff<'_>{
+ // ------------------------=
+ // FUNC: stop_capture
+ // DESC: Keeps close pending on adapter contention and never treats a logical capability release as proof that hardware stopped.
+ // ------------------=
+ fn stop_capture(&mut self)->bool{
+  let stopped=crate::drivers::audio::stop_capture(OWNER)||crate::drivers::audio::capture_status()
+   .is_some_and(|status|status.state!=super::audio::CaptureState::Recording);
+  if stopped{self.session.close(&mut Microphone(&mut *self.cap));}
+  stopped
+ }
+ // ------------------------=
+ // FUNC: grant
+ // DESC: Grants private saved-recording recognition only after physical capture closes, with no delegation or extra attempt lifetime.
+ // ------------------=
+ fn grant(&mut self,deadline_ns:u64)->Option<u64>{
+  let expires=deadline_ns/1_000_000_000;
+  if expires<=now()/1_000_000_000{return None;}
+  super::with_runtime(|r|r.capabilities.grant(super::capability::CapabilityType::AudioInput,0,1,0,
+   OWNER,OWNER,Some(expires),0).ok()).flatten()
+ }
+ // ------------------------=
+ // FUNC: retire
+ // DESC: Removes only the private saved-recording recognition lease after delivery, cancellation or failure.
+ // ------------------=
+ fn retire(&mut self,cap:u64){super::with_runtime(|r|{let _=r.capabilities.retire_leaf(cap,OWNER);});}
+}
 // ------------------------=
 // FUNC: stop_capture
-// DESC: Revokes only this workflow's microphone lease and clears its private resampler history.
+// DESC: Cancels only this workflow's recognition, retires both private leases and clears resampler history.
 // ------------------=
 fn stop_capture(h:&mut Host){
  if h.greeting_pending{super::ai::voice_input::stop(OWNER);h.greeting_pending=false;}
+ h.handoff.retire(&mut CaptureHandoff{session:&mut h.capture_session,cap:&mut h.cap});
  h.capture_session.close(&mut Microphone(&mut h.cap));
  h.resampler.clear();h.level=0;
 }
@@ -283,11 +314,13 @@ fn save(h:&mut Host)->bool{
 }
 // ------------------------=
 // FUNC: recognize_greeting
-// DESC: Checks login words from the exact private speaker sample; keeps its capability valid until transcript delivery.
+// DESC: Seals a complete trusted recording and begins bounded physical close before admitting recognition of the same PCM.
 // ------------------=
 fn recognize_greeting(h:&mut Host){
+ if !h.login||h.length!=speaker::SAMPLES||h.captured==0{fail(h,Failure::Unauthorized);return;}
  let clock=now();let budget=super::ai::voice::RECOGNITION_DEADLINE_SECONDS.saturating_mul(1_000_000_000);
  let Some(deadline)=phase_deadline(h,clock,budget)else{fail(h,Failure::Timeout);return;};
+ if !h.handoff.begin(clock,deadline){fail(h,Failure::Unavailable);return;}
  h.timing[2]=clock;h.level=0;h.greeting_waiting=true;h.stage=Stage::Comparing;h.deadline=deadline;
  h.recognizer_gate.begin(clock,deadline);
 }
@@ -299,10 +332,16 @@ fn poll_greeting(h:&mut Host,clock:u64){
  use super::ai::voice_input::{self,InputState};
  if clock>=h.deadline{fail(h,Failure::Timeout);return;}
  if h.greeting_waiting{
+  let cap=match h.handoff.poll(clock,&mut CaptureHandoff{session:&mut h.capture_session,cap:&mut h.cap}){
+   handoff::Status::Waiting=>return,
+   handoff::Status::Ready(cap)=>cap,
+   handoff::Status::Expired=>{fail(h,Failure::Timeout);return;},
+   handoff::Status::Unavailable=>{fail(h,Failure::Unavailable);return;},
+  };
   match h.recognizer_gate.poll(clock,&mut Recognizer){
    recognition::Status::Waiting=>return,
    recognition::Status::Expired=>{fail(h,Failure::Timeout);return;},
-   recognition::Status::Ready=>match voice_input::submit(OWNER,h.cap,&h.pcm){
+   recognition::Status::Ready=>match voice_input::submit(OWNER,cap,&h.pcm){
     Ok(())=>{h.greeting_waiting=false;h.greeting_pending=true;},
     Err(super::ai::types::AiError::QueueFull)=>return,
     Err(_)=>{fail(h,Failure::Unavailable);return;},
@@ -314,7 +353,12 @@ fn poll_greeting(h:&mut Host,clock:u64){
    let mut text=[0u8;512];
    let result=voice_input::take(OWNER,&mut text);
    h.greeting_pending=false;
-   let accepted=result.ok().is_some_and(|n|h.pending.as_mut().is_some_and(|p|p.accept_greeting(h.account.unwrap(),h.captured,clock/1_000_000,&text[..n])));
+   h.handoff.retire(&mut CaptureHandoff{session:&mut h.capture_session,cap:&mut h.cap});
+   let length=match result{
+    Ok(length)=>length,
+    Err(_)=>{voice_input::stop(OWNER);text.fill(0);fail(h,Failure::Unavailable);return;},
+   };
+   let accepted=h.pending.as_mut().is_some_and(|p|p.accept_greeting(h.account.unwrap(),h.captured,clock/1_000_000,&text[..length]));
    text.fill(0);
    if accepted{h.timing[3]=now();launch(h);}else{capture(h);}
   },
@@ -354,8 +398,8 @@ pub fn poll(enrollment:Option<StableId>,selected:Option<StableId>)->bool{unsafe{
  }
  let clock=now();
  if h.waiting_face && (!h.pending.as_ref().is_some_and(|p|p.valid(h.account.unwrap(),clock/1_000_000))||!super::face_setup_host::login_busy()){fail(h,Failure::Mismatch);}
- if !h.capture_session.service(clock,&mut Microphone(&mut h.cap)){fail(h,Failure::Unavailable);}
- if h.cap!=0&&h.stage!=Stage::Capturing{let mut discard=[0i16;4096];crate::drivers::audio::read_capture(OWNER,&mut discard);discard.fill(0);}
+ if (!h.login||h.stage==Stage::Capturing)&&!h.capture_session.service(clock,&mut Microphone(&mut h.cap)){fail(h,Failure::Unavailable);}
+ if !h.login&&h.cap!=0&&h.stage!=Stage::Capturing{let mut discard=[0i16;4096];crate::drivers::audio::read_capture(OWNER,&mut discard);discard.fill(0);}
  if h.stage==Stage::Capturing{
   h.level=0;
   if clock>=h.deadline{fail(h,Failure::Timeout);}
