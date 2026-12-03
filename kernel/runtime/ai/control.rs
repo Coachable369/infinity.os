@@ -4,6 +4,12 @@
 // DESC: Restricts generated tool syntax to registered commands; final decoding and authorization remain mandatory.
 // ------------------=
 pub fn protocol_prefix(bytes: &[u8]) -> bool {
+    let record=bytes.trim_ascii_start();
+    if record.starts_with(b"OS_SOURCE:") {
+        // This action has no arguments. Once complete, only the model's end
+        // token is legal; whitespace must not extend the record indefinitely.
+        return b"OS_SOURCE:update_current".starts_with(record);
+    }
     let bytes = bytes.trim_ascii();
     if bytes.contains(&b'\n') || bytes.contains(&b'\r') { return false; }
     if b"OS_TOOLS".starts_with(bytes) || bytes == b"OS_TOOLS" { return true; }
@@ -156,6 +162,7 @@ pub enum Command {
     NativeWindow(ApplicationName, crate::ui::window::WindowControl),
     SettingsSection(u8),
     Context(ContextRequest),
+    SourceUpdateCurrent,
     Spatial,
     Holographic,
     WorldShift,
@@ -423,6 +430,7 @@ impl Command {
     // ------------------=
     pub fn decode(bytes: &[u8]) -> Option<Self> {
         let bytes = bytes.trim_ascii();
+        if bytes==b"OS_SOURCE:update_current" {return Some(Self::SourceUpdateCurrent);}
         if let Some(request) = bytes.strip_prefix(b"OS_MEMORY:") {return super::memory_request::Native::decode(request).map(Self::Memory);}
         if let Some(request) = bytes.strip_prefix(b"OS_SETTING:") {
             return setting_command::Request::protocol(request).map(Self::Setting);
@@ -739,6 +747,7 @@ impl Command {
             };
         }
         match self {
+            Self::SourceUpdateCurrent => b"Updating the current owned source through its native validation workflow.",
             Self::Memory(_) => b"The authorized memory operation completed.",
             Self::Setting(_) => b"The setting was saved and applied.",
             Self::Shell(ShellAction::Logout) => b"Signed out.",
@@ -786,6 +795,7 @@ pub fn protocol_output(bytes: &[u8]) -> bool {
         b"OS_MAXIMIZE:",
         b"OS_RESTORE:",
         b"OS_CONTEXT:",
+        b"OS_SOURCE:",
         b"OS_SETTINGS:",
         b"OS_SURFACE:",
         b"OS_LAUNCH:",

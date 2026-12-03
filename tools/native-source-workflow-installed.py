@@ -1,7 +1,10 @@
 """Real installed-OS Python creation and named C-source update acceptance."""
 import decimal
+import contextlib
 import hashlib
+import importlib.util
 import json
+import math
 import pathlib
 import struct
 import time
@@ -61,10 +64,73 @@ def attended_activity(guest, now, due):
 
 
 # ------------------------=
+# FUNC: intent_activity
+# DESC: Reads existing content-free widget admission and decoded-token diagnostics without treating unobserved prefill as progress.
+# ------------------=
+def intent_activity(guest, harness):
+    widget = harness.read(guest, "INFINITY_AI_WIDGET_DIAGNOSTIC_SNAPSHOT", 48)
+    advice = harness.read(guest, "INFINITY_LLM_ADVICE_SNAPSHOT", 24)
+    assert widget[:2] == (0x494e464149574431, 1)
+    assert advice[:2] == (0x494e464c4c4d3031, 1)
+    return {"turn": widget[14], "state": widget[9], "enabled": bool(widget[3]),
+            "decoded_tokens": advice[11] if advice[3] and advice[8] == widget[14] else None}
+
+
+# ------------------------=
+# FUNC: live_python
+# DESC: Correlates a still-running Python worker with its original native GUI context and application instance, without using the currently focused window as identity.
+# ------------------=
+def live_python(guest, harness, expected=None):
+    native = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)
+    gui = harness.read(guest, "INFINITY_NATIVE_GUI_SNAPSHOT", 80)
+    interaction = harness.interaction_state(guest)
+    assert native[:2] == (0x494e46505954484e, 1) and native[3] == 1, native
+    assert gui[:2] == (0x494e464e47554931, 1) and gui[3] > 0 and gui[5] > 0, gui
+    assert interaction["instance"] > 0, interaction
+    current = {"task": gui[5], "instance": interaction["instance"], "native": list(native)}
+    if expected is not None:
+        assert (current["task"], current["instance"]) == (expected["task"], expected["instance"]), current
+    return current
+
+
+# ------------------------=
+# FUNC: concurrent_validation_receipt
+# DESC: Requires a distinct reclaimed validator to have saved the requested source version while preserving the independently running application identity.
+# ------------------=
+def concurrent_validation_receipt(raw, sequence, updated, original, parent):
+    assert raw[:2] == (0x494e465056414c31, 1) and raw[2] > sequence, raw
+    assert raw[3] == 2 and raw[4] > 0 and raw[4] != parent["task"], raw
+    assert raw[5:7] == (0, 1) and raw[7] > 0 and raw[8] == 0, raw
+    assert raw[9] == updated["goal"] and struct.pack("<2Q", *raw[10:12]).hex() == updated["source"], raw
+    assert raw[12] == original["version"] and raw[13] == updated["version"] > raw[12], raw
+    assert raw[14:16] == (parent["task"], parent["instance"]), raw
+    assert raw[16] == updated["editor_fingerprint"] and raw[18] > 0, raw
+    return list(raw)
+
+
+# ------------------------=
+# FUNC: bind_fixture_source
+# DESC: Adopts only the native admission's real saved object and version while the exact typed fixture remains unchanged and no replacement source has been generated.
+# ------------------=
+def bind_fixture_source(fixture, receipt, editor, progress):
+    assert receipt["path"] == fixture["path"] and receipt["saved"], receipt
+    assert receipt["document_bytes"] == editor[7] == fixture["document_bytes"], receipt
+    assert editor[16] == fixture["editor_fingerprint"] and progress["source_bytes"] == 0, receipt
+    if receipt["bound_source"] == "00" * 16:
+        return False
+    assert receipt["version"] > 0, receipt
+    fixture.update(source=receipt["bound_source"], bound_source=receipt["bound_source"],
+                   version=receipt["version"], admission_receipt=dict(receipt))
+    return True
+
+
+# ------------------------=
 # FUNC: request
 # DESC: Submits an actual desktop instruction and records bounded model/editor progress until trusted native plan completion.
 # ------------------=
-def request(guest, harness, text, language, launch, timeout, directory, prior_source=None, python_live=False):
+def request(guest, harness, text, language, launch, timeout, directory, prior_source=None,
+            python_live=False, intent_timeout=30, retained_python=None):
+    assert intent_timeout > 0
     directory.mkdir()
     before = state(guest, harness)
     if before["active_goal"]:
@@ -80,15 +146,24 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
             raise AssertionError({"previous_goal_still_active": before})
     build_before = harness.read(guest, "INFINITY_NATIVE_BUILD_SNAPSHOT", 10)[2]
     python_before = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)[2]
+    validation_before = harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20)[2] if retained_python else 0
+    concurrent_arithmetic = None
+    if retained_python:
+        assert language == 1 and not launch and prior_source
+        live_python(guest, harness, retained_python)
     guest.key("ctrl", "j")
     guest.key("ctrl", "x")
     harness.ui.text(guest, text)
+    intent_before = intent_activity(guest, harness) if intent_timeout > 30 else None
     guest.key("ret")
     started = time.monotonic()
     next_activity = started + 20
     draft_lengths = []
     first_draft_seconds = None
     first_verified_document_seconds = None
+    intent_admission_seconds = None
+    intent_turn = None
+    intent_terminal_since = None
     reloaded = False
     next_capture = 0
     with (directory / "progress.jsonl").open("w") as log:
@@ -99,11 +174,39 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
             editor = harness.features(guest)
             row = {"elapsed_seconds": time.monotonic() - started, "receipt": receipt,
                    "generation": progress, "editor_bytes": editor[7], "editor_fingerprint": editor[16]}
+            if retained_python:
+                row["parent"] = live_python(guest, harness, retained_python)
+                row["validator"] = list(harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20))
+            if intent_before is not None:
+                row["intent"] = intent_activity(guest, harness)
             log.write(json.dumps(row) + "\n")
             log.flush()
-            if row["elapsed_seconds"] > 30 and receipt["goal"] <= before["goal"]:
+            if row["elapsed_seconds"] > intent_timeout and receipt["goal"] <= before["goal"]:
                 raise AssertionError({"new_goal_not_admitted": row, "previous_goal": before})
+            if intent_before is not None and receipt["goal"] <= before["goal"]:
+                activity = row["intent"]
+                if activity["turn"] > intent_before["turn"]:
+                    if intent_turn is None:
+                        intent_turn = activity["turn"]
+                    assert activity["turn"] == intent_turn, {"intent_turn_replaced": row}
+                    assert activity["enabled"], {"intent_widget_disabled": row}
+                    if activity["state"] != 1:
+                        if intent_terminal_since is None:
+                            intent_terminal_since = row["elapsed_seconds"]
+                        # Allow snapshot publication and native dispatch to settle after model completion.
+                        assert row["elapsed_seconds"] - intent_terminal_since <= 5, {"intent_ended_without_goal": row}
+                    else:
+                        intent_terminal_since = None
+                elif row["elapsed_seconds"] > 30:
+                    raise AssertionError({"new_widget_turn_not_admitted": row, "previous_intent": intent_before})
             if receipt["goal"] > before["goal"]:
+                if intent_admission_seconds is None:
+                    intent_admission_seconds = row["elapsed_seconds"]
+                if prior_source and prior_source.get("setup_kind") == "fixture" and not prior_source.get("source"):
+                    if not bind_fixture_source(prior_source, receipt, editor, progress):
+                        time.sleep(.1)
+                        continue
+                    (directory / "fixture-source-admission.json").write_text(json.dumps(prior_source, indent=2) + "\n")
                 if prior_source and receipt["bound_source"] == prior_source["source"] \
                         and receipt["version"] == prior_source["version"] \
                         and receipt["path"] == prior_source["path"] \
@@ -113,6 +216,11 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                     draft_lengths.append(progress["source_bytes"])
                     if first_draft_seconds is None:
                         first_draft_seconds = row["elapsed_seconds"]
+                if retained_python and concurrent_arithmetic is None and receipt["active_goal"]:
+                    concurrent_arithmetic = {"goal_before": receipt["goal"], "active_before": True,
+                                             "arithmetic": calculator_cases(guest, harness)}
+                    concurrent_arithmetic["parent_after"] = live_python(guest, harness, retained_python)
+                    concurrent_arithmetic["workflow_after"] = state(guest, harness)
                 if (first_verified_document_seconds is None and receipt["saved"]
                         and receipt["version"] > (prior_source["version"] if prior_source else 0)
                         and receipt["source"] != "00" * 16 and receipt["bound_source"] == receipt["source"]
@@ -131,14 +239,21 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                     assert first_verified_document_seconds is not None, {"missing_verified_document": row}
                     assert receipt["path"].endswith(".py" if language else ".c")
                     if language:
-                        native = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)
-                        assert native[:2] == (0x494e46505954484e, 1)
-                        assert native[2] > python_before, native
-                        if python_live:
-                            assert launch and native[3] == 1, native
+                        if retained_python:
+                            assert concurrent_arithmetic is not None, "No arithmetic event was delivered during the source update"
+                            live_python(guest, harness, retained_python)
+                            native = tuple(concurrent_validation_receipt(
+                                harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20), validation_before,
+                                {**receipt, "editor_fingerprint": editor[16]}, prior_source, retained_python))
                         else:
-                            assert native[3:5] == (2, 0), native
-                            assert not launch or native[5] > 0, native
+                            native = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)
+                            assert native[:2] == (0x494e46505954484e, 1)
+                            assert native[2] > python_before, native
+                            if python_live:
+                                assert launch and native[3] == 1, native
+                            else:
+                                assert native[3:5] == (2, 0), native
+                                assert not launch or native[5] > 0, native
                         assert harness.read(guest, "INFINITY_NATIVE_BUILD_SNAPSHOT", 10)[2] == build_before
                     else:
                         native = harness.read(guest, "INFINITY_NATIVE_BUILD_SNAPSHOT", 10)
@@ -147,6 +262,9 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                               "native_receipt": list(native), "draft_lengths": draft_lengths,
                               "first_draft_seconds": first_draft_seconds,
                               "first_verified_document_seconds": first_verified_document_seconds,
+                              "intent_admission_seconds": intent_admission_seconds,
+                              "intent_timeout_seconds": intent_timeout,
+                              "concurrent_arithmetic": concurrent_arithmetic,
                               "elapsed_seconds": time.monotonic() - started, "named_reload": reloaded}
                     (directory / "result.json").write_text(json.dumps(result, indent=2) + "\n")
                     guest.screenshot(directory.name + "-completed")
@@ -399,7 +517,7 @@ def calculator_cases(guest, harness):
 # FUNC: catalog_launch
 # DESC: Launches a genuinely generated application by its human-readable name and correlates the owned source with actual native execution, without regenerating code.
 # ------------------=
-def catalog_launch(guest, harness, stage, cold_boot=False):
+def catalog_launch(guest, harness, stage, cold_boot=False, python_gui_verifier=None):
     before = harness.read(guest, "INFINITY_GENERATED_APPS_SNAPSHOT", 16)
     assert before[:2] == (0x494e4647454e4150, 1) and before[3] > 0
     name = pathlib.PurePosixPath(stage["path"]).stem
@@ -429,7 +547,7 @@ def catalog_launch(guest, harness, stage, cold_boot=False):
     assert struct.pack("<2Q", *catalog[6:8]).hex() == stage["source"]
     assert catalog[8] == stage["language"] and catalog[3] == before[3] and catalog[4] == catalog[3]
     if stage["language"]:
-        if stage.get("python_live"):
+        if stage.get("python_live") or python_gui_verifier is not None:
             while not harness.interaction_state(guest)["instance"]:
                 assert time.monotonic() < deadline, harness.interaction_state(guest)
                 time.sleep(.1)
@@ -438,7 +556,7 @@ def catalog_launch(guest, harness, stage, cold_boot=False):
             wait_native_ui(guest, harness, instance)
             native = harness.read(guest, native_symbol, size)
             assert native[2] > native_before[2] and native[3] == 1, native
-            observed = {"native": list(native), "hooks": python_counter_actions(guest, harness)}
+            observed = {"native": list(native), "hooks": (python_gui_verifier or python_counter_actions)(guest, harness)}
         else:
             while True:
                 native = harness.read(guest, native_symbol, size)
@@ -488,7 +606,10 @@ def cold_boot_catalog(guest, harness, stages):
 # FUNC: verify_followup
 # DESC: Creates one real calculator, minimizes its retained source editor, and verifies the exact follow-up updates that same saved object without relaunching it.
 # ------------------=
-def verify_followup(guest, harness, timeout):
+def verify_followup(guest, harness, timeout, case="calculator-algebra"):
+    if case in ("python-trigonometry", "python-trigonometry-existing"):
+        return verify_python_followup(guest, harness, min(timeout, 900), fixture_start=case.endswith("-existing"))
+    assert case == "calculator-algebra"
     directory = guest.work.parent / f"source-followup-{time.time_ns()}"
     directory.mkdir()
     result = {"directory": str(directory), "passed": False, "stages": [],
@@ -526,6 +647,211 @@ def verify_followup(guest, harness, timeout):
         result["passed"] = True
         return result
     finally:
+        (directory / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+
+
+# ------------------------=
+# FUNC: calculator_input
+# DESC: Uses visible control labels solely to locate real pointer input and requires native event delivery.
+# ------------------=
+def calculator_input(guest, harness, token):
+    aliases = {"clear": ("c", "ac", "clear"), "sin": ("sin", "sine"),
+               "cos": ("cos", "cosine"), "=": ("=",)}
+    snapshot = harness.native_ui_state(guest)
+    buttons = [element for element in snapshot["elements"] if element["kind"] == 3
+               and element["value"].strip().casefold() in aliases.get(token, (token,))]
+    assert len(buttons) == 1, {"missing_or_ambiguous_input": token, "ui": snapshot}
+    return harness.click_native_element(guest, buttons[0]["id"])
+
+
+# ------------------------=
+# FUNC: trig_matches
+# DESC: Compares numeric display output with independent sine or cosine values under one consistent angle unit.
+# ------------------=
+def trig_matches(actual, operation, angle, units):
+    if actual is None or not actual.is_finite():
+        return set()
+    function = {"sin": math.sin, "cos": math.cos}[operation]
+    return {unit for unit in units
+            if abs(actual - decimal.Decimal(str(function(math.radians(angle) if unit == "degrees" else angle))))
+            <= decimal.Decimal("0.0001")}
+
+
+# ------------------------=
+# FUNC: python_calculator_domain
+# DESC: Verifies retained arithmetic and real trigonometric button outputs without using source text or generated success claims.
+# ------------------=
+def python_calculator_domain(guest, harness):
+    arithmetic = calculator_cases(guest, harness)
+    snapshot = harness.native_ui_state(guest)
+    # A single visible unit indicator constrains the numeric oracle. Without
+    # one, all nonzero cases must independently agree with the same unit.
+    names = {"rad": "radians", "radian": "radians", "radians": "radians",
+             "deg": "degrees", "degree": "degrees", "degrees": "degrees"}
+    declared = {names[element["value"].strip().casefold()] for element in snapshot["elements"]
+                if element["kind"] == 1 and element["value"].strip().casefold() in names}
+    units = declared if len(declared) == 1 else {"radians", "degrees"}
+    results = []
+    for operation, angle in [("sin", 0), ("cos", 0), ("sin", 1), ("cos", 1), ("sin", 90), ("cos", 90)]:
+        calculator_input(guest, harness, "clear")
+        for digit in str(angle):
+            calculator_input(guest, harness, digit)
+        receipt = calculator_input(guest, harness, operation)
+        started = time.monotonic()
+        equals_sent = False
+        while True:
+            current = harness.native_ui_state(guest)
+            actual = calculator_result(current)
+            matched = trig_matches(actual, operation, angle, units)
+            if matched:
+                units = matched
+                results.append({"operation": operation, "angle": angle, "result": str(actual),
+                                "compatible_units": sorted(units), "event_id": receipt["event_id"],
+                                "consumed_events": receipt["consumed_events"], "equals_used": equals_sent})
+                break
+            elapsed = time.monotonic() - started
+            if elapsed >= 2 and not equals_sent:
+                calculator_input(guest, harness, "=")
+                equals_sent = True
+            assert elapsed < 10, {"incorrect_trigonometry": {"operation": operation, "angle": angle},
+                                  "compatible_units": sorted(units), "ui": current}
+            time.sleep(.1)
+    assert len(units) == 1, {"angle_units_not_resolved": results}
+    guest.screenshot("python-calculator-trigonometry")
+    return {"arithmetic": arithmetic, "trigonometry": results, "angle_units": next(iter(units)),
+            "declared_units": sorted(declared), "oracle": "native numeric display after delivered pointer events"}
+
+
+# ------------------------=
+# FUNC: attended_keyboard
+# DESC: Keeps real fixture entry attended through the existing pointer-only activity path and stops immediately if the session locks, preserving the original keyboard driver and policy.
+# ------------------=
+@contextlib.contextmanager
+def attended_keyboard(guest):
+    original = guest.key
+    next_activity = time.monotonic()
+
+    # ------------------------=
+    # FUNC: check_session
+    # DESC: Requires a coherent authenticated desktop before and after each existing keyboard delivery without unlocking or altering the guest.
+    # ------------------=
+    def check_session():
+        desktop = guest.state()
+        if desktop is None:
+            desktop = guest.wait(lambda row: True, "coherent fixture session", timeout=5)
+        assert desktop[4] not in (9, 10), "Fixture entry lost its authenticated session"
+
+    # ------------------------=
+    # FUNC: key
+    # DESC: Wraps the unchanged native key transport with bounded pointer attendance and immediate lock detection.
+    # ------------------=
+    def key(*codes):
+        nonlocal next_activity
+        check_session()
+        next_activity = attended_activity(guest, time.monotonic(), next_activity)
+        original(*codes)
+        check_session()
+
+    guest.key = key
+    try:
+        yield
+    finally:
+        guest.key = original
+
+
+# ------------------------=
+# FUNC: fixture_python_calculator
+# DESC: Types, saves and runs a separately attributed four-function fixture through the native editor without fabricating a prior AI creation or object-version receipt.
+# ------------------=
+def fixture_python_calculator(guest, harness):
+    path = harness.ROOT / "tools/test-fixtures/native-applications/calculator_start.py"
+    source = path.read_text()
+    spec = importlib.util.spec_from_file_location("fixture_editor_terminal", harness.ROOT / "tools/editor-terminal-installed-test.py")
+    terminal = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(terminal)
+    guest.key("ctrl", "j")
+    guest.key("esc")
+    terminal.wait(lambda: harness.generation_progress(guest), lambda row: row["status"] not in (1, 2), 30)
+    filename = f"calculator-start-{time.time_ns()}.py"
+    with attended_keyboard(guest):
+        saved = terminal.new_document(guest, harness, source, filename)
+    binding = terminal.wait(lambda: state(guest, harness),
+                            lambda row: row["path"].endswith("/" + filename) and row["saved"])
+    assert binding["document_bytes"] == saved["bytes"]
+    previous = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)[2]
+    if not terminal.terminal(guest, harness)["open"]:
+        terminal.click(guest, harness, "toggle")
+        terminal.wait(lambda: terminal.terminal(guest, harness), lambda row: row["open"])
+    terminal.click(guest, harness, "run")
+    terminal.wait(lambda: harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10),
+                  lambda row: row[2] > previous and row[3] == 1)
+    interaction = terminal.wait(lambda: harness.interaction_state(guest), lambda row: row["instance"] > 0)
+    wait_native_ui(guest, harness, interaction["instance"])
+    return {"setup_kind": "fixture", "fixture": str(path.relative_to(harness.ROOT)),
+            "fixture_sha256": hashlib.sha256(source.encode()).hexdigest(), "language": 1,
+            "path": binding["path"], "document_bytes": saved["bytes"],
+            "editor_fingerprint": saved["fingerprint"], "context": interaction["instance"],
+            "source": None, "version": None, "python_live": True}
+
+
+# ------------------------=
+# FUNC: verify_python_followup
+# DESC: Updates a real running Python calculator through the widget and executes the saved revision, distinguishing fixture setup from AI creation.
+# ------------------=
+def verify_python_followup(guest, harness, timeout, fixture_start=False):
+    directory = guest.work.parent / f"python-followup-{time.time_ns()}"
+    directory.mkdir()
+    result = {"directory": str(directory), "passed": False, "stages": [],
+              "scope": "python-existing-calculator-followup" if fixture_start else "python-calculator-open-source-generic-followup",
+              "setup_kind": "fixture" if fixture_start else "ai-created",
+              "ai_creation_verified": False, "domain_behavior_verified": False}
+    guest.source_workflow_evidence = result
+    created = None
+    try:
+        if fixture_start:
+            created = fixture_python_calculator(guest, harness)
+            result["fixture_setup"] = created
+        else:
+            created = request(guest, harness,
+                          "Create a simple Python UIKit four-function calculator app. Show one numeric display, "
+                          "digits 0 through 9, clear, equals, and addition, subtraction, multiplication and division buttons. "
+                          "Keep the app open for repeated calculations.",
+                          1, True, timeout, directory / "01-python-calculator", python_live=True)
+            result["stages"].append(created)
+            result["ai_creation_verified"] = True
+        wait_native_ui(guest, harness, created["context"])
+        result["original_arithmetic"] = calculator_cases(guest, harness)
+        parent = live_python(guest, harness)
+        assert parent["instance"] == created["context"]
+        guest.launch("text", 5)
+        editor = harness.ui.wait_feature(guest, lambda row: row[12] == 2 and row[11])
+        before = state(guest, harness)
+        assert editor[7] == created["document_bytes"] and editor[16] == created["editor_fingerprint"]
+        assert before["path"] == created["path"]
+        if not fixture_start:
+            assert (before["source"], before["version"]) == (created["source"], created["version"])
+        result["open_editor"] = {"receipt": before, "features": list(editor), "running_python": parent}
+        guest.screenshot("python-followup-source-open")
+        updated = request(guest, harness, "Could you give this calculator sine and cosine buttons?",
+                          1, False, timeout, directory / "02-generic-followup", created,
+                          intent_timeout=180, retained_python=parent)
+        result["stages"].append(updated)
+        retained = live_python(guest, harness, parent)
+        result["arithmetic_after_update"] = calculator_cases(guest, harness)
+        live_python(guest, harness, parent)
+        result["no_implicit_launch"] = {"context": updated["context"], "parent": retained,
+                                        "validator": updated["native_receipt"]}
+        stop_running_application(guest, harness, 1)
+        stopped = list(harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10))
+        assert stopped[3] == 3 and stopped[7] == stopped[8]
+        result["explicit_stop_after_save"] = stopped
+        result["explicit_updated_launch"] = catalog_launch(guest, harness, updated,
+                                                           python_gui_verifier=python_calculator_domain)
+        result.update(passed=True, domain_behavior_verified=True)
+        return result
+    finally:
+        if fixture_start and created is not None and created.get("source"):
+            result["stages"].insert(0, created)
         (directory / "result.json").write_text(json.dumps(result, indent=2) + "\n")
 
 

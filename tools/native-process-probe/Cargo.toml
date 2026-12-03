@@ -13,6 +13,7 @@ crate-type = ["staticlib"]
 speaker-probe = []
 compiler-clock-probe = []
 python-pip-probe = []
+python-validation-probe = []
 
 [dependencies]
 hkdf = { version = "0.13.0", default-features = false }

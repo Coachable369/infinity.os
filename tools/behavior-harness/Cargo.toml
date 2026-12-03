@@ -24,6 +24,10 @@ name = "console-listing-test"
 path = "../console-listing-test.rs"
 
 [[bin]]
+name = "console-source-test"
+path = "../console-source-test.rs"
+
+[[bin]]
 name = "enterprise-access-test"
 path = "../enterprise-access-test.rs"
 

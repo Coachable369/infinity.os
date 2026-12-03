@@ -653,6 +653,7 @@ editor-assistant-test:
 	build/behavior-tests/editor-assistant-test
 	$(RUSTC) --edition=2021 --test kernel/ui/editor_source_lookup.rs -o build/behavior-tests/editor-source-lookup
 	build/behavior-tests/editor-source-lookup
+	CARGO_TARGET_DIR=build/behavior-tests/cargo cargo run --quiet --manifest-path tools/behavior-harness/Cargo.toml --bin console-source-test
 	$(RUSTC) --edition=2021 --test kernel/runtime/native_python_workflow.rs -o build/behavior-tests/native-python-workflow
 	build/behavior-tests/native-python-workflow
 	$(RUSTC) --edition=2021 --test kernel/runtime/generated_app_recovery.rs -o build/behavior-tests/generated-app-recovery

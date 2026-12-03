@@ -39,6 +39,19 @@ pub struct InferenceRequest {
 
 impl InferenceRequest {
     // ------------------------=
+    // FUNC: admit_editor
+    // DESC: Retains direct editor-user provenance for an explicitly routed contextual turn and its optional general-tool discovery.
+    // ------------------=
+    pub(super) fn admit_editor(request:&RequestEnvelope<'_>)->Option<Self> {
+        (request.origin==RequestOrigin::Application(2) && !control::veto_action(request.input))
+            .then_some(Self{owner:request.owner,origin:request.origin,correlation_id:request.correlation_id})
+    }
+    // ------------------------=
+    // FUNC: origin
+    // DESC: Lets the owning editor revoke its inference without cancelling another surface's request.
+    // ------------------=
+    pub(super) const fn origin(&self)->RequestOrigin {self.origin}
+    // ------------------------=
     // FUNC: admit
     // DESC: Retains authority only for a direct user's bounded desktop inference turn.
     // ------------------=
@@ -248,7 +261,7 @@ impl CapabilityDirectory {
 // DESC: Classifies an authoritative protocol target into its stable typed AIKit family.
 // ------------------=
 fn capability_family(target: &[u8]) -> Option<CapabilityFamily> {
-    let families: [(&[u8], CapabilityFamily); 15] = [
+    let families: [(&[u8], CapabilityFamily); 16] = [
         (b"OS_SETTING:", CapabilityFamily::Settings),
         (b"OS_OPEN:", CapabilityFamily::Open),
         (b"OS_LAUNCH:", CapabilityFamily::Launch),
@@ -262,6 +275,7 @@ fn capability_family(target: &[u8]) -> Option<CapabilityFamily> {
         (b"OS_MENU:", CapabilityFamily::Menu),
         (b"OS_SHELL:", CapabilityFamily::Shell),
         (b"OS_CONTEXT:", CapabilityFamily::Context),
+        (b"OS_SOURCE:", CapabilityFamily::Context),
         (b"OS_CLOCK:", CapabilityFamily::Clock),
         (b"OS_MEMORY:", CapabilityFamily::Memory),
     ];

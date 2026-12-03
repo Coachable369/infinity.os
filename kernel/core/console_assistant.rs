@@ -76,6 +76,54 @@ fn publish_generation_snapshot(panel:&assistant::Panel) {
 }
 impl ConsoleRuntime {
     // ------------------------=
+    // FUNC: publish_assistant_source_context
+    // DESC: Publishes native editor facts for semantic routing, caching storage reads between document/session changes and refreshing before typed requests.
+    // ------------------=
+    pub(super) fn publish_assistant_source_context(&mut self, force: bool) {
+        let allowed = self.ai_chat_allowed() && self.assistant_owner_alive(2)
+            && self.editor_dialog == EditorDialog::None;
+        let key = (self.current_user.0, self.current_session.0, self.assistant_revision(), allowed);
+        if force || self.source_context_key != Some(key) {
+            self.source_context_cache = if allowed { self.current_assistant_source_context() } else { None };
+            self.source_context_key = Some(key);
+        }
+        crate::runtime::ai::with_ai_runtime(|ai| ai.set_source_context(self.source_context_cache));
+    }
+
+    // ------------------------=
+    // FUNC: dispatch_assistant_source_update
+    // DESC: Consumes one AI-inferred update under its original request and revalidates native source facts before entering the normal DevKit transaction.
+    // ------------------=
+    pub(super) fn dispatch_assistant_source_update(&mut self) -> bool {
+        let Some(update) = crate::runtime::ai::with_ai_runtime(|ai| ai.take_source_update()) else { return false; };
+        let mut panel = assistant::read(2);
+        let request = &update.request[..update.length];
+        let revision = self.assistant_revision();
+        if !self.ai_chat_allowed() || !self.assistant_owner_alive(2) || self.editor_dialog != EditorDialog::None
+            || !self.validate_assistant_source_context(&update.context) {
+            panel.reject_contextual_update(request, revision);
+            panel.reply(b"The app source or signed-in session changed while I interpreted your request. Your files were preserved; retry with the intended source open.");
+            assistant::write(2, panel);
+            return false;
+        }
+        let queued = panel.queue_contextual_update(request, revision, self.editor_document.bytes(),
+            update.context.language, update.goal, (update.context.object, update.context.version));
+        if queued {
+            self.open_text_editor();self.ai_chat_focus=0;panel.expanded=true;panel.focused=false;
+            panel.reply(b"Updating the app open in the editor using your request and its current source. I will save and validate the changes.");
+        } else {
+            panel.reject_contextual_update(request, revision);
+            panel.reply(b"The source could not accept this update in its current state. Your existing work was preserved.");
+        }
+        assistant::write(2, panel);
+        if queued {
+            compiler_commands::generation_progress(self, compiler_commands::VoiceStep::Planning);
+            compiler_commands::generation_progress(self, compiler_commands::VoiceStep::PlanReady);
+        }
+        queued
+    }
+
+    // ------------------------=
     // FUNC: assistant_owner_alive
     // DESC: Keeps background app generation attached to its original live window rather than the current foreground app.
     // ------------------=
@@ -135,11 +183,12 @@ impl ConsoleRuntime {
             if matches!(panel.generation,assistant::GenerationStatus::Queued|assistant::GenerationStatus::Running) {return false;}
             let (language,object,version)=match self.resolve_assistant_update_source(update.target) {
                 Ok(binding)=>binding,
-                Err(message)=>{panel.reject_unstarted_generation();panel.reply(message);assistant::write(2,panel);return false;},
+                Err(message)=>{panel.reject_user_update(input,self.assistant_revision());panel.reply(message);assistant::write(2,panel);return false;},
             };
             panel.expanded=true;panel.focused=false;self.ai_chat_focus=0;
             let queued=panel.queue_user_update(input,self.assistant_revision(),self.editor_document.bytes(),language,goal);
             if queued {panel.source_binding=Some((object,version));}
+            else {panel.reject_user_update(input,self.assistant_revision());}
             panel.reply(if queued {b"Updating the resolved source document. Existing behavior will be preserved, then the file will be saved and validated."}
                 else {b"This source cannot be updated safely in the current editor state. No file was changed."});
             assistant::write(2,panel);
@@ -191,6 +240,7 @@ impl ConsoleRuntime {
             assistant::write(2,previous);
             self.perform_editor_action(PendingDocumentAction::New);
             panel.reset_delivery();
+            panel.clear_source_intent();
             panel.pending=Action::None;panel.argument_len=0;panel.awaiting_compile_save=false;
             panel.stream=assistant::generation_stream::Stream::new();
             panel.repair_attempts=0;panel.runtime_repair=false;panel.runtime_repair_noop=false;panel.repair_diagnostics_len=0;
@@ -499,12 +549,15 @@ impl ConsoleRuntime {
         crate::runtime::ai::with_ai_runtime(|ai| {
             if ai.app_turn_owner() == Some(id) { ai.cancel_app_turn(); }
         });
+        self.publish_assistant_source_context(true);
         panel.reset_delivery();
+        panel.clear_source_intent();
         panel.request = panel.input;
         panel.request_len = panel.length;
         panel.repair_attempts=0;panel.runtime_repair=false;panel.runtime_repair_noop=false;panel.repair_diagnostics_len=0;
         panel.stream=assistant::generation_stream::Stream::new();
         panel.workflow_goal=None;
+        panel.source_binding=None;
         panel.generation=assistant::GenerationStatus::Idle;
         panel.pending=Action::None;
         panel.awaiting_compile_save=false;
@@ -532,6 +585,16 @@ impl ConsoleRuntime {
             panel.reply(&memory_reply[..receipt.length]);
             assistant::write(id, panel);
             return;
+        }
+        if crate::runtime::ai::with_ai_runtime(|ai| ai.source_inference_pending(id)) {
+            panel.document_revision=self.assistant_revision();
+            assistant::write(id,panel);
+            match crate::runtime::ai::with_ai_runtime(|ai| ai.submit_app_turn(id,b"")) {
+                Ok(())=>{panel.generation=assistant::GenerationStatus::Running;
+                    panel.reply(b"Interpreting your request in the context of the open app...");},
+                Err(message)=>{panel.generation=assistant::GenerationStatus::Failed;panel.reply(message);},
+            }
+            panel.length=0;panel.caret=0;assistant::write(id,panel);return;
         }
         if panel.propose_contextual(id) {
             panel.length = 0;
@@ -630,7 +693,7 @@ impl ConsoleRuntime {
                 let prompt_length=if panel.repair_diagnostics_len>0
                     || assistant::editor_compile_intent::repair(&panel.request[..panel.request_len]).is_some() {
                     panel.compiler_repair_prompt(if panel.argument_len>0 && panel.repair_attempts>0 {&panel.argument[..panel.argument_len]}else{self.editor_document.bytes()},&mut prompt[..capacity])
-                } else if assistant::editor_compile_intent::update(&panel.request[..panel.request_len]).is_some() {
+                } else if panel.is_source_update() {
                     panel.update_prompt(self.editor_document.bytes(),&mut prompt[..capacity])
                 } else {
                     let plan = panel.workflow_goal.and_then(|goal|
@@ -683,7 +746,7 @@ impl ConsoleRuntime {
             }});
         }
         if current.generation==assistant::GenerationStatus::Complete && current.stream.delivered<current.argument_len
-            && assistant::editor_compile_intent::source_request(&current.request[..current.request_len]) {return previewed;}
+            && current.is_source_request() {return previewed;}
         if !self.assistant_owner_alive(2) || !current.apply_generated_compile_requested() { return previewed; }
         compiler_commands::generation_progress(self,compiler_commands::VoiceStep::SourceReady);
         self.apply_window_assistant(2) || previewed
@@ -697,7 +760,7 @@ impl ConsoleRuntime {
         if !self.assistant_owner_alive(2)
             || !matches!(panel.generation,assistant::GenerationStatus::Running|assistant::GenerationStatus::Complete)
             || !crate::runtime::ai::with_ai_runtime(|ai|ai.generation_workflow_current(panel.workflow_goal))
-            || !assistant::editor_compile_intent::source_request(&panel.request[..panel.request_len])
+            || !panel.is_source_request()
             || panel.document_revision!=self.assistant_revision() || panel.argument_len==0 {return false;}
         if panel.generation == assistant::GenerationStatus::Complete && panel.pending == Action::ReplaceCompile
             && panel.resolve_local_edit(self.editor_document.bytes()).is_err() {

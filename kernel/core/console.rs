@@ -534,6 +534,8 @@ struct ConsoleRuntime {
     shell_path: crate::runtime::object_navigation::ByteText<240>,
     llm_reply: Option<crate::runtime::ai::text_request::PendingReply>,
     llm_delivered_turn: Option<u64>,
+    source_context_key: Option<([u8;16],[u8;16],u64,bool)>,
+    source_context_cache: Option<crate::runtime::ai::source_intent::Context>,
     remote_llm_delivered: Option<u64>,
     remote_history_clear: bool,
     remote_exit: bool,
@@ -724,6 +726,8 @@ impl ConsoleRuntime {
             shell_path: shell_tools::default_path(),
             llm_reply: None,
             llm_delivered_turn: None,
+            source_context_key: None,
+            source_context_cache: None,
             remote_llm_delivered: None,
             remote_history_clear: false,
             remote_exit: false,
@@ -3075,6 +3079,7 @@ impl ConsoleRuntime {
             return;
         }
         if self.submit_decision_widget_input() { return; }
+        self.publish_assistant_source_context(true);
         let memory = crate::runtime::ai::with_ai_runtime(|runtime| {
             if !runtime.submit_chat() {
                 return None;
@@ -3125,6 +3130,7 @@ impl ConsoleRuntime {
                 }
                 return Some(true);
             },
+            Command::SourceUpdateCurrent => return Some(self.dispatch_assistant_source_update()),
             Command::Context(request) => {
                 if !self.ai_chat_allowed() {return Some(false);}
                 if let Some(app)=request.target {
@@ -15032,6 +15038,9 @@ fn poll_native_ai_inner() {
     }
     #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     unsafe { if let Some(runtime)=(&mut *(&raw mut RUNTIME)).as_mut() { geturl::poll(runtime); } }
+    unsafe { if let Some(runtime)=(&mut *(&raw mut RUNTIME)).as_mut() {
+        runtime.publish_assistant_source_context(false);
+    } }
     let app_turn = crate::runtime::ai::with_ai_runtime(|ai| ai.app_turn_owner());
     if let Some(id) = app_turn {
         let allowed = if id == crate::runtime::ai::remote_advice::OWNER {

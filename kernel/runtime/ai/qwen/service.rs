@@ -21,6 +21,7 @@ pub struct Service {
     stop_reason: StopReason,
     desktop_context: bool,
     tool_grammar: Option<fn(&[u8], bool) -> bool>,
+    decision_grammar: Option<fn(&[u8], bool) -> bool>,
     turn_start: usize,
     turn_desktop_context: bool,
     personal_context: [u8; 1792],
@@ -213,6 +214,7 @@ impl Service {
             stop_reason: StopReason::None,
             desktop_context: false,
             tool_grammar: None,
+            decision_grammar: None,
             turn_start: 0,
             turn_desktop_context: false,
             personal_context: [0; 1792],
@@ -230,6 +232,14 @@ impl Service {
     // ------------------=
     pub fn set_tool_grammar(&mut self, grammar: fn(&[u8], bool) -> bool) {
         self.tool_grammar = Some(grammar);
+    }
+    // ------------------------=
+    // FUNC: constrain_decision
+    // DESC: Bounds only an explicitly admitted classification turn to its typed outcomes before any output is generated.
+    // ------------------=
+    pub fn constrain_decision(&mut self,grammar:fn(&[u8],bool)->bool)->bool {
+        if !self.busy || self.generated!=0 || self.output_count!=0 {return false;}
+        self.decision_grammar=Some(grammar);true
     }
     // ------------------------=
     // FUNC: submit_personal
@@ -302,6 +312,7 @@ impl Service {
         if self.busy || text.is_empty() {
             return Err(Error::Unsupported);
         }
+        self.decision_grammar=None;
         self.completed = false;
         self.stop_reason = StopReason::None;
         let text = core::str::from_utf8(text).map_err(|_| Error::Format)?;
@@ -407,6 +418,7 @@ impl Service {
     // DESC: Stops the active job without emitting a fabricated response.
     // ------------------=
     pub fn cancel(&mut self) {
+        self.decision_grammar=None;
         if self.busy {
             self.prompt[self.turn_start..self.prompt_count].fill(0);
             self.prompt_count = self.turn_start;
@@ -594,9 +606,10 @@ impl Service {
             self.consumed += 1;
             return Ok(false);
         }
-        // Constrain only an actual tool record, never ordinary conversational text.
-        // The model chooses the action; the registry supplies its executable syntax.
-        if let Some(grammar) = self.tool_grammar.filter(|_| self.desktop_context) {
+        // Ordinary turns constrain only actual tool records. An explicitly
+        // admitted decision turn selects among its own complete typed outcomes.
+        let decision=self.decision_grammar.is_some();
+        if let Some(grammar) = self.decision_grammar.or(self.tool_grammar.filter(|_| self.desktop_context)) {
             let mut candidate = [0u8; 1024];
             let length = self.tokenizer.decode(next, &mut candidate).unwrap_or(0);
             let current = &self.output[..self.output_count];
@@ -604,7 +617,7 @@ impl Service {
             if current.len() + length <= record.len() {
                 record[..current.len()].copy_from_slice(current);
                 record[current.len()..current.len() + length].copy_from_slice(&candidate[..length]);
-                if record[..current.len() + length].trim_ascii_start().starts_with(b"OS_") {
+                if decision || record[..current.len() + length].trim_ascii_start().starts_with(b"OS_") {
                     let end = if self.hermes { 128039 } else { 2 };
                     let tokenizer = &self.tokenizer;
                     let mut permitted = |token| {
@@ -614,8 +627,9 @@ impl Service {
                         let Ok(count) = tokenizer.decode(token, &mut candidate) else { return false; };
                         if count == 0 || current.len() + count > record.len() { return false; }
                         record[current.len()..current.len() + count].copy_from_slice(&candidate[..count]);
-                        let combined = record[..current.len() + count].trim_ascii_start();
-                        combined.starts_with(b"OS_") && grammar(combined, false)
+                        let combined = if decision {&record[..current.len()+count]}
+                            else {record[..current.len()+count].trim_ascii_start()};
+                        (decision || combined.starts_with(b"OS_")) && grammar(combined, false)
                     };
                     if !permitted(next) {
                         next = self.engine.constrained_token(permitted).ok_or(Error::Format)?;

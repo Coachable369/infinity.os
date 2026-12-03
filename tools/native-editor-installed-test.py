@@ -1362,6 +1362,8 @@ def main():
     parser.add_argument("--source-workflows", action="store_true", help="Verify real Python creation plus named C updates, no-launch completion and explicit relaunch through the installed native services")
     parser.add_argument("--counter-only", action="store_true", help="Run the installed Python counter creation, click and registered launch checks")
     parser.add_argument("--source-followup-only", action="store_true", help="Create a C calculator, minimize its editor, and verify the exact algebra follow-up changes the same saved source without relaunching")
+    parser.add_argument("--source-followup-case", choices=("calculator-algebra", "python-trigonometry", "python-trigonometry-existing"),
+                        help="Select C algebra, AI-created Python, or separately attributed existing-fixture Python; Python cases use a real widget update and numeric trigonometry")
     parser.add_argument("--source-followup-evidence", type=pathlib.Path, help="New repository-local validation directory for the focused follow-up; defaults to a unique directory and preserves prior reports")
     parser.add_argument("--source-workflows-python-evidence", type=pathlib.Path, help="Reuse a byte-verified completed Python stage from a prior report; run only the failed C stages in this guest")
     parser.add_argument("--source-workflows-update-evidence", type=pathlib.Path, help="Independently verify updates of prior actual generated C source; does not claim the prior application's UI passed")
@@ -1392,6 +1394,8 @@ def main():
         parser.error("--source-followup-only cannot be combined with another focused case")
     if args.source_followup_evidence and not args.source_followup_only:
         parser.error("--source-followup-evidence requires --source-followup-only")
+    if args.source_followup_case and not args.source_followup_only:
+        parser.error("--source-followup-case requires --source-followup-only")
     if args.editor_terminal_only and (args.source_workflows or args.boot_only or args.editor_lifecycle_only or args.widget_controls_only
             or args.streaming_only or args.benchmark_generation or args.generate_request or args.application_case
             or args.create_application or args.create_ui_application or args.compiler_only or args.generation_only or args.save_compile):
@@ -1539,8 +1543,9 @@ def main():
             workflow = importlib.util.module_from_spec(workflow_spec)
             workflow_spec.loader.exec_module(workflow)
             if args.source_followup_only:
-                report["source_workflows"] = workflow.verify_followup(guest, sys.modules[__name__], args.generation_timeout)
-                report["domain_behavior_verified"] = False
+                report["source_workflows"] = workflow.verify_followup(guest, sys.modules[__name__], args.generation_timeout,
+                                                                     args.source_followup_case or "calculator-algebra")
+                report["domain_behavior_verified"] = report["source_workflows"].get("domain_behavior_verified", False)
             else:
                 report["source_workflows"] = workflow.verify(guest, sys.modules[__name__], args.generation_timeout,
                                                             args.source_workflows_python_evidence,

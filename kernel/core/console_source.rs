@@ -31,6 +31,34 @@ fn read_source_snapshot(path: &[u8], user: [u8; 16], expected: ([u8; 16], u32), 
 
 impl ConsoleRuntime {
     // ------------------------=
+    // FUNC: current_assistant_source_context
+    // DESC: Captures a trusted current-source receipt for semantic intent without treating document contents as instructions or granting write authority.
+    // ------------------=
+    pub(super) fn current_assistant_source_context(&self) -> Option<crate::runtime::ai::source_intent::Context> {
+        let authenticated = crate::runtime::with_runtime(|runtime| (0..crate::runtime::identity::MAX_SESSIONS)
+            .filter_map(|i| runtime.identity.session_nth(i)).any(|session| session.id == self.current_session
+                && session.user == self.current_user && session.state == crate::runtime::identity::SessionState::Active))
+            .unwrap_or(false);
+        if !authenticated || self.editor_document.bytes().is_empty() { return None; }
+        let path = &self.editor_document_path[..self.editor_document_path_length];
+        let (object, version) = readable_source(path, self.current_user.0)?;
+        let mut snapshot = [0; crate::ui::text_editor::DOCUMENT_CAPACITY];
+        let length = read_source_snapshot(path, self.current_user.0, (object, version), &mut snapshot).ok()?;
+        if !self.editor_document.saved_source_matches(&snapshot[..length]) { return None; }
+        crate::runtime::ai::source_intent::Context::new(self.current_user.0, self.current_session.0,
+            object, version, self.assistant_revision(),
+            if path.ends_with(b".py") { SourceLanguage::Python } else { SourceLanguage::C }, path)
+    }
+
+    // ------------------------=
+    // FUNC: validate_assistant_source_context
+    // DESC: Rechecks the exact session, object, saved version, path and current draft before an inferred source-update action can run.
+    // ------------------=
+    pub(super) fn validate_assistant_source_context(&self, context: &crate::runtime::ai::source_intent::Context) -> bool {
+        self.current_assistant_source_context().is_some_and(|current| current == *context)
+    }
+
+    // ------------------------=
     // FUNC: resolve_assistant_update_source
     // DESC: Loads one unambiguous owned source without replacing unrelated unsaved work or guessing from anonymous source contents.
     // ------------------=

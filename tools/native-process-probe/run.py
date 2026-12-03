@@ -15,6 +15,37 @@ ROOT = Path(__file__).resolve().parents[2]
 PYTHON_SOURCE_LIMIT = 1024 * 1024
 
 # ------------------------=
+# FUNC: concurrent_python_result
+# DESC: Verifies binary receipts from the production validator and a distinct, continually executing native parent, independently of their output prose.
+# ------------------=
+def concurrent_python_result(data, work, args):
+    assert len(data) == (4 + 3 * 11 + 3) * 8, data.hex()
+    marker, version, count, initial = struct.unpack_from("<4Q", data)
+    assert (marker, version, count) == (0x5059434f4e433031, 1, 3) and initial > 0
+    stages = []
+    for index, row in enumerate(struct.iter_unpack("<11Q", data[32:-24])):
+        stage, task, execution, status, before, during, after, resident, remaining, parent, reclaimed = row
+        assert stage == index and task == 72 + index and execution == task
+        assert status == (0, 65, (1 << 64) - 1)[index]
+        assert before < during < after and resident > 0 and remaining == 0 and parent > 0 and reclaimed == 1
+        stages.append(dict(stage=("validated-without-execution", "syntax-error", "cancelled")[index],
+                           task=task, execution=execution, exit_status=status,
+                           parent_pulses=[before, during, after], resident_before=resident,
+                           resident_after=remaining, parent_resident_after=parent, reclaimed=True))
+    terminal, final, original = struct.unpack_from("<3Q", data, len(data) - 24)
+    assert terminal == 0x5059434f4e43454e and final == original == initial
+    proof = dict(architecture=args.arch, hardware_user_mode=True, production_validator=True,
+                 parent_execution=71, parent_continues_during_and_after_validation=True,
+                 candidate_side_effect_not_executed=True, all_pages_reclaimed=True,
+                 stages=stages, installed_acceptance=False)
+    destination = ROOT / "builds/validation/native-python" / args.arch
+    destination.mkdir(parents=True, exist_ok=True)
+    for target in (work / "python-concurrent-validation.json", destination / "python-concurrent-validation.json"):
+        target.write_text(json.dumps(proof, indent=2) + "\n")
+    (destination / "python-concurrent-validation.bin").write_bytes(data)
+    print(json.dumps(proof))
+
+# ------------------------=
 # FUNC: speaker_result
 # DESC: Validates binary native-worker output and memory recovery without interpreting diagnostic text as acceptance.
 # ------------------=
@@ -307,6 +338,7 @@ def main():
     parser.add_argument("--speaker-pcm", type=Path, help="Run native speaker embedding on bounded test PCM; requires --compiler worker ELF")
     parser.add_argument("--compiler", type=Path, help="Run a native Clang/LLD image in isolated hardware user mode")
     parser.add_argument("--python-script", action="store_true", help="Execute a real Python script using the supplied native interpreter image")
+    parser.add_argument("--python-concurrent-validation", action="store_true", help="Run the production compile-only validator beside a live native Python parent")
     parser.add_argument("--python-source", type=Path, help="Use this repository-owned immutable guest source; with --python-validation only trusted syntax/import validation runs")
     parser.add_argument("--python-exit", type=int, default=54, help="Expected native script exit status, independently of console text")
     parser.add_argument("--python-runtime-exception", choices=("none", "value", "type", "os", "memory"), help="Execute through the production generated-run entry and check its separate typed exception report")
@@ -333,6 +365,10 @@ def main():
     assert not args.interactive or args.compiler
     assert not args.python_script or (args.compiler and not args.compile_source and not args.link_object)
     assert not args.python_source or args.python_script
+    assert not args.python_concurrent_validation or (args.compiler and args.python_script
+        and not any((args.python_source, args.python_runtime_exception, args.python_pip,
+                     args.python_validation, args.python_generated_validation, args.python_extension,
+                     args.firmware, args.virtualbox, args.speaker_pcm, args.interactive)))
     if args.python_source:
         args.python_source = args.python_source.resolve()
         assert args.python_source.is_relative_to(ROOT) and args.python_source.is_file()
@@ -452,6 +488,8 @@ def main():
         assert sample.is_relative_to(ROOT) and sample.stat().st_size==64480
         env["INFINITY_SPEAKER_PCM"]=str(sample)
     features = (["compiler-clock-probe"] if args.compiler else []) + (["python-pip-probe"] if args.python_pip else [])
+    if args.python_concurrent_validation:
+        features.append("python-validation-probe")
     if args.speaker_pcm:
         features.append("speaker-probe")
     subprocess.run(["cargo", "build", "--release", "-Z", "build-std=core", "--target",
@@ -489,6 +527,9 @@ def main():
         if args.python_pip:
             pip_result(data, work, args)
             return
+        if args.python_concurrent_validation:
+            concurrent_python_result(data, work, args)
+            return
         if args.firmware:
             data=data[-(12*32+8):]  # Only the fixed binary result trailer is acceptance evidence.
         if args.compiler:
@@ -524,6 +565,9 @@ def main():
         return
     if args.python_pip:
         pip_result(data, work, args)
+        return
+    if args.python_concurrent_validation:
+        concurrent_python_result(data, work, args)
         return
     if args.compiler:
         compiler_result(data, work, args)

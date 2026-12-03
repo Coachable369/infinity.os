@@ -195,6 +195,7 @@ pub struct StreamUpdate {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Panel {
     pub generation: GenerationStatus,
+    contextual_update: bool,
     pub workflow_goal: Option<u64>,
     pub source_language: editor_compile_intent::SourceLanguage,
     pub source_binding: Option<([u8; 16], u32)>,
@@ -228,6 +229,40 @@ pub struct Panel {
 }
 impl Panel {
     // ------------------------=
+    // FUNC: clear_source_intent
+    // DESC: Removes native contextual-update admission when starting an unrelated request without changing source bytes.
+    // ------------------=
+    pub fn clear_source_intent(&mut self) { self.contextual_update=false; }
+    // ------------------------=
+    // FUNC: is_source_update
+    // DESC: Recognizes retained lexical updates or an explicitly admitted native contextual transaction.
+    // ------------------=
+    pub fn is_source_update(&self) -> bool {
+        self.is_source_update_for(&self.request[..self.request_len])
+    }
+    // ------------------------=
+    // FUNC: is_source_update_for
+    // DESC: Keeps typed admission attached to its retained user request while inspecting a fresh composer draft independently.
+    // ------------------=
+    fn is_source_update_for(&self, request:&[u8]) -> bool {
+        self.contextual_update && request==&self.request[..self.request_len]
+            || editor_compile_intent::update(request).is_some()
+    }
+    // ------------------------=
+    // FUNC: is_source_request
+    // DESC: Preserves native contextual source authority through staging, continuation and diagnostic repair.
+    // ------------------=
+    pub fn is_source_request(&self) -> bool {
+        self.contextual_update || editor_compile_intent::source_request(&self.request[..self.request_len])
+    }
+    // ------------------------=
+    // FUNC: generation_budget
+    // DESC: Assigns the bounded source budget to typed editor updates without broadening lexical command admission.
+    // ------------------=
+    pub fn generation_budget(&self, owner:usize) -> GenerationBudget {
+        if owner==2 && self.is_source_request() {GenerationBudget::ApplicationSource} else {GenerationBudget::Conversation}
+    }
+    // ------------------------=
     // FUNC: acceptance_contract
     // DESC: Keeps creation requirements bound to the retained user request across generated proposals and diagnostic-driven retries.
     // ------------------=
@@ -242,10 +277,35 @@ impl Panel {
     // ------------------=
     pub fn reject_unstarted_generation(&mut self) -> bool {
         if self.generation != GenerationStatus::Idle { return false; }
+        self.clear_source_intent();
         self.generation = GenerationStatus::Failed;
         self.workflow_goal = None;
         self.pending = Action::None;
         self.awaiting_compile_save = false;
+        true
+    }
+    // ------------------------=
+    // FUNC: reject_user_update
+    // DESC: Replaces inactive request metadata after a rejected update without changing the editor or cancelling an admitted generation.
+    // ------------------=
+    pub fn reject_user_update(&mut self, request: &[u8], revision: u64) -> bool {
+        if editor_compile_intent::update(request).is_none() {return false;}
+        self.reject_contextual_update(request,revision)
+    }
+    // ------------------------=
+    // FUNC: reject_contextual_update
+    // DESC: Records a rejected native-admitted request without retaining an older goal or disturbing active generation.
+    // ------------------=
+    pub fn reject_contextual_update(&mut self, request: &[u8], revision: u64) -> bool {
+        if request.trim_ascii().is_empty() || request.len()>self.request.len()
+            || matches!(self.generation,GenerationStatus::Queued|GenerationStatus::Running) {return false;}
+        self.clear_source_intent();
+        self.request.fill(0);self.request[..request.len()].copy_from_slice(request);self.request_len=request.len();
+        self.input.fill(0);self.length=0;self.caret=0;
+        self.document_revision=revision;self.workflow_goal=None;self.source_binding=None;
+        self.reset_delivery();self.repair_attempts=0;self.runtime_repair=false;self.runtime_repair_noop=false;
+        self.repair_diagnostics.fill(0);self.repair_diagnostics_len=0;
+        self.generation=GenerationStatus::Failed;
         true
     }
     // ------------------------=
@@ -268,7 +328,7 @@ impl Panel {
     // ------------------=
     pub fn source_save_target(&self) -> Option<SourceSaveTarget> {
         let request=&self.request[..self.request_len];
-        if self.source_binding.is_some() || self.repair_attempts>0 || editor_compile_intent::update(request).is_some() {
+        if self.source_binding.is_some() || self.repair_attempts>0 || self.is_source_update() {
             self.source_binding.map(|(object,version)|SourceSaveTarget::Bound(object,version))
         } else if editor_compile_intent::repair(request).is_some() {Some(SourceSaveTarget::Current)}
         else {Some(SourceSaveTarget::New)}
@@ -288,6 +348,7 @@ impl Panel {
     // DESC: Discards undelivered source and compile authority while retaining the already delivered document and progress counters.
     // ------------------=
     pub fn cancel_delivery(&mut self) {
+        self.clear_source_intent();
         let retained = self.stream.delivered.min(self.argument_len);
         let length = self.argument_len.max(self.stream.continuation_base).min(self.argument.len());
         self.argument[retained..length].fill(0);
@@ -300,7 +361,7 @@ impl Panel {
     }
     // ------------------------=
     // FUNC: reset_delivery
-    // DESC: Starts a fresh source transaction without retaining bytes or delivery offsets from a stopped request.
+    // DESC: Clears candidate bytes and delivery offsets while preserving same-request source admission across worker startup and repair.
     // ------------------=
     pub fn reset_delivery(&mut self) {
         let length = self.argument_len.max(self.stream.continuation_base).min(self.argument.len());
@@ -316,7 +377,7 @@ impl Panel {
     // ------------------=
     pub fn cancel_source_on_revision(&mut self, revision: u64) -> bool {
         let draining=self.generation==GenerationStatus::Complete
-            && editor_compile_intent::source_request(&self.request[..self.request_len])
+            && self.is_source_request()
             && (self.stream.delivered<self.argument_len || self.apply_generated_compile_requested());
         if self.document_revision==revision || !(self.generation==GenerationStatus::Running || draining) {
             return false;
@@ -331,7 +392,7 @@ impl Panel {
     pub fn queue_compiler_repair(&mut self, request: &[u8], compiled_revision: u64, current_revision: u64, diagnostics: &[u8]) -> bool {
         if self.generation != GenerationStatus::Complete || self.repair_attempts >= 2
             || compiled_revision != current_revision || request != &self.request[..self.request_len]
-            || !editor_compile_intent::source_request(request) || diagnostics.is_empty() {
+            || !self.is_source_request() || diagnostics.is_empty() {
             return false;
         }
         self.repair_attempts += 1;
@@ -356,6 +417,7 @@ impl Panel {
             self.reply(b"Repair repeated the failing source. Retrying with the original compiler diagnostics.");
         } else {
             self.generation = GenerationStatus::Failed;
+            self.clear_source_intent();
             self.reply(b"The repair limit was reached. Review the compiler diagnostics.");
         }
     }
@@ -383,7 +445,7 @@ impl Panel {
     // DESC: Keeps validation-only runtime repairs from replaying possibly consequential application operations.
     // ------------------=
     pub fn permits_generated_launch(&self) -> bool {
-        !self.runtime_repair && editor_compile_intent::requests_launch(&self.request[..self.request_len])
+        !self.contextual_update && !self.runtime_repair && editor_compile_intent::requests_launch(&self.request[..self.request_len])
     }
     // ------------------------=
     // FUNC: queue_user_repair
@@ -393,6 +455,7 @@ impl Panel {
         if editor_compile_intent::repair(request).is_none() || source.is_empty()
             || source.len()>self.argument.len() || request.len()>self.input.len()
             || matches!(self.generation,GenerationStatus::Queued|GenerationStatus::Running) {return false;}
+        self.clear_source_intent();
         self.input[..request.len()].copy_from_slice(request);self.length=request.len();self.caret=request.len();
         self.request=self.input;self.request_len=request.len();
         self.document_revision=revision;self.workflow_goal=None;self.source_binding=None;
@@ -411,6 +474,7 @@ impl Panel {
     pub fn queue_user_update(&mut self, request: &[u8], revision: u64, source: &[u8], language: editor_compile_intent::SourceLanguage, goal: u64) -> bool {
         if editor_compile_intent::update(request).is_none() || source.is_empty() || source.len()>self.argument.len()
             || request.len()>self.input.len() || matches!(self.generation,GenerationStatus::Queued|GenerationStatus::Running) {return false;}
+        self.clear_source_intent();
         self.input[..request.len()].copy_from_slice(request);self.length=request.len();self.caret=request.len();
         self.request=self.input;self.request_len=request.len();self.document_revision=revision;
         self.workflow_goal=Some(goal);self.source_language=language;self.source_binding=None;
@@ -418,12 +482,28 @@ impl Panel {
         self.generation=GenerationStatus::Queued;true
     }
     // ------------------------=
+    // FUNC: queue_contextual_update
+    // DESC: Admits one native-resolved update with exact user wording, bounded source and a valid immutable source receipt.
+    // ------------------=
+    pub fn queue_contextual_update(&mut self, request:&[u8], revision:u64, source:&[u8],
+        language:editor_compile_intent::SourceLanguage, goal:u64, binding:([u8;16],u32)) -> bool {
+        if request.trim_ascii().is_empty() || request.len()>self.request.len() || source.is_empty()
+            || source.len()>self.argument.len() || goal==0 || binding.0==[0;16] || binding.1==0
+            || matches!(self.generation,GenerationStatus::Queued|GenerationStatus::Running) {return false;}
+        self.input.fill(0);self.input[..request.len()].copy_from_slice(request);self.length=request.len();self.caret=request.len();
+        self.request=self.input;self.request_len=request.len();self.document_revision=revision;
+        self.workflow_goal=Some(goal);self.source_language=language;self.source_binding=Some(binding);
+        self.reset_delivery();self.repair_attempts=0;self.runtime_repair=false;self.runtime_repair_noop=false;
+        self.repair_diagnostics.fill(0);self.repair_diagnostics_len=0;
+        self.contextual_update=true;self.generation=GenerationStatus::Queued;true
+    }
+    // ------------------------=
     // FUNC: effective_language
     // DESC: Keeps resolved document language authoritative for updates while honoring explicit Python creation requests.
     // ------------------=
     pub fn effective_language(&self) -> editor_compile_intent::SourceLanguage {
         let request=if self.request_len>0 {&self.request[..self.request_len]} else {&self.input[..self.length]};
-        if editor_compile_intent::create_application(request) {editor_compile_intent::language(request)} else {self.source_language}
+        if !self.contextual_update && editor_compile_intent::create_application(request) {editor_compile_intent::language(request)} else {self.source_language}
     }
     // ------------------------=
     // FUNC: preserves_existing_source
@@ -431,7 +511,7 @@ impl Panel {
     // ------------------=
     pub fn preserves_existing_source(&self) -> bool {
         let request = &self.request[..self.request_len];
-        editor_compile_intent::update(request).is_some()
+        self.is_source_update()
             || editor_compile_intent::repair(request).is_some()
             || self.repair_diagnostics_len > 0
     }
@@ -463,7 +543,7 @@ impl Panel {
         self.runtime_repair_noop = true;
         let retry = self.repair_attempts < 2 && self.source_binding.is_some()
             && self.repair_diagnostics_len > 0
-            && editor_compile_intent::source_request(&self.request[..self.request_len]);
+            && self.is_source_request();
         self.reset_delivery();
         if retry {
             self.repair_attempts += 1;
@@ -471,6 +551,7 @@ impl Panel {
             self.reply(b"The proposed repair did not change the failing code. Keeping your source intact and retrying once with the original diagnostics.");
         } else {
             self.generation = GenerationStatus::Failed;
+            self.clear_source_intent();
             self.reply(b"The repair left the failing code unchanged and reached its retry limit. Your original source is preserved; nothing was saved or launched.");
         }
     }
@@ -484,7 +565,7 @@ impl Panel {
         const END: &[u8] = b"\n>>>>>>> END";
         let body = &self.argument[..self.argument_len];
         if !body.starts_with(START) { return Ok(()); }
-        if self.repair_attempts != 0 || editor_compile_intent::update(&self.request[..self.request_len]).is_none() {
+        if self.repair_attempts != 0 || !self.is_source_update() {
             return Err(());
         }
         let hunk = body.strip_prefix(START).and_then(|part| part.strip_suffix(END)).ok_or(())?;
@@ -520,6 +601,7 @@ impl Panel {
         } else {
             self.pending = Action::None;
             self.generation = GenerationStatus::Failed;
+            self.clear_source_intent();
             self.reply(b"The edit could not be applied to this revision. Your document is intact.");
         }
     }
@@ -529,7 +611,7 @@ impl Panel {
     // ------------------=
     pub fn update_prompt(&self, source: &[u8], output: &mut [u8]) -> Option<usize> {
         let request=&self.request[..self.request_len];
-        if editor_compile_intent::update(request).is_none() || source.is_empty() {return None;}
+        if !self.is_source_update() || source.is_empty() {return None;}
         let python=self.effective_language()==editor_compile_intent::SourceLanguage::Python;
         let ui=!python && source.windows(b"infinity/app.h".len()).any(|part|part==b"infinity/app.h");
         let mut python_context=[0;python_generation_context::CONTEXT_BYTES];
@@ -556,7 +638,7 @@ impl Panel {
         let python_length=if python {python_generation_context::format(
             python_generation_context::select(request,source),&mut python_context)?}else{0};
         let ui=!python && (editor_compile_intent::application_style(request)==Some(editor_compile_intent::ApplicationStyle::Ui)
-            || (user_repair || editor_compile_intent::update(request).is_some())
+            || (user_repair || self.is_source_update())
                 && source.windows(b"infinity/app.h".len()).any(|value|value==b"infinity/app.h"));
         let parts = [
             self.acceptance_contract().map_or(b"".as_slice(), application_acceptance::Contract::guidance),
@@ -658,6 +740,7 @@ impl Panel {
             .iter()
             .find(|(name, _)| text.eq_ignore_ascii_case(name))
         {
+            self.contextual_update = false;
             self.pending = *action;
             self.argument_len = 0;
             return true;
@@ -677,6 +760,7 @@ impl Panel {
                     self.argument_len = url.len();
                     self.argument[..url.len()].copy_from_slice(url);
                     self.pending = Action::NavigateWeb;
+                    self.contextual_update = false;
                     return true;
                 }
             }
@@ -691,6 +775,7 @@ impl Panel {
             self.argument_len = bytes.len();
             self.argument[..bytes.len()].copy_from_slice(bytes);
             self.pending = Action::DraftCommand;
+            self.contextual_update = false;
             return true;
         }
         if owner == 11
@@ -703,6 +788,7 @@ impl Panel {
             self.argument_len = bytes.len();
             self.argument[..bytes.len()].copy_from_slice(bytes);
             self.pending = Action::FilterApps;
+            self.contextual_update = false;
             return true;
         }
         let prefixes: &[&str] = if owner == 0 {
@@ -730,6 +816,7 @@ impl Panel {
             Action::FindFile
         };
         self.generation = GenerationStatus::Idle;
+        self.contextual_update = false;
         true
     }
     // ------------------------=
@@ -748,7 +835,7 @@ impl Panel {
         if editor && editor_compile_intent::repair(request).is_some() {
             return self.compiler_repair_prompt(context,output);
         }
-        if editor && editor_compile_intent::update(request).is_some() {return self.update_prompt(context,output);}
+        if editor && self.is_source_update_for(request) {return self.update_prompt(context,output);}
         if editor && self.effective_language()==editor_compile_intent::SourceLanguage::Python {
             let selection = python_generation_context::select(request, context);
             let mut libraries = [0; python_generation_context::CONTEXT_BYTES];
@@ -821,6 +908,7 @@ impl Panel {
     pub const fn new() -> Self {
         Self {
             generation: GenerationStatus::Idle,
+            contextual_update: false,
             workflow_goal: None,
             source_language: editor_compile_intent::SourceLanguage::C,
             source_binding: None,
@@ -870,7 +958,7 @@ impl Panel {
         if matches!(self.generation, GenerationStatus::Cancelled | GenerationStatus::Failed) {
             return StreamUpdate { progressed: false, redraw: false };
         }
-        if owner==2 && editor_compile_intent::source_request(&self.request[..self.request_len]) {
+        if owner==2 && self.is_source_request() {
             let previous_length = self.argument_len;
             let progressed=self.stage_generated_source(output);
             if self.generation == GenerationStatus::Failed { return StreamUpdate { progressed: false, redraw: true }; }
@@ -901,7 +989,7 @@ impl Panel {
         (self.document_revision == revision && self.argument_len > 0
             && matches!(self.generation, GenerationStatus::Running | GenerationStatus::Complete)
             && !self.preserves_existing_source()
-            && editor_compile_intent::source_request(&self.request[..self.request_len]))
+            && self.is_source_request())
             .then(|| &self.argument[..self.argument_len])
     }
 
@@ -917,7 +1005,7 @@ impl Panel {
     // DESC: Allows raw Python only for an authorized Python source request, leaving conversational and C admission unchanged.
     // ------------------=
     fn generation_frame<'a>(&self, output: &'a [u8]) -> Option<source_frame::Frame<'a>> {
-        if editor_compile_intent::source_request(&self.request[..self.request_len]) {
+        if self.is_source_request() {
             source_frame::inspect_generated(output,
                 self.effective_language()==editor_compile_intent::SourceLanguage::Python)
         } else { source_frame::inspect(output) }
@@ -938,6 +1026,7 @@ impl Panel {
     // DESC: Terminates a bad or oversized source proposal explicitly while retaining already delivered editor text and withholding save or execution authority.
     // ------------------=
     fn fail_source_stream(&mut self, message: &[u8]) {
+        self.clear_source_intent();
         self.generation = GenerationStatus::Failed;
         self.pending = Action::None;
         self.awaiting_compile_save = false;
@@ -949,7 +1038,7 @@ impl Panel {
     // ------------------=
     pub fn prepare_source_continuation(&mut self, output: &[u8]) -> bool {
         if self.generation != GenerationStatus::Running
-            || !editor_compile_intent::source_request(&self.request[..self.request_len]) { return false; }
+            || !self.is_source_request() { return false; }
         let mut merged = [0; GENERATED_SOURCE_CAPACITY + 128];
         let combined = match self.accumulated_generation_output(output, &mut merged) {
             Ok(Some((combined, _))) => combined,
@@ -1012,7 +1101,7 @@ impl Panel {
     pub fn completed_generation_output_length(&self, output: &[u8]) -> Option<usize> {
         let mut merged = [0; GENERATED_SOURCE_CAPACITY + 128];
         let (combined, mapping) = self.accumulated_generation_output(output, &mut merged).ok()??;
-        if editor_compile_intent::source_request(&self.request[..self.request_len]) {
+        if self.is_source_request() {
             return self.generation_frame(combined)?.completed_end
                 .and_then(|end|mapping.map_or(Some(end),|mapping|mapping.output_end(end)));
         }
@@ -1024,7 +1113,7 @@ impl Panel {
     // ------------------=
     pub fn stage_generated_source(&mut self, output: &[u8]) -> bool {
         if matches!(self.generation, GenerationStatus::Cancelled | GenerationStatus::Failed) { return false; }
-        if !editor_compile_intent::source_request(&self.request[..self.request_len]) {
+        if !self.is_source_request() {
             return false;
         }
         let mut merged = [0; GENERATED_SOURCE_CAPACITY + 128];
@@ -1073,6 +1162,7 @@ impl Panel {
     // DESC: Resolves supported local app intents into explicit reviewable actions; unsupported requests never execute.
     // ------------------=
     pub fn propose(&mut self, editor: bool, revision: u64) -> bool {
+        self.clear_source_intent();
         self.repair_attempts = 0;
         self.runtime_repair = false;
         self.runtime_repair_noop = false;
@@ -1272,7 +1362,7 @@ impl Panel {
             );
             return false;
         }
-        let source_request = editor && editor_compile_intent::source_request(&self.request[..self.request_len]);
+        let source_request = editor && self.is_source_request();
         let mut merged = [0; GENERATED_SOURCE_CAPACITY + 128];
         let output = match self.accumulated_generation_output(output, &mut merged) {
             Ok(Some((combined, _))) => combined,
@@ -1350,7 +1440,7 @@ impl Panel {
     // ------------------=
     fn requested_generation_compile(&self) -> bool {
         let request = &self.request[..self.request_len.min(self.request.len())];
-        if editor_compile_intent::source_request(request) {
+        if self.is_source_request() {
             return true;
         }
         let mut words = request

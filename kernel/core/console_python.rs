@@ -15,6 +15,8 @@ use super::native_network as network;
 mod extensions;
 #[path = "console_python_child.rs"]
 mod child;
+#[path = "console_python_validation.rs"]
+mod validation;
 #[path = "console_python_data.rs"]
 mod app_data;
 use crate::runtime::ai::intelligence::software::Event;
@@ -558,6 +560,9 @@ pub(super) fn generated(console: &mut ConsoleRuntime, path: &[u8], goal: Option<
         workflow_revision:crate::runtime::ai::with_ai_runtime(|ai|ai.software_execution(console.current_user.0)
             .filter(|execution|Some(execution.goal)==goal).map_or(0,|execution|execution.source_revision)) };
     unsafe {
+        if staged && !launch && panel.is_source_update() && (&*(&raw const JOB)).task.is_some() {
+            return validation::start(console, path, generated, metadata.current_version, &panel);
+        }
         start_snapshot(console, path, &[b"/system/python", b"-c", workflow::VALIDATE_GENERATED_APPLICATION, path], Some(console.editor_document.bytes()),if staged{Some(&panel.argument[..panel.argument_len])}else{None})?;
         (&mut *(&raw mut JOB)).generated = Some(generated);
         (&mut *(&raw mut JOB)).recovery = recovery::Snapshot::new(recovery::Binding {
@@ -603,6 +608,57 @@ fn generated_event(generated: Generated, event: Event) {
 }
 
 // ------------------------=
+// FUNC: publish_validated_source
+// DESC: Uses the same source-version and editor transaction for either isolated or ordinary Python validation, without granting launch authority.
+// ------------------=
+fn publish_validated_source(console: &mut ConsoleRuntime, panel: &mut crate::ui::app_assistant::Panel,
+    generated: &mut Generated, path: &[u8], source: &[u8]) -> bool {
+    use crate::ui::app_assistant as assistant;
+    if generated.staged {
+        if !super::compiler_commands::publish_verified_repair(console, panel, generated.revision,
+            assistant::fingerprint(source, 0, None)) {
+            generated_event(*generated, Event::Failed { code: 2 });
+            panel.generation = assistant::GenerationStatus::Failed;
+            panel.reply(b"Validation finished, but the source changed. Nothing was launched.");
+            return false;
+        }
+        generated.revision = panel.document_revision; generated.staged = false;
+        generated.workflow_revision = crate::runtime::ai::with_ai_runtime(|ai|
+            ai.software_execution(console.current_user.0).filter(|e| Some(e.goal) == generated.goal)
+                .map_or(0, |e| e.source_revision));
+        assistant::write(2, *panel);
+    }
+    if let Err(error) = console.register_created_application(path, path, assistant::fingerprint(source, 0, None)) {
+        console.output.write_line(error);
+    }
+    true
+}
+
+// ------------------------=
+// FUNC: validation_failed
+// DESC: Applies identical bounded repair policy to isolated and ordinary validators while retaining the unchanged saved source.
+// ------------------=
+fn validation_failed(console: &ConsoleRuntime, panel: &mut crate::ui::app_assistant::Panel,
+    generated: Generated, result: State, reclaimed: bool, errors: &[u8]) {
+    use crate::ui::app_assistant as assistant;
+    let request = panel.request;
+    let exit = match result { State::Exited(code) => Some(code), _ => None };
+    let repairing = workflow::repairable(generated.phase, exit, reclaimed)
+        && panel.queue_compiler_repair(&request[..panel.request_len], generated.revision,
+            console.assistant_revision(), errors);
+    if repairing {
+        panel.reply(b"Python source validation found syntax, dependency, or incomplete-implementation issues. Repairing this unchanged saved source using its diagnostics (maximum two attempts). Nothing has launched.");
+    } else {
+        generated_event(generated, Event::Failed { code: 2 });
+        panel.generation = if matches!(result, State::Cancelled) { assistant::GenerationStatus::Cancelled }
+            else { assistant::GenerationStatus::Failed };
+        panel.reply(if !errors.is_empty() { errors } else {
+            b"Python validation did not complete successfully. Your saved source remains available in the editor."
+        });
+    }
+}
+
+// ------------------------=
 // FUNC: finish_generated
 // DESC: Advances validation to execution only with native success evidence, or retains diagnostics for a bounded unchanged-source repair.
 // ------------------=
@@ -614,19 +670,15 @@ unsafe fn finish_generated(console: &mut ConsoleRuntime, job: &mut Job, generate
     let exit = match result { State::Exited(code) => Some(code), _ => None };
     if generated.phase==workflow::Phase::Validate&&exit==Some(0)&&reclaimed{
         let source=&job.files[0];let path=&source.path[..source.path_len];
-        if generated.staged {
-            if !super::compiler_commands::publish_verified_repair(console,&mut panel,generated.revision,assistant::fingerprint(&source.bytes[..source.len],0,None)){
-                generated_event(generated,Event::Failed{code:2});panel.generation=assistant::GenerationStatus::Failed;
-                panel.reply(b"Repair validation finished, but the source changed. Nothing was launched.");assistant::write(2,panel);return false;
-            }
-            generated.revision=panel.document_revision;generated.staged=false;
-            generated.workflow_revision=crate::runtime::ai::with_ai_runtime(|ai|ai.software_execution(console.current_user.0).filter(|e|Some(e.goal)==generated.goal).map_or(0,|e|e.source_revision));
+        let staged = generated.staged;
+        if !publish_validated_source(console, &mut panel, &mut generated, path, &source.bytes[..source.len]) {
+            assistant::write(2, panel); return false;
+        }
+        if staged {
             if let Some((object,version))=panel.source_binding{
                 job.recovery=recovery::Snapshot::new(recovery::Binding{user:console.current_user.0,session:console.current_session.0,editor_revision:generated.revision,goal:generated.goal,source_object:object,source_version:version,workflow_source_revision:generated.workflow_revision,context:0},&source.bytes[..source.len],&panel.request[..panel.request_len],path);
             }
-            assistant::write(2,panel);
         }
-        if let Err(error)=console.register_created_application(path,path,assistant::fingerprint(&source.bytes[..source.len],0,None)){console.output.write_line(error);}
     }
     match workflow::outcome(generated.phase, exit, reclaimed, generated.launch, execution) {
         workflow::Outcome::Validated => {
@@ -669,21 +721,7 @@ unsafe fn finish_generated(console: &mut ConsoleRuntime, job: &mut Job, generate
             if generated.phase==workflow::Phase::Run {
                 return finish_runtime_failure(console,job,generated,result,reclaimed,error_length);
             }
-            let request = panel.request;
-            let request_length = panel.request_len;
-            let repairing = workflow::repairable(generated.phase, exit, reclaimed)
-                && panel.queue_compiler_repair(&request[..request_length], generated.revision,
-                    console.assistant_revision(), &job.errors[..error_length]);
-            if repairing {
-                panel.reply(b"Python source validation found syntax, dependency, or incomplete-implementation issues. Repairing this unchanged saved source using its diagnostics (maximum two attempts). Nothing has launched.");
-            } else {
-                generated_event(generated, Event::Failed { code: if generated.phase == workflow::Phase::Validate { 2 } else { 3 } });
-                panel.generation = if matches!(result, State::Cancelled) { assistant::GenerationStatus::Cancelled }
-                    else { assistant::GenerationStatus::Failed };
-                panel.reply(if error_length > 0 { &job.errors[..error_length] } else {
-                    b"Python validation or execution did not complete successfully. Your saved source remains available in the editor."
-                });
-            }
+            validation_failed(console, &mut panel, generated, result, reclaimed, &job.errors[..error_length]);
         }
     }
     assistant::write(2, panel);
@@ -980,6 +1018,7 @@ fn report_stream(console:&mut ConsoleRuntime,bytes:&[u8],stderr:bool) {
 // DESC: Executes one native slice, reports output only to its owner, and reclaims all process and extension memory.
 // ------------------=
 pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
+    validation::poll(console);
     let job = &mut *(&raw mut JOB);
     if job.task.is_none() { return; }
     if super::remote_commands::foreign_owner(job.owner.0,console) { return; }

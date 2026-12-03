@@ -12,7 +12,7 @@ const _: () = assert!(DEFAULT.len() <= MAX_BYTES);
 const SCHEMA: &[u8] = b"infinityos.ai-instruction-map";
 const ARGUMENT: &[u8] = b"{argument}";
 const MAX_ALIASES: usize = 512;
-pub const CAPABILITY_TARGETS: [&[u8]; 121] = [
+pub const CAPABILITY_TARGETS: [&[u8]; 122] = [
     b"OS_OPEN:text_editor",
     b"OS_OPEN:file_navigator",
     b"OS_OPEN:browser",
@@ -134,6 +134,7 @@ pub const CAPABILITY_TARGETS: [&[u8]; 121] = [
     b"OS_SHELL:logout",
     b"OS_MEMORY:{argument}",
     b"OS_CONTEXT:in {argument}",
+    b"OS_SOURCE:update_current",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

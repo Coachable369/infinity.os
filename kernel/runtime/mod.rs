@@ -42,6 +42,8 @@ pub mod native_extensions;
 #[cfg(all(feature="native-python", target_os="none", any(target_arch="aarch64", target_arch="x86_64")))]
 pub mod native_python_package;
 #[cfg(all(feature="native-python", target_os="none", any(target_arch="aarch64", target_arch="x86_64")))]
+pub mod native_python_validation;
+#[cfg(all(feature="native-python", target_os="none", any(target_arch="aarch64", target_arch="x86_64")))]
 pub mod native_python_entropy;
 pub mod native_python_exception;
 #[cfg(all(

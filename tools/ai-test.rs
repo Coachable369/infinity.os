@@ -1,10 +1,15 @@
 #![allow(dead_code)]
+#[path = "../kernel/storage/fabric_provider_state.rs"]
+pub mod fabric_provider_state;
+mod storage { pub mod object { pub use crate::fabric_provider_state; } }
 #[path = "../kernel/runtime/mod.rs"]
 mod runtime;
 #[path = "../kernel/ui/mod.rs"]
 mod ui;
 #[path = "../kernel/runtime/ai/speech_chunk.rs"]
 mod measured_speech_chunk;
+#[path = "source-intent-test.rs"]
+mod source_intent_tests;
 
 // ------------------------=
 // FUNC: output_text
@@ -803,6 +808,14 @@ fn desktop_chat() {
 // DESC: Runs the Milestone 6 host acceptance suite.
 // ------------------=
 fn main() {
+    if std::env::args().any(|arg| arg == "--source-intent-contract") {
+        source_intent_tests::contract();
+        return;
+    }
+    if std::env::args().any(|arg| arg == "--source-intent-native") {
+        app_native();
+        return;
+    }
     if std::env::args().any(|arg| arg == "--editor-followup-contract") {
         control_contract();
         return;
@@ -818,6 +831,7 @@ fn main() {
     settings_mutation_contract();
     aikit_contract();
     control_contract();
+    source_intent_tests::contract();
     if std::env::args().any(|arg| arg == "--app-native" || arg == "--control-native") {
         app_native();
         return;
@@ -1454,7 +1468,7 @@ fn settings_mutation_contract() {
 fn instruction_mapping_contract() {
     use runtime::ai::{control::{Command,ContextRequest},mapping};
     assert!(mapping::validate(mapping::DEFAULT).is_ok());
-    assert_eq!(mapping::CAPABILITY_TARGETS.len(),121);
+    assert_eq!(mapping::CAPABILITY_TARGETS.len(),122);
     assert!(matches!(mapping::resolve(mapping::DEFAULT,b"memory status").unwrap(),Some(Command::Memory(_))));
     assert_eq!(mapping::resolve(mapping::DEFAULT,b"set accent color to grey").unwrap(),
         Some(Command::Setting(runtime::ai::control::setting_command::Request::Accent(0x808080))));
@@ -1548,6 +1562,12 @@ fn app_native() {
     assert!((1..=16).contains(&workers));
     let threads: Vec<_> = (0..workers).map(|i| std::thread::spawn(move || unsafe { runtime::ai::qwen::workers::run_host_worker(i) })).collect();
     while runtime::ai::qwen::workers::online() != workers { std::thread::yield_now(); }
+    if std::env::args().any(|arg| arg == "--source-intent-native") {
+        source_intent_tests::native(&mut ai);
+        unsafe { runtime::ai::qwen::workers::stop_host_workers(); }
+        for thread in threads { thread.join().unwrap(); }
+        return;
+    }
     if std::env::args().any(|arg| arg == "--control-native") {
         control_native(&mut ai);
         unsafe { runtime::ai::qwen::workers::stop_host_workers(); }

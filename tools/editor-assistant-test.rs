@@ -395,11 +395,14 @@ fn main() {
     source_frame_tests::run();
     python_and_existing_source_workflows();
     calculator_follow_up_preserves_current_source();
+    contextual_source_update_transactions();
+    contextual_source_update_admission();
     raw_python_generation_frames();
     prefaced_source_generation_frames();
     continued_source_transactions();
     generated_repairs_preserve_source_identity();
     rejected_creation_retains_terminal_state();
+    rejected_followup_replaces_inactive_request();
     terminal_generation_failure_is_preserved();
     generated_redraw_batching();
     application_creation();
@@ -963,6 +966,130 @@ fn calculator_follow_up_preserves_current_source() {
 }
 
 // ------------------------=
+// FUNC: contextual_source_update_transactions
+// DESC: Carries a native-admitted paraphrase through private staging, exact-source replacement, revision fences, continuation and diagnostic repair without lexical or launch authority.
+// ------------------=
+fn contextual_source_update_transactions() {
+    use ai::{editor_compile_intent as intent, GenerationStatus as S, SourceSaveTarget};
+    let request=b"Add sine and cosine to this";
+    let original=b"import math\ndef add(a, b):\n    return a + b\ndef trig(x):\n    return None";
+    let expected=b"import math\ndef add(a, b):\n    return a + b\ndef trig(x):\n    return math.sin(x), math.cos(x)";
+    let binding=([0x71;16],4);
+    let mut document=TextDocument::new();assert!(document.open(original));
+    let revision=ai::fingerprint(document.bytes(),document.cursor(),document.selection());
+    assert!(intent::update(request).is_none());assert!(!intent::source_request(request));
+    let mut panel=ai::Panel::new();
+    assert!(!panel.queue_user_update(request,revision,original,intent::SourceLanguage::Python,101));
+    assert!(panel.queue_contextual_update(request,revision,original,intent::SourceLanguage::Python,101,binding));
+    assert_eq!(&panel.request[..panel.request_len],request);assert_eq!(&panel.input[..panel.length],request);
+    assert!(panel.is_source_update() && panel.is_source_request() && panel.preserves_existing_source());
+    assert_eq!(panel.effective_language(),intent::SourceLanguage::Python);
+    assert_eq!(panel.generation_budget(2),ai::GenerationBudget::ApplicationSource);
+    assert_eq!(panel.generation_budget(1),ai::GenerationBudget::Conversation);
+    assert_eq!(panel.source_save_target(),Some(SourceSaveTarget::Bound(binding.0,binding.1)));
+    let mut unbound=panel;unbound.source_binding=None;assert_eq!(unbound.source_save_target(),None);
+    assert!(!panel.permits_generated_launch());
+    let mut prompt=[0;16384];assert!(panel.update_prompt(original,&mut prompt).is_some());
+    assert!(panel.generation_prompt(true,original,&mut prompt).is_some());
+
+    // The production controller resets delivery after native worker admission.
+    panel.reset_delivery();panel.generation=S::Running;
+    assert!(panel.is_source_update());
+    let framed=[b"REPLACE_COMPILE\n".as_slice(),expected,b"\nEND_ACTION"].concat();
+    assert!(panel.stream_model_output(2,&framed[..40]).progressed);
+    assert!(panel.editor_draft(revision).is_none());assert_eq!(document.bytes(),original);
+    assert_eq!(panel.completed_generation_output_length(&framed),Some(framed.len()));
+    assert!(panel.accept_for_owner(2,&framed,true));panel.generation=S::Complete;
+    assert_eq!(panel.pending,Action::ReplaceCompile);assert!(panel.apply_generated_compile_requested());
+    assert!(!panel.apply_existing_source(&mut document,revision^1,None));assert_eq!(document.bytes(),original);
+
+    let mut cancelled=panel;
+    assert!(cancelled.cancel_source_on_revision(revision^1));assert_eq!(cancelled.generation,S::Cancelled);
+    assert!(!cancelled.is_source_update() && !cancelled.is_source_request());
+    assert!(!cancelled.apply_existing_source(&mut document,revision,None));
+
+    let mut repair=panel;
+    assert!(repair.queue_compiler_repair(request,revision,revision,b"candidate.py:5: undefined helper"));
+    assert_eq!(repair.repair_attempts,1);assert!(repair.is_source_update());
+    assert_eq!(repair.source_binding,Some(binding));
+    assert!(repair.compiler_repair_prompt(expected,&mut prompt).is_some());
+    repair.reset_delivery();repair.generation=S::Running;
+    assert!(repair.accept_for_owner(2,&framed,true));repair.generation=S::Complete;
+    assert!(repair.apply_existing_source(&mut document,revision,None));assert_eq!(document.bytes(),expected);
+    assert_eq!(repair.source_save_target(),Some(SourceSaveTarget::Bound(binding.0,binding.1)));
+    assert!(!repair.permits_generated_launch());assert!(document.undo());assert_eq!(document.bytes(),original);
+
+    let mut runtime_repair=panel;
+    assert!(runtime_repair.queue_runtime_repair(request,revision,revision,b"ValueError: observed synthetic failure"));
+    assert!(runtime_repair.is_source_request());assert_eq!(runtime_repair.workflow_goal,None);
+    assert!(!runtime_repair.permits_generated_launch());
+    runtime_repair.reset_delivery();runtime_repair.generation=S::Running;
+    assert!(runtime_repair.is_source_update());
+
+    let mut hunk=ai::Panel::new();
+    assert!(hunk.queue_contextual_update(request,revision,original,intent::SourceLanguage::Python,102,binding));
+    hunk.generation=S::Running;
+    assert!(hunk.accept_for_owner(2,b"REPLACE_COMPILE\n<<<<<<< SEARCH\ndef trig(x):\n    return None\n=======\ndef trig(x):\n    return math.sin(x), math.cos(x)\n>>>>>>> END\nEND_ACTION",true));
+    assert!(hunk.resolve_local_edit(original).is_ok());assert_eq!(&hunk.argument[..hunk.argument_len],expected);
+
+    let mut continued=ai::Panel::new();
+    assert!(continued.queue_contextual_update(request,revision,original,intent::SourceLanguage::Python,103,binding));
+    continued.generation=S::Running;
+    assert!(continued.prepare_source_continuation(b"REPLACE_COMPILE\nimport math\n"));
+    assert_eq!(continued.continuation_source(),b"import math\n");
+    assert!(continued.source_continuation_prompt(&mut prompt).is_some());
+    assert!(continued.accept_for_owner(2,b"CONTINUE_SOURCE\ndef add(a, b):\n    return a + b\ndef trig(x):\n    return math.sin(x), math.cos(x)\nEND_ACTION",true));
+    assert_eq!(&continued.argument[..continued.argument_len],expected);
+    assert_eq!(&continued.request[..continued.request_len],request);
+    assert!(panel.apply_existing_source(&mut document,revision,None));assert_eq!(document.bytes(),expected);
+    assert!(!panel.apply_existing_source(&mut document,revision,None));assert!(document.undo());assert!(document.is_saved());
+}
+
+// ------------------------=
+// FUNC: contextual_source_update_admission
+// DESC: Rejects invalid typed bindings and active-request replacement atomically, and clears semantic mode on unrelated, rejected and explicit-repair transitions.
+// ------------------=
+fn contextual_source_update_admission() {
+    use ai::{editor_compile_intent::SourceLanguage as L, GenerationStatus as S};
+    let request=b"Make this calculator support trigonometry";let source=b"print(1)";let binding=([0x72;16],9);
+    for (input,bytes,goal,receipt) in [
+        (b"".as_slice(),source.as_slice(),1,binding),
+        (b" \n".as_slice(),source.as_slice(),1,binding),
+        (&[b'a';1025],source.as_slice(),1,binding),
+        (request.as_slice(),b"".as_slice(),1,binding),
+        (request.as_slice(),&[b'a';ai::GENERATED_SOURCE_CAPACITY+1],1,binding),
+        (request.as_slice(),source.as_slice(),0,binding),
+        (request.as_slice(),source.as_slice(),1,([0;16],9)),
+        (request.as_slice(),source.as_slice(),1,([0x72;16],0)),
+    ] {
+        let mut panel=ai::Panel::new();let before=panel;
+        assert!(!panel.queue_contextual_update(input,5,bytes,L::Python,goal,receipt));assert!(panel==before);
+    }
+    let mut panel=ai::Panel::new();assert!(panel.queue_contextual_update(request,5,source,L::Python,1,binding));
+    for state in [S::Queued,S::Running] {
+        panel.generation=state;let before=panel;
+        assert!(!panel.queue_contextual_update(b"Add cosine",5,source,L::Python,2,binding));
+        assert!(!panel.reject_contextual_update(b"Add cosine",5));assert!(panel==before);
+    }
+    panel.generation=S::Complete;
+    let mut failed=panel;assert!(failed.reject_contextual_update(b"Add cosine",6));
+    assert_eq!(&failed.request[..failed.request_len],b"Add cosine");assert_eq!(failed.generation,S::Failed);
+    assert_eq!(failed.workflow_goal,None);assert_eq!(failed.source_binding,None);
+    assert!(!failed.is_source_update() && !failed.is_source_request());
+    let mut reset=panel;reset.clear_source_intent();reset.reset_delivery();
+    assert!(!reset.is_source_update() && !reset.is_source_request());
+    let mut unrelated=panel;unrelated.input[..4].copy_from_slice(b"undo");unrelated.length=4;
+    assert!(unrelated.propose(true,5));assert!(!unrelated.is_source_update());assert_eq!(unrelated.pending,Action::Undo);
+    let mut explicit=panel;assert!(explicit.queue_user_repair(b"Fix code",5,source,b""));
+    assert!(!explicit.is_source_update());assert!(explicit.is_source_request());
+    let mut rejected=panel;assert!(rejected.reject_user_update(b"Update the calculator app. Add cosine.",6));
+    rejected.request[..3].copy_from_slice(b"why");rejected.request_len=3;assert!(!rejected.is_source_update());
+    let mut launch=ai::Panel::new();
+    assert!(launch.queue_contextual_update(b"Update the calculator app and add sine and launch",5,source,L::Python,2,binding));
+    assert!(!launch.permits_generated_launch());
+}
+
+// ------------------------=
 // FUNC: current_document_repair
 // DESC: Verifies direct repair authority, current-document preservation, atomic context limits, compiler retries and stale-edit rejection.
 // ------------------=
@@ -1050,6 +1177,44 @@ fn rejected_creation_retains_terminal_state() {
         assert!(!admitted.reject_unstarted_generation());
         assert!(admitted==before);
     }
+}
+
+// ------------------------=
+// FUNC: rejected_followup_replaces_inactive_request
+// DESC: Rejects a new update without retaining old plan authority, changing unsaved source, or disturbing a running generation.
+// ------------------=
+fn rejected_followup_replaces_inactive_request() {
+    use ai::{GenerationStatus as S,Panel};
+    let request=b"update the app. Add simple sign, cosine calculations.";
+    let mut document=TextDocument::new();assert!(document.open(b"print(1)\n"));
+    assert!(document.insert(b'#'));let source=document.bytes().to_vec();
+    for state in [S::Idle,S::Complete,S::Failed,S::Cancelled] {
+        let mut panel=Panel::new();
+        let previous=b"create a calendar app";
+        panel.request[..previous.len()].copy_from_slice(previous);panel.request_len=previous.len();
+        panel.workflow_goal=Some(17);panel.source_binding=Some(([3;16],8));panel.document_revision=40;
+        panel.argument[..8].copy_from_slice(b"old code");panel.argument_len=8;panel.stream.delivered=8;
+        panel.pending=Action::ReplaceCompile;panel.awaiting_compile_save=true;
+        panel.repair_attempts=2;panel.runtime_repair=true;panel.runtime_repair_noop=true;
+        panel.repair_diagnostics[..5].copy_from_slice(b"error");panel.repair_diagnostics_len=5;
+        panel.generation=state;
+        assert!(panel.reject_user_update(request,41));
+        assert_eq!(panel.generation,S::Failed);assert_eq!(&panel.request[..panel.request_len],request);
+        assert_eq!(panel.workflow_goal,None);assert_eq!(panel.source_binding,None);assert_eq!(panel.document_revision,41);
+        assert_eq!(panel.argument_len,0);assert_eq!(panel.stream.delivered,0);assert_eq!(panel.pending,Action::None);
+        assert!(!panel.awaiting_compile_save);assert_eq!(panel.repair_attempts,0);assert_eq!(panel.repair_diagnostics_len,0);
+        assert!(!panel.runtime_repair);assert!(!panel.runtime_repair_noop);assert!(!panel.cancel_workflow(17));
+        assert!(!panel.apply_generated_compile_requested());assert_eq!(panel.take_action(41),Action::None);
+        assert_eq!(document.bytes(),source);assert!(!document.is_saved());
+        assert!(panel.queue_user_update(request,41,document.bytes(),ai::editor_compile_intent::SourceLanguage::Python,18));
+        assert_eq!(panel.workflow_goal,Some(18));assert_eq!(panel.generation,S::Queued);
+    }
+    for state in [S::Queued,S::Running] {
+        let mut panel=Panel::new();panel.generation=state;panel.workflow_goal=Some(19);
+        let before=panel;assert!(!panel.reject_user_update(request,42));assert!(panel==before);
+    }
+    let mut panel=Panel::new();let before=panel;
+    assert!(!panel.reject_user_update(b"update the OS",42));assert!(panel==before);
 }
 
 // ------------------------=

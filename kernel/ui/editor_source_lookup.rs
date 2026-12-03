@@ -18,11 +18,13 @@ pub(crate) fn snapshot_matches(expected: ([u8; 16], u32), read_object: [u8; 16],
 
 // ------------------------=
 // FUNC: current_target
-// DESC: Recognizes only explicit references to the document already open in the editor.
+// DESC: Resolves generic application/source nouns and direct references to the document already open in the editor, never to a searched filename.
 // ------------------=
 pub(crate) fn current_target(target: &[u8]) -> bool {
-    [b"current".as_slice(), b"this", b"it", b"open", b"current file", b"current document", b"current source",
-        b"open file", b"open document", b"open source", b"this file", b"this document", b"this source"]
+    [b"current".as_slice(), b"this", b"it", b"open", b"app", b"application", b"program", b"file", b"document", b"source", b"code",
+        b"current file", b"current document", b"current source", b"current code", b"current app", b"current application", b"current program",
+        b"open file", b"open document", b"open source", b"open code", b"open app", b"open application", b"open program",
+        b"this file", b"this document", b"this source", b"this code", b"this app", b"this application", b"this program"]
         .iter().any(|value| target.eq_ignore_ascii_case(value))
 }
 
@@ -95,7 +97,8 @@ mod tests {
     // ------------------=
     #[test]
     fn followup_references_bind_only_to_the_current_document() {
-        for target in [b"it".as_slice(), b"this", b"open", b"current", b"current source", b"open document", b"THIS FILE"] {
+        for target in [b"it".as_slice(), b"this", b"open", b"current", b"current source", b"open document", b"THIS FILE",
+            b"app", b"application", b"program", b"file", b"document", b"source", b"code", b"current app", b"this application", b"open program"] {
             assert!(current_target(target));
         }
         for target in [b"that".as_slice(), b"previous", b"another app", b"calculator", b"profile", b"OS", b""] {

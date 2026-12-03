@@ -652,6 +652,7 @@
     {"id":"os.app.maximize.named","target":"OS_MAXIMIZE:{argument}"},
     {"id":"os.app.restore.named","target":"OS_RESTORE:{argument}"},
     {"id":"ai.memory","target":"OS_MEMORY:{argument}"},
-    {"id":"app.context.targeted","target":"OS_CONTEXT:in {argument}"}
+    {"id":"app.context.targeted","target":"OS_CONTEXT:in {argument}"},
+    {"id":"app.source.updateCurrent","target":"OS_SOURCE:update_current"}
   ]
 }

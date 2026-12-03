@@ -484,6 +484,24 @@ impl Service {
         now: u64,
         limits: ExecutionLimits,
     ) -> Result<u64, ServiceError> {
+        self.propose_inner(owner,origin,objective,registry,now,limits,false)
+    }
+
+    // ------------------------=
+    // FUNC: propose_source_update
+    // DESC: Plans an already interpreted current-source update using the exact user objective without granting launch authority.
+    // ------------------=
+    pub fn propose_source_update<R: CapabilityRegistry>(&mut self,owner:[u8;16],origin:RequestOrigin,
+        objective:&[u8],registry:&R,now:u64,limits:ExecutionLimits)->Result<u64,ServiceError> {
+        self.propose_inner(owner,origin,objective,registry,now,limits,true)
+    }
+
+    // ------------------------=
+    // FUNC: propose_inner
+    // DESC: Shares bounded plan construction while keeping typed semantic updates independent of literal command grammar.
+    // ------------------=
+    fn propose_inner<R: CapabilityRegistry>(&mut self,owner:[u8;16],origin:RequestOrigin,
+        objective:&[u8],registry:&R,now:u64,limits:ExecutionLimits,source_update:bool)->Result<u64,ServiceError> {
         if objective.is_empty()
             || limits.maximum_tasks == 0
             || limits.maximum_tasks as usize > MAX_TASKS
@@ -495,9 +513,9 @@ impl Service {
         let objective_text = BoundedText::new(objective).ok_or(ServiceError::InvalidGoal)?;
         let goal_id = self.next_goal_id;
         self.next_goal_id = self.next_goal_id.saturating_add(1).max(1);
-        let software = crate::ui::app_assistant::editor_compile_intent::software_workflow(objective);
-        let launch = software && crate::ui::app_assistant::editor_compile_intent::requests_launch(objective);
-        let interaction = software && crate::ui::app_assistant::editor_compile_intent::requests_opponent(objective);
+        let software = source_update || crate::ui::app_assistant::editor_compile_intent::software_workflow(objective);
+        let launch = !source_update && software && crate::ui::app_assistant::editor_compile_intent::requests_launch(objective);
+        let interaction = !source_update && software && crate::ui::app_assistant::editor_compile_intent::requests_opponent(objective);
         let goal = Goal {
             id: goal_id,
             owner,
