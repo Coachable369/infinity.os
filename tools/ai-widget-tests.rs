@@ -121,6 +121,15 @@ fn verify_pixels(width:usize,height:usize,mut previous_start:usize)->usize {
         render_clip:None,fast_motion_frame:false,submissions:0,template_typography: [0; 3], recording_surface: false};
     let children=[Some((0,true)),Some((1,false))];
     display.ai_child_rail(g.panel,scale,&children,None,0);
+    let before = widget::ChildRailFrame::default();
+    let state = |menu, phase| widget::ChildRailFrame::new(g.panel, &children, menu, width, height, scale, phase);
+    let shown = state(None, 0);
+    let bounds = shown.damage(before).unwrap();
+    assert!(shown.damage(shown).is_none());
+    assert_eq!(state(None, 6).damage(shown), Some(bounds));
+    assert_eq!(before.damage(shown), Some(bounds));
+    let (_, popup) = widget::child_bounds(g.panel, 1, 2, width, height, scale);
+    assert_eq!(state(Some(1), 0).damage(shown), Some(bounds.union(popup)));
     let steady=pixels.clone();
     pixels.fill(0x201207);
     display.ai_child_rail(g.panel,scale,&children,None,6);

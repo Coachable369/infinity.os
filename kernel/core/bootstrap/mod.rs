@@ -471,6 +471,7 @@ struct ConsoleSurface {
     last_background_blur: u8,
     last_system_content: u32,
     last_chat_content: u64,
+    last_child_rail: crate::ui::ai_widget::ChildRailFrame,
     native_scene_damage: crate::runtime::native_gui::SceneDamage,
     last_system_static_content: u32,
     last_launcher_state: u64,

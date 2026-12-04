@@ -241,3 +241,48 @@ pub fn child_bounds(panel:Rect,position:usize,count:usize,width:usize,height:usi
     let menu=Rect{x:if left>=menu_width+gap{left-menu_width-gap}else{(left+side+gap).min(width as i32-menu_width)},y:icon.y,width:menu_width as u32,height:(36*scale)as u32};
     (icon,menu)
 }
+
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub struct ChildRailFrame {
+    bounds: Option<Rect>,
+    running: u8,
+    menu: Option<usize>,
+    phase: u8,
+}
+
+impl ChildRailFrame {
+    // ------------------------=
+    // FUNC: new
+    // DESC: Measures the visible nodes and open menu independently of the main widget's damage rectangle.
+    // ------------------=
+    pub fn new(panel: Rect, items: &[Option<(usize, bool)>], menu: Option<usize>,
+        width: usize, height: usize, scale: usize, phase: u8) -> Self {
+        let count = items.iter().flatten().count();
+        let mut frame = Self::default();
+        for (position, &(slot, active)) in items.iter().flatten().enumerate() {
+            let (icon, popup) = child_bounds(panel, position, count, width, height, scale);
+            let bounds = if menu == Some(slot) {
+                frame.menu = menu;
+                icon.union(popup)
+            } else { icon };
+            frame.bounds = Some(frame.bounds.map_or(bounds, |previous| previous.union(bounds)));
+            if active {
+                frame.running |= 1 << position;
+                frame.phase = phase;
+            }
+        }
+        frame
+    }
+
+    // ------------------------=
+    // FUNC: damage
+    // DESC: Includes vacated pixels when nodes expire, move or close their inspection menu.
+    // ------------------=
+    pub fn damage(self, previous: Self) -> Option<Rect> {
+        if self == previous { return None; }
+        match (self.bounds, previous.bounds) {
+            (Some(a), Some(b)) => Some(a.union(b)),
+            (a, b) => a.or(b),
+        }
+    }
+}
