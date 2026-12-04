@@ -19,12 +19,12 @@ pub use crate::ui::voice_setup_layout::{Stage,Failure};
 struct Host{
  account:Option<StableId>,stage:Stage,enrollment:policy::Enrollment,pending:Option<super::voice_identity_login::Pending>,
  proof:Option<super::voice_identity_login::Proof>,template:[u8;policy::BYTES],pcm:[i16;speaker::SAMPLES],length:usize,
- cap:u64,capture_session:capture_session::Session,resampler:Resampler,deadline:u64,captured:u64,level:u16,task:Option<Task>,terminal:Option<State>,scrubbed:usize,result:Option<[f32;speaker::DIM]>,login:bool,greeting_pending:bool,waiting_face:bool,face_started:bool,
+ last_read:u64,cap:u64,capture_session:capture_session::Session,resampler:Resampler,deadline:u64,captured:u64,level:u16,task:Option<Task>,terminal:Option<State>,scrubbed:usize,result:Option<[f32;speaker::DIM]>,login:bool,greeting_pending:bool,waiting_face:bool,face_started:bool,
  preparing:bool,greeting_waiting:bool,recognizer_gate:recognition::Gate,timing:[u64;6],
  handoff:handoff::Handoff,
 }
 static mut HOST:Host=Host{account:None,stage:Stage::Idle,enrollment:policy::Enrollment::new(),pending:None,proof:None,
- template:[0;policy::BYTES],pcm:[0;speaker::SAMPLES],length:0,cap:0,capture_session:capture_session::Session::new(),resampler:Resampler::empty(),deadline:0,captured:0,level:0,task:None,terminal:None,scrubbed:0,result:None,login:false,greeting_pending:false,waiting_face:false,face_started:false,
+ template:[0;policy::BYTES],pcm:[0;speaker::SAMPLES],length:0,last_read:0,cap:0,capture_session:capture_session::Session::new(),resampler:Resampler::empty(),deadline:0,captured:0,level:0,task:None,terminal:None,scrubbed:0,result:None,login:false,greeting_pending:false,waiting_face:false,face_started:false,
  preparing:false,greeting_waiting:false,recognizer_gate:recognition::Gate::new(),timing:[0;6],handoff:handoff::Handoff::new()};
 #[no_mangle]
 #[used]
@@ -151,6 +151,16 @@ impl capture_session::Backend for Microphone<'_>{
  // ------------------=
  fn renew(&mut self)->bool{crate::drivers::audio::renew_capture(OWNER,*self.0)}
  // ------------------------=
+ // FUNC: rotate
+ // DESC: Reauthorizes idle login capture on the same live device stream and releases a rejected grant.
+ // ------------------=
+ fn rotate(&mut self,until:u64)->bool{
+  let cap=super::with_runtime(|r|r.capabilities.grant(super::capability::CapabilityType::AudioInput,0,1,0,OWNER,OWNER,Some(until/1_000_000_000),0).ok()).flatten();
+  let Some(cap)=cap else{return false;};
+  if crate::drivers::audio::renew_capture(OWNER,cap){*self.0=cap;true}
+  else{super::with_runtime(|r|{let _=r.capabilities.retire_leaf(cap,OWNER);});false}
+ }
+ // ------------------------=
  // FUNC: discard
  // DESC: Excludes inter-sample microphone data without cycling the hardware stream.
  // ------------------=
@@ -242,9 +252,12 @@ fn capture(h:&mut Host)->bool{
  if !h.capture_session.begin(clock,&mut Microphone(&mut h.cap)){fail(h,Failure::Unavailable);return false;}
  let rate=crate::drivers::audio::capture_status().map(|s|s.sample_rate).unwrap_or(0);
  if !h.resampler.configure(rate){fail(h,Failure::Unavailable);return false;}
- if h.login&&h.pending.is_none(){h.pending=h.account.map(|account|super::voice_identity_login::Pending::begin(account,clock/1_000_000));}
- let Some(deadline)=phase_deadline(h,clock,20_000_000_000)else{fail(h,Failure::Timeout);return false;};
- h.deadline=deadline;h.stage=Stage::Capturing;true
+ h.last_read=clock;
+ if h.login&&h.pending.is_none(){h.deadline=0;}else{
+  let Some(deadline)=phase_deadline(h,clock,20_000_000_000)else{fail(h,Failure::Timeout);return false;};
+  h.deadline=deadline;
+ }
+ h.stage=Stage::Capturing;true
 }
 // ------------------------=
 // FUNC: phase_deadline
@@ -398,17 +411,25 @@ pub fn poll(enrollment:Option<StableId>,selected:Option<StableId>)->bool{unsafe{
  }
  let clock=now();
  if h.waiting_face && (!h.pending.as_ref().is_some_and(|p|p.valid(h.account.unwrap(),clock/1_000_000))||!super::face_setup_host::login_busy()){fail(h,Failure::Mismatch);}
+ if h.login&&h.stage==Stage::Capturing&&h.pending.is_none()&&
+    !h.capture_session.continue_listening(clock,&mut Microphone(&mut h.cap)){fail(h,Failure::Unavailable);}
  if (!h.login||h.stage==Stage::Capturing)&&!h.capture_session.service(clock,&mut Microphone(&mut h.cap)){fail(h,Failure::Unavailable);}
  if !h.login&&h.cap!=0&&h.stage!=Stage::Capturing{let mut discard=[0i16;4096];crate::drivers::audio::read_capture(OWNER,&mut discard);discard.fill(0);}
  if h.stage==Stage::Capturing{
-  h.level=0;
-  if clock>=h.deadline{fail(h,Failure::Timeout);}
-  else{
+  if h.deadline!=0&&clock>=h.deadline{fail(h,Failure::Timeout);}
+  else if !h.login||clock.saturating_sub(h.last_read)>=10_000_000{
+   let previous_read=h.last_read;h.last_read=clock;
    let mut raw=[0i16;4096];let mut mono=[0i16;4096];
    let n=crate::drivers::audio::read_capture(OWNER,&mut raw);let(used,nout)=h.resampler.process(&raw[..n],&mut mono);
    if used!=n{fail(h,Failure::Unavailable);}else{
-    if nout>0{h.level=mono[..nout].iter().map(|s|s.unsigned_abs()).max().unwrap_or(0);}
-    if h.captured==0&&nout>0&&mono[..nout].iter().map(|&s|(s as i64)*(s as i64)).sum::<i64>()/nout as i64>90_000{h.captured=clock/1_000_000;}
+    h.level=mono[..nout].iter().map(|s|s.unsigned_abs()).max().unwrap_or(0);
+    if h.captured==0&&nout>0&&mono[..nout].iter().map(|&s|(s as i64)*(s as i64)).sum::<i64>()/nout as i64>90_000{
+     h.captured=clock/1_000_000;
+     if h.login&&h.pending.is_none(){
+      h.pending=h.account.map(|account|super::voice_identity_login::Pending::begin(account,previous_read/1_000_000));
+      h.deadline=clock.saturating_add(20_000_000_000);
+     }
+    }
     if h.captured!=0{let take=nout.min(speaker::SAMPLES-h.length);h.pcm[h.length..h.length+take].copy_from_slice(&mono[..take]);h.length+=take;}
     if h.length==speaker::SAMPLES{if h.login{recognize_greeting(h);}else{launch(h);}}
    }

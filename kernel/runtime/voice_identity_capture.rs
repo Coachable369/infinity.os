@@ -12,6 +12,11 @@ pub trait Backend {
  // ------------------=
  fn renew(&mut self)->bool;
  // ------------------------=
+ // FUNC: rotate
+ // DESC: Replaces a still-valid grant while retaining the same physical capture stream.
+ // ------------------=
+ fn rotate(&mut self,until:u64)->bool;
+ // ------------------------=
  // FUNC: discard
  // DESC: Discards queued audio at a new recording boundary.
  // ------------------=
@@ -42,6 +47,17 @@ impl Session {
   }
   if !b.discard(){self.close(b);return false;}
   true
+ }
+ // ------------------------=
+ // FUNC: continue_listening
+ // DESC: Rolls the idle login lease before expiry without restarting DMA or renewing an authentication attempt.
+ // ------------------=
+ pub fn continue_listening(&mut self,now:u64,b:&mut impl Backend)->bool{
+  if !self.active||now<self.started||now>=self.until{return false;}
+  if self.until-now>5_000_000_000{return true;}
+  let until=now.saturating_add(LIFETIME);
+  if !b.rotate(until){return false;}
+  self.started=now;self.until=until;self.renew_at=now.saturating_add(500_000_000);true
  }
  // ------------------------=
  // FUNC: service
@@ -77,6 +93,11 @@ mod tests {
  // DESC: Models healthy renewal or a terminal device fault.
  // ------------------=
  fn renew(&mut self)->bool{self.renewals+=1;!self.failed}
+ // ------------------------=
+ // FUNC: rotate
+ // DESC: Models replacement of a live grant without opening another device stream.
+ // ------------------=
+ fn rotate(&mut self,_:u64)->bool{!self.failed}
  // ------------------------=
  // FUNC: discard
  // DESC: Removes prior-sample audio at an explicit recording boundary.
