@@ -1360,6 +1360,7 @@ def main():
     parser.add_argument("--editor-terminal-only", action="store_true", help="Verify native C/Python dock Run/Stop/Restart, real stdin/output, diagnostics, persisted layout, registered launch and Python control hooks")
     parser.add_argument("--widget-controls-only", action="store_true", help="Verify desktop composer focus, overflow, real status-menu actions and cancellation on a detached installation")
     parser.add_argument("--source-workflows", action="store_true", help="Verify real Python creation plus named C updates, no-launch completion and explicit relaunch through the installed native services")
+    parser.add_argument("--agent-calculator", action="store_true", help="Verify a delegated Python calculator request through installed native execution")
     parser.add_argument("--counter-only", action="store_true", help="Run the installed Python counter creation, click and registered launch checks")
     parser.add_argument("--source-followup-only", action="store_true", help="Create a C calculator, minimize its editor, and verify the exact algebra follow-up changes the same saved source without relaunching")
     parser.add_argument("--source-followup-case", choices=("calculator-algebra", "python-trigonometry", "python-trigonometry-existing"),
@@ -1383,6 +1384,10 @@ def main():
     parser.add_argument("--trace-native-faults", action="store_true", help="Enable address-only HVF fault tracing at compilation, not during boot or model inference")
     parser.add_argument("work", type=pathlib.Path)
     args = parser.parse_args()
+    if args.agent_calculator:
+        if args.counter_only or args.source_workflows_update_evidence or args.source_workflows_python_evidence:
+            parser.error("--agent-calculator requires independent generation")
+        args.source_workflows = True
     if args.counter_only:
         if args.source_workflows_update_evidence or args.source_workflows_python_evidence:
             parser.error("--counter-only requires a newly generated counter")
@@ -1542,7 +1547,9 @@ def main():
             workflow_spec = importlib.util.spec_from_file_location("native_source_workflows", ROOT / "tools/native-source-workflow-installed.py")
             workflow = importlib.util.module_from_spec(workflow_spec)
             workflow_spec.loader.exec_module(workflow)
-            if args.source_followup_only:
+            if args.agent_calculator:
+                report["source_workflows"] = workflow.verify_agent_calculator(guest, sys.modules[__name__], args.generation_timeout)
+            elif args.source_followup_only:
                 report["source_workflows"] = workflow.verify_followup(guest, sys.modules[__name__], args.generation_timeout,
                                                                      args.source_followup_case or "calculator-algebra")
                 report["domain_behavior_verified"] = report["source_workflows"].get("domain_behavior_verified", False)

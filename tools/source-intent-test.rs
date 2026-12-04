@@ -59,10 +59,48 @@ fn receipt(ai:&mut AiRuntime,current:Context,input:&[u8])->AdmittedUpdate {
 }
 
 // ------------------------=
+// FUNC: delegated_calculator
+// DESC: Checks both request origins bind creation to a DevKit goal and keep the child active until native execution terminates.
+// ------------------=
+fn delegated_calculator() {
+    use runtime::ai::intelligence::{PlanState, software::Event};
+    let prompt = b"create a small Python app calculator.";
+    for spoken in [false, true] {
+        let mut ai = Box::new(AiRuntime::new());
+        let current = context(1);
+        bind(&mut ai, current);
+        assert!(ai.chat.paste_input(b"Infinity, in a new agent, create a small Python app calculator."));
+        assert!(if spoken { ai.submit_voice_chat() } else { ai.submit_chat() });
+        let (_, immediate) = ai.poll_children(current.owner, current.session, true, 0);
+        assert!(immediate.is_none());
+        for _ in 0..4 { ai.poll_qwen(); }
+        let goal = ai.software_goal_for_request(prompt).unwrap();
+        let command = ai.take_control(current.owner, true).unwrap();
+        assert!(matches!(command, Command::Context(_)));
+        ai.finish_control(command, true);
+        ai.poll_qwen();
+        assert_eq!(ai.children.visible()[0], Some((0, true)));
+        if spoken {
+            assert!(ai.record_software_event(goal, current.owner, Event::Failed { code: 7 }));
+        } else {
+            for event in [Event::SourceSaved { object: [3;16], revision: 1 },
+                          Event::Compiled { artifact: [4;16] }, Event::Launched { context: 5 }] {
+                assert!(ai.record_software_event(goal, current.owner, event));
+            }
+        }
+        for _ in 0..8 { ai.poll_qwen(); }
+        assert_eq!(ai.intelligence_plan(goal, current.owner).unwrap().state,
+                   if spoken { PlanState::Failed } else { PlanState::Completed });
+        assert_eq!(ai.children.visible()[0], Some((0, false)));
+    }
+}
+
+// ------------------------=
 // FUNC: contract
 // DESC: Exercises exact protocol authority, original-request preservation, source-ticket lifetime, origin policy and broker denial without invoking inference.
 // ------------------=
 pub fn contract(){
+    delegated_calculator();
     grounded_source_targets();
     decision_record_termination();
     answer_retires_action_authority();

@@ -13,7 +13,13 @@ use core::fmt::Write;
 
 pub const SLOTS: usize = 6;
 const RETENTION: u64 = 600_000_000_000;
+#[derive(Clone, Copy)]
+enum SoftwarePlan {
+    Queued(RequestOrigin),
+    Executing(u64),
+}
 struct Job {
+    software: Option<SoftwarePlan>,
     id: u64,
     handle: Option<ContextHandle>,
     engine: Option<usize>,
@@ -33,6 +39,7 @@ impl Job {
     // ------------------=
     const fn new() -> Self {
         Self {
+            software: None,
             id: 0,
             handle: None,
             engine: None,
@@ -220,7 +227,8 @@ impl AiRuntime {
         };
         let model = self.chat.selected_model();
         let mut unclear_name = None;
-        let engine = if command.is_none() {
+        let create = crate::ui::app_assistant::editor_compile_intent::create_application(task);
+        let engine = if !create && command.is_none() {
             if !self.native_ready(model) {
                 return Err(b"The selected model is unavailable for an agent.");
             }
@@ -297,7 +305,9 @@ impl AiRuntime {
         job.authority = authority;
         job.prompt[..task.len()].copy_from_slice(task);
         job.prompt_len = task.len();
-        if let Some(command) = command {
+        if create {
+            job.software = Some(SoftwarePlan::Queued(origin));
+        } else if let Some(command) = command {
             let _ = job.broker.stage(ExecutionRequest {
                 command,
                 owner: self.chat_owner,
@@ -354,7 +364,7 @@ impl AiRuntime {
             || !allowed
             || !self.chat.enabled()
         {
-            self.children.reset();
+            self.revoke_children();
             return (true, None);
         }
         let mut changed = false;
@@ -381,9 +391,33 @@ impl AiRuntime {
             Some(ContextState::Waiting) => return (changed, None),
             Some(ContextState::Running | ContextState::Runnable) => {}
             _ => {
+                if matches!(job.software, Some(SoftwarePlan::Executing(id)) if self.intelligence_goal == Some(id)) {
+                    self.interrupt_active_intelligence();
+                }
                 self.finish_child(i, false, Some(b"The process was stopped."), now);
                 return (true, None);
             }
+        }
+        match job.software {
+            Some(SoftwarePlan::Queued(origin)) => {
+                if self.intelligence_goal.is_none() && self.app_owner.is_none()
+                    && !self.execution.busy() && self.chat.generation_state != super::chat::GenerationState::Running
+                {
+                    let mut task = [0; 4096];
+                    let len = job.prompt_len;
+                    task[..len].copy_from_slice(&job.prompt[..len]);
+                    match self.begin_native_goal(&task[..len], owner, origin, true) {
+                        Ok(id) => self.children.jobs[i].software = Some(SoftwarePlan::Executing(id)),
+                        Err(reason) => self.finish_child(i, false, Some(reason), now),
+                    }
+                    return (true, None);
+                }
+            }
+            Some(SoftwarePlan::Executing(id)) if self.intelligence_goal != Some(id) => {
+                self.finish_child(i, false, Some(b"The application creation plan was interrupted."), now);
+                return (true, None);
+            }
+            _ => {}
         }
         if let Some(range) = job.unclear_name.take() {
             let mut message = super::ProgressMessage { bytes: &mut [0; 192], length: 0 };
@@ -469,6 +503,54 @@ impl AiRuntime {
         (changed, None)
     }
     // ------------------------=
+    // FUNC: revoke_children
+    // DESC: Cancels a delegated native plan before releasing its process or changing authentication context.
+    // ------------------=
+    pub(super) fn revoke_children(&mut self) {
+        if self.intelligence_goal.is_some_and(|id| self.child_plan_slot(id).is_some()) {
+            self.interrupt_active_intelligence();
+        }
+        self.children.reset();
+    }
+
+    // ------------------------=
+    // FUNC: child_plan_slot
+    // DESC: Resolves a live native goal to its owning child process.
+    // ------------------=
+    fn child_plan_slot(&self, goal: u64) -> Option<usize> {
+        self.children.jobs.iter().position(|job| job.handle.is_some()
+            && matches!(job.software, Some(SoftwarePlan::Executing(id)) if id == goal))
+    }
+
+    // ------------------------=
+    // FUNC: child_plan_runnable
+    // DESC: Honors the child process scheduler state before advancing a delegated plan.
+    // ------------------=
+    pub(super) fn child_plan_runnable(&self, goal: u64) -> bool {
+        let Some(slot) = self.child_plan_slot(goal) else { return true; };
+        let handle = self.children.jobs[slot].handle.unwrap();
+        matches!(crate::runtime::with_runtime(|r| r.execution.get(handle).map(|p| p.state)).flatten(),
+            Some(ContextState::Running | ContextState::Runnable))
+    }
+
+    // ------------------------=
+    // FUNC: publish_child_plan
+    // DESC: Retains plan progress on the originating node until the executor reports its final outcome.
+    // ------------------=
+    pub(super) fn publish_child_plan(&mut self, goal: u64, message: &[u8], state: Option<super::chat::GenerationState>) -> bool {
+        let Some(i) = self.child_plan_slot(goal) else { return false; };
+        if let Some(state) = state {
+            self.finish_child(i, state == super::chat::GenerationState::Complete, Some(message),
+                crate::ui::performance::monotonic_ns().unwrap_or(0));
+        } else {
+            let job = &mut self.children.jobs[i];
+            job.result_len = message.len().min(job.result.len());
+            job.result[..job.result_len].copy_from_slice(&message[..job.result_len]);
+        }
+        true
+    }
+
+    // ------------------------=
     // FUNC: child_action_result
     // DESC: Associates the actual desktop dispatch outcome with its original still-live child.
     // ------------------=
@@ -504,7 +586,7 @@ impl AiRuntime {
         let job = &self.children.jobs[i];
         if job.id != 0 {
             self.chat.agent_notice(&job.prompt[..job.prompt_len]);
-            self.chat.agent_notice(if job.handle.is_some() {
+            self.chat.agent_notice(if job.handle.is_some() && job.result_len == 0 {
                 b"Agent is running."
             } else {
                 &job.result[..job.result_len]

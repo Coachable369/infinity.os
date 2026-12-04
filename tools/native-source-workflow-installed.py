@@ -856,6 +856,22 @@ def verify_python_followup(guest, harness, timeout, fixture_start=False):
 
 
 # ------------------------=
+# FUNC: verify_agent_calculator
+# DESC: Exercises the delegated desktop request and requires native save, validation, launch and retained child evidence.
+# ------------------=
+def verify_agent_calculator(guest, harness, timeout):
+    directory = guest.work.parent / f"agent-calculator-{time.time_ns()}"
+    directory.mkdir()
+    symbol = "INFINITY_AI_WIDGET_DIAGNOSTIC_SNAPSHOT"
+    before = harness.read(guest, symbol, 48)[45]
+    stage = request(guest, harness, "Infinity, in a new agent, create a small Python app calculator.",
+                    1, True, timeout, directory / "calculator")
+    assert harness.read(guest, symbol, 48)[45] == before + 1
+    return {"scope": "delegated-python-calculator", "directory": str(directory),
+            "stages": [stage], "passed": True}
+
+
+# ------------------------=
 # FUNC: verify
 # DESC: Exercises installed model generation and source updates, optionally retaining separately attributed, byte-verified Python evidence from an earlier guest.
 # ------------------=

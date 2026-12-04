@@ -543,46 +543,7 @@ impl AiRuntime {
         } else if !explicit_memory && semantic_source.is_none() && intelligence::Service::classify(input, false)
             == intelligence::RequestClass::ComplexGoal
         {
-            let goal_origin = match origin {
-                RequestOrigin::Voice => intelligence::RequestOrigin::Voice,
-                RequestOrigin::DesktopChat => intelligence::RequestOrigin::Text,
-                RequestOrigin::Application(id) => intelligence::RequestOrigin::Application(id),
-                RequestOrigin::Model => intelligence::RequestOrigin::NativeService,
-            };
-            let limits = intelligence::ExecutionLimits {
-                maximum_tasks: 8,
-                maximum_parallel: 2,
-                maximum_replans: 1,
-                deadline: crate::ui::performance::monotonic_ns()
-                    .unwrap_or(0)
-                    .saturating_add(if software_goal {1_200_000_000_000} else {300_000_000_000}),
-            };
-            let id = self
-                .intelligence
-                .propose(
-                    request.owner,
-                    goal_origin,
-                    input,
-                    &intelligence::InstalledCapabilities,
-                    crate::ui::performance::monotonic_ns().unwrap_or(0),
-                    limits,
-                )
-                .map_err(|_| {
-                    b"The objective could not be converted into a safe executable plan.".as_slice()
-                })?;
-            let mut recalled=[0u8;intelligence::MAX_TEXT_BYTES];
-            if request.owner==self.chat_owner {
-                let (json,vector)=self.persistent_memory.personal_context(&mut memory_api::Native,request.owner,
-                    self.hermes_session,self.hermes_memory.as_ref(),input,&mut recalled);
-                if json+vector>0 {self.intelligence.attach_memory_context(id,request.owner,&recalled[..json+vector]);}
-            }
-            self.intelligence
-                .begin(id, request.owner, &intelligence::InstalledCapabilities)
-                .map_err(|_| b"The plan could not be started safely.".as_slice())?;
-            self.intelligence_goal = Some(id);
-            self.lexical_source_goal=software_goal.then_some(id);
-            self.intelligence_summary = None;
-            self.intelligence_checkpoint_pending = true;
+            let id = self.begin_native_goal(input, request.owner, origin, software_goal)?;
             route = RequestRoute::Goal(id);
         }
         self.inference_request = kit::InferenceRequest::admit(&request, route);
@@ -591,6 +552,54 @@ impl AiRuntime {
         }
         if route==RequestRoute::Inference(InferenceMode::DesktopTools) {self.source_pending=semantic_source;}
         Ok(route)
+    }
+
+    // ------------------------=
+    // FUNC: begin_native_goal
+    // DESC: Admits a user goal with its original owner and provenance and binds it to the native executor.
+    // ------------------=
+    fn begin_native_goal(&mut self, input: &[u8], owner: [u8; 16], origin: RequestOrigin, software_goal: bool) -> Result<u64, &'static [u8]> {
+        let goal_origin = match origin {
+            RequestOrigin::Voice => intelligence::RequestOrigin::Voice,
+            RequestOrigin::DesktopChat => intelligence::RequestOrigin::Text,
+            RequestOrigin::Application(id) => intelligence::RequestOrigin::Application(id),
+            RequestOrigin::Model => intelligence::RequestOrigin::NativeService,
+        };
+        let limits = intelligence::ExecutionLimits {
+            maximum_tasks: 8,
+            maximum_parallel: 2,
+            maximum_replans: 1,
+            deadline: crate::ui::performance::monotonic_ns()
+                .unwrap_or(0)
+                .saturating_add(if software_goal {1_200_000_000_000} else {300_000_000_000}),
+        };
+        let id = self
+            .intelligence
+            .propose(
+                owner,
+                goal_origin,
+                input,
+                &intelligence::InstalledCapabilities,
+                crate::ui::performance::monotonic_ns().unwrap_or(0),
+                limits,
+            )
+            .map_err(|_| {
+                b"The objective could not be converted into a safe executable plan.".as_slice()
+            })?;
+        let mut recalled=[0u8;intelligence::MAX_TEXT_BYTES];
+        if owner==self.chat_owner {
+            let (json,vector)=self.persistent_memory.personal_context(&mut memory_api::Native,owner,
+                self.hermes_session,self.hermes_memory.as_ref(),input,&mut recalled);
+            if json+vector>0 {self.intelligence.attach_memory_context(id,owner,&recalled[..json+vector]);}
+        }
+        self.intelligence
+            .begin(id, owner, &intelligence::InstalledCapabilities)
+            .map_err(|_| b"The plan could not be started safely.".as_slice())?;
+        self.intelligence_goal = Some(id);
+        self.lexical_source_goal=software_goal.then_some(id);
+        self.intelligence_summary = None;
+        self.intelligence_checkpoint_pending = true;
+        Ok(id)
     }
 
     // ------------------------=
@@ -1132,7 +1141,7 @@ impl AiRuntime {
     // ------------------=
     pub fn bind_chat_owner(&mut self, owner: [u8; 16]) {
         if self.chat_owner != owner {
-            self.children.reset();
+            self.revoke_children();
             self.source_rejection=None;
             self.source_saved=None;self.source_answer=false;
             self.remote_advice.local_epoch=self.remote_advice.local_epoch.wrapping_add(1);
@@ -1172,7 +1181,8 @@ impl AiRuntime {
     // ------------------=
     pub fn load_hermes_memory(&mut self,session:[u8;16],document:Option<hermes_profile::Document>) {
         if self.hermes_session!=session {
-            self.children.reset();            self.source_rejection=None;
+            self.revoke_children();
+            self.source_rejection=None;
             self.source_saved=None;self.source_answer=false;
             self.source_context=None;self.source_pending=None;self.source_update=None;self.source_dispatch_ready=false;self.source_plan=None;self.lexical_source_goal=None;
         }
@@ -2555,6 +2565,7 @@ impl AiRuntime {
     // DESC: Keeps an editor's semantic plan progress private to its panel while retaining desktop plan presentation for desktop requests.
     // ------------------=
     fn publish_plan_response(&mut self,id:u64,origin:RequestOrigin,message:&[u8],state:Option<chat::GenerationState>) {
+        if self.publish_child_plan(id, message, state) { return; }
         if origin==RequestOrigin::Application(2) && self.source_plan==Some(id) {
             let mut panel=crate::ui::app_assistant::read(2);panel.reply(message);crate::ui::app_assistant::write(2,panel);
         } else {self.chat.update_native_response(message);if let Some(state)=state {self.chat.generation_state=state;}}
@@ -2564,7 +2575,9 @@ impl AiRuntime {
     // DESC: Cooperatively advances the active plan through the existing broker without blocking inference or audio.
     // ------------------=
     fn poll_intelligence_runtime(&mut self)->bool{
-        let Some(id)=self.intelligence_goal else{return false;};let owner=self.chat_owner;
+        let Some(id)=self.intelligence_goal else{return false;};
+        if !self.child_plan_runnable(id) {return false;}
+        let owner=self.chat_owner;
         let origin=self.intelligence.inspect(id,owner).map(|plan|match plan.goal.origin{intelligence::RequestOrigin::Voice=>RequestOrigin::Voice,intelligence::RequestOrigin::Application(id)=>RequestOrigin::Application(id),intelligence::RequestOrigin::Text=>RequestOrigin::DesktopChat,intelligence::RequestOrigin::NativeService=>RequestOrigin::Model}).unwrap_or(RequestOrigin::DesktopChat);
         let mut executor=NativePlanExecutor{broker:&mut self.execution,active:&mut self.intelligence_execution,result:&mut self.intelligence_result,software:&mut self.software_execution,source_update:self.source_update,lexical_source_goal:self.lexical_source_goal,origin};
         let Ok(summary)=self.intelligence.poll(id,owner,&intelligence::InstalledCapabilities,&mut executor,crate::ui::performance::monotonic_ns().unwrap_or(0))else{self.intelligence_goal=None;self.retire_goal_clients(id,owner);self.publish_plan_response(id,origin,b"The goal stopped because its deadline or execution authority changed.",Some(chat::GenerationState::Failed));return true;};
