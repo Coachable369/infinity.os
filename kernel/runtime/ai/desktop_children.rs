@@ -123,26 +123,51 @@ impl Children {
     }
 }
 // ------------------------=
+// FUNC: consume_word
+// DESC: Consumes a complete control word while preserving the original task bytes.
+// ------------------=
+fn consume_word(text: &mut &[u8], alternatives: &[&[u8]]) -> bool {
+    let end = text.iter().position(|byte| !byte.is_ascii_alphabetic()).unwrap_or(text.len());
+    if !alternatives.iter().any(|word| text[..end].eq_ignore_ascii_case(word)) {
+        return false;
+    }
+    let mut rest = &text[end..];
+    if rest.first().is_some_and(|byte| !byte.is_ascii_whitespace() && !matches!(byte, b',' | b'.' | b':' | b';' | b'!' | b'?')) {
+        return false;
+    }
+    while rest.first().is_some_and(|byte| byte.is_ascii_whitespace() || matches!(byte, b',' | b'.' | b':' | b';' | b'!' | b'?')) {
+        rest = &rest[1..];
+    }
+    *text = rest;
+    true
+}
+// ------------------------=
 // FUNC: prompt
-// DESC: Strips the explicit delegation prefix, including punctuation introduced by speech recognition.
+// DESC: Resolves delegation from the request framing, worker role and optional handoff before ordinary task routing.
 // ------------------=
 pub fn prompt(input: &[u8]) -> Option<&[u8]> {
-    let separator = |b: &u8| b.is_ascii_whitespace() || matches!(b, b',' | b':' | b'.');
-    let mut text = input.trim_ascii_start();
-    for word in [b"infinity".as_slice(), b"in", b"a", b"new", b"agent"] {
-        let len = text.iter().position(separator).unwrap_or(text.len());
-        if word == b"infinity" && !text[..len].eq_ignore_ascii_case(word) {
-            continue;
-        }
-        if !text[..len].eq_ignore_ascii_case(word) {
-            return None;
-        }
-        text = &text[len..];
-        while text.first().is_some_and(separator) {
-            text = &text[1..];
-        }
+    let mut text = input.trim_ascii();
+    consume_word(&mut text, &[b"infinity"]);
+    let mut polite = text;
+    if consume_word(&mut polite, &[b"can", b"could", b"would"]) && consume_word(&mut polite, &[b"you"]) {
+        text = polite;
     }
-    Some(text.trim_ascii_end())
+    consume_word(&mut text, &[b"please"]);
+    let additional = consume_word(&mut text, &[b"additionally"]);
+    let task = text;
+    let directed = consume_word(&mut text, &[b"ask", b"have", b"use", b"start", b"launch", b"spawn", b"create"]);
+    if !directed && !consume_word(&mut text, &[b"in", b"inside", b"within", b"with", b"as", b"using", b"through"]) {
+        return additional.then_some(task);
+    }
+    consume_word(&mut text, &[b"a", b"an", b"another"]);
+    while consume_word(&mut text, &[b"new", b"separate", b"independent", b"dedicated", b"background", b"ai"]) {}
+    if !consume_word(&mut text, &[b"agent", b"worker"]) {
+        return additional.then_some(task);
+    }
+    if directed {
+        consume_word(&mut text, &[b"to"]);
+    }
+    Some(text)
 }
 impl AiRuntime {
     // ------------------------=

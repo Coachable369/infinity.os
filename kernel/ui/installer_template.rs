@@ -326,6 +326,7 @@ pub struct InstallerTemplate<'a> {
     pub version: u16,
     screen_count: u16,
     asset_count: u16,
+    assets_offset: usize,
     navigation_offset: usize,
 }
 
@@ -601,6 +602,7 @@ impl<'a> InstallerTemplate<'a> {
         if asset_count > MAX_ASSET_COUNT {
             return Err(InstallerTemplateError::InvalidElement);
         }
+        let assets_offset = reader.offset;
         for _ in 0..asset_count {
             let name = reader.short_string()?;
             let bytes = reader.long_bytes()?;
@@ -624,6 +626,7 @@ impl<'a> InstallerTemplate<'a> {
             data,
             screen_count,
             asset_count,
+            assets_offset,
             navigation_offset,
         })
     }
@@ -660,21 +663,10 @@ impl<'a> InstallerTemplate<'a> {
     // DESC: Returns a packaged image by its editor-visible asset path.
     // ------------------=
     pub fn asset(&self, target_name: &[u8]) -> Option<&'a [u8]> {
+        if target_name.is_empty() { return None; }
         let mut reader = Reader::new(self.data);
-        reader.take(8).ok()?;
-        for _ in 0..self.screen_count {
-            reader.u8().ok()?;
-            reader.short_string().ok()?;
-            let count = reader.u16().ok()?;
-            for _ in 0..count {
-                reader.element().ok()?;
-            }
-        }
-        let count = reader.u16().ok()?;
-        if count != self.asset_count {
-            return None;
-        }
-        for _ in 0..count {
+        reader.offset = self.assets_offset;
+        for _ in 0..self.asset_count {
             let name = reader.short_string().ok()?;
             let bytes = reader.long_bytes().ok()?;
             if name == target_name {
@@ -759,7 +751,7 @@ impl<'a> InstallerTemplate<'a> {
     // FUNC: elements
     // DESC: Streams a scene's saved layers in document order with one forward read for native hit testing.
     // ------------------=
-    pub fn elements(&self, scene:u8)->Option<impl Iterator<Item=InstallerTemplateElement<'a>> + 'a> {
+    pub fn elements(&self, scene:u8)->Option<impl Iterator<Item=InstallerTemplateElement<'a>> + Clone + 'a> {
         let mut reader=Reader::new(self.data);
         reader.take(8).ok()?;
         for _ in 0..self.screen_count {
@@ -770,6 +762,23 @@ impl<'a> InstallerTemplate<'a> {
             for _ in 0..count {reader.element().ok()?;}
         }
         None
+    }
+
+    // ------------------------=
+    // FUNC: paint_order
+    // DESC: Streams ordered screens directly and selects successive sort keys for older unordered documents.
+    // ------------------=
+    pub fn paint_order(&self, scene:u8)->Option<impl Iterator<Item=InstallerTemplateElement<'a>> + 'a> {
+        let mut elements = self.elements(scene)?;
+        let key = |e: &InstallerTemplateElement<'_>| (e.z_index, e.id);
+        let ordered = elements.clone().map(|e| key(&e)).is_sorted();
+        let mut previous = None;
+        Some(core::iter::from_fn(move || {
+            if ordered { return elements.next(); }
+            let next = elements.clone().filter(|e| previous.is_none_or(|p| key(e) > p)).min_by_key(key)?;
+            previous = Some(key(&next));
+            Some(next)
+        }))
     }
 
     // ------------------------=

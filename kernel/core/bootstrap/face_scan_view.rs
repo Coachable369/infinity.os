@@ -135,11 +135,12 @@ impl DisplayDevice {
             self.face_mask_hide(); return;
         }
         let base = &mut *core::ptr::addr_of_mut!(BASE);
-        for y in 0..rect.height as usize {
-            for x in 0..rect.width as usize {
-                if self.render_point_visible(rect.x as usize + x, rect.y as usize + y) {
-                    base[y * LIMIT + x] = *self.buffer.add((rect.y as usize + y) * self.stride + rect.x as usize + x);
-                }
+        if let Some(region) = self.clipped_render_region(rect.x as usize, rect.y as usize,
+            rect.width as usize, rect.height as usize) {
+            for y in region.top..region.bottom {
+                let offset = (y - rect.y as usize) * LIMIT + region.left - rect.x as usize;
+                core::ptr::copy_nonoverlapping(self.buffer.add(y*self.stride+region.left),
+                    base.as_mut_ptr().add(offset),region.right-region.left);
             }
         }
         BOUNDS = Some(rect); BASE_DIRTY = true;
@@ -157,11 +158,13 @@ impl DisplayDevice {
         }
         CURRENT = Some(frame);
         let base = &*core::ptr::addr_of!(BASE);
-        for y in 0..rect.height as usize { for x in 0..rect.width as usize {
-            if self.render_point_visible(rect.x as usize + x, rect.y as usize + y) {
-                *self.buffer.add((rect.y as usize + y) * self.stride + rect.x as usize + x) = base[y * LIMIT + x];
-            }
-        } }
+        let Some(region) = self.clipped_render_region(rect.x as usize, rect.y as usize,
+            rect.width as usize, rect.height as usize) else { return; };
+        for y in region.top..region.bottom {
+            let offset = (y - rect.y as usize) * LIMIT + region.left - rect.x as usize;
+            core::ptr::copy_nonoverlapping(base.as_ptr().add(offset),
+                self.buffer.add(y*self.stride+region.left),region.right-region.left);
+        }
         let fitted = fit(rect);
         let points: [[f32; 4]; 468] = core::array::from_fn(|index| project(index, frame.yaw_sin, frame.yaw_cos));
         let depth = &mut *core::ptr::addr_of_mut!(DEPTH); depth.fill(0.0);
@@ -210,7 +213,7 @@ impl DisplayDevice {
     // DESC: Applies authored opacity and clipping without expanding per-pixel damage beyond the component.
     // ------------------=
     fn face_mask_pixel(&mut self, rect: Rect, x: i32, y: i32, color: (u8, u8, u8), alpha: f32, frame: Frame) {
-        if x < rect.x || y < rect.y || x >= rect.right() || y >= rect.bottom()
+        if alpha < 1.0 || x < rect.x || y < rect.y || x >= rect.right() || y >= rect.bottom()
             || !self.render_point_visible(x as usize, y as usize) { return; }
         let alpha = (alpha * frame.intensity as f32 * unsafe { OPACITY } as f32 / 65025.0).clamp(0.0, 255.0) as u8;
         if alpha != 0 { self.blend_color_unchecked(x as usize, y as usize, color.0, color.1, color.2, alpha); }
@@ -247,7 +250,7 @@ impl DisplayDevice {
         let light = (core + halo * 0.7).min(1.0);
         if underlay {
             // A narrow navy keyline preserves the blue-white geometry over authored bright wallpaper.
-            for dy in -2..=2 { for dx in -2..=2 {
+            for dy in -1..=2 { for dx in -1..=2 {
                 let distance = (dx as f32 - fx) * (dx as f32 - fx) + (dy as f32 - fy) * (dy as f32 - fy);
                 let coverage = (1.0 - distance / if node { 4.0 } else { 2.4 }).max(0.0);
                 self.face_mask_pixel(rect, ix + dx, iy + dy, (3, 17, 38), coverage * if node { 130.0 } else { 60.0 }, frame);

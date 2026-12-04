@@ -490,6 +490,19 @@ fn reboot_after_configuration() {
     assert!(resumed.permits_onboarding());
     let (original, owner, _) = fixture();
     let saved = original.encode();
+    let mut legacy = IdentitySystem::new();
+    legacy.begin_onboarding().unwrap();
+    legacy.create_machine(b"Existing machine", 3, 1, 1).unwrap();
+    let existing = legacy.create_user(b"existing", b"Existing Owner", 2).unwrap();
+    legacy.create_password(existing.id, b"existing password", 3).unwrap();
+    resumed.restore_boot_identity(Some(&legacy.encode()));
+    assert!(resumed.permits_onboarding());
+    let local = legacy.create_session(existing.id, b"existing password", 4).unwrap();
+    assert!(legacy.remember_desktop_user(existing.id, local.id));
+    resumed.restore_boot_identity(Some(&legacy.encode()));
+    assert!(!resumed.permits_onboarding());
+    assert_eq!(resumed.user_nth(0).unwrap().display_name.as_bytes(), b"Existing Owner");
+    assert!(resumed.session_nth(0).is_none());
     for _ in 0..2 {
         let mut boot = IdentitySystem::new();
         boot.restore_boot_identity(Some(&saved));

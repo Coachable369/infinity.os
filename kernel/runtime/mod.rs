@@ -3403,30 +3403,31 @@ pub fn persist_shell_profile_state() -> bool {
 // FUNC: complete_onboarding_durable
 // DESC: Commits completed setup before desktop entry; restores retryable state on a failed durable write.
 // ------------------=
-pub fn complete_onboarding_durable() -> bool {
-    let Some(before) = with_runtime(|r| r.identity.account_checkpoint()) else {
-        return false;
-    };
-    if !with_runtime(|r| r.identity.complete_onboarding().is_ok()).unwrap_or(false) {
-        return false;
-    }
-    if persist_identity_state() {
-        // Read through the same private object path used on the next boot. A
-        // successful write alone cannot admit a session with a stale checkpoint.
-        #[cfg(target_os = "none")]
-        {
-            let expected = runtime_ref().identity.encode();
-            let mut saved = [0u8; identity::IDENTITY_STATE_BYTES];
-            if crate::storage::identity_state_load(&mut saved) == Ok(saved.len()) && saved == expected {
-                return true;
+pub fn complete_onboarding_durable(user:identity::StableId, secret:&[u8], now:u64) -> Option<identity::Session> {
+    let before = with_runtime(|r| r.identity.account_checkpoint())?;
+    let session = with_runtime(|r| {
+        let session = r.identity.create_session(user, secret, now)?;
+        r.identity.complete_onboarding()?;
+        r.identity.remember_desktop_user(user, session.id);
+        Ok::<_, identity::IdentityError>(session)
+    })?;
+    if let Ok(session) = session {
+        if persist_identity_state() {
+            #[cfg(target_os = "none")]
+            {
+                let expected = runtime_ref().identity.encode();
+                let mut saved = [0u8; identity::IDENTITY_STATE_BYTES];
+                if crate::storage::identity_state_load(&mut saved) == Ok(saved.len()) && saved == expected {
+                    return Some(session);
+                }
+                runtime_mut().identity.latch_account_storage_uncertain();
             }
-            runtime_mut().identity.latch_account_storage_uncertain();
+            #[cfg(not(target_os = "none"))]
+            return Some(session);
         }
-        #[cfg(not(target_os = "none"))]
-        return true;
     }
     with_runtime(|r| r.identity.restore_account_checkpoint(before));
-    false
+    None
 }
 
 // ------------------------=

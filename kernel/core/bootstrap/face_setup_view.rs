@@ -105,17 +105,33 @@ pub fn face_preview_present() {unsafe {
             let h=w*PREVIEW_HEIGHT/PREVIEW_WIDTH;
             let left=r.x+(r.width as usize-w) as i32/2;
             let top=r.y+(r.height as usize-h) as i32/2;
-            for y in 0..h {for x in 0..w {
-                let i=((y*PREVIEW_HEIGHT/h)*PREVIEW_WIDTH+x*PREVIEW_WIDTH/w)*3;
-                console.display.pixel(left+x as i32,top+y as i32,pixels[i],pixels[i+1],pixels[i+2]);
-            }}
+            console.display.face_image(left as usize,top as usize,w,h,pixels,PREVIEW_WIDTH,PREVIEW_HEIGHT,255);
         }
     });
-    console.display.mark_dirty_rect(r.x as usize,r.y as usize,r.width as usize,r.height as usize);
     console.save_and_draw_cursor(console.cursor_x,console.cursor_y);
     console.display.present_damage();
 }}
 impl DisplayDevice {
+    // ------------------------=
+    // FUNC: face_image
+    // DESC: Clips a camera image once and submits its visible damage after scaling the rows.
+    // ------------------=
+    fn face_image(&mut self, left:usize, top:usize, width:usize, height:usize,
+        pixels:&[u8], source_width:usize, source_height:usize, opacity:u8) {
+        let Some(region)=self.clipped_render_region(left,top,width,height) else {return;};
+        for y in region.top..region.bottom {
+            let row=(y-top)*source_height/height*source_width;
+            for x in region.left..region.right {
+                let i=(row+(x-left)*source_width/width)*3;
+                if opacity == 255 {
+                    self.write_rgb_unchecked(x,y,pixels[i],pixels[i+1],pixels[i+2]);
+                } else {
+                    self.blend_color_unchecked(x,y,pixels[i],pixels[i+1],pixels[i+2],opacity);
+                }
+            }
+        }
+        self.mark_dirty_rect(region.left,region.top,region.right-region.left,region.bottom-region.top);
+    }
     // ------------------------=
     // FUNC: face_setup_frame
     // DESC: Separates real camera thumbnails from the illustrative mask and truthful typed setup progress.
@@ -222,13 +238,12 @@ impl DisplayDevice {
         use crate::ui::installer_template::InstallerTemplate;
         use crate::ui::installer_layout::scale_template_rect;
         let Ok(template)=InstallerTemplate::parse(bytes) else{return false;};
-        let Some(count)=template.element_count(9) else{return false;};
+        let Some(layers)=template.paint_order(9) else{return false;};
         let mesh_visible=crate::ui::face_setup_layout::binding(&template,b"faceMesh",self.width,self.height).is_some();
         if !mesh_visible {self.face_mask_hide();}
         let (guidance,action)=face_guidance(state);
         let notice=face_notice(state,error,camera_available);
-        for index in 0..count {
-            let Some(mut e)=template.layer_at(9,index) else{continue;};
+        for mut e in layers {
             if e.hidden || e.opacity==0 {continue;}
             // The procedural component replaces its old companion illustration;
             // unrelated authored images and the sprite-only layout stay supported.
@@ -328,11 +343,7 @@ impl DisplayDevice {
                 let h=(w*height/width).max(1);
                 let left=r.left+(r.width.saturating_sub(w))/2;
                 let top=r.top+(r.height.saturating_sub(h))/2;
-                for y in 0..h {for x in 0..w {
-                    let i=((y*height/h)*width+x*width/w)*3;
-                    self.blend_color((left+x) as i32,(top+y) as i32,pixels[i],pixels[i+1],pixels[i+2],
-                        (255u16*u16::from(e.opacity)/100) as u8);
-                }}
+                self.face_image(left,top,w,h,pixels,width,height,(255u16*u16::from(e.opacity)/100) as u8);
             } else if id==b"facePreview" {
                 self.face_alignment_guide(r.left,r.top,r.width,r.height);
             }

@@ -385,7 +385,17 @@ impl IdentitySystem {
     // ------------------=
     pub fn restore_boot_identity(&mut self, bytes: Option<&[u8]>) {
         if bytes == Some(b"INFIDN1\0FIRST-BOOT-REQUIRED") { return; }
-        if let Some(state) = bytes.and_then(|data| Self::decode(data).ok()) {
+        if let Some(mut state) = bytes.and_then(|data| Self::decode(data).ok()) {
+            // A remembered desktop account is written only after successful local
+            // authentication. Older checkpoints can still carry an unfinished flag.
+            if matches!(state.onboarding, OnboardingState::Required | OnboardingState::InProgress)
+                && state.machine.is_some()
+                && state.user_profile(state.last_desktop_user).is_some()
+                && state.user(state.last_desktop_user).is_some_and(|user| user.state == UserState::Active)
+                && state.has_password_credential(state.last_desktop_user)
+            {
+                state.onboarding = OnboardingState::Complete;
+            }
             *self = state;
         } else {
             self.onboarding = OnboardingState::RecoveryRequired;

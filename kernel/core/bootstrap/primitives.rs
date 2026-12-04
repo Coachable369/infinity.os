@@ -456,7 +456,7 @@ impl super::DisplayDevice {
     // FUNC: write_rgb_unchecked
     // DESC: Stores an already-bounded pixel without repeating per-pixel damage bookkeeping.
     // ------------------=
-    fn write_rgb_unchecked(&mut self, x: usize, y: usize, red: u8, green: u8, blue: u8) {
+    pub(super) fn write_rgb_unchecked(&mut self, x: usize, y: usize, red: u8, green: u8, blue: u8) {
         let color = if self.format == 0 {
             red as u32 | (green as u32) << 8 | (blue as u32) << 16
         } else {

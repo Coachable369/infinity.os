@@ -215,7 +215,16 @@ fn children(native: bool) {
     use runtime::ai::{desktop_children::prompt,with_ai_runtime};
     assert_eq!(prompt(b"Infinity, in a NEW agent: Echo!"),Some(&b"Echo!"[..]));
     assert_eq!(prompt(b"In a new agent. Echo!"),Some(&b"Echo!"[..]));
-    assert_eq!(prompt(b"Explain in a new agent"),None);
+    for prefix in ["As a new agent...", "With an agent,", "Inside a new agent..", "Additionally...",
+                   "With a new agent:", "Infinity, please ask an independent worker to",
+                   "Additionally, within another agent,", "Use a dedicated agent to", "Could you please ask another independent AI agent to"] {
+        let input = format!("{prefix} Write Kai's App!");
+        assert_eq!(prompt(input.as_bytes()), Some(b"Write Kai's App!".as_slice()));
+    }
+    for ordinary in ["Explain in a new agent", "With an agentive verb explain this",
+                     "Please create a new file", "AdditionallyConfigured", "Inside a new agency"] {
+        assert_eq!(prompt(ordinary.as_bytes()), None);
+    }
     assert_eq!(prompt(b"In a new agency"),None);
     runtime::initialize(false);
     with_ai_runtime(|ai|{
@@ -226,8 +235,11 @@ fn children(native: bool) {
             let bytes=unsafe{std::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<u8>(),arena.len()*16)};
             assert!(ai.load_hermes(weights,bytes));
         }
-        let tasks=if native {[b"in a new agent return only the integer sum of 1 and 1".as_slice(),b"in a new agent return only the integer sum of 4 and 5"]}else{[b"infinity in a new agent open text editor".as_slice(),b"in a new agent open settings"]};
-        for task in tasks {assert!(ai.chat.paste_input(task));assert!(ai.submit_chat());}
+        let tasks=if native {[b"in a new agent return only the integer sum of 1 and 1".as_slice(),b"in a new agent return only the integer sum of 4 and 5"]}else{[b"With an independent worker, open text editor".as_slice(),b"Additionally, open settings"]};
+        for (i,task) in tasks.iter().enumerate() {
+            assert!(ai.chat.paste_input(task));
+            assert!(if i==0 {ai.submit_chat()} else {ai.submit_voice_chat()});
+        }
         assert_eq!(ai.children.visible()[..2],[Some((0,true)),Some((1,true))]);
         let started=std::time::Instant::now();
         while ai.children.visible().iter().flatten().any(|(_,running)|*running) {

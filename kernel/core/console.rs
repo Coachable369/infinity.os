@@ -6761,19 +6761,10 @@ impl ConsoleRuntime {
                     self.restore_onboarding_input();
                     return;
                 }
-                if !crate::runtime::complete_onboarding_durable() {
+                let Some(session) = crate::runtime::complete_onboarding_durable(
+                    self.current_user, &self.onboarding_secret[..self.onboarding_secret_length], 4,
+                ) else {
                     self.onboarding_validation_error = true;
-                    return;
-                }
-                let session = crate::runtime::with_runtime(|runtime| {
-                    runtime.identity.create_session(
-                        self.current_user,
-                        &self.onboarding_secret[..self.onboarding_secret_length],
-                        4,
-                    )
-                })
-                .unwrap_or(Err(crate::runtime::identity::IdentityError::InvalidState));
-                let Ok(session) = session else {
                     return;
                 };
                 self.current_session = session.id;
@@ -6782,7 +6773,6 @@ impl ConsoleRuntime {
                     *byte = 0;
                 }
                 self.onboarding_secret_length = 0;
-                let _ = crate::runtime::persist_identity_state();
                 crate::output_text(
                     b"[onboarding] complete\n[session] authenticated session active\n",
                 );
