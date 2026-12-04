@@ -180,3 +180,13 @@ or claiming physical-device latency acceptance.
 While the login screen is frozen, run `python3 tools/capture-vbox-stall.py infinityos-4` on the host. Substitute the running VM name or UUID. The collector records two seconds of host thread stacks, the last 64 KiB of the VirtualBox device log, the VM UUID, host process ID, timestamp, and VirtualBox build under `builds/validation/virtualbox-stalls/`. It works without guest input, serial logging, or a VM restart.
 
 On December 4 the installed 7.2.16 r174877 host again showed EMT-0 waiting for a device critical section in a physical memory read while MixAIO-2 repeatedly executed the capture loop at VBoxDD offset 0x1abd3c. This identifies the host stall signature. Testing the retained source fix and running the same login screen on QEMU are separate checks. Verifying recovery on this configuration requires a repaired VirtualBox host with microphone input enabled.
+
+### Repaired host verification on December 4
+
+A private ARM build of VirtualBox 7.2.22 loaded the patched VBoxDD device library. The test used a separate service, VM registry and cloned disk on the Mac that exhibited the freeze. The installed copy of VirtualBox stayed at 7.2.16.
+
+- The installed InfinityOS login screen remained idle for 480 seconds. Typing seven characters changed 1,547 pixels in the password field. Erasing them returned the field to its original pixels.
+- A second ARM guest on the same host exercised HDA capture with the pointer stationary. It received 15,876,000 frames in 360 seconds at 44.1 kHz. The longest interval between reads delivering samples was 117 ms. The probe counted 31,689,020 nonzero stereo samples and retained only aggregate measurements.
+- All eight native regression cases passed with address and undefined-behavior sanitizers, including the zero-progress backend and single-frame tail cases.
+
+Local evidence is under `builds/validation/repaired-vbox-dec04/`. The capture build manifest is `builds/manifests/20261204T215140056351Z-23457.json`. The login clone had no confirmed dual-biometric enrollment. Testing a simultaneous face and voice sign-in under the repaired host remains open.
