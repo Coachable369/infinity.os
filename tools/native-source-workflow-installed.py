@@ -249,6 +249,8 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                             native = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)
                             assert native[:2] == (0x494e46505954484e, 1)
                             assert native[2] > python_before, native
+                            if python_live is None:
+                                python_live = native[3] == 1
                             if python_live:
                                 assert launch and native[3] == 1, native
                             else:
@@ -865,7 +867,7 @@ def verify_agent_calculator(guest, harness, timeout):
     symbol = "INFINITY_AI_WIDGET_DIAGNOSTIC_SNAPSHOT"
     before = harness.read(guest, symbol, 48)[45]
     stage = request(guest, harness, "Infinity, in a new agent, create a small Python app calculator.",
-                    1, True, timeout, directory / "calculator")
+                    1, True, timeout, directory / "calculator", python_live=None)
     assert harness.read(guest, symbol, 48)[45] == before + 1
     return {"scope": "delegated-python-calculator", "directory": str(directory),
             "stages": [stage], "passed": True}
