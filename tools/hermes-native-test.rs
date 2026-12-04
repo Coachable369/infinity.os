@@ -56,6 +56,28 @@ fn main() {
         assert!(ready_started.elapsed().as_secs() < 10);
         std::thread::yield_now();
     }
+    if std::env::args().nth(1).as_deref() == Some("--child-pair") {
+        let tasks: Vec<_> = std::env::args().skip(2).collect();
+        assert_eq!(tasks.len(), 2);
+        let mut children = [service.child_engine().unwrap(), service.child_engine().unwrap()];
+        for text in ["Explain Harrainvos form in 100 words.", "Explain Harrainbo's form in 100 words."] {
+            assert!(service.uncertain_spoken_name(text.as_bytes()).is_some(), "{text}");
+        }
+        for (child, task) in children.iter_mut().zip(&tasks) {
+            assert!(child.uncertain_spoken_name(task.as_bytes()).is_none());
+            child.submit(task.as_bytes()).unwrap();
+        }
+        assert!(children.iter().all(|child| child.busy()));
+        while children.iter().any(|child| child.busy()) {
+            for child in &mut children {
+                if child.busy() { child.poll().unwrap(); }
+            }
+        }
+        for (index, child) in children.iter().enumerate() {
+            assert!(child.completed());
+            println!("Agent {}\n{}\n{}", index + 1, tasks[index], String::from_utf8_lossy(child.output()));
+        }
+    }
     if std::env::args().any(|arg| arg == "--forward") {
         let turns = std::env::var("HERMES_TEST_TURNS")
             .ok()

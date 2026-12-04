@@ -84,7 +84,6 @@ pub fn login_feedback()->Option<(crate::ui::login_voice_feedback::Stage,u16)>{un
 // FUNC: login_display_peak
 // DESC: Reads the authorized display meter accumulated between paints without draining the verifier's PCM.
 // ------------------=
-#[cfg(target_os="none")]
 pub fn login_display_peak() -> Option<u16> {
     crate::drivers::audio::take_meter_peak_for(OWNER)
 }

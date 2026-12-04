@@ -20,6 +20,7 @@ struct Job {
     broker: ExecutionBroker,
     authority: Option<InferenceRequest>,
     expires: Option<u64>,
+    unclear_name: Option<core::ops::Range<usize>>,
     prompt: [u8; 4096],
     prompt_len: usize,
     result: [u8; 16384],
@@ -38,6 +39,7 @@ impl Job {
             broker: ExecutionBroker::new(),
             authority: None,
             expires: None,
+            unclear_name: None,
             prompt: [0; 4096],
             prompt_len: 0,
             result: [0; 16384],
@@ -217,6 +219,7 @@ impl AiRuntime {
             None
         };
         let model = self.chat.selected_model();
+        let mut unclear_name = None;
         let engine = if command.is_none() {
             if !self.native_ready(model) {
                 return Err(b"The selected model is unavailable for an agent.");
@@ -250,6 +253,9 @@ impl AiRuntime {
             let submitted = if authority.is_some() {
                 service.set_tool_grammar(super::control::protocol_allows);
                 service.submit_desktop(task,b"Answer normally for information or writing. For a requested desktop operation, reply only with OS_OPEN:app, OS_FOCUS:app, OS_CLOSE:app or OS_CONTEXT:command. App identifiers include browser, terminal, text_editor, settings, task_manager and file_navigator. Never claim an action succeeded. User request: ")
+            } else if origin == RequestOrigin::Voice {
+                unclear_name = service.uncertain_spoken_name(task);
+                if unclear_name.is_some() { Ok(()) } else { service.submit(task) }
             } else {
                 service.submit(task)
             };
@@ -287,6 +293,7 @@ impl AiRuntime {
         job.id = id;
         job.handle = Some(handle);
         job.engine = engine;
+        job.unclear_name = unclear_name;
         job.authority = authority;
         job.prompt[..task.len()].copy_from_slice(task);
         job.prompt_len = task.len();
@@ -377,6 +384,13 @@ impl AiRuntime {
                 self.finish_child(i, false, Some(b"The process was stopped."), now);
                 return (true, None);
             }
+        }
+        if let Some(range) = job.unclear_name.take() {
+            let mut message = super::ProgressMessage { bytes: &mut [0; 192], length: 0 };
+            let name = core::str::from_utf8(&job.prompt[range]).unwrap_or_default();
+            let _ = write!(message, "I heard “{name}”. Could you repeat the subject or type the name?");
+            self.finish_child(i, true, Some(&message.bytes[..message.length]), now);
+            return (true, None);
         }
         if job.broker.pending() {
             let policy = PolicyContext {

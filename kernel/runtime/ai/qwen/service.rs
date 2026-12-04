@@ -259,6 +259,32 @@ impl Service {
         Some(Self::from_engine(self.ministral, self.hermes, engine, self.tokenizer, &mut [], BYTES))
     }
     // ------------------------=
+    // FUNC: uncertain_spoken_name
+    // DESC: Flags an isolated name the recognizer capitalized but the model can only spell in small fragments.
+    // ------------------=
+    pub(crate) fn uncertain_spoken_name(&self, transcript: &[u8]) -> Option<core::ops::Range<usize>> {
+        let mut offset = 0;
+        for word in transcript.split(|byte| !byte.is_ascii_alphabetic()) {
+            let start = offset;
+            offset += word.len() + 1;
+            if !(7..=48).contains(&word.len()) || !word[0].is_ascii_uppercase()
+                || !word[1..].iter().all(u8::is_ascii_lowercase) {
+                continue;
+            }
+            let mut spelling = [b' '; 49];
+            spelling[1..=word.len()].copy_from_slice(word);
+            spelling.make_ascii_lowercase();
+            let mut tokens = [0; 50];
+            let text = core::str::from_utf8(&spelling[..=word.len()]).ok()?;
+            if self.tokenizer.encode(text, &mut tokens).ok()? >= 4
+                && !transcript[offset.min(transcript.len())..].split(|byte| !byte.is_ascii_alphabetic())
+                    .any(|other| other.eq_ignore_ascii_case(word)) {
+                return Some(start..start + word.len());
+            }
+        }
+        None
+    }
+    // ------------------------=
     // FUNC: set_tool_grammar
     // DESC: Attaches the owner's registered protocol grammar without coupling inference to desktop services.
     // ------------------=

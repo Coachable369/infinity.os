@@ -88,7 +88,7 @@ fn with_runtime<T>(f: impl FnOnce(&mut Runtime) -> T) -> Option<T> {
 enum Event { Open(u64), StopPending, Stopped, Submitted(u64), Taken(u64), Cancelled(u64), Worker, Face }
 struct Fixture {
     capture: bool, capture_cap: u64, capture_ids: Vec<u64>, stop_ready: bool, reads: usize, renews: usize,
-    silence: Option<bool>, pcm_at: usize, opened_at: u64, events: Vec<Event>, input: ai::voice_input::InputState, input_cap: u64,
+    meter_peak: u16, silence: Option<bool>, pcm_at: usize, opened_at: u64, events: Vec<Event>, input: ai::voice_input::InputState, input_cap: u64,
     submitted: Vec<i16>, submit_ids: Vec<u64>, transcript: Vec<u8>, worker_complete: bool,
     worker_pcm: Vec<u8>, workers: usize, faces: usize, face_busy: bool, queue_full: bool,
     input_owner: execution::SecurityIdentity, expire_on_take: Option<u64>, delivery_error: bool,
@@ -100,7 +100,7 @@ impl Default for Fixture {
     // ------------------=
     fn default() -> Self {
         Self { capture: false, capture_cap: 0, capture_ids: vec![], stop_ready: false, reads: 0, renews: 0,
-            silence: None, pcm_at: 0, opened_at: 0, events: vec![], input: ai::voice_input::InputState::Idle, input_cap: 0,
+            meter_peak: 0, silence: None, pcm_at: 0, opened_at: 0, events: vec![], input: ai::voice_input::InputState::Idle, input_cap: 0,
             submitted: vec![], submit_ids: vec![], transcript: b"Hello Infinity".to_vec(), worker_complete: false,
             worker_pcm: vec![], workers: 0, faces: 0, face_busy: false, queue_full: false,
             input_owner: OWNER, expire_on_take: None, delivery_error: false }
@@ -207,6 +207,13 @@ mod drivers { pub mod audio {
         Some(fixture(|f| crate::audio::CaptureStatus { state: if f.capture { crate::audio::CaptureState::Recording } else { crate::audio::CaptureState::Cancelled }, sample_rate: 16_000 }))
     }
     // ------------------------=
+    // FUNC: take_meter_peak_for
+    // DESC: Exposes accumulated fixture input only to the owner of a live capture capability.
+    // ------------------=
+    pub fn take_meter_peak_for(owner: execution::SecurityIdentity) -> Option<u16> {
+        fixture(|f| (f.capture && valid_for(f.capture_cap, owner)).then(|| std::mem::take(&mut f.meter_peak)))
+    }
+    // ------------------------=
     // FUNC: read_capture
     // DESC: Delivers an identifiable finite PCM recording and counts every hardware read.
     // ------------------=
@@ -216,6 +223,7 @@ mod drivers { pub mod audio {
             if let Some(empty) = f.silence { out.fill(0); return if empty { 0 } else { out.len() }; }
             let count = out.len().min(speaker::SAMPLES.saturating_sub(f.pcm_at));
             for (index, value) in out[..count].iter_mut().enumerate() { *value = sample(f.pcm_at + index); }
+            f.meter_peak = f.meter_peak.max(out[..count].iter().map(|v| v.unsigned_abs()).max().unwrap_or(0));
             f.pcm_at += count; count })
     }
 }}
@@ -618,5 +626,32 @@ fn quiet_login_keeps_one_stream_and_accepts_later_speech() {
         tick(10, None);
         assert!(voice_identity_host::take_proof().is_none());
     }
+    reset();
+}
+
+// ------------------------=
+// FUNC: enrolled_login_waveform_follows_capture
+// DESC: Passes quiet and voiced input through the enrolled login coordinator and checks its presentation envelope.
+// ------------------=
+#[test]
+fn enrolled_login_waveform_follows_capture() {
+    let _serial = SERIAL.lock().unwrap();
+    reset();
+    assert_eq!(voice_identity_host::login_display_peak(), None);
+    fixture(|f| f.silence = Some(true));
+    assert!(voice_identity_host::start_login(ACCOUNT));
+    tick(10, Some(ACCOUNT));
+    let stage = voice_identity_host::login_feedback().unwrap().0;
+    assert_eq!(stage, login_voice_feedback::Stage::Listening);
+    let quiet = login_voice_feedback::Frame::default()
+        .advance(voice_identity_host::login_display_peak().map(|level| (stage, level)), 10, false);
+    assert_eq!(quiet.level, 0);
+    fixture(|f| f.silence = None);
+    tick(10, Some(ACCOUNT));
+    let speaking = quiet.advance(voice_identity_host::login_display_peak().map(|level| (stage, level)), 26, false);
+    assert!(speaking.level > quiet.level);
+    assert_eq!(voice_identity_host::login_display_peak(), Some(0));
+    tick(10, None);
+    assert_eq!(voice_identity_host::login_display_peak(), None);
     reset();
 }
