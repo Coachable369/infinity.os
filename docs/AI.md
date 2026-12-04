@@ -2,7 +2,7 @@
 
 ## Edit the local model’s response preferences
 
-Open `/System/prompt-context.json` in Text Editor. Each string in the JSON array
+Open `/System/custom-instructions.json` in Text Editor. Each string in the JSON array
 is a machine-wide preference. Add, edit, or remove entries and save. For example:
 
 ```json

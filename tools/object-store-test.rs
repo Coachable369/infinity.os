@@ -888,9 +888,15 @@ fn editable_prompt_context() {
     for invalid in [b"[42]".as_slice(), b"[\"unfinished", b"[] false", &[32; 1537]] {
         assert!(editor_objects::save(&mut store, owner, PROMPT_CONTEXT_PATH, invalid, None).is_err());
     }
+    let previous = b"/System/prompt-context.json";
+    let original = store.resolve(PROMPT_CONTEXT_PATH).unwrap();
+    store.move_entry(PROMPT_CONTEXT_PATH, previous).unwrap();
     drop(store);
     let mut store = ObjectStore::mount(disk, 0).unwrap();
     let id = store.ensure_prompt_context().unwrap();
+    assert_eq!(id, original);
+    assert_eq!(store.ensure_prompt_context().unwrap(), original);
+    assert!(store.resolve(previous).is_err());
     let n = store.read(id, None, &mut bytes).unwrap();
     assert_eq!(hermes_profile::prompt_preferences(&bytes[..n]).unwrap().as_bytes(), edited);
     editor_objects::save(&mut store, owner, PROMPT_CONTEXT_PATH, b"[]", None).unwrap();

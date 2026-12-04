@@ -324,7 +324,7 @@ impl Service {
                 .unwrap_or(core::str::from_utf8(DEFAULT_PROMPT_CONTEXT).map_err(|_| Error::Format)?.trim())
         };
         #[cfg(not(target_os = "none"))]
-        let preferences = include_str!("../../../../system/ai/prompt-context.json").trim();
+        let preferences = include_str!("../../../../system/ai/custom-instructions.json").trim();
         self.submit_with_preferences(text, kind, preferences)
     }
 
