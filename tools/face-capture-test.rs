@@ -195,3 +195,22 @@ fn restarted_camera_keeps_enrollment_tickets_monotonic() {
         assert!(pixels.iter().all(|v|*v==128));capture::stop(&mut stream);
     }
 }
+
+// ------------------------=
+// FUNC: setup_verification_reuses_exposure
+// DESC: Measures all three fresh verification captures on the simulated camera clock, including initial exposure settling.
+// ------------------=
+#[test]
+fn setup_verification_reuses_exposure() {
+    reset();
+    let mut stream=capture::Stream::default();
+    let mut pixels=[0;8192];
+    let first=capture::photo(1,&mut pixels,&mut stream,false).unwrap();
+    let second=capture::photo(1,&mut pixels,&mut stream,false).unwrap();
+    let third=capture::photo(1,&mut pixels,&mut stream,false).unwrap();
+    assert!(first.1<second.1 && second.1<third.1);
+    assert!(third.2-first.2<1000);
+    assert!(pixels.iter().all(|&v|v==128));
+    capture::stop(&mut stream);
+    CAMERA.with(|c|assert_eq!((c.borrow().starts,c.borrow().stops),(1,1)));
+}

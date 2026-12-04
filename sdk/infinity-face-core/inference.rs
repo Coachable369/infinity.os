@@ -177,7 +177,7 @@ impl<'a,'m> Execution<'a,'m> {
                 let weight=model.read(before,t[1],c*channels+k)?;
                 let start=(first+k)*plane+pos;
                 for (sum,&v) in dst.iter_mut().zip(&input[start..start+n]) {
-                    if !v.is_finite() {return Err(Error::Numeric);}
+                    // A non-finite operand propagates to the checked output.
                     *sum+=v*weight;
                 }
             }
@@ -211,12 +211,56 @@ impl<'a,'m> Execution<'a,'m> {
                     let right=(px+iw).saturating_sub(kx).div_ceil(sx).min(x+n);
                     if left>=right {continue;}
                     let weight=self.model.read(before,t[1],((c*channels+k)*kh+ky)*kw+kx)?;
-                    let mut ix=base+left*sx+kx-px;
-                    for sum in &mut dst[left-x..right-x] {*sum+=input[ix]*weight;ix+=sx;}
+                    let start=base+left*sx+kx-px;
+                    let sums=&mut dst[left-x..right-x];
+                    if sx==1 {
+                        for (sum,&pixel) in sums.iter_mut().zip(&input[start..start+right-left]) {
+                            *sum+=pixel*weight;
+                        }
+                    } else {
+                        for (index,sum) in sums.iter_mut().enumerate() {
+                            *sum+=input[start+index*sx]*weight;
+                        }
+                    }
                 }
             }}
             if dst.iter().any(|v|!v.is_finite()){return Err(Error::Numeric);}
             self.element+=n;
+        }
+        Ok(true)
+    }
+    // ------------------------=
+    // FUNC: channel_transform
+    // DESC: Applies per-channel normalization or PReLU across contiguous pixels with one weight read per channel.
+    // ------------------=
+    fn channel_transform(&mut self,op:usize,arity:usize,t:[Tensor;5],out:Tensor,count:usize)->Result<bool,Error> {
+        let input=t[0];
+        if input.rank!=4 || out.rank!=4 || input.shape!=out.shape || input.storage!=0
+            || input.offset+input.len>out.offset || t[1].storage!=1 {return Ok(false);}
+        let channels=input.shape[1];
+        match op {
+            9 if arity==2 && t[1].rank==3 && t[1].shape==[channels,1,1,1]=>(),
+            10 if arity==3 && t[1].len==channels && t[2].len==channels && t[2].storage==1=>(),
+            _=>return Ok(false),
+        }
+        let plane=input.shape[2]*input.shape[3];
+        let (before,after)=self.arena.split_at_mut(out.offset);
+        let pixels=&before[input.offset..input.offset+input.len];
+        let end=self.element+count;
+        while self.element<end {
+            let start=self.element;
+            let channel=(start/plane)%channels;
+            let stop=end.min(start+plane-start%plane);
+            let weight=self.model.read(before,t[1],channel)?;
+            let target=&mut after[start..stop];
+            if op==10 {
+                let bias=self.model.read(before,t[2],channel)?;
+                for (dst,&v) in target.iter_mut().zip(&pixels[start..stop]) {*dst=v*weight+bias;}
+            } else {
+                for (dst,&v) in target.iter_mut().zip(&pixels[start..stop]) {*dst=if v>=0.0 {v}else{v*weight};}
+            }
+            if target.iter().any(|v|!v.is_finite()) {return Err(Error::Numeric);}
+            self.element=stop;
         }
         Ok(true)
     }
@@ -239,7 +283,11 @@ impl<'a,'m> Execution<'a,'m> {
             let mut p=[0usize;8];
             for (i,v) in p.iter_mut().enumerate() {*v=word(self.model.bytes,at+32+i*4)?;}
             let count=remaining.min(out.len-self.element);
-            let completed=fast && op==1 && (self.pointwise(arity,ins,out,p,count)? || self.spatial_row(arity,ins,out,p,count)?);
+            let completed=fast && match op {
+                1=>self.pointwise(arity,ins,out,p,count)? || self.spatial_row(arity,ins,out,p,count)?,
+                9|10=>self.channel_transform(op,arity,ins,out,count)?,
+                _=>false,
+            };
             for _ in 0..if completed {0}else{count} {
                 let value=self.scalar(op,arity,ins,out,p,self.element)?;
                 if !value.is_finite() {return Err(Error::Numeric);}

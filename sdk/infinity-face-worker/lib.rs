@@ -174,7 +174,6 @@ unsafe fn work()->Result<(),u32> {
         let (length,_,_)=capture(initial.command_id,encoded,&mut stream,false)?;
         jpeg::decode(&encoded[..length],rgb,decode).map_err(|_|109u32)?;
         preview(initial.command_id,rgb)?;
-        capture::stop(&mut stream);
     }
     let detector=arena.model(1)?;let recognizer=arena.model(2)?;
     let engine=Recognizer::new(detector,recognizer).map_err(|_|106u32)?;
@@ -258,7 +257,6 @@ unsafe fn work()->Result<(),u32> {
             if c.command==p::CAPTURE {
                 if let Err(error)=preview(c.command_id,rgb) {report(&c,p::FAILED,error,Some(e.state()));break;}
             }
-            if c.command!=p::LOGIN {capture::stop(&mut stream);}
             let recognition=match engine.recognize(rgb,floats,scratch,||visit(c.command_id)) {
                 Ok(v)=>v,Err(error)=>{
                     use infinity_face_core::{recognition::Error as R,vision::Error as V};
@@ -278,6 +276,9 @@ unsafe fn work()->Result<(),u32> {
                     if state==State::Verified && c.command!=p::LOGIN {
                         if let Err(error)=export_enrollment(c.command_id,e) {report(&c,p::FAILED,error,Some(state));break;}
                     }
+                    if c.command!=p::LOGIN && matches!(state,State::ReadyToVerify|State::Verified) {
+                        capture::stop(&mut stream);
+                    }
                     report(&c,match state {State::ReadyToVerify=>p::REVIEW,State::Verified=>p::PASSED,State::Verifying(_)=>p::VERIFYING,_=>p::READY},0,Some(state));
                     if state==State::Verified {break;}
                     if c.command==p::LOGIN && attempt+1==frames {
@@ -290,6 +291,9 @@ unsafe fn work()->Result<(),u32> {
                 }
             }
         }
+        // Keep exposure settled between pose requests. The demand-driven camera
+        // transport polls USB only while the worker is waiting for a frame.
+        if c.command==p::VERIFY {capture::stop(&mut stream);}
         for byte in encoded.iter_mut().chain(rgb.iter_mut()) {core::ptr::write_volatile(byte,0);}
         if c.command==p::LOGIN {capture::stop(&mut stream);scratch.clear();return Ok(());}
     }
