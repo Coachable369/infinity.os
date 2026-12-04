@@ -629,6 +629,81 @@ final class NativePreviewTests: XCTestCase {
         value.dateFocus = 2; value.datePart = 4
         XCTAssertEqual(value.resolved(collection: .installation, screen: 5, rows: 0).datePart, 2)
     }
+
+    // ------------------------=
+    // FUNC: testFacePreviewTimeBounds
+    // DESC: Rejects time values outside the native unsigned clock domain before launching a renderer.
+    // ------------------=
+    func testFacePreviewTimeBounds() throws {
+        var value = NativePreviewSimulation()
+        value.faceTime = -1
+        XCTAssertThrowsError(try value.faceArguments())
+        value.faceTime = Int(UInt32.max) + 1
+        XCTAssertThrowsError(try value.faceArguments())
+        value.faceTime = Int(UInt32.max)
+        XCTAssertNoThrow(try value.faceArguments())
+        value.enabled = false
+        XCTAssertTrue(try value.faceArguments().isEmpty)
+    }
+
+    // ------------------------=
+    // FUNC: testFacePreviewPosesTimeAndReducedMotionUseNativeMesh
+    // DESC: Sends typed preview states through the real renderer, checks bounded mesh-only pixel changes and static completion/reduced motion, and preserves the authored document.
+    // ------------------=
+    @MainActor func testFacePreviewPosesTimeAndReducedMotionUseNativeMesh() async throws {
+        let store = TemplateStore(); store.projectRoot = root
+        store.configurationDocument = .factoryConfiguration()
+        store.selectScreenCollection(.configuration, screen: 9)
+        let index = try XCTUnwrap(store.configurationDocument.screens[8].elements.firstIndex { $0.codeIdentifier == "faceMesh" })
+        store.configurationDocument.screens[8].elements[index].frame = CanvasRect(x: 620, y: 120, width: 300, height: 600)
+        let document = store.configurationDocument
+        let authored = document.screens[8].elements[index].frame
+        let runner = NativePreviewRunner()
+        var frames: [NativePreviewFrame] = []
+        for stage in NativePreviewFaceStage.allCases {
+            store.nativePreviewSimulation.faceStage = stage
+            store.nativePreviewSimulation.faceTime = 800
+            let snapshot = try NativePreviewSnapshot.capture(store, width: 1280, height: 800)
+            XCTAssertEqual(snapshot.simulation.faceStage, stage)
+            let frame = try await runner.render(snapshot)
+            frames.append(frame)
+            try saveProof(frame, name: "native-face-state-\(stage.rawValue)")
+        }
+        XCTAssertNotEqual(frames[0].pixels, frames[1].pixels)
+        XCTAssertNotEqual(frames[0].pixels, frames[2].pixels)
+        XCTAssertNotEqual(frames[1].pixels, frames[2].pixels)
+        let front = [UInt8](frames[0].pixels)
+        let left = authored.x * 1280 / 1000, top = authored.y * 800 / 1000
+        let right = left + authored.width * 1280 / 1000, bottom = top + authored.height * 800 / 1000
+        for frame in frames.dropFirst() {
+            let pixels = [UInt8](frame.pixels)
+            for offset in stride(from: 0, to: pixels.count, by: 4)
+                where pixels[offset..<(offset + 4)] != front[offset..<(offset + 4)] {
+                let pixel = offset / 4, x = pixel % 1280, y = pixel / 1280
+                XCTAssertTrue(x >= left && x < right && y >= top && y < bottom)
+            }
+        }
+        store.nativePreviewSimulation.faceStage = .front
+        store.nativePreviewSimulation.faceTime = 2100
+        let scanned = try await runner.render(NativePreviewSnapshot.capture(store, width: 1280, height: 800))
+        XCTAssertNotEqual(scanned.pixels, frames[0].pixels)
+        store.nativePreviewSimulation.faceStage = .verification
+        let rotated = try await runner.render(NativePreviewSnapshot.capture(store, width: 1280, height: 800))
+        XCTAssertNotEqual(rotated.pixels, frames[3].pixels)
+        store.nativePreviewSimulation.faceReducedMotion = true
+        let reduced = try await runner.render(NativePreviewSnapshot.capture(store, width: 1280, height: 800))
+        store.nativePreviewSimulation.faceTime = 9800
+        let reducedLater = try await runner.render(NativePreviewSnapshot.capture(store, width: 1280, height: 800))
+        XCTAssertEqual(reduced.pixels, reducedLater.pixels)
+        store.nativePreviewSimulation.faceReducedMotion = false
+        store.nativePreviewSimulation.faceStage = .complete
+        let completedLater = try await runner.render(NativePreviewSnapshot.capture(store, width: 1280, height: 800))
+        XCTAssertEqual(completedLater.pixels, frames[4].pixels)
+        XCTAssertEqual(store.configurationDocument, document)
+        try saveProof(rotated, name: "native-face-verification-rotated")
+        try saveProof(reduced, name: "native-face-reduced-motion")
+    }
+
     private var root: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

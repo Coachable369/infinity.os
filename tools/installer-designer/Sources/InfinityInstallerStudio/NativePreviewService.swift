@@ -46,6 +46,10 @@ enum NativePreviewLoginStage: Int, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum NativePreviewFaceStage: Int, CaseIterable, Sendable {
+    case front = 0, left, right, verification, complete
+}
+
 struct NativePreviewSimulation: Equatable, Sendable {
     var enabled = true
     var confirmation = false
@@ -56,6 +60,9 @@ struct NativePreviewSimulation: Equatable, Sendable {
     var loginVoiceLevel = 1200
     var loginVoiceTime = 0
     var loginReducedMotion = false
+    var faceStage = NativePreviewFaceStage.front
+    var faceTime = 0
+    var faceReducedMotion = false
     var timeZone = 3
     var dateFocus = 2
     var datePart = 0
@@ -118,6 +125,20 @@ struct NativePreviewSimulation: Equatable, Sendable {
         var result = ["--login-voice-stage", String(loginVoiceStage.rawValue),
             "--login-voice-level", String(loginVoiceLevel), "--login-voice-time-ms", String(loginVoiceTime)]
         if loginReducedMotion { result.append("--login-reduced-motion") }
+        return result
+    }
+
+    // ------------------------=
+    // FUNC: faceArguments
+    // DESC: Transports only decorative mesh pose and time; it cannot fabricate camera frames, recognition proofs or saved enrollment.
+    // ------------------=
+    func faceArguments() throws -> [String] {
+        guard (0...Int(UInt32.max)).contains(faceTime) else {
+            throw NativePreviewIssue.invalid("Face animation time exceeds native preview bounds")
+        }
+        guard enabled else { return [] }
+        var result = ["--face-stage", String(faceStage.rawValue), "--face-time-ms", String(faceTime)]
+        if faceReducedMotion { result.append("--face-reduced-motion") }
         return result
     }
 }
@@ -505,6 +526,9 @@ struct NativePreviewRunner: NativePreviewRunning {
                 if snapshot.state.isPressed { arguments.append("--pressed") }
                 arguments += try snapshot.simulation.arguments()
                 if snapshot.kind == "login" { arguments += try snapshot.simulation.loginVoiceArguments() }
+                if snapshot.kind == "configuration" && snapshot.screen == 9 {
+                    arguments += try snapshot.simulation.faceArguments()
+                }
                 for (index, asset) in snapshot.assets.enumerated() {
                     let url = scratch.appending(path: "asset-\(index).bmp")
                     try asset.bytes.write(to: url, options: .atomic)

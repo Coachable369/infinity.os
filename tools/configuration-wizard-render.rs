@@ -50,58 +50,141 @@ fn display(pixels: &mut [u32], width: usize, height: usize) -> DisplayDevice {
 
 // ------------------------=
 // FUNC: verify_face
-// DESC: Renders unchanged native enrollment painters with no camera frame and verifies bounded animated damage and static reduced motion.
+// DESC: Exercises actual authored enrollment pixels, rigid poses, transparent scan material, bounded restoration and reduced motion.
 // ------------------=
 pub(super) fn verify_face() {
+    use crate::ui::face_scan_motion::{Frame,Pose,VisualState as V};
     verify_face_capture_feedback();
     face_scan_view::verify_rigid_geometry();
-    let (width,height)=(1672,941);
-    let mut pixels=vec![0x00090f26;width*height];
-    let mut d=display(&mut pixels,width,height);
-    let mut state=crate::runtime::face_setup::Setup::new();
-    state.begin(1,2,[3;32],"Everyday",100).unwrap();
-    state.accept(crate::runtime::face_setup::wire::Report::new(state.control().command_id,
-        crate::runtime::face_setup::wire::READY,0,0,0),101).unwrap();
-    d.paint_bitmap_cover_rect(desktop::ONBOARDING_BMP,0,0,width,height);
-    d.face_setup_frame_state(b"Everyday",1,false,&state,true);
-    let base=pixels.clone();let mask=crate::ui::face_setup_layout::Layout::new(width,height).mask;
-    d.face_mask_scan(mask,700,false);let first=pixels.clone();
-    pixels.copy_from_slice(&base);d.face_mask_scan(mask,1400,false);
-    assert_ne!(pixels,first);
-    for y in 0..height {for x in 0..width {
-        if !mask.contains(crate::ui::geometry::Point{x:x as i32,y:y as i32}) {
-            assert_eq!(pixels[y*width+x],base[y*width+x]);
+    std::fs::create_dir_all("builds/validation/face-enrollment-v3/rotation").unwrap();
+    for (width,height) in [(1280,800),(1672,941),(1920,1080)] {
+        let mut pixels=vec![0x00090f26;width*height];
+        let mut d=display(&mut pixels,width,height);
+        d.face_mask_hide();
+        let mut state=crate::runtime::face_setup::Setup::new();
+        state.begin(1,2,[3;32],"Everyday",100).unwrap();
+        state.accept(crate::runtime::face_setup::wire::Report::new(state.control().command_id,
+            crate::runtime::face_setup::wire::READY,0,0,0),101).unwrap();
+        d.paint_bitmap_cover_rect(desktop::ONBOARDING_BMP,0,0,width,height);
+        d.face_setup_frame_state(b"Everyday",1,false,&state,true);
+        let mask=crate::ui::face_setup_layout::Layout::new(width,height).mask;
+        let baseline=pixels.clone();
+        for (name,visual,time) in [("front",V::Photo(Pose::Front),650),
+            ("left",V::Photo(Pose::SubjectLeft),1300),("right",V::Photo(Pose::SubjectRight),1900),
+            ("quarter",V::Verifying,1200),("reverse",V::Verifying,2400),
+            ("three-quarter",V::Verifying,3600),("complete",V::Complete,0),
+            ("retry",V::Retry(Pose::SubjectLeft),0),("failed",V::Failed,0)] {
+            d.face_mask_frame(mask,Frame::at(visual,time,false));
+            assert_face_damage(&baseline,&pixels,width,mask);
+            write_ppm(&format!("builds/validation/face-enrollment-v3/native-{width}-{name}.ppm"),&pixels,width,height);
         }
-    }}
-    std::fs::create_dir_all("builds/validation/face-enrollment").unwrap();
-    write_ppm("builds/validation/face-enrollment/native-frame.ppm",&pixels,width,height);
-    for (name,t) in [("front",0),("right",3000),("left",9000)] {
-        d.face_mask_scan(mask,t,false);
-        write_ppm(&format!("builds/validation/face-enrollment/{name}.ppm"),&pixels,width,height);
-    }
-    pixels.copy_from_slice(&base);d.face_mask_scan(mask,700,true);let reduced=pixels.clone();
-    pixels.copy_from_slice(&base);d.face_mask_scan(mask,1400,true);assert_eq!(pixels,reduced);
-    // Adjacent frames must move less than a substantial turn, including the yaw wrap.
-    let start=std::time::Instant::now();
-    for t in [0,2467,4967,7467,9967] {
-        d.face_mask_scan(mask,t,false);let a=pixels.clone();
-        d.face_mask_scan(mask,t+33,false);let b=pixels.clone();
-        d.face_mask_scan(mask,t+1000,false);
-        let distance=|other:&[u32]|->u64 {a.iter().zip(other).map(|(&x,&y)| {
-            [0,8,16].into_iter().map(|s|((x>>s)&255).abs_diff((y>>s)&255) as u64).sum::<u64>()
-        }).sum()};
-        assert!(distance(&b)<distance(&pixels));
-    }
-    println!("15 native animation frames plus pixel comparisons: {:?}",start.elapsed());
-    // Camera/status repaints must not publish a front-facing frame between animation ticks.
-    for pose in [700,3000,6100,9000] {
-        d.face_mask_scan(mask,pose,false);let expected=pixels.clone();
-        for _ in 0..3 {
+        let front=Frame::at(V::Photo(Pose::Front),900,false);
+        d.face_mask_frame(mask,front);let a=pixels.clone();
+        d.face_mask_frame(mask,Frame::at(V::Verifying,3600,false));
+        d.face_mask_frame(mask,front);assert_eq!(pixels,a,"repeated frame accumulated old mesh or scan pixels");
+        let mut quiet=front;quiet.scanning=false;
+        d.face_mask_frame(mask,quiet);assert_ne!(pixels,a,"traveling scan did not illuminate the face");
+        for visual in [V::Photo(Pose::Front),V::Photo(Pose::SubjectLeft),V::Photo(Pose::SubjectRight),V::Verifying] {
+            d.face_mask_frame(mask,Frame::at(visual,0,true));let reduced=pixels.clone();
+            d.face_mask_frame(mask,Frame::at(visual,3600,true));assert_eq!(pixels,reduced);
+        }
+        // Camera and status repaints retain the last drawn pose until the next motion tick.
+        for time in [0,1200,2400,3600] {
+            d.face_mask_frame(mask,Frame::at(V::Verifying,time,false));let expected=pixels.clone();
             d.paint_bitmap_cover_rect(desktop::ONBOARDING_BMP,0,0,width,height);
             d.face_setup_frame_state(b"Everyday",1,false,&state,true);
-            assert_eq!(pixels,expected,"full repaint changed the visible face pose");
+            assert_eq!(pixels,expected,"full scene repaint reset the cached pose");
         }
+        if width==1672 {
+            let start=std::time::Instant::now();
+            for index in 0..60 {
+                d.face_mask_frame(mask,Frame::at(V::Verifying,index*80,false));
+                let crop=face_crop(&pixels,width,mask);
+                write_ppm(&format!("builds/validation/face-enrollment-v3/rotation/{index:03}.ppm"),
+                    &crop,mask.width as usize,mask.height as usize);
+            }
+            println!("60 production mask frames: {:?}",start.elapsed());
+        }
+        // Hidden components and a stale cached rectangle after viewport shrink never write.
+        let before=pixels.clone();d.width=mask.x as usize+1;
+        d.face_mask_frame(mask,front);assert_eq!(pixels,before);d.width=width;
+        d.face_mask_frame(mask,front);assert_eq!(pixels,before);
+        d.face_mask_hide();d.face_mask_frame(mask,front);assert_eq!(pixels,before);
     }
+    verify_face_material();
+}
+
+// ------------------------=
+// FUNC: assert_face_damage
+// DESC: Requires pixel changes to remain within the actual authored mask rectangle.
+// ------------------=
+fn assert_face_damage(before:&[u32],after:&[u32],width:usize,mask:Rect) {
+    for (index,(&old,&new)) in before.iter().zip(after).enumerate() {
+        if old!=new {assert!(mask.contains(crate::ui::geometry::Point{x:(index%width) as i32,y:(index/width) as i32}));}
+    }
+}
+
+// ------------------------=
+// FUNC: face_crop
+// DESC: Extracts unchanged production pixels for a compact full-turn evidence sequence.
+// ------------------=
+fn face_crop(pixels:&[u32],width:usize,mask:Rect)->Vec<u32> {
+    let mut crop=Vec::with_capacity(mask.width as usize*mask.height as usize);
+    for y in mask.y as usize..mask.bottom() as usize {
+        crop.extend_from_slice(&pixels[y*width+mask.x as usize..y*width+mask.right() as usize]);
+    }
+    crop
+}
+
+// ------------------------=
+// FUNC: verify_face_material
+// DESC: Verifies transparent interiors, authored opacity and clip preservation through the production painter.
+// ------------------=
+fn verify_face_material() {
+    use crate::ui::face_scan_motion::{Frame,Pose,VisualState as V};
+    let (width,height)=(600,700);let mask=Rect{x:30,y:30,width:540,height:640};
+    let mut pixels=vec![0x00382614;width*height];let backdrop=pixels.clone();
+    let mut d=display(&mut pixels,width,height);d.face_mask_hide();
+    d.face_mask_base(mask,V::Review,255);
+    let solid=pixels.clone();
+    let center=Rect{x:180,y:220,width:240,height:220};
+    let mut untouched=0;
+    for y in center.y as usize..center.bottom() as usize {for x in center.x as usize..center.right() as usize {
+        let p=pixels[y*width+x];if p==backdrop[y*width+x] {untouched+=1;}
+    }}
+    assert!(untouched>center.width as usize*center.height as usize/2,"triangle interiors became opaque");
+    pixels.copy_from_slice(&backdrop);d.face_mask_base(mask,V::Review,128);
+    let energy=|buffer:&[u32]|->u64 {buffer.iter().zip(&backdrop).map(|(&a,&b)| [0,8,16].into_iter()
+        .map(|shift|((a>>shift)&255).abs_diff((b>>shift)&255) as u64).sum::<u64>()).sum()};
+    assert!(energy(&pixels)<energy(&solid));
+    pixels.copy_from_slice(&backdrop);d.face_mask_base(mask,V::Review,0);assert_eq!(pixels,backdrop);
+    d.face_mask_base(mask,V::Review,255);let before=pixels.clone();
+    let clip=Rect{x:210,y:250,width:160,height:140};
+    d.set_render_clip(clip.x as usize,clip.y as usize,clip.width as usize,clip.height as usize);
+    d.face_mask_frame(mask,Frame::at(V::Verifying,1200,false));
+    assert_ne!(pixels,before);assert_face_damage(&before,&pixels,width,clip);d.render_clip=None;
+    d.face_mask_frame(mask,Frame::at(V::Review,0,false));assert_eq!(pixels,solid);
+    d.set_render_clip(clip.x as usize,clip.y as usize,clip.width as usize,clip.height as usize);
+    for y in clip.y as usize..clip.bottom() as usize {for x in clip.x as usize..clip.right() as usize {
+        pixels[y*width+x]=backdrop[y*width+x];
+    }}
+    d.face_mask_base(mask,V::Review,255);d.render_clip=None;
+    d.face_mask_frame(mask,Frame::at(V::Review,0,false));
+    assert_eq!(pixels,solid,"partial scene reconstruction contaminated the clean mask backdrop");
+    write_ppm("builds/validation/face-enrollment-v3/material-quiet.ppm",&pixels,width,height);
+    let mut active=Frame::at(V::Photo(Pose::Front),1200,false);
+    active.scanning=false; // Isolate the connectors and node cores from the bright scan band.
+    d.face_mask_frame(mask,active);
+    let mut blue=0;let mut white=0;
+    for y in center.y as usize..center.bottom() as usize {for x in center.x as usize..center.right() as usize {
+        let p=pixels[y*width+x];let (r,g,b)=(p&255,(p>>8)&255,(p>>16)&255);
+        if p!=backdrop[y*width+x] && b>r+40 && g>r+10 {blue+=1;}
+        if r>45 && g>r && b>g && b-r<45 && g-r<30 {white+=1;}
+    }}
+    write_ppm("builds/validation/face-enrollment-v3/material-active.ppm",&pixels,width,height);
+    assert!(blue>500 && white>10,
+        "active material requires distinct blue edges and ice-white nodes: blue={blue}, white={white}, untouched={untouched}");
+    assert!(energy(&pixels)>energy(&solid),"Review must subdue the active mask illumination");
 }
 
 // ------------------------=
@@ -116,8 +199,14 @@ fn verify_face_capture_feedback() {
         let template=InstallerTemplate::parse(CONFIGURATION_TEMPLATE_BYTES).unwrap();
         let slot=crate::ui::face_setup_layout::binding(&template,b"facePhoto0",width,height).unwrap();
         let center=(slot.y as usize+slot.height as usize/2)*width+slot.x as usize+slot.width as usize/2;
-        let mut state=Setup::new();state.begin(1,2,[3;32],"Everyday",100).unwrap();
+        use crate::ui::face_scan_motion::{Pose,VisualState};
+        let mut state=Setup::new();
+        assert_eq!(face_setup_view::face_visual_state(&state,true),VisualState::Idle);
+        state.begin(1,2,[3;32],"Everyday",100).unwrap();
+        assert_eq!(face_setup_view::face_visual_state(&state,true),VisualState::Preparing);
         state.accept(p::Report::new(state.control().command_id,p::READY,0,0,0),101).unwrap();
+        assert_eq!(face_setup_view::face_visual_state(&state,true),VisualState::Photo(Pose::Front));
+        assert_eq!(face_setup_view::face_visual_state(&state,false),VisualState::Unavailable(Pose::Front));
         state.capture(102).unwrap();
         d.paint_bitmap_cover_rect(desktop::ONBOARDING_BMP,0,0,width,height);
         d.face_setup_frame_state(b"Everyday",1,false,&state,true);
@@ -131,6 +220,7 @@ fn verify_face_capture_feedback() {
             assert_eq!(pixels[center],0x002a2a2a);
             if attempt==0 {
                 state.accept(p::Report::new(id,p::REJECTED,214,0,0),104).unwrap();
+                assert_eq!(face_setup_view::face_visual_state(&state,true),VisualState::Retry(Pose::Front));
                 d.paint_bitmap_cover_rect(desktop::ONBOARDING_BMP,0,0,width,height);
                 d.face_setup_frame_state(b"Everyday",1,false,&state,true);
                 assert_ne!(pixels[center],0x002a2a2a);
@@ -146,6 +236,8 @@ fn verify_face_capture_feedback() {
         // Advancing to either side must retain the accepted front view; each slot
         // publishes its own camera evidence rather than an empty-state pose guide.
         for slot_index in 1..3 {
+            assert_eq!(face_setup_view::face_visual_state(&state,true),VisualState::Photo(
+                if slot_index==1 {Pose::SubjectLeft}else{Pose::SubjectRight}));
             state.capture(120+slot_index as u64*10).unwrap();
             let id=state.control().command_id;
             let shade=42+slot_index as u8*50;
@@ -160,10 +252,19 @@ fn verify_face_capture_feedback() {
             let pixel=(r.y as usize+r.height as usize/2)*width+r.x as usize+r.width as usize/2;
             assert_eq!(pixels[pixel],u32::from(shade)*0x010101);
         }
-        d.face_mask_scan(l.mask,0,false);
-        let before=pixels.clone();
-        d.face_mask_scan(l.mask,1700,false);
-        assert!(pixels!=before,"scan animation was disabled at {width}x{height}");
+        use crate::ui::face_scan_motion::{Frame,VisualState as V};
+        assert_eq!(face_setup_view::face_visual_state(&state,true),V::Review);
+        d.face_mask_frame(l.mask,Frame::at(V::Review,0,false));let before=pixels.clone();
+        d.face_mask_frame(l.mask,Frame::at(V::Review,1700,false));assert_eq!(pixels,before);
+        state.verify(200).unwrap();
+        for comparison in 0..3 {
+            assert_eq!(face_setup_view::face_visual_state(&state,true),V::Verifying);
+            if comparison<2 {state.accept(p::Report::new(state.control().command_id,
+                p::VERIFYING,0,3,comparison+1),201+comparison as u64).unwrap();}
+        }
+        state.accept(p::Report::new(state.control().command_id,p::FAILED,104,3,2),210).unwrap();
+        assert_eq!(face_setup_view::face_visual_state(&state,true),V::Failed);
+        state.cancel();assert_eq!(face_setup_view::face_visual_state(&state,true),V::Cancelled);
     }
 }
 
@@ -173,6 +274,7 @@ pub(crate) struct DraftServiceState {
     pub expanded:Option<usize>,pub scroll:usize,pub control:usize,
     pub wave_time: u32, pub wave_level: u16,
     pub login_voice_stage:u8, pub login_voice_level:u16, pub login_voice_time:u32, pub login_reduced:bool,
+    pub face_stage:u8, pub face_time:u32, pub face_reduced:bool,
 }
 impl Default for DraftServiceState {
     // ------------------------=
@@ -181,7 +283,8 @@ impl Default for DraftServiceState {
     // ------------------=
     fn default()->Self {Self{simulated:false,confirmation:false,percent:42,zone:3,date_focus:2,date_part:0,
         expanded:None,scroll:0,control:0,wave_time:0,wave_level:0,
-        login_voice_stage:0,login_voice_level:0,login_voice_time:0,login_reduced:false}}
+        login_voice_stage:0,login_voice_level:0,login_voice_time:0,login_reduced:false,
+        face_stage:0,face_time:0,face_reduced:false}}
 }
 
 // ------------------------=
@@ -396,8 +499,17 @@ pub(super) fn render_draft(bytes:&[u8],kind:u8,screen:u8,width:usize,height:usiz
         if screen==10 {
             if !target.voice_template_frame(bytes,focus,crate::ui::voice_setup_layout::Stage::Ready,0,0) { return Err("Native voice enrollment rejected template".into()); }
         } else if screen==9 {
-            if !target.face_template_frame(bytes,b"Everyday",focus,false,&crate::runtime::face_setup::Setup::new(),true) {
+            // Only decorative presentation is simulated. Setup stays empty, so
+            // the preview never invents captures, verification or saved identity.
+            let visual=crate::ui::face_scan_motion::VisualState::preview(state.face_stage)
+                .ok_or("Invalid face preview stage")?;
+            if !target.face_template_frame_visual(bytes,b"Everyday",focus,false,
+                &crate::runtime::face_setup::Setup::new(),true,visual) {
                 return Err("Native facial enrollment scene rejected the template".into());
+            }
+            if let Some(rect)=crate::ui::face_setup_layout::binding(&template,b"faceMesh",width,height) {
+                target.face_mask_frame(rect,crate::ui::face_scan_motion::Frame::at(
+                    visual,u64::from(state.face_time),state.face_reduced));
             }
         } else {
         let network=if screen==7 {Some(onboarding_network_view::NetworkViewState{selected:0,connected:true,

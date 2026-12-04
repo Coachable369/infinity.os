@@ -1,5 +1,12 @@
 # Facial enrollment — wave glass design kit
 
+The current authored `faceMesh` component follows
+[`../face-enrollment-v3/README.md`](../face-enrollment-v3/README.md): it replaces
+the companion flat sprite with a posed 3D mesh. This document's composition,
+camera cards and controls remain active. The sprite remains supported for
+authored scenes with no visible `faceMesh` and as selectable Studio artwork;
+it is not composited underneath a procedural mask.
+
 Generated reference: `reference.png`. Reusable transparent illustration:
 `face-sprite.png`, mirrored into `assets/boot/installer-assets/Face-Enrollment-Scan-v2.png`
 for authored Studio image loading. `pose-guides.png` provides front/left/right empty-state glyphs; accepted camera photos replace them. All artwork uses original built-in image-generator outputs.

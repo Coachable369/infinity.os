@@ -42,6 +42,7 @@ pub mod geometry;
 pub mod glyph_filter;
 pub mod file_preview;
 pub mod face_setup_layout;
+pub mod face_scan_motion;
 pub mod voice_setup_layout;
 pub mod voice_indicator;
 pub mod user_wallpaper;

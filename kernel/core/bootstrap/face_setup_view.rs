@@ -3,6 +3,31 @@ use super::{DisplayDevice,access_style as palette};
 use crate::{runtime::face_setup::{Stage,PREVIEW_WIDTH,PREVIEW_HEIGHT},ui::face_setup_layout::Layout};
 
 // ------------------------=
+// FUNC: face_visual_state
+// DESC: Derives decorative pose and scan state from real enrollment facts without changing capture, verification or saved-identity authority.
+// ------------------=
+pub(super) fn face_visual_state(state:&crate::runtime::face_setup::Setup,camera_available:bool)
+    ->crate::ui::face_scan_motion::VisualState {
+    use crate::ui::face_scan_motion::{Pose,VisualState};
+    match state.stage() {
+        Stage::Idle=>VisualState::Idle,
+        Stage::Loading=>VisualState::Preparing,
+        Stage::Photos(index)=>{
+            let pose=match index {0=>Pose::Front,1=>Pose::SubjectLeft,_=>Pose::SubjectRight};
+            if !camera_available {VisualState::Unavailable(pose)}
+            else if state.rejection().is_some() {VisualState::Retry(pose)}
+            else {VisualState::Photo(pose)}
+        },
+        Stage::Review=>VisualState::Review,
+        Stage::Verifying(_)=>VisualState::Verifying,
+        Stage::Passed if state.saved()=>VisualState::Complete,
+        Stage::Passed=>VisualState::Saving,
+        Stage::Failed(_)=>VisualState::Failed,
+        Stage::Cancelled=>VisualState::Cancelled,
+    }
+}
+
+// ------------------------=
 // FUNC: face_guidance
 // DESC: Shares live capture instructions and actions between legacy and authored enrollment scenes.
 // ------------------=
@@ -136,7 +161,8 @@ impl DisplayDevice {
                 self.access_label(bounds(r),if state.pending(){b"Starting camera..."}else{b"Camera unavailable"},
                     l.pixels*3/5,palette::SECONDARY,true,false);
             }
-            self.face_mask_base(l.mask,false);
+            self.face_mask_base(l.mask,
+                face_visual_state(state,camera_available),255);
             // Reuse the kit's image-backed field surfaces for real accepted photos.
             let gap=l.pixels;
             let left=l.preview.x as usize+l.preview.width as usize+gap;
@@ -182,15 +208,31 @@ impl DisplayDevice {
     // ------------------=
     pub(super) fn face_template_frame(&mut self,bytes:&[u8],input:&[u8],focus:usize,error:bool,
         state:&crate::runtime::face_setup::Setup,camera_available:bool)->bool {
+        self.face_template_frame_visual(bytes,input,focus,error,state,camera_available,
+            face_visual_state(state,camera_available))
+    }
+
+    // ------------------------=
+    // FUNC: face_template_frame_visual
+    // DESC: Shares the native face component with presentation-only Studio previews while enrollment results and controls remain bound to the real setup state.
+    // ------------------=
+    pub(super) fn face_template_frame_visual(&mut self,bytes:&[u8],input:&[u8],focus:usize,error:bool,
+        state:&crate::runtime::face_setup::Setup,camera_available:bool,
+        visual:crate::ui::face_scan_motion::VisualState)->bool {
         use crate::ui::installer_template::InstallerTemplate;
         use crate::ui::installer_layout::scale_template_rect;
         let Ok(template)=InstallerTemplate::parse(bytes) else{return false;};
         let Some(count)=template.element_count(9) else{return false;};
+        let mesh_visible=crate::ui::face_setup_layout::binding(&template,b"faceMesh",self.width,self.height).is_some();
+        if !mesh_visible {self.face_mask_hide();}
         let (guidance,action)=face_guidance(state);
         let notice=face_notice(state,error,camera_available);
         for index in 0..count {
             let Some(mut e)=template.layer_at(9,index) else{continue;};
             if e.hidden || e.opacity==0 {continue;}
+            // The procedural component replaces its old companion illustration;
+            // unrelated authored images and the sprite-only layout stay supported.
+            if e.code_identifier==b"faceSprite" && mesh_visible {continue;}
             let r=scale_template_rect(e.frame,self.width,self.height);
             let id=e.code_identifier;
             if matches!(id,b"facePoseGuide0"|b"facePoseGuide1"|b"facePoseGuide2")
@@ -255,8 +297,8 @@ impl DisplayDevice {
                 },
                 b"faceMesh"=>{
                     self.face_mask_base(crate::ui::geometry::Rect{x:r.left as i32,y:r.top as i32,
-                        width:r.width as u32,height:r.height as u32},
-                        crate::ui::face_setup_layout::binding(&template,b"faceSprite",self.width,self.height).is_some());
+                        width:r.width as u32,height:r.height as u32},visual,
+                        (e.opacity.min(100) as u16*255/100) as u8);
                     continue;
                 },
                 _=>{},

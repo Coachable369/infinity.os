@@ -1,5 +1,11 @@
 # Facial setup — verification before login activation
 
+Current visual behavior is specified in
+[`face-enrollment-v3/README.md`](face-enrollment-v3/README.md): capture poses hold
+the requested angle; verification performs the full rotation. Its motion and
+material contract supersedes the older continuous idle-rotation notes below.
+The canonical mesh, original artwork and compatibility layouts remain supported.
+
 ## Continuous connected-dot rotation
 
 Use the 468 fixed vertices and triangles in face-canonical-v1.mesh. Apply a

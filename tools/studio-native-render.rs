@@ -587,6 +587,7 @@ pub(crate) fn run()->Result<(),String> {
         if option=="--simulate-services" {state.simulated=true;continue;}
         if option=="--confirmation" {state.confirmation=true;continue;}
         if option=="--login-reduced-motion" {state.login_reduced=true;continue;}
+        if option=="--face-reduced-motion" {state.face_reduced=true;continue;}
         let value=args.get(index).ok_or_else(||format!("Missing value for {option}"))?;index+=1;
         match option.as_str() {
             "--template"=>template=Some(PathBuf::from(value)),
@@ -610,6 +611,8 @@ pub(crate) fn run()->Result<(),String> {
             "--login-voice-stage"=>state.login_voice_stage=value.parse().map_err(|_|"Invalid login feedback stage")?,
             "--login-voice-level"=>state.login_voice_level=value.parse().map_err(|_|"Invalid login microphone level")?,
             "--login-voice-time-ms"=>state.login_voice_time=value.parse().map_err(|_|"Invalid login feedback time")?,
+            "--face-stage"=>state.face_stage=value.parse().map_err(|_|"Invalid face preview stage")?,
+            "--face-time-ms"=>state.face_time=value.parse().map_err(|_|"Invalid face preview time")?,
             "--atlas"|"--styles"|"--glyphs"|"--tokens"=>{
                 let name=match option.as_str(){"--atlas"=>"eclipse-precision-v1.rgba","--styles"=>"uikit-styles.bin","--tokens"=>"uikit-tokens.bin",_=>"eclipse-access-glyphs-v1.rgba"};
                 assets.push((name.to_owned(),PathBuf::from(value)));
@@ -624,7 +627,7 @@ pub(crate) fn run()->Result<(),String> {
     if width==0 || height==0 || width>3840 || height>2160 || focus>2 {return Err("Preview viewport or focus exceeds native bounds".into());}
     if state.percent>100 || state.zone>11 || !(2..=4).contains(&state.date_focus) || state.date_part>4
         || state.expanded.is_some_and(|index|index>127) || state.scroll>10000 || state.control>255 || state.wave_level>1000
-        || state.login_voice_stage>7 || state.login_voice_level>32767 {
+        || state.login_voice_stage>7 || state.login_voice_level>32767 || state.face_stage>4 {
         return Err("Simulated service state exceeds native bounds".into());
     }
     let bytes=read_bounded(&template.ok_or("Missing template path")?,&root,512*1024*1024)?;

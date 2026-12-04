@@ -347,6 +347,14 @@ build/behavior-tests/libinfinity_browser_core.rlib: $(wildcard sdk/infinity-brow
 studio-native-renderer: build/behavior-tests/libinfinity_browser_core.rlib assets/ui-design-kit/default/stop-audio-v1.bmp assets/ui-design-kit/default/window-control-styles-v1.rgba assets/ui-design-kit/default/ai-galaxy-glass.bmp
 	@rustc --edition=2021 -O -Awarnings --cfg studio_native_preview --extern infinity_browser_core=build/behavior-tests/libinfinity_browser_core.rlib tools/active-painter-test.rs -o build/behavior-tests/infinity-studio-native-renderer
 
+.PHONY: face-scan-test
+face-scan-test: build/behavior-tests/libinfinity_browser_core.rlib
+	@mkdir -p build/behavior-tests
+	@rustc --edition=2021 --test -Awarnings tools/face-scan-motion-test.rs -o build/behavior-tests/face-scan-motion-test
+	@build/behavior-tests/face-scan-motion-test
+	@rustc --edition=2021 -C opt-level=z -Awarnings --extern infinity_browser_core=build/behavior-tests/libinfinity_browser_core.rlib tools/active-painter-test.rs -o build/behavior-tests/face-scan-painter-test
+	@build/behavior-tests/face-scan-painter-test --face-enrollment-only
+
 .PHONY: settings-action-test
 settings-action-test: $(SETTINGS_TEMPLATE_RUNTIME)
 	@mkdir -p build/behavior-tests
