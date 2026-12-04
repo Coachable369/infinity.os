@@ -33,7 +33,7 @@ extension InstallerStudioDocument {
         add("Login Account", .button, .loginAccount, 103, 376, 423, 86, "Select an account")
         add("Password", .panel, .input, 103, 479, 423, 57)
         add("Sign In", .button, .primaryButton, 103, 562, 423, 56, "Sign In")
-        add("Security Key", .button, .loginSecurityKey, 103, 680, 423, 56, "Sign In with Security Key")
+        add("Biometric Sign In", .button, .loginSecurityKey, 103, 628, 423, 112, "Sign In with Voice and Face")
         for (i, title) in ["Add User", "Forgot Password", "Options"].enumerated() {
             add(title, .button, [.loginAddUser, .loginRecovery, .loginOptions][i], 103 + i * 141, 751, 137, 75, title)
             elements[elements.count - 1].fontSize = 14

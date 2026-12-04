@@ -17,15 +17,6 @@ impl Stage {
             4=>Self::VerifyingVoice,5=>Self::CheckingFace,6=>Self::Verified,7=>Self::Failed,_=>return None})
     }
     // ------------------------=
-    // FUNC: caption
-    // DESC: Keeps active feedback concise while retaining native failure and idle captions.
-    // ------------------=
-    pub fn caption(self) -> Option<&'static [u8]> {
-        Some(match self {Self::Preparing=>b"Preparing sign-in...",Self::Listening=>b"Say Hello Infinity",
-            Self::CheckingPhrase=>b"Checking phrase...",Self::VerifyingVoice=>b"Verifying voice...",
-            Self::CheckingFace=>b"Look at the camera...",Self::Verified=>b"Voice and face verified",_=>return None})
-    }
-    // ------------------------=
     // FUNC: processing
     // DESC: Separates bounded work activity from actual microphone amplitude.
     // ------------------=
@@ -86,15 +77,10 @@ pub fn publish(frame: Frame) {FRAME.store(u64::from(frame.time_ms)|(u64::from(fr
     |((frame.stage as u64)<<48)|(u64::from(frame.reduced)<<56),Ordering::Relaxed);}
 
 // ------------------------=
-// FUNC: lanes
-// DESC: Reserves a leading indicator lane and caption inset inside the unchanged authored button rectangle.
+// FUNC: indicator
+// DESC: Centers the biometric glyph inside the Studio-authored surface and its focus ring.
 // ------------------=
-pub fn lanes(rect: Rect) -> (Rect,Rect) {
-    let padding=(rect.height/4).min(16).min(rect.width/8);
-    let width=(rect.height*6/5).min(rect.width/5);
-    let gap=(rect.height/6).min(10);
-    let indicator=Rect{x:rect.x+padding as i32,y:rect.y+(rect.height/4)as i32,width,
-        height:rect.height/2};
-    let inset=padding+width+gap;
-    (indicator,Rect{x:rect.x+inset as i32,y:rect.y,width:rect.width.saturating_sub(inset+padding),height:rect.height})
+pub fn indicator(rect: Rect) -> Rect {
+    Rect { x: rect.x + (rect.width / 4) as i32, y: rect.y + (rect.height / 4) as i32,
+        width: rect.width / 2, height: rect.height / 2 }
 }

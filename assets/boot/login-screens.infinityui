@@ -479,7 +479,7 @@
           "fontFamily" : 0,
           "fontSize" : 22,
           "frame" : {
-            "height" : 54,
+            "height" : 108,
             "width" : 275,
             "x" : 70,
             "y" : 720

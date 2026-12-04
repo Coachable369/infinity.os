@@ -73,7 +73,7 @@ pub(crate) fn verify() {
         render(&mut target,bytes,Frame{reduced:true,..loud});let reduced=pixels.clone();
         render(&mut target,bytes,Frame{time_ms:900,reduced:true,..loud});assert_eq!(pixels,reduced);
         feedback::publish(Frame::from_peak(Stage::Failed,32767,1000,false));
-        assert!(!target.animate_login_voice_feedback());
+        assert!(target.animate_login_voice_feedback());
         // Explicit authored appearance and geometry retain the exact shared edge pixels.
         let mut authored=element;authored.frame.x=420;authored.frame.y=620;
         authored.surface_material=2;authored.corner_style=1;authored.corner_radius=14;authored.opacity=70;authored.text=b"";
@@ -83,10 +83,10 @@ pub(crate) fn verify() {
         assert!(target.login_voice_button(authored,true,loud,false));
         let r=installer_layout::scale_template_rect(authored.frame,width,height);
         let r=Rect{x:r.left as i32,y:r.top as i32,width:r.width as u32,height:r.height as u32};
-        let (lane,label)=feedback::lanes(r);
+        let lane=feedback::indicator(r);
         for (i,(a,b)) in surface.iter().zip(&pixels).enumerate() {
             let p=Point{x:(i%width)as i32,y:(i/width)as i32};
-            if !lane.contains(p) && !label.contains(p) {assert_eq!(a,b);}
+            if !lane.contains(p) {assert_eq!(a,b);}
         }
         unchanged_outside(&surface,&pixels,width,r);
     }
