@@ -57,6 +57,8 @@ fn publish_ai_widget(console: &ConsoleRuntime, generation: u64) {
     data[47] = generation;
     if console.ai_chat_allowed() {
         let chat = crate::runtime::ai::with_ai_runtime(|ai| {
+            data[45] = ai.children.visible().iter().flatten().count() as u64;
+            data[46] = ai.children.menu.map_or(0,|slot|slot as u64+1);
             data[15] = ai.app_turn_owner().map(|id| id as u64 + 1).unwrap_or(0);
             ai.chat
         });

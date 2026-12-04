@@ -7,6 +7,7 @@ pub struct Entry<'a> {
     pub id: u32,
 }
 pub const EMPTY: Entry<'static> = Entry { bytes: &[], id: 0 };
+#[derive(Clone, Copy)]
 pub struct Tokenizer<'a, 'b> {
     vocabulary: &'b [Entry<'a>],
     merges: &'b [Entry<'a>],

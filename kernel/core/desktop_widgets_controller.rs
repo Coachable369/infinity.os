@@ -245,6 +245,20 @@ impl ConsoleRuntime {
         {
             return false;
         }
+        if state.shown(1,self.browser_window_state().visible) && (secondary||clicked) {
+            let handled=crate::runtime::ai::with_ai_runtime(|ai|{
+                let items=ai.children.visible();
+                let count=items.iter().flatten().count();
+                let panel=layout.ai_chat_geometry(minimized).panel;
+                for (position,(slot,_)) in items.into_iter().flatten().enumerate(){
+                    let (icon,menu)=crate::ui::ai_widget::child_bounds(panel,position,count,width,height,scale);
+                    if clicked && ai.children.menu==Some(slot) && menu.contains(point){ai.inspect_child(slot);return true;}
+                    if secondary && icon.contains(point){ai.children.menu=Some(slot);return true;}
+                }
+                ai.children.menu.take().is_some()
+            });
+            if handled{self.redraw();return true;}
+        }
         for id in [1,0,2] {
             if !state.shown(id,self.browser_window_state().visible){continue}
             let r=state.rect(id,width,height,scale,minimized && id==1);

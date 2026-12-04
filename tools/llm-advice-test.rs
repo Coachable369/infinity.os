@@ -1,4 +1,7 @@
 #![allow(dead_code)]
+#[path = "../kernel/storage/fabric_provider_state.rs"]
+pub mod fabric_provider_state;
+mod storage { pub mod object { pub use crate::fabric_provider_state; } }
 #[path = "../kernel/runtime/mod.rs"] mod runtime;
 #[path = "../kernel/ui/mod.rs"] mod ui;
 use runtime::ai::{AiRuntime, chat::{ChatRuntime, GenerationState}, text_request::*};
@@ -205,11 +208,70 @@ fn native() {
 }
 
 // ------------------------=
+// FUNC: children
+// DESC: Exercises dual admission, independent delivery, terminal retention, session revocation and optional real concurrent inference.
+// ------------------=
+fn children(native: bool) {
+    use runtime::ai::{desktop_children::prompt,with_ai_runtime};
+    assert_eq!(prompt(b"Infinity, in a NEW agent: Echo!"),Some(&b"Echo!"[..]));
+    assert_eq!(prompt(b"In a new agent. Echo!"),Some(&b"Echo!"[..]));
+    assert_eq!(prompt(b"Explain in a new agent"),None);
+    assert_eq!(prompt(b"In a new agency"),None);
+    runtime::initialize(false);
+    with_ai_runtime(|ai|{
+        ai.bind_chat_owner([1;16]); ai.load_hermes_memory([2;16],None);
+        if native {
+            let weights=Box::leak(std::fs::read("model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf").unwrap().into_boxed_slice());
+            let arena=Box::leak(vec![0u128;1280*1024*1024/16].into_boxed_slice());
+            let bytes=unsafe{std::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<u8>(),arena.len()*16)};
+            assert!(ai.load_hermes(weights,bytes));
+        }
+        let tasks=if native {[b"in a new agent return only the integer sum of 1 and 1".as_slice(),b"in a new agent return only the integer sum of 4 and 5"]}else{[b"infinity in a new agent open text editor".as_slice(),b"in a new agent open settings"]};
+        for task in tasks {assert!(ai.chat.paste_input(task));assert!(ai.submit_chat());}
+        assert_eq!(ai.children.visible()[..2],[Some((0,true)),Some((1,true))]);
+        let started=std::time::Instant::now();
+        while ai.children.visible().iter().flatten().any(|(_,running)|*running) {
+            assert!(started.elapsed().as_secs()<300);
+            let (_,action)=ai.poll_children([1;16],[2;16],true,100);
+            if let Some((slot,id,command))=action{assert!(!native);ai.child_action_result(slot,id,command,slot.eq(&0).then_some(true),100);}
+        }
+        let mut concurrent=Vec::new();
+        for i in 0..2 {
+            ai.inspect_child(i);
+            let reply=ai.chat.message(ai.chat.message_count()-1).unwrap().text();
+            if native {let answer=core::str::from_utf8(reply).unwrap().trim().trim_end_matches('.').parse::<u8>().unwrap();concurrent.push(answer);}
+            else {assert!(!reply.is_empty());}
+        }
+        ai.poll_children([1;16],[2;16],true,600_000_000_099);
+        assert_eq!(ai.children.visible()[..2],[Some((0,false)),Some((1,false))]);
+        ai.poll_children([1;16],[2;16],true,600_000_000_100);
+        assert!(ai.children.visible().iter().all(Option::is_none));
+        if native {
+            assert_ne!(concurrent[0],concurrent[1]);
+            for (i,task) in tasks.iter().enumerate(){
+                ai.chat.paste_input(task);assert!(ai.submit_chat());
+                while ai.children.visible().iter().flatten().any(|(_,active)|*active){
+                    assert!(started.elapsed().as_secs()<300);
+                    assert!(ai.poll_children([1;16],[2;16],true,700_000_000_000).1.is_none());
+                }
+                ai.inspect_child(i);
+                let answer=core::str::from_utf8(ai.chat.message(ai.chat.message_count()-1).unwrap().text()).unwrap().trim().trim_end_matches('.').parse::<u8>().unwrap();
+                assert_eq!(answer,concurrent[i]);
+            }
+        }
+        ai.chat.paste_input(tasks[0]);assert!(ai.submit_voice_chat());
+        ai.load_hermes_memory([3;16],None);
+        assert!(ai.children.visible().iter().all(Option::is_none));
+    });
+}
+
+// ------------------------=
 // FUNC: main
 // DESC: Runs bounded behavioral contracts and optionally the real native model decisions; this is not installed-VM acceptance.
 // ------------------=
 fn main() {
     contract();
+    children(std::env::args().any(|a|a=="--native-children"));
     if std::env::args().any(|arg| arg=="--native") { native(); }
     println!("PASS typed LLM advice behavioral acceptance");
 }

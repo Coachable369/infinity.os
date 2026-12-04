@@ -346,3 +346,8 @@ clean = false
 domain = "studio"
 command = ["python3", "tools/ai-galaxy-artwork-test.py"]
 clean = false
+
+[profiles.desktop-agent-painter]
+domain = "studio"
+command = ["sh", "-ec", "out=builds/.studio-work/desktop-agent; mkdir -p $out; rustc --edition=2021 --crate-name infinity_browser_core --crate-type rlib -C opt-level=z sdk/infinity-browser-core/lib.rs -o $out/libinfinity_browser_core.rlib; rustc --edition=2021 -O -Awarnings --extern infinity_browser_core=$out/libinfinity_browser_core.rlib tools/active-painter-test.rs -o $out/painter; $out/painter --ai-widget-only"]
+clean = false

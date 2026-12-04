@@ -5505,6 +5505,11 @@ impl super::DisplayDevice {
         let height = geometry.panel.height as usize;
         let (accent_r, accent_g, accent_b) =
             self.active_accent_surface(crate::ui::skin::AccentSurface::WindowOutline);
+        let (children, menu)=crate::runtime::ai::with_ai_runtime(|ai|(ai.children.visible(),ai.children.menu));
+        if children[0].is_some(){
+            let phase=if crate::console::reduced_motion(){0}else{(crate::ui::performance::monotonic_ns().unwrap_or(0)/160_000_000%12) as u8};
+            self.ai_child_rail(geometry.panel,scale,&children,menu,phase);
+        }
         self.widget_shadow(geometry.panel,scale);
         if let Some(base)=crate::ui::desktop_template::bounds(3,2,self.width,self.height) {
             let saved=self.render_clip;

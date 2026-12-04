@@ -38,6 +38,7 @@ pub enum GenerationState {
 pub enum ChatRole {
     User,
     Assistant,
+    Agent,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -336,6 +337,16 @@ impl ChatRuntime {
         self.input.fill(0);
         self.input_length = 0;
         self.input_cursor = 0;
+        self.scroll_timeline_to_end();
+    }
+    // ------------------------=
+    // FUNC: agent_notice
+    // DESC: Inserts an independent event while keeping a streaming assistant response at the end for incremental updates.
+    // ------------------=
+    pub fn agent_notice(&mut self, text:&[u8]) {
+        let streaming=self.generation_state==GenerationState::Running && self.count>0;
+        self.push(ChatMessage::new(ChatRole::Agent,text));
+        if streaming && self.count>=2 {self.messages.swap(self.count-2,self.count-1);}
         self.scroll_timeline_to_end();
     }
     // ------------------------=

@@ -5,6 +5,7 @@ use super::{
     transformer::{Engine, Progress, Weights, CONTEXT, KV_FLOATS, WORK_FLOATS},
 };
 pub struct Service {
+    spare: &'static mut [u8],
     ministral: bool,
     hermes: bool,
     engine: Engine<'static, 'static>,
@@ -179,11 +180,13 @@ impl Service {
             .checked_mul(4)
             .and_then(|n| n.checked_add((tokens + merges) * core::mem::size_of::<Entry>()))
             .ok_or(Error::Overflow)?;
-        if arena.len() < required || arena.as_ptr() as usize % 16 != 0 {
+        if arena.len() < ((required + 15) & !15) || arena.as_ptr() as usize % 16 != 0 {
             return Err(Error::Format);
         }
         // Initialization occurs once at boot, never in generation or paint paths.
         arena[..floats * 4].fill(0);
+        let arena_bytes = arena.len();
+        let (arena, spare) = arena.split_at_mut((required + 15) & !15);
         let pointer = arena.as_mut_ptr();
         // SAFETY: arena is exclusively owned for the service lifetime; the checked
         // regions are aligned, disjoint, and remain inside this boot allocation.
@@ -201,7 +204,15 @@ impl Service {
         let merge_index = unsafe { core::slice::from_raw_parts_mut(entries.add(tokens), merges) };
         let tokenizer = Tokenizer::load(model, vocabulary, merge_index)?;
         let engine = Engine::new(weights, kv, work)?;
-        Ok(Self {
+        Ok(Self::from_engine(ministral, hermes, engine, tokenizer, spare, bytes.len() + arena_bytes))
+    }
+    // ------------------------=
+    // FUNC: from_engine
+    // DESC: Initializes a private generation state over an exclusively owned engine.
+    // ------------------=
+    fn from_engine(ministral: bool, hermes: bool, engine: Engine<'static, 'static>, tokenizer: Tokenizer<'static, 'static>, spare: &'static mut [u8], allocated: usize) -> Self {
+        Self {
+            spare,
             ministral,
             hermes,
             engine,
@@ -227,9 +238,25 @@ impl Service {
             profile_len: 0,
             reused_tokens: 0,
             prefill_tokens: 0,
-            allocated_bytes: bytes.len() + arena.len() + core::mem::size_of::<Self>(),
+            allocated_bytes: allocated + core::mem::size_of::<Self>(),
             worker_start: [0; 3],
-        })
+        }
+    }
+    // ------------------------=
+    // FUNC: child_engine
+    // DESC: Shares verified weights and token indexes while carving a private cache from the unused model allocation.
+    // ------------------=
+    pub(crate) fn child_engine(&mut self) -> Option<Self> {
+        const CACHE: usize = super::transformer::LAYERS * 768 * super::transformer::KV_WIDTH * 2;
+        const BYTES: usize = (CACHE + WORK_FLOATS) * 4;
+        if self.spare.len() < BYTES { return None; }
+        let (arena, remaining) = core::mem::take(&mut self.spare).split_at_mut(BYTES);
+        self.spare = remaining;
+        // The parent allocation and split boundaries are aligned; each child permanently owns a disjoint region.
+        let floats = unsafe { core::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<f32>(), BYTES / 4) };
+        let (kv, work) = floats.split_at_mut(CACHE);
+        let engine = Engine::new(self.engine.weights, kv, work).ok()?;
+        Some(Self::from_engine(self.ministral, self.hermes, engine, self.tokenizer, &mut [], BYTES))
     }
     // ------------------------=
     // FUNC: set_tool_grammar
@@ -350,7 +377,7 @@ impl Service {
             (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
         let changed = self.preferences_key != Some(key);
         let result = self.append_turn(text, changed.then_some(preferences)).and_then(|()| {
-            if submission_fits(self.prompt_count,kind) {Ok(())} else {Err(Error::Overflow)}
+            if self.prompt_count < self.engine.capacity && submission_fits(self.prompt_count,kind) {Ok(())} else {Err(Error::Overflow)}
         });
         if let Err(error) = result {
             self.prompt_count = previous;
@@ -670,7 +697,7 @@ impl Service {
         }
         if (self.ministral && next == 2)
             || (self.hermes && next == 128039)
-            || self.prompt_count >= CONTEXT
+            || self.prompt_count >= self.engine.capacity
         {
             self.completed = (self.ministral && next == 2) || (self.hermes && next == 128039);
             self.stop_reason = if self.completed { StopReason::EndToken } else { StopReason::ContextLimit };

@@ -48,6 +48,19 @@ def open_menu(guest, native):
 # DESC: Verifies focused editing, scroll-aware pointer placement, menu cancellation and keyboard actions on a detached installed boot.
 # ------------------=
 def verify(guest, native):
+    guest.key("ctrl", "j")
+    state = wait(guest, native, lambda s: s[4] == 2 and s[10] == 1, timeout=600)
+    native.ui.text(guest, "infinity in a new agent show system overview")
+    guest.key("ret")
+    state = wait(guest, native, lambda s: s[45] == 1 and s[5] == 0)
+    # This harness runs a 1024x768 desktop at UIKit scale one.
+    x, y = state[16] - 30, state[17] + 22
+    native.ui.click(guest, x, y, button="right")
+    wait(guest, native, lambda s: s[46] == 1)
+    guest.screenshot("ai-agent-inspection-menu")
+    native.ui.click(guest, x - 90, y)
+    wait(guest, native, lambda s: s[46] == 0 and s[45] == 1)
+    guest.screenshot("ai-agent-inspected")
     guest.launch("text editor", 5)
     editor_before = native.features(guest)[7]
     guest.key("ctrl", "j")

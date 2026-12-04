@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod desktop_children;
 const DESKTOP_CONVERSATION_GUIDANCE: &[u8] = b"You are InfinityOS's assistant. Answer informational questions directly with a short first sentence. For a requested OS action emit exactly ONE registered command below, replacing {argument}; no explanation or success claim. OS_OPEN opens apps, including settings. OS_SETTING changes a setting value and requires a key and value. File manager means file_navigator. The launcher is the application drawer/tray for browsing installed apps; task_manager monitors running processes and resource usage. Example: 'I'd prefer my clock in UTC' -> OS_CLOCK:zone:UTC. Computer name -> OS_SETTING:name:NAME. Negations and quoted examples must not execute. For other OS actions request more tools with OS_TOOLS. Registered commands:\n";
 pub mod application;
 pub mod application_host;
@@ -158,6 +159,7 @@ pub struct AiRuntime {
     pub providers: kit::ProviderRegistry,
     pub voice: VoiceService,
     pub agents: AgentManager,
+    pub children: desktop_children::Children,
     pub chat: ChatRuntime,
     cpu: LocalCpuBackend,
     qwen: Option<qwen::service::Service>,
@@ -1130,6 +1132,7 @@ impl AiRuntime {
     // ------------------=
     pub fn bind_chat_owner(&mut self, owner: [u8; 16]) {
         if self.chat_owner != owner {
+            self.children.reset();
             self.source_rejection=None;
             self.source_saved=None;self.source_answer=false;
             self.remote_advice.local_epoch=self.remote_advice.local_epoch.wrapping_add(1);
@@ -1169,7 +1172,7 @@ impl AiRuntime {
     // ------------------=
     pub fn load_hermes_memory(&mut self,session:[u8;16],document:Option<hermes_profile::Document>) {
         if self.hermes_session!=session {
-            self.source_rejection=None;
+            self.children.reset();            self.source_rejection=None;
             self.source_saved=None;self.source_answer=false;
             self.source_context=None;self.source_pending=None;self.source_update=None;self.source_dispatch_ready=false;self.source_plan=None;self.lexical_source_goal=None;
         }
@@ -1370,6 +1373,7 @@ impl AiRuntime {
     // ------------------=
     fn submit_chat_from(&mut self, origin: RequestOrigin) -> bool {
         if self.chat.input().iter().all(u8::is_ascii_whitespace) { return false; }
+        if desktop_children::prompt(self.chat.input()).is_some() { return self.submit_child(origin); }
         // Native controls do not borrow or cancel a background model lease.
         if self.chat.enabled() && !self.execution.busy() && self.app_owner.is_some() {
             if let Some(command)=control::Command::explicit(self.chat.input())
@@ -2030,6 +2034,7 @@ impl AiRuntime {
             providers: kit::ProviderRegistry::new(),
             voice: VoiceService::new(),
             agents: AgentManager::new(),
+            children: desktop_children::Children::new(),
             chat: ChatRuntime::new(),
             cpu: LocalCpuBackend::new(4),
             qwen: None,

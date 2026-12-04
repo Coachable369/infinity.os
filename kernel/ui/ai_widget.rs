@@ -225,3 +225,19 @@ pub fn caret_at(text: &[u8], view: TextViewport, offset: i32, scale: usize) -> u
     }
     view.end.min(text.len())
 }
+
+// ------------------------=
+// FUNC: child_bounds
+// DESC: Aligns the child rail beside the widget and keeps the stack on screen after dragging.
+// ------------------=
+pub fn child_bounds(panel:Rect,position:usize,count:usize,width:usize,height:usize,scale:usize)->(Rect,Rect){
+    let side=(44*scale) as i32;
+    let gap=(8*scale) as i32;
+    let total=(side+gap)*count as i32-gap;
+    let top=panel.y.min(height as i32-total).max(0);
+    let left=if panel.x>=side+gap {panel.x-side-gap}else{(panel.right()+gap).min(width as i32-side).max(0)};
+    let icon=Rect{x:left,y:top+position as i32*(side+gap),width:side as u32,height:side as u32};
+    let menu_width=(146*scale).min(width) as i32;
+    let menu=Rect{x:if left>=menu_width+gap{left-menu_width-gap}else{(left+side+gap).min(width as i32-menu_width)},y:icon.y,width:menu_width as u32,height:(36*scale)as u32};
+    (icon,menu)
+}

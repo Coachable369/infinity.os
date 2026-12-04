@@ -25,6 +25,7 @@ struct Layer<'a> {
     up: Tensor<'a>,
     down: Tensor<'a>,
 }
+#[derive(Clone, Copy)]
 pub struct Weights<'a> {
     embedding: Tensor<'a>,
     output: Tensor<'a>,
@@ -175,7 +176,8 @@ pub enum Progress {
     ContextFull,
 }
 pub struct Engine<'a, 'b> {
-    weights: Weights<'a>,
+    pub(super) weights: Weights<'a>,
+    pub(super) capacity: usize,
     kv: &'b mut [f32],
     x: &'b mut [f32],
     normalized: &'b mut [f32],
@@ -205,7 +207,7 @@ impl Drop for Engine<'_, '_> {
     // ------------------=
     fn drop(&mut self) {
         #[cfg(all(target_arch = "aarch64", target_os = "none"))]
-        super::workers::drain();
+        if self.capacity == CONTEXT { super::workers::drain(); }
     }
 }
 impl<'a, 'b> Engine<'a, 'b> {
@@ -218,7 +220,8 @@ impl<'a, 'b> Engine<'a, 'b> {
         kv: &'b mut [f32],
         work: &'b mut [f32],
     ) -> Result<Self, Error> {
-        if kv.len() != KV_FLOATS || work.len() != WORK_FLOATS {
+        let capacity = kv.len() / (LAYERS * KV_WIDTH * 2);
+        if capacity == 0 || capacity > CONTEXT || kv.len() != capacity * LAYERS * KV_WIDTH * 2 || work.len() != WORK_FLOATS {
             return Err(Error::Format);
         }
         let (x, tail) = work.split_at_mut(weights.width);
@@ -234,6 +237,7 @@ impl<'a, 'b> Engine<'a, 'b> {
         let (logits, _) = tail.split_at_mut(weights.vocabulary);
         Ok(Self {
             weights,
+            capacity,
             kv,
             x,
             normalized,
@@ -262,7 +266,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // DESC: Starts a new sequence without clearing or reallocating a gigabyte-scale cache.
     // ------------------=
     pub fn reset(&mut self) {
-        super::workers::discard();
+        if self.capacity == CONTEXT { super::workers::discard(); }
         self.position = 0;
         self.active = false;
         self.cancelled = false;
@@ -272,7 +276,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // DESC: Drops an interrupted turn while retaining only previously committed KV positions.
     // ------------------=
     pub fn rewind_prefix(&mut self, position: usize) {
-        super::workers::discard();
+        if self.capacity == CONTEXT { super::workers::discard(); }
         self.position = self.position.min(position);
         self.active = false;
         self.cancelled = false;
@@ -282,7 +286,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // DESC: Cancels the next bounded work slice without performing further tensor work.
     // ------------------=
     pub fn cancel(&mut self) {
-        super::workers::discard();
+        if self.capacity == CONTEXT { super::workers::discard(); }
         self.cancelled = true;
     }
 
@@ -306,7 +310,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // DESC: Discards an unfinished token while retaining only fully computed KV positions.
     // ------------------=
     pub fn resume_prefix(&mut self) -> usize {
-        super::workers::discard();
+        if self.capacity == CONTEXT { super::workers::discard(); }
         self.active = false;
         self.cancelled = false;
         self.position
@@ -326,7 +330,7 @@ impl<'a, 'b> Engine<'a, 'b> {
         if self.active || token as usize >= self.weights.vocabulary {
             return Err(Error::Format);
         }
-        if self.position == CONTEXT {
+        if self.position >= self.capacity {
             return Ok(Progress::ContextFull);
         }
         quant::row(self.weights.embedding, token as usize, self.x)?;
@@ -390,17 +394,17 @@ impl<'a, 'b> Engine<'a, 'b> {
                 self.phase = 1;
             }
             1 => {
-                if mat_rows(layer.q, self.normalized, self.q, self.row, &mut self.cursor)? {
+                if mat_rows(self.capacity == CONTEXT, layer.q, self.normalized, self.q, self.row, &mut self.cursor)? {
                     self.phase = 2;
                 }
             }
             2 => {
-                if mat_rows(layer.k, self.normalized, self.k, self.row, &mut self.cursor)? {
+                if mat_rows(self.capacity == CONTEXT, layer.k, self.normalized, self.k, self.row, &mut self.cursor)? {
                     self.phase = 3;
                 }
             }
             3 => {
-                if mat_rows(layer.v, self.normalized, self.v, self.row, &mut self.cursor)? {
+                if mat_rows(self.capacity == CONTEXT, layer.v, self.normalized, self.v, self.row, &mut self.cursor)? {
                     self.phase = 4;
                 }
             }
@@ -409,7 +413,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                     adjacent_rope(self.q, &self.rotary);
                     adjacent_rope(self.k, &self.rotary);
                 }
-                let offset = (self.layer * CONTEXT + self.position) * KV_WIDTH * 2;
+                let offset = (self.layer * self.capacity + self.position) * KV_WIDTH * 2;
                 self.kv[offset..offset + KV_WIDTH].copy_from_slice(self.k);
                 self.kv[offset + KV_WIDTH..offset + KV_WIDTH * 2].copy_from_slice(self.v);
                 self.phase = 5;
@@ -417,10 +421,10 @@ impl<'a, 'b> Engine<'a, 'b> {
             5 => {
                 attend(
                     self.q,
-                    self.kv,
+                    &self.kv[self.layer * self.capacity * KV_WIDTH * 2..],
                     self.scores,
                     self.attention,
-                    self.layer,
+                    0,
                     self.position,
                     self.cursor,
                 );
@@ -432,6 +436,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             6 => {
                 if mat_rows(
+                    self.capacity == CONTEXT,
                     layer.attention,
                     self.attention,
                     self.normalized,
@@ -459,6 +464,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             8 => {
                 if mat_rows(
+                    self.capacity == CONTEXT,
                     layer.gate,
                     self.normalized,
                     self.gate,
@@ -470,6 +476,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             9 => {
                 if mat_rows(
+                    self.capacity == CONTEXT,
                     layer.up,
                     self.normalized,
                     self.up,
@@ -499,6 +506,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             11 => {
                 if mat_rows(
+                    self.capacity == CONTEXT,
                     layer.down,
                     self.gate,
                     self.normalized,
@@ -536,6 +544,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             13 => {
                 if mat_rows(
+                    self.capacity == CONTEXT,
                     self.weights.output,
                     self.normalized,
                     self.logits,
@@ -568,6 +577,7 @@ impl<'a, 'b> Engine<'a, 'b> {
 // DESC: Computes an eight-row slice without allocating or retaining dequantized matrices.
 // ------------------=
 fn mat_rows(
+    _shared_workers: bool,
     t: Tensor<'_>,
     input: &[f32],
     output: &mut [f32],
@@ -581,8 +591,8 @@ fn mat_rows(
     let end = (*cursor + 8).min(output.len());
     #[cfg(target_arch = "aarch64")]
     // SAFETY: the sole service-owned engine retains its weights until Drop drains APs.
-    if let Some(done) = unsafe { super::workers::rows(t.kind, t.data, input, output, cursor) } {
-        return Ok(done);
+    if _shared_workers {
+        if let Some(done) = unsafe { super::workers::rows(t.kind, t.data, input, output, cursor) } { return Ok(done); }
     }
     #[cfg(target_arch = "aarch64")]
     if t.kind == 12 || t.kind == 14 {

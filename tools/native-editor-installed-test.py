@@ -1489,7 +1489,7 @@ def main():
             shutil.copyfile(source_iso, installer)
         packaged = desktop.extract_media_kernels(artifacts / "installer.iso", artifacts, args.arch)
     guest = NativeGuest(work, 1, f"/opt/homebrew/share/qemu/edk2-{args.arch}-code.fd",
-                           reuse=reuse_disk, width=1024, height=768, memory_mb=20480 if args.source_workflows or args.source_followup_only else 12288)
+                           reuse=reuse_disk, width=1024, height=768, memory_mb=20480 if args.source_workflows or args.source_followup_only or args.widget_controls_only else 12288)
     guest.arch = args.arch
     guest.acceleration = args.accel or ("hvf" if args.arch == "aarch64" else "tcg")
     guest.trace_native_faults = args.trace_native_faults

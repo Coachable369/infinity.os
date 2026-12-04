@@ -15053,6 +15053,16 @@ fn poll_native_ai_inner() {
     let desktop_allowed = unsafe { (&*(&raw const RUNTIME)).as_ref().is_some_and(|runtime|
         runtime.ai_chat_allowed() && matches!(runtime.mode,
             ConsoleMode::Desktop | ConsoleMode::Settings | ConsoleMode::SystemMenu | ConsoleMode::AppLauncher)) };
+    unsafe { if let Some(runtime)=(&mut *(&raw mut RUNTIME)).as_mut() {
+        let now=crate::ui::performance::monotonic_ns().unwrap_or(0);
+        let (changed, action)=crate::runtime::ai::with_ai_runtime(|ai|
+            ai.poll_children(runtime.current_user.0,runtime.current_session.0,desktop_allowed,now));
+        if let Some((slot,id,command))=action {
+            let outcome=runtime.dispatch_ai_control(command);
+            crate::runtime::ai::with_ai_runtime(|ai|ai.child_action_result(slot,id,command,outcome,now));
+        }
+        if changed||action.is_some(){runtime.redraw();}
+    } }
     let mut ai_changed = crate::runtime::ai::with_ai_runtime(|ai| {
         if app_turn.is_none() && !desktop_allowed { ai.cancel_chat() } else { ai.poll_qwen() }
     });

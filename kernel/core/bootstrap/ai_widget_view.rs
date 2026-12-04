@@ -4,6 +4,25 @@ use crate::ui::{ai_widget, geometry::Rect, system_layout::AiChatGeometry};
 
 impl DisplayDevice {
     // ------------------------=
+    // FUNC: ai_child_rail
+    // DESC: Paints retained child nodes and their inspection menu from the same geometry used for hit testing.
+    // ------------------=
+    pub(super) fn ai_child_rail(&mut self,panel:Rect,scale:usize,items:&[Option<(usize,bool)>],selected:Option<usize>,phase:u8){
+        let count=items.iter().flatten().count();
+        let mut menu=None;
+        for (position,(slot,active)) in items.iter().copied().flatten().enumerate(){
+            let (rect,popup)=ai_widget::child_bounds(panel,position,count,self.width,self.height,scale);
+            let opacity=if active{219+6*phase.abs_diff(6)}else{255};
+            let sprite:&[u8]=if active{include_bytes!("../../../assets/ui-design-kit/default/agent-node.bmp")}else{include_bytes!("../../../assets/ui-design-kit/default/agent-node-idle.bmp")};
+            self.paint_bitmap_alpha_fit_rect_opacity(sprite,rect.x as usize,rect.y as usize,rect.width as usize,rect.height as usize,opacity);
+            if selected==Some(slot){menu=Some(popup);}
+        }
+        if let Some(menu)=menu{
+            self.app_dropdown_panel(menu,scale);
+            self.app_menu_label(Rect{x:menu.x+(10*scale)as i32,..menu},b"Inspect result",(223,237,246),scale);
+        }
+    }
+    // ------------------------=
     // FUNC: ai_widget_notice_wrap
     // DESC: Measures word boundaries with the same native 14px caption face used to paint admission notices.
     // ------------------=

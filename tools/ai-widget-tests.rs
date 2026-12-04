@@ -119,6 +119,32 @@ fn verify_pixels(width:usize,height:usize,mut previous_start:usize)->usize {
     let mut pixels=vec![0x201207u32;width*height];
     let mut display=DisplayDevice {buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
         render_clip:None,fast_motion_frame:false,submissions:0,template_typography: [0; 3], recording_surface: false};
+    let children=[Some((0,true)),Some((1,false))];
+    display.ai_child_rail(g.panel,scale,&children,None,0);
+    let steady=pixels.clone();
+    pixels.fill(0x201207);
+    display.ai_child_rail(g.panel,scale,&children,None,6);
+    let (running,_)=widget::child_bounds(g.panel,0,2,width,height,scale);
+    let (finished,_)=widget::child_bounds(g.panel,1,2,width,height,scale);
+    assert!(running.right()<=g.panel.x && running.bottom()<finished.y);
+    assert!(pixels.iter().zip(&steady).enumerate().any(|(i,(a,b))|a!=b && running.contains(Point{x:(i%width)as i32,y:(i/width)as i32})));
+    let idle=finished.y as usize*width+finished.x as usize;
+    for y in 0..finished.height as usize {assert_eq!(&pixels[idle+y*width..idle+y*width+finished.width as usize],&steady[idle+y*width..idle+y*width+finished.width as usize]);}
+    pixels.fill(0x201207);
+    display.ai_child_rail(g.panel,scale,&children,Some(1),0);
+    // Check every sampled pixel against the selected kit state, including edge transparency.
+    for (rect,source) in [(running,include_bytes!("../assets/ui-design-kit/default/agent-node.bmp").as_slice()),
+                         (finished,include_bytes!("../assets/ui-design-kit/default/agent-node-idle.bmp").as_slice())] {
+        let value=|offset|u32::from_le_bytes(source[offset..offset+4].try_into().unwrap()) as usize;
+        let (start,w,h)=(value(10),value(18),value(22));
+        for y in 0..rect.height as usize { for x in 0..rect.width as usize {
+            let at=start+4*((h-1-y*h/rect.height as usize)*w+x*w/rect.width as usize);
+            let a=source[at+3] as u32;
+            let blend=|channel:usize,bg:u32|(source[at+channel] as u32*a+bg*(255-a))/255;
+            let reference=blend(2,7)|(blend(1,18)<<8)|(blend(0,32)<<16);
+            assert_eq!(pixels[(rect.y as usize+y)*width+rect.x as usize+x]&0xffffff,reference);
+        }}
+    }
     let text=b"Create a graphical calendar with a seven-column month grid and previous and next month buttons and editable event notes app.";
     let accent=(70,195,240);
     display.app_card(g.panel,(6,21,35),(47,91,118),scale);
