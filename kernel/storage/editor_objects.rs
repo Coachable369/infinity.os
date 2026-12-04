@@ -36,6 +36,9 @@ pub(crate) fn save<D: BlockDevice>(store: &mut ObjectStore<D>, owner: ObjectId,
     path: &[u8], content: &[u8], expected: MemoryRevision) -> Result<MemoryRevision, ObjectError> {
     let id = store.resolve(path)?;
     authorize_owner(store, id, owner)?;
+    if store.resolve(crate::storage::object::PROMPT_CONTEXT_PATH) == Ok(id) {
+        super::hermes_profile::prompt_preferences(content).map_err(|_| ObjectError::CorruptContent)?;
+    }
     let mut previous = [0; MAX_BYTES];
     if let Ok(length) = store.read_hermes_memory(id, owner, &mut previous) {
         let version = store.current_version(id)?;

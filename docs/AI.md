@@ -1,5 +1,26 @@
 # Native AI, local ML, voice, and agents
 
+## Edit the local model’s response preferences
+
+Open `/System/prompt-context.json` in Text Editor. Each string in the JSON array
+is a machine-wide preference. Add, edit, or remove entries and save. For example:
+
+```json
+[
+  "Use metric units unless I request another unit system.",
+  "When writing code, comment the reasoning behind non-obvious choices."
+]
+```
+
+The next local model request picks up the saved list, including in an open chat.
+Save `[]` to clear it. The editor accepts up to 1,536 bytes of UTF-8 JSON.
+Factory preferences cover direct answers, assumptions, clarification, code
+comments, error handling, and verification. Existing installations receive the
+file on first boot of the updated kernel. Upgrades preserve edits.
+
+These preferences supplement the request and personal recall. Normal OS action
+permissions still apply. Use the personal memory file for private information.
+
 ## Architectural rule
 
 AI is a capability-constrained InfinityOS service above the kernel. It proposes

@@ -870,10 +870,43 @@ fn disk_inspector() {
     assert!(store.visit_partition_files(sectors-1,8192*512,|_,_|panic!()).is_err());
 }
 // ------------------------=
+// FUNC: editable_prompt_context
+// DESC: Exercises installed defaults, authenticated edits, invalid saves, remount and upgrade seeding.
+// ------------------=
+fn editable_prompt_context() {
+    use storage::object::{DEFAULT_PROMPT_CONTEXT, PROMPT_CONTEXT_PATH, ObjectId};
+    let sectors = STORE_RELATIVE_LBA as usize + 32768;
+    let disk = MemoryDisk::new(sectors);
+    let owner = ObjectId([17; 16]);
+    let mut store = ObjectStore::format(disk.clone(), 0, sectors as u64, owner.0).unwrap();
+    let mut bytes = [0; 1536];
+    let (n, _) = editor_objects::load(&mut store, owner, PROMPT_CONTEXT_PATH, &mut bytes).unwrap();
+    assert_eq!(&bytes[..n], DEFAULT_PROMPT_CONTEXT);
+    assert!(hermes_profile::prompt_preferences(&bytes[..n]).is_ok());
+    let edited = br#"["Use metric units."]"#;
+    editor_objects::save(&mut store, owner, PROMPT_CONTEXT_PATH, edited, None).unwrap();
+    for invalid in [b"[42]".as_slice(), b"[\"unfinished", b"[] false", &[32; 1537]] {
+        assert!(editor_objects::save(&mut store, owner, PROMPT_CONTEXT_PATH, invalid, None).is_err());
+    }
+    drop(store);
+    let mut store = ObjectStore::mount(disk, 0).unwrap();
+    let id = store.ensure_prompt_context().unwrap();
+    let n = store.read(id, None, &mut bytes).unwrap();
+    assert_eq!(hermes_profile::prompt_preferences(&bytes[..n]).unwrap().as_bytes(), edited);
+    editor_objects::save(&mut store, owner, PROMPT_CONTEXT_PATH, b"[]", None).unwrap();
+    store.remove_path(PROMPT_CONTEXT_PATH).unwrap();
+    let id = store.ensure_prompt_context().unwrap();
+    let n = store.read(id, None, &mut bytes).unwrap();
+    assert_eq!(&bytes[..n], DEFAULT_PROMPT_CONTEXT);
+}
+
+// ------------------------=
 // FUNC: main
 // DESC: Runs the program entry point.
 // ------------------=
 fn main() {
+    editable_prompt_context();
+    if std::env::args().any(|arg| arg == "--prompt-context-only") { return; }
     if std::env::args().any(|arg| arg == "--sdk-only") { sdk_package_access(); return; }
     audio_pipeline_logs();
     if std::env::args().any(|arg|arg=="--audio-log-only") { return; }

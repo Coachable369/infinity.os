@@ -82,6 +82,31 @@ struct Parser<'a> {
     bytes: &'a [u8],
     at: usize,
 }
+// ------------------------=
+// FUNC: prompt_preferences
+// DESC: Validates a bounded JSON list of preferences before it enters ordinary prompt text.
+// ------------------=
+pub fn prompt_preferences(bytes: &[u8]) -> Result<&str, Error> {
+    if bytes.len() > 1536 { return Err(Error::Capacity); }
+    let text = core::str::from_utf8(bytes).map_err(|_| Error::Json)?;
+    let mut parser = Parser { bytes, at: 0 };
+    parser.take(b'[')?;
+    parser.whitespace();
+    let empty = bytes.get(parser.at) == Some(&b']');
+    if !empty {
+        loop {
+            parser.string()?;
+            parser.whitespace();
+            if bytes.get(parser.at) == Some(&b']') { break; }
+            parser.take(b',')?;
+        }
+    }
+    parser.take(b']')?;
+    parser.whitespace();
+    if parser.at != bytes.len() { return Err(Error::Json); }
+    Ok(if empty { "[]" } else { text.trim() })
+}
+
 impl<'a> Parser<'a> {
     // ------------------------=
     // FUNC: whitespace

@@ -20,6 +20,7 @@ pub struct Service {
     completed: bool,
     stop_reason: StopReason,
     desktop_context: bool,
+    preferences_key: Option<u64>,
     tool_grammar: Option<fn(&[u8], bool) -> bool>,
     decision_grammar: Option<fn(&[u8], bool) -> bool>,
     turn_start: usize,
@@ -36,6 +37,7 @@ pub struct Conversation {
     prompt: [u32; CONTEXT],
     count: usize,
     desktop_context: bool,
+    preferences_key: Option<u64>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InferenceProgress {
@@ -93,6 +95,7 @@ impl Service {
             prompt: self.prompt,
             count: self.prompt_count,
             desktop_context: self.desktop_context,
+            preferences_key: self.preferences_key,
         };
         self.clear_conversation();
         Some(saved)
@@ -107,6 +110,7 @@ impl Service {
         self.prompt = saved.prompt;
         self.prompt_count = saved.count;
         self.desktop_context = saved.desktop_context;
+        self.preferences_key = saved.preferences_key;
     }
 
     // ------------------------=
@@ -213,6 +217,7 @@ impl Service {
             completed: false,
             stop_reason: StopReason::None,
             desktop_context: false,
+            preferences_key: None,
             tool_grammar: None,
             decision_grammar: None,
             turn_start: 0,
@@ -308,6 +313,26 @@ impl Service {
     // DESC: Admits a typed inference purpose only when its complete tokenized prompt leaves the required output budget.
     // ------------------=
     pub fn submit_with_kind(&mut self, text: &[u8],kind:SubmissionKind) -> Result<(), Error> {
+        #[cfg(target_os = "none")]
+        let mut file = [0u8; 1536];
+        #[cfg(target_os = "none")]
+        let preferences = {
+            use crate::storage::object::{DEFAULT_PROMPT_CONTEXT, PROMPT_CONTEXT_PATH};
+            crate::storage::object_read_path(PROMPT_CONTEXT_PATH, None, &mut file)
+                .ok().and_then(|(_, n)| file.get(..n))
+                .and_then(|bytes| crate::runtime::ai::hermes_profile::prompt_preferences(bytes).ok())
+                .unwrap_or(core::str::from_utf8(DEFAULT_PROMPT_CONTEXT).map_err(|_| Error::Format)?.trim())
+        };
+        #[cfg(not(target_os = "none"))]
+        let preferences = include_str!("../../../../system/ai/prompt-context.json").trim();
+        self.submit_with_preferences(text, kind, preferences)
+    }
+
+    // ------------------------=
+    // FUNC: submit_with_preferences
+    // DESC: Tokenizes the current preferences once per change alongside the actual request.
+    // ------------------=
+    pub(crate) fn submit_with_preferences(&mut self, text: &[u8], kind: SubmissionKind, preferences: &str) -> Result<(), Error> {
         self.interrupt_priming();
         if self.busy || text.is_empty() {
             return Err(Error::Unsupported);
@@ -321,7 +346,10 @@ impl Service {
         let previous = self.prompt_count;
         self.turn_start = previous;
         self.turn_desktop_context = self.desktop_context;
-        let result = self.append_turn(text).and_then(|()| {
+        let key = preferences.bytes().fold(0xcbf29ce484222325u64, |hash, byte|
+            (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
+        let changed = self.preferences_key != Some(key);
+        let result = self.append_turn(text, changed.then_some(preferences)).and_then(|()| {
             if submission_fits(self.prompt_count,kind) {Ok(())} else {Err(Error::Overflow)}
         });
         if let Err(error) = result {
@@ -340,6 +368,7 @@ impl Service {
             self.prompt[self.consumed],
             self.consumed + 1 == self.prompt_count,
         )?;
+        self.preferences_key = Some(key);
         self.consumed += 1;
         self.busy = true;
         Ok(())
@@ -359,28 +388,28 @@ impl Service {
     // FUNC: append_turn
     // DESC: Retains prior turns as tokens and bounds the complete conversation to the context window.
     // ------------------=
-    fn append_turn(&mut self, text: &str) -> Result<(), Error> {
+    fn append_turn(&mut self, text: &str, preferences: Option<&str>) -> Result<(), Error> {
         if self.ministral {
-            if self.prompt_count == 0 {
-                self.control(b"<s>")?;
-            } else {
-                self.control(b"</s>")?;
-            }
+            self.control(if self.prompt_count == 0 { b"<s>" } else { b"</s>" })?;
             self.control(b"[INST]")?;
-            self.text(text)?;
-            self.control(b"[/INST]")?;
-            if self.prompt_count >= CONTEXT - 1 {
-                return Err(Error::Overflow);
+        } else {
+            if self.prompt_count != 0 {
+                self.control(b"<|im_end|>")?;
+                self.text("\n")?;
             }
-            return Ok(());
+            self.control(b"<|im_start|>")?;
+            self.text("user\n")?;
         }
-        if self.prompt_count != 0 {
-            self.control(b"<|im_end|>")?;
-            self.text("\n")?;
+        if let Some(current) = preferences {
+            self.text("Current response preferences (replace previous preferences):\n")?;
+            self.text(current)?;
+            self.text("\nRequest:\n")?;
         }
-        self.control(b"<|im_start|>")?;
-        self.text("user\n")?;
         self.text(text)?;
+        if self.ministral {
+            self.control(b"[/INST]")?;
+            return if self.prompt_count < CONTEXT - 1 { Ok(()) } else { Err(Error::Overflow) };
+        }
         self.control(b"<|im_end|>")?;
         self.text("\n")?;
         self.control(b"<|im_start|>")?;
@@ -423,6 +452,7 @@ impl Service {
             self.prompt[self.turn_start..self.prompt_count].fill(0);
             self.prompt_count = self.turn_start;
             self.desktop_context = self.turn_desktop_context;
+            self.preferences_key = None;
             self.engine.rewind_prefix(self.turn_start);
             self.personal_context.fill(0);
             self.personal_context_len = 0;
@@ -445,6 +475,7 @@ impl Service {
         self.personal_context_len = 0;
         self.profile_len = 0;
         self.desktop_context = false;
+        self.preferences_key = None;
         self.prompt_count = 0;
         self.output.fill(0);
         self.output_count = 0;

@@ -362,6 +362,9 @@ pub fn initialize_object_store() {
                 if store.recover_editor_documents().is_err() {
                     crate::output_text(b"[storage] legacy Documents recovery incomplete; original references retained\n");
                 }
+                if store.ensure_prompt_context().is_err() {
+                    crate::output_text(b"[storage] AI prompt preferences could not be provisioned\n");
+                }
                 if store.ensure_ai_instruction_mapping().is_err() {
                     crate::output_text(b"[storage] AI instruction mapping migration incomplete; existing data retained\n");
                 }

@@ -20,6 +20,15 @@ fn main() {
     let invalid_arena = Box::leak(vec![0u8; 16].into_boxed_slice());
     assert!(qwen::service::Service::load(bytes, invalid_arena).is_err());
     let mut service = qwen::service::Service::load_hermes(bytes, arena).unwrap();
+    // Compare actual tokens for two different user preferences and a subsequent clear.
+    let mut prompts = Vec::new();
+    for preferences in [r#"["Use SI units."]"#, r#"["Use feet."]"#, "[]"] {
+        service.submit_with_preferences(b"How far?", qwen::service::SubmissionKind::Conversation, preferences).unwrap();
+        prompts.push(service.acceptance_context().0.to_vec());
+        service.cancel();
+    }
+    assert_ne!(prompts[0], prompts[1]);
+    assert!(prompts[2].len() < prompts[0].len());
     service.submit(b"hello").unwrap();
     assert!(service.busy());
     service.cancel();

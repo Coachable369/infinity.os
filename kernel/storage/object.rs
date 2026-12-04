@@ -51,6 +51,8 @@ const CONTENT: u64 = 80;
 // Historical name retained for layout consumers: this is the number of 4 KiB
 // allocation blocks consumed by bootstrap content, not the object count.
 pub const BOOTSTRAP_CONTENT_OBJECTS: u64 = 20;
+pub const PROMPT_CONTEXT_PATH: &[u8] = b"/System/prompt-context.json";
+pub const DEFAULT_PROMPT_CONTEXT: &[u8] = include_bytes!("../../system/ai/prompt-context.json");
 const AI_INSTRUCTION_MAPPING: &[u8] = include_bytes!("../../system/ai/instruction-mappings.json");
 const AI_SERVICE_REGISTRY: &[u8] = include_bytes!("../../system/ai/service-registry.json");
 // Format 11 expands allocated metadata banks without relocating content.
@@ -825,6 +827,9 @@ impl<D: BlockDevice> ObjectStore<D> {
         ));
         self.write_record(ai_service, &ai_bootstrap)?;
         self.attach_record(b"/system/ai/bootstrap", ai_service)?;
+        let preferences = self.create_record(b"prompt-context.json", ObjectType::Text, Space::System)?;
+        self.write_record(preferences, DEFAULT_PROMPT_CONTEXT)?;
+        self.attach_record(PROMPT_CONTEXT_PATH, preferences)?;
         let ai_mapping = self.create_record(
             b"instruction-mappings.json",
             ObjectType::Text,
@@ -1033,6 +1038,21 @@ impl<D: BlockDevice> ObjectStore<D> {
             return false;
         }
         true
+    }
+
+    // ------------------------=
+    // FUNC: ensure_prompt_context
+    // DESC: Seeds the editable machine preferences on upgrade while preserving existing edits.
+    // ------------------=
+    pub fn ensure_prompt_context(&mut self) -> Result<ObjectId, ObjectError> {
+        match self.resolve(PROMPT_CONTEXT_PATH) {
+            Ok(id) => Ok(id),
+            Err(ObjectError::NotFound | ObjectError::NamespaceNotFound) => self.create_attached(
+                b"prompt-context.json", ObjectType::Text, Space::System,
+                DEFAULT_PROMPT_CONTEXT, PROMPT_CONTEXT_PATH,
+            ),
+            Err(error) => Err(error),
+        }
     }
 
     // ------------------------=
