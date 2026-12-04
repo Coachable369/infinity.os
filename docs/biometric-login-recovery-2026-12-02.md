@@ -174,3 +174,9 @@ copying the record and accept only matching sequences. Fields are:
 
 Measure these stages on the updated installed guest before tuning recognition
 or claiming physical-device latency acceptance.
+
+## Capturing a recurrence on macOS
+
+While the login screen is frozen, run `python3 tools/capture-vbox-stall.py infinityos-4` on the host. Substitute the running VM name or UUID. The collector records two seconds of host thread stacks, the last 64 KiB of the VirtualBox device log, the VM UUID, host process ID, timestamp, and VirtualBox build under `builds/validation/virtualbox-stalls/`. It works without guest input, serial logging, or a VM restart.
+
+On December 4 the installed 7.2.16 r174877 host again showed EMT-0 waiting for a device critical section in a physical memory read while MixAIO-2 repeatedly executed the capture loop at VBoxDD offset 0x1abd3c. This identifies the host stall signature. Testing the retained source fix and running the same login screen on QEMU are separate checks. Verifying recovery on this configuration requires a repaired VirtualBox host with microphone input enabled.
