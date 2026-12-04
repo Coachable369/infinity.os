@@ -138,6 +138,9 @@ pub enum EditorScrollTarget {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditorDialogTarget {
+    Search,
+    Place(usize),
+    Scroll(usize),
     NameField,
     LocationField,
     Parent,
@@ -1977,6 +1980,14 @@ impl SystemLayout {
             maximized,
         );
         let g = crate::ui::object_picker::geometry(window.content, self.scale, !open_picker);
+        if open_picker {
+            if g.search.contains(point) {return Some(EditorDialogTarget::Search);}
+            if let Some(i) = g.places.iter().position(|r|r.contains(point)) {return Some(EditorDialogTarget::Place(i));}
+            if g.rail.contains(point) {
+                let y = (point.y - g.rail.y) as usize;
+                return Some(EditorDialogTarget::Scroll(y * row_count.saturating_sub(g.rows) / (g.rail.height as usize).saturating_sub(1).max(1)));
+            }
+        }
         if !open_picker && g.name.contains(point) {
             return Some(EditorDialogTarget::NameField);
         }

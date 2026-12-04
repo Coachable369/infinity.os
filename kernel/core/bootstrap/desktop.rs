@@ -2896,15 +2896,15 @@ impl super::DisplayDevice {
     ) {
         let picker=crate::ui::object_picker::presentation();
         let g=crate::ui::object_picker::geometry(content,scale,!open_picker);
+        if open_picker {self.open_pool_sheet(&g,&picker,name_input,scale);return;}
         let _=(output_lines,output_lengths,output_count,focus);
         let x=g.sheet.x.max(0) as usize; let y=g.sheet.y.max(0) as usize;
         self.glass_window_substrate(g.sheet,true);
-        self.ui_text_strong(x+24*scale,y+18*scale,if open_picker {b"Open from Infinity Pool"} else {b"Save As - Infinity Pool"},234,244,250,1);
+        self.ui_text_strong(x+24*scale,y+18*scale,b"Save As - Infinity Pool",234,244,250,1);
         let clip=self.render_clip;
         for (field,rect,value,label) in [
             (0u8,g.name,if picker.field==0 {name_input}else{picker.name.bytes()},b"File name" as &[u8]),
             (1u8,g.location,if picker.field==1 {name_input}else{picker.location.bytes()},b"Location" as &[u8])] {
-            if open_picker && field==0 {continue;}
             let fx=rect.x.max(0) as usize; let fy=rect.y.max(0) as usize;
             self.fill_rounded_rect_alpha(fx,fy,rect.width as usize,rect.height as usize,8*scale,2,16,29,245);
             self.outline_rounded_rect(fx,fy,rect.width as usize,rect.height as usize,8*scale,78,195,242);
@@ -2931,7 +2931,7 @@ impl super::DisplayDevice {
         }
         if picker.count==0 {self.ui_text(g.list.x.max(0) as usize,g.list.y.max(0) as usize,b"This location is empty.",160,184,199,1);}
         for (r,label,primary) in [(g.parent,b"UP" as &[u8],false),(g.previous,b"PREV",false),
-            (g.next,b"NEXT",false),(g.cancel,b"CANCEL",false),(g.accept,if open_picker {b"OPEN"}else{b"SAVE"},true)] {
+            (g.next,b"NEXT",false),(g.cancel,b"CANCEL",false),(g.accept,b"SAVE",true)] {
             self.polished_button(r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize,label,primary,false);
         }
         let error:&[u8]=match picker.error {1=>b"Enter a valid location and filename.",2=>b"That name exists. Choose another.",

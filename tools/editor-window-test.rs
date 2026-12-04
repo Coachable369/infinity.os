@@ -160,6 +160,14 @@ fn main() {
     p.parent();
     assert_eq!(p.location.bytes(), b"/");
     assert_eq!(p.destination(b"root.txt").unwrap().bytes(), b"/root.txt");
+    p.query.path[..4].copy_from_slice(b"JSON");
+    p.query.len = 4;
+    p.add(b"/alpha/doc.json", false);
+    p.add(b"/custom.json", false);
+    assert_eq!(p.count, 1);
+    assert_eq!(p.entries[0].bytes(), b"/custom.json");
+    assert!(p.set_location(b"/System"));
+    assert_eq!((p.query.len, p.offset), (0, 0));
     for scale in 1..=3 {
         let content = Rect {
             x: 50,
@@ -180,6 +188,11 @@ fn main() {
                 );
             }
             assert!(g.list.bottom() <= g.previous.y);
+            if !save {
+                assert!(g.parent.right() < g.location.x && g.location.right() < g.search.x);
+                assert!(g.places.iter().all(|row| row.right() < g.list.x && row.bottom() <= g.cancel.y));
+                assert!(g.rail.right() <= g.sheet.right() && g.cancel.right() < g.accept.x);
+            }
         }
     }
     let mut stack = ui::desktop_stack::Stack::new();

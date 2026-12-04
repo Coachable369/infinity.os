@@ -2841,12 +2841,31 @@ impl ConsoleRuntime {
             return;
         }
         if self.editor_dialog != EditorDialog::None {
-            if self.editor_picker.field<2 && self.edit_system_text(key) {self.editor_picker.error=0;return;}
+            if self.editor_picker.field != 2 && self.edit_system_text(key) {
+                if self.editor_picker.field == 3 {
+                    let len = self.command_length.min(crate::ui::object_picker::PATH);
+                    self.editor_picker.query.path[..len].copy_from_slice(&self.command[..len]);
+                    self.editor_picker.query.len = len;
+                    self.refresh_editor_open_list();
+                }
+                self.editor_picker.error=0;return;
+            }
+            if self.editor_dialog == EditorDialog::Open && matches!(key, ConsoleKey::Shortcut(b'f' | b'l')) {
+                self.select_editor_picker_field(if matches!(key, ConsoleKey::Shortcut(b'f')) {3} else {1});
+                return;
+            }
             match key {
                 ConsoleKey::Tab(_) => {
-                    let next=if self.editor_dialog==EditorDialog::Open {if self.editor_picker.field==1 {2}else{1}}
+                    let next=if self.editor_dialog==EditorDialog::Open {match (self.editor_picker.field,key) {(2,ConsoleKey::Tab(false))|(3,ConsoleKey::Tab(true))=>1,(1,ConsoleKey::Tab(false))|(2,ConsoleKey::Tab(true))=>3,_=>2}}
                         else {(self.editor_picker.field+1)%3};
                     self.select_editor_picker_field(next);
+                }
+                ConsoleKey::Up | ConsoleKey::Down if self.editor_dialog == EditorDialog::Open => {
+                    let rows = self.editor_open_geometry().rows;
+                    let picker = &mut self.editor_picker;
+                    picker.selected = if matches!(key, ConsoleKey::Up) {picker.selected.saturating_sub(1)}
+                        else {(picker.selected+1).min(picker.count.saturating_sub(1))};
+                    picker.offset = picker.offset.min(picker.selected).max((picker.selected+1).saturating_sub(rows));
                 }
                 ConsoleKey::Up => self.editor_picker.selected=self.editor_picker.selected.saturating_sub(1),
                 ConsoleKey::Down => self.editor_picker.selected=(self.editor_picker.selected+1).min(self.editor_picker.count.saturating_sub(1)),
@@ -4475,6 +4494,7 @@ impl ConsoleRuntime {
     fn open_editor_document_unchecked(&mut self) {
         self.reset_editor_generation();
         self.editor_dialog = EditorDialog::Open;
+        self.editor_picker.query = crate::ui::object_picker::Entry::empty();
         if self.editor_picker.location.len==0 { self.editor_picker.set_location(b"/"); }
         self.editor_picker.field=2; self.editor_picker.error=0;
         self.reset_input(); self.refresh_editor_open_list();
@@ -4554,6 +4574,17 @@ impl ConsoleRuntime {
     }
 
     // ------------------------=
+    // FUNC: editor_open_geometry
+    // DESC: Uses the current window bounds for keyboard and wheel navigation in the Open sheet.
+    // ------------------=
+    fn editor_open_geometry(&self) -> crate::ui::object_picker::Geometry {
+        let layout = SystemLayout::new(self.system.framebuffer_width,self.system.framebuffer_height);
+        let content = layout.desktop_app_window_geometry(self.app_window_x,self.app_window_y,
+            self.app_window_width,self.app_window_height,self.app_window_maximized).content;
+        crate::ui::object_picker::geometry(content,layout.scale(),false)
+    }
+
+    // ------------------------=
     // FUNC: open_selected_editor_document
     // DESC: Loads the selected native Text object and retains its stable namespace reference for later versioned saves.
     // ------------------=
@@ -4561,7 +4592,11 @@ impl ConsoleRuntime {
         if self.editor_picker.selected>=self.editor_picker.count {return;}
         let entry=self.editor_picker.entries[self.editor_picker.selected];
         if entry.folder {
-            self.editor_picker.set_location(entry.bytes()); self.refresh_editor_open_list(); return;
+            self.editor_picker.set_location(entry.bytes());
+            self.editor_picker.field = 2;
+            self.reset_input();
+            self.refresh_editor_open_list();
+            return;
         }
         self.open_editor_entry(entry);
     }
@@ -4638,7 +4673,7 @@ impl ConsoleRuntime {
     // DESC: Preserves the filename while switching native filename/location text fields.
     // ------------------=
     fn select_editor_picker_field(&mut self, field:u8) {
-        if self.editor_picker.field==1 && field!=1 {
+        if self.editor_picker.field==1 && field!=1 && self.editor_picker.location.bytes()!=&self.command[..self.command_length] {
             if !self.editor_picker.set_location(&self.command[..self.command_length]) {self.editor_picker.error=1;return;}
             self.refresh_editor_open_list();
         }
@@ -4649,7 +4684,7 @@ impl ConsoleRuntime {
         }
         self.editor_picker.field=field; self.reset_input();
         let value=if field==0 {self.editor_picker.name} else if field==1 {self.editor_picker.location}
-            else {crate::ui::object_picker::Entry::empty()};
+            else if field==3 {self.editor_picker.query} else {crate::ui::object_picker::Entry::empty()};
         self.command[..value.len].copy_from_slice(value.bytes());
         self.command_length=value.len; self.command_cursor=value.len;
     }
@@ -4746,7 +4781,7 @@ impl ConsoleRuntime {
     // DESC: Browses real Pool references with explicit and inferred folders; presentation never drives object identity.
     // ------------------=
     fn refresh_editor_open_list(&mut self) {
-        self.editor_picker.count=0; self.editor_picker.selected=0;
+        self.editor_picker.count=0; self.editor_picker.selected=0; self.editor_picker.offset=0;
         if self.editor_dialog == EditorDialog::Open && self.editor_picker.location.bytes().eq_ignore_ascii_case(b"/System") {
             let path = crate::storage::object::PROMPT_CONTEXT_PATH;
             let name = crate::runtime::object_navigation::namespace_basename(path);
@@ -8244,6 +8279,16 @@ impl ConsoleRuntime {
     // DESC: Consumes wheel motion inside Settings as content scrolling instead of changing the selected navigation section.
     // ------------------=
     fn pointer_scroll(&mut self, vertical: i8) -> bool {
+        if self.editor_dialog == EditorDialog::Open && self.mode == ConsoleMode::Desktop {
+            let g = self.editor_open_geometry();
+            let layout = SystemLayout::new(self.system.framebuffer_width, self.system.framebuffer_height);
+            if g.list.contains(layout.point(self.pointer_x,self.pointer_y)) || g.rail.contains(layout.point(self.pointer_x,self.pointer_y)) {
+                self.editor_picker.offset = self.editor_picker.offset.saturating_add_signed(crate::ui::input_preferences::current().wheel(vertical) as isize)
+                    .min(self.editor_picker.count.saturating_sub(g.rows));
+                self.redraw();
+            }
+            return true;
+        }
         if self.authored_menu_scroll(vertical){return true;}
         if self.assistant_owner().is_some_and(|(id,_)|id==crate::ui::app_assistant::NATIVE_OWNER)
             && self.scroll_window_assistant(vertical) {self.redraw();return true;}
@@ -9308,8 +9353,21 @@ impl ConsoleRuntime {
                         let content=layout.desktop_app_window_geometry(self.app_window_x,self.app_window_y,
                             self.app_window_width,self.app_window_height,self.app_window_maximized).content;
                         let g=crate::ui::object_picker::geometry(content,layout.scale(),self.editor_dialog==EditorDialog::SaveAs);
-                        let page=self.editor_picker.selected/g.rows;
+                        let first = if self.editor_dialog==EditorDialog::Open { self.editor_picker.offset } else { self.editor_picker.selected/g.rows*g.rows };
                         match target {
+                            EditorDialogTarget::Scroll(offset) => self.editor_picker.offset = offset,
+                            EditorDialogTarget::Search => self.select_editor_picker_field(3),
+                            EditorDialogTarget::Place(i) => {
+                                let home = if (1..=3).contains(&i) {crate::storage::provision_user_home(self.current_user.0).ok()} else {None};
+                                let folder = home.and_then(|h| h.child([b"desktop".as_slice(), b"documents", b"downloads"][i-1]));
+                                let path = match i {0 => Some(b"/".as_slice()), 4 => Some(b"/System".as_slice()), _ => folder.as_ref().map(|p|p.as_bytes())};
+                                if let Some(path) = path {
+                                    self.editor_picker.field=2;
+                                    self.reset_input();
+                                    self.editor_picker.set_location(path);
+                                    self.refresh_editor_open_list();
+                                }
+                            }
                             EditorDialogTarget::NameField => self.select_editor_picker_field(0),
                             EditorDialogTarget::LocationField => self.select_editor_picker_field(1),
                             EditorDialogTarget::Parent => {
@@ -9319,8 +9377,12 @@ impl ConsoleRuntime {
                             EditorDialogTarget::Next => self.editor_picker.selected=(self.editor_picker.selected+g.rows).min(count.saturating_sub(1)),
                             EditorDialogTarget::Row(index) => {
                                 self.select_editor_picker_field(2);
-                                self.editor_picker.selected=(page*g.rows+index).min(count.saturating_sub(1));
-                                if count>0 && self.editor_picker.entries[self.editor_picker.selected].folder {
+                                self.editor_picker.selected=(first+index).min(count.saturating_sub(1));
+                                if self.editor_dialog == EditorDialog::Open {
+                                    if first+index < count && self.title_double_click(256+self.editor_picker.selected) {
+                                        self.open_selected_editor_document();
+                                    }
+                                } else if count>0 && self.editor_picker.entries[self.editor_picker.selected].folder {
                                     self.open_selected_editor_document();
                                 } else if count>0 && self.editor_dialog==EditorDialog::SaveAs {
                                     let entry=self.editor_picker.entries[self.editor_picker.selected];
