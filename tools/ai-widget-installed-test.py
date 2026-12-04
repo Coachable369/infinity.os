@@ -48,8 +48,10 @@ def open_menu(guest, native):
 # DESC: Verifies focused editing, scroll-aware pointer placement, menu cancellation and keyboard actions on a detached installed boot.
 # ------------------=
 def verify(guest, native):
-    guest.key("ctrl", "j")
-    state = wait(guest, native, lambda s: s[4] == 2 and s[10] == 1, timeout=600)
+    state = wait(guest, native, lambda s: s[3] == 1 and s[10] == 1, timeout=600)
+    x, y, width, height = state[20:24]
+    native.ui.click(guest, x + width // 2, y + height // 2)
+    wait(guest, native, lambda s: s[4] == 2)
     native.ui.text(guest, "infinity in a new agent show system overview")
     guest.key("ret")
     state = wait(guest, native, lambda s: s[45] == 1 and s[5] == 0)
