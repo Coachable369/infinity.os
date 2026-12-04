@@ -252,7 +252,7 @@ impl DisplayDevice {
         motion: Option<crate::ui::authentication_motion::Presentation>) -> bool {
         let Ok(template) = InstallerTemplate::parse_login(bytes) else { return false; };
         let Some(count) = template.element_count(1) else { return false; };
-        let voice_frame=super::login_voice_view::refresh();
+        let voice_frame=crate::ui::login_voice_feedback::current();
         if self.render_clip.is_none() {super::login_voice_view::invalidate();}
         for index in 0..count {
             let Some(mut element) = template.layer_at(1, index) else { return false; };

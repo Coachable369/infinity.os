@@ -40,10 +40,18 @@ impl Frame {
     // ------------------=
     pub fn advance(self, feedback: Option<(Stage,u16)>, time_ms: u32, reduced: bool) -> Self {
         let (stage,peak)=feedback.unwrap_or((Stage::Idle,0));
-        let level=if stage==Stage::Listening && peak>0 {
-            super::login_waves::advance(super::login_waves::Frame {time_ms:self.time_ms,
-                level:if self.stage==Stage::Listening {self.level}else{0}},time_ms,Some(peak),false).level
-        }else{0};
+        let previous = if self.stage == Stage::Listening { self.level } else { 0 };
+        let level = if stage == Stage::Listening {
+            let envelope = super::login_waves::advance(super::login_waves::Frame {
+                time_ms: self.time_ms, level: previous,
+            }, time_ms, Some(peak), false).level;
+            // Complete the release when integer rounding would leave a permanent residual.
+            if peak <= 160 && envelope == previous && time_ms != self.time_ms {
+                previous.saturating_sub(1)
+            } else {
+                envelope
+            }
+        } else { 0 };
         Self {stage,level,time_ms,reduced}
     }
     // ------------------------=

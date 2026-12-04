@@ -54,7 +54,7 @@ impl ConsoleRuntime {
     // FUNC: surface_desktop
     // DESC: Minimizes existing application surfaces without closing tasks or discarding documents.
     // ------------------=
-    fn surface_desktop(&mut self) {
+    pub(super) fn surface_desktop(&mut self) {
         use crate::ui::app_launcher::minimized_shelf as shelf;
         self.store_active_app_window();
         self.checkpoint_active_file_navigator();

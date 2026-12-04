@@ -14,20 +14,6 @@ static mut BUTTON: ButtonCache = ButtonCache {pixels:[0;CACHE_WIDTH*CACHE_HEIGHT
     frame:Frame{stage:Stage::Idle,level:0,time_ms:0,reduced:false},color:(0,0,0),alpha:0};
 
 // ------------------------=
-// FUNC: refresh
-// DESC: Copies only authorized login presentation; Studio uses explicitly simulated feedback and never accesses a microphone.
-// ------------------=
-pub(super) fn refresh() -> Frame {
-    #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
-    {
-        let frame=feedback::current().advance(crate::runtime::voice_identity_host::login_feedback(),
-            (crate::ui::performance::monotonic_ns().unwrap_or(0)/1_000_000)as u32,crate::console::reduced_motion());
-        feedback::publish(frame);
-    }
-    feedback::current()
-}
-
-// ------------------------=
 // FUNC: invalidate
 // DESC: Discards the previous scene's button surface when its action is hidden, removed or overlapped.
 // ------------------=
@@ -64,7 +50,7 @@ impl DisplayDevice {
 
     // ------------------------=
     // FUNC: login_voice_content
-    // DESC: Draws rounded waveform bars for microphone input and distinct verification glyphs.
+    // DESC: Draws rounded waveform bars for microphone input and keeps a quiet baseline between attempts.
     // ------------------=
     fn login_voice_content(&mut self, rect: Rect, frame: Frame, color:(u8,u8,u8), alpha:u8) {
         let lane = feedback::indicator(rect);
@@ -73,40 +59,21 @@ impl DisplayDevice {
         self.intersect_render_clip(lane.x.max(0) as usize, lane.y.max(0) as usize,
             lane.width as usize, lane.height as usize);
         let center = (lane.x + lane.width as i32 / 2, lane.y + lane.height as i32 / 2);
-        let radius = lane.height.min(lane.width) as i32 / 2;
-        if matches!(frame.stage, Stage::Verified | Stage::Failed) {
-            let points = if frame.stage == Stage::Verified {
-                &[(-9,0),(-3,6),(9,-7)][..]
-            } else {
-                &[(7,-5),(3,-8),(-3,-8),(-7,-5),(-9,0),(-7,5),(-3,8),(3,8),(7,5)][..]
-            };
-            for pair in points.windows(2) {
-                let (x,y) = pair[0];
-                let (dx,dy) = (pair[1].0-x,pair[1].1-y);
-                let steps = radius.max(1);
-                for i in 0..=steps {
-                    let px = center.0 + (x*steps+dx*i)/10;
-                    let py = center.1 + (y*steps+dy*i)/10;
-                    self.fill_rect_alpha(px.max(0) as usize,py.max(0) as usize,2,2,color.0,color.1,color.2,alpha);
-                }
-            }
-        } else {
-            let count = 33u32.min(lane.width / 2);
-            let pitch = lane.width / count;
-            let bar = (pitch / 2).max(1);
-            for i in 0..count {
-                let sample = crate::ui::voice_indicator::sample(i as usize*3,frame.phase(),3000).unsigned_abs();
-                let envelope = count - (2*i+1).abs_diff(count);
-                let level = if frame.stage.processing() { 560 } else { u32::from(frame.level) };
-                let peak = (lane.height - bar.min(lane.height)) * sample * envelope / (7 * count);
-                let h = bar.min(lane.height) + peak * level / 1000;
-                let x = center.0 - ((count-1)*pitch+bar) as i32/2 + (i*pitch) as i32;
-                let y = center.1 - h as i32/2;
-                for row in 0..h {
-                    let inset = if bar >= 3 && (row==0 || row+1==h) {1} else {0};
-                    self.fill_rect_alpha((x+inset as i32) as usize,(y+row as i32) as usize,
-                        (bar-2*inset) as usize,1,color.0,color.1,color.2,alpha);
-                }
+        let count = 33u32.min(lane.width / 2);
+        let pitch = lane.width / count;
+        let bar = (pitch / 2).max(1);
+        for i in 0..count {
+            let sample = crate::ui::voice_indicator::sample(i as usize*3,frame.phase(),3000).unsigned_abs();
+            let envelope = count - (2*i+1).abs_diff(count);
+            let level = if frame.stage.processing() { 560 } else { u32::from(frame.level) };
+            let peak = (lane.height - bar.min(lane.height)) * sample * envelope / (7 * count);
+            let h = bar.min(lane.height) + peak * level / 1000;
+            let x = center.0 - ((count-1)*pitch+bar) as i32/2 + (i*pitch) as i32;
+            let y = center.1 - h as i32/2;
+            for row in 0..h {
+                let inset = if bar >= 3 && (row==0 || row+1==h) {1} else {0};
+                self.fill_rect_alpha((x+inset as i32) as usize,(y+row as i32) as usize,
+                    (bar-2*inset) as usize,1,color.0,color.1,color.2,alpha);
             }
         }
         self.render_clip=old;
@@ -117,7 +84,7 @@ impl DisplayDevice {
     // DESC: Restores only the retained clean button surface and never touches credential pixels or changes input handling.
     // ------------------=
     pub(super) fn animate_login_voice_feedback(&mut self) -> bool {
-        let frame=refresh();
+        let frame=feedback::current();
         unsafe {let cache=&mut *core::ptr::addr_of_mut!(BUTTON);
             if !cache.valid
                 || frame.visual_key()==cache.frame.visual_key() {return false;}

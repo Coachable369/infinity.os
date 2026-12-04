@@ -1680,14 +1680,18 @@ impl ConsoleRuntime {
         // Global chat access is handled before application-specific shortcuts.
         if matches!(key, ConsoleKey::Shortcut(b'j')) && matches!(self.mode,
             ConsoleMode::Desktop | ConsoleMode::Settings | ConsoleMode::SystemMenu | ConsoleMode::AppLauncher) {
-            // Chat takes keyboard focus, not ownership of the desktop app.
-            // Keep its window state, editor buffers and Settings section intact.
             if matches!(self.mode, ConsoleMode::SystemMenu | ConsoleMode::AppLauncher) {
                 if self.mode == ConsoleMode::AppLauncher {
                     crate::ui::app_launcher::launcher_begin_close();
                 }
                 self.mode = ConsoleMode::Desktop;
                 self.shell_menu = 0;
+            }
+            // Reveal the desktop prompt before transferring keyboard focus to it.
+            let layout = SystemLayout::new(self.system.framebuffer_width, self.system.framebuffer_height);
+            let composer = layout.ai_chat_geometry(false).composer;
+            if self.assistant_owner().is_some_and(|(_, window)| window.intersects(composer)) {
+                self.surface_desktop();
             }
             self.set_ai_chat_enabled(true);
             crate::runtime::ai::with_ai_runtime(|runtime| runtime.chat.set_minimized(false));

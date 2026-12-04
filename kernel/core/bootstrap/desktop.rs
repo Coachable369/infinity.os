@@ -5964,15 +5964,30 @@ impl super::DisplayDevice {
     // DESC: Animates authorized audio ribbons behind the authored login foreground while preserving the existing resting-orb choreography.
     // ------------------=
     pub(super) fn system_login_animation(&mut self, phase: usize) {
-        self.animate_login_voice_feedback();
-        if self.skin_visual_mode() != 0 { return; }
         let elapsed = crate::ui::performance::monotonic_ns().unwrap_or(0) / 1_000_000;
         let reduced = crate::console::reduced_motion();
         let previous = crate::ui::login_waves::current();
         #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
-        let peak = crate::runtime::ai::voice_conversation::login_meter_peak();
+        let source = {
+            use crate::ui::login_voice_feedback::Stage;
+            match crate::runtime::voice_identity_host::login_feedback() {
+                Some((Stage::Listening, _)) => crate::runtime::voice_identity_host::login_display_peak()
+                    .map(|level| (Stage::Listening, level)),
+                Some((Stage::Idle, _)) | None => crate::runtime::ai::voice_conversation::login_meter_peak()
+                    .map(|level| (Stage::Listening, level)),
+                processing => processing,
+            }
+        };
+        #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
+        let peak = {
+            use crate::ui::login_voice_feedback::{self, Stage};
+            login_voice_feedback::publish(login_voice_feedback::current().advance(source, elapsed as u32, reduced));
+            source.and_then(|(stage, level)| (stage == Stage::Listening).then_some(level))
+        };
         #[cfg(not(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64"))))]
         let peak = None;
+        self.animate_login_voice_feedback();
+        if self.skin_visual_mode() != 0 { return; }
         let frame = crate::ui::login_waves::advance(previous, elapsed as u32, peak, reduced);
         crate::ui::login_waves::publish(frame);
         if reduced {

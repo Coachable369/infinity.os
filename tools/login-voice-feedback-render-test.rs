@@ -29,7 +29,13 @@ pub(crate) fn verify() {
     let quiet=Frame::from_peak(Stage::Listening,0,200,false);
     let loud=Frame::from_peak(Stage::Listening,3000,200,false);
     assert_eq!(quiet.level,0);assert_eq!(loud.level,1000);
-    assert_eq!(loud.advance(Some((Stage::Listening,0)),216,false).level,0);
+    let release = loud.advance(Some((Stage::Listening,0)),216,false).level;
+    assert!(release > 0 && release < loud.level);
+    let mut decaying = loud;
+    for time in (216..4000).step_by(16) {
+        decaying = decaying.advance(Some((Stage::Listening, 0)), time, false);
+    }
+    assert_eq!(decaying.level, 0);
     assert_eq!(loud.advance(None,216,false).stage,Stage::Idle);
     assert_eq!(loud.advance(None,216,false).level,0);
     for stage in [Stage::Preparing,Stage::CheckingPhrase,Stage::VerifyingVoice,Stage::CheckingFace,Stage::Verified,Stage::Failed] {
@@ -52,6 +58,10 @@ pub(crate) fn verify() {
         render(&mut target,bytes,Frame::default());let idle=pixels.clone();
         render(&mut target,bytes,quiet);let silent=pixels.clone();
         render(&mut target,bytes,Frame{time_ms:900,..quiet});assert_eq!(pixels,silent);
+        for stage in [Stage::Failed, Stage::Verified] {
+            render(&mut target, bytes, Frame::from_peak(stage, 0, 200, false));
+            assert_eq!(pixels, silent);
+        }
         render(&mut target,bytes,loud);let speaking=pixels.clone();
         assert_ne!(silent,speaking);unchanged_outside(&idle,&speaking,width,rect);
         super::write_ppm(&format!("builds/validation/login-voice-feedback/{width}-listening.ppm"),&pixels,width,height);
