@@ -2,7 +2,7 @@
 
 ## Edit the local model’s response preferences
 
-Open `/System/custom-instructions.json` in Text Editor. Each string in the JSON array
+In Text Editor, choose **File → Open**, enter `/System/custom-instructions.json` in **Location**, and press Enter. You can also browse to **System** and select **custom-instructions.json** on the first page. Each string in the JSON array
 is a machine-wide preference. Add, edit, or remove entries and save. For example:
 
 ```json

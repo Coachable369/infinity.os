@@ -4438,8 +4438,10 @@ impl ConsoleRuntime {
         if let Ok(revision) = result {
             self.editor_memory_revision = revision;
             self.editor_document.save();
-            self.editor_tools.notice=if self.editor_document_path[..self.editor_document_path_length]
-                == *crate::runtime::ai::mapping::PATH {b"Saved AI instruction mappings to System Space."}
+            let path = &self.editor_document_path[..self.editor_document_path_length];
+            self.editor_tools.notice=if path.eq_ignore_ascii_case(crate::storage::object::PROMPT_CONTEXT_PATH) {
+                b"Saved AI preferences. They apply to the next local model request."
+            } else if path == crate::runtime::ai::mapping::PATH {b"Saved AI instruction mappings to System Space."}
                 else {b"Saved to your Personal Space."};
             crate::output_text(b"[editor] document persisted\n");
             if revision.is_some() { self.reload_editor_memory_profile(); }
@@ -4561,6 +4563,14 @@ impl ConsoleRuntime {
         if entry.folder {
             self.editor_picker.set_location(entry.bytes()); self.refresh_editor_open_list(); return;
         }
+        self.open_editor_entry(entry);
+    }
+
+    // ------------------------=
+    // FUNC: open_editor_entry
+    // DESC: Opens a selected or directly addressed file through the same authenticated editor adapter.
+    // ------------------=
+    fn open_editor_entry(&mut self, entry: crate::ui::object_picker::Entry) {
         let readable=crate::storage::object_inspect_path(entry.bytes()).is_ok_and(|(metadata,_)|
             metadata.content_type != crate::storage::object::ContentType::Namespace
                 && metadata.logical_size as usize<=crate::ui::text_editor::DOCUMENT_CAPACITY);
@@ -4653,7 +4663,19 @@ impl ConsoleRuntime {
             if !self.editor_picker.set_location(&self.command[..self.command_length]) {
                 self.editor_picker.error=1; return;
             }
-            self.select_editor_picker_field(2); self.refresh_editor_open_list(); return;
+            let entry = self.editor_picker.location;
+            self.editor_picker.field = 2;
+            self.reset_input();
+            if self.editor_dialog == EditorDialog::Open && crate::storage::object_inspect_path(entry.bytes())
+                .is_ok_and(|(metadata, _)| metadata.kind != crate::storage::object::ObjectType::NamespaceNode)
+            {
+                self.editor_picker.parent();
+                self.refresh_editor_open_list();
+                self.open_editor_entry(entry);
+            } else {
+                self.refresh_editor_open_list();
+            }
+            return;
         }
         if self.editor_picker.field==2 && self.editor_picker.selected<self.editor_picker.count
             && self.editor_picker.entries[self.editor_picker.selected].folder {
@@ -4725,6 +4747,15 @@ impl ConsoleRuntime {
     // ------------------=
     fn refresh_editor_open_list(&mut self) {
         self.editor_picker.count=0; self.editor_picker.selected=0;
+        if self.editor_dialog == EditorDialog::Open && self.editor_picker.location.bytes().eq_ignore_ascii_case(b"/System") {
+            let path = crate::storage::object::PROMPT_CONTEXT_PATH;
+            let name = crate::runtime::object_navigation::namespace_basename(path);
+            if let Some(entry) = self.editor_picker.destination(name) {
+                if crate::storage::namespace_resolve(entry.bytes()).is_ok() {
+                    self.editor_picker.add(entry.bytes(), false);
+                }
+            }
+        }
         for index in 0..256 {
             let Ok(Some(entry))=crate::storage::namespace_list_nth(self.editor_picker.location.bytes(),index) else {break;};
             let path=&entry.path[..entry.path_len as usize];
