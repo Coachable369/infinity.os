@@ -481,6 +481,10 @@ pub enum Field {
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Presentation {
+    pub active_tab: usize,
+    pub tab_mask: u8,
+    pub tab_names: [[u8; super::text_editor::DOCUMENT_NAME_CAPACITY]; super::text_editor::TAB_LIMIT],
+    pub tab_lengths: [usize; super::text_editor::TAB_LIMIT],
     pub appearance: [u8; 8],
     pub menu: super::editor_chrome::Menu,
     pub menu_index: usize,
@@ -569,6 +573,7 @@ impl Presentation {
     // ------------------=
     pub const fn new() -> Self {
         Self {
+            active_tab:0, tab_mask:1, tab_names:[[0;super::text_editor::DOCUMENT_NAME_CAPACITY];super::text_editor::TAB_LIMIT], tab_lengths:[0;super::text_editor::TAB_LIMIT],
             appearance: [b'I', b'E', b'D', 2, 0, 0, preferences::DEFAULT_SIZE, 0],
             menu: super::editor_chrome::Menu::None,
             menu_index: 0,

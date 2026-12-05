@@ -42,11 +42,6 @@ impl super::DisplayDevice {
         }
         self.app_disclosure(Rect{x:g.toggle.x+8*s as i32,width:18*s as u32,..g.toggle},state.preferences.open,MUTED,s);
         self.app_label(Rect{x:g.toggle.x+32*s as i32,width:g.toggle.width.saturating_sub(32*s as u32),..g.toggle},b"Terminal",MUTED,false,s);
-        for (rect,label,enabled) in [(g.run,b"Run".as_slice(),!state.running),(g.stop,b"Stop",state.running),(g.restart,b"Restart",true)] {
-            if enabled { self.app_button_surface(rect,false,0,false,s); }
-            else { self.app_card(rect,(11,18,32),border,s); }
-            self.app_label(Rect{x:rect.x+10*s as i32,width:rect.width.saturating_sub(12*s as u32),..rect},label,if enabled{TEXT}else{MUTED},false,s);
-        }
         if !state.preferences.open{return;}
         // Terminal rows keep their kit density independently of source-code zoom.
         crate::ui::editor_tools::preferences::publish(crate::ui::editor_tools::preferences::Preferences{size:3,..appearance});
@@ -148,7 +143,9 @@ impl super::DisplayDevice {
                 s,
             );
         }
-        let path_width=g.menu_bar.width.saturating_sub(if g.menu_bar.width>700*s as u32{608*s as u32}else{304*s as u32});
+        let path_x = g.menu_button(Menu::View).right() + 16 * s as i32;
+        let right_action = if g.menu_bar.width > 700 * s as u32 { g.toolbar_action(2) } else { g.menu_button(Menu::Help) };
+        let path_width = (right_action.x - path_x - 12 * s as i32).max(0) as u32;
         if path_width >= 96 * s as u32 && view.path_len > 0 {
             let path=&view.path[..view.path_len];
             let mut short=[0u8;98];let mut skip=0;
@@ -159,7 +156,7 @@ impl super::DisplayDevice {
             let text=if skip>0{short[..3].copy_from_slice(b"...");short[3..3+path.len()-skip].copy_from_slice(&path[skip..]);&short[..3+path.len()-skip]}else{path};
             self.app_label(
                 Rect {
-                    x: g.menu_bar.x + 288 * s as i32,
+                    x: path_x,
                     y: g.menu_bar.y,
                     width: path_width,
                     height: g.menu_bar.height,
@@ -210,68 +207,32 @@ impl super::DisplayDevice {
         self.app_card(g.search, (16, 27, 58), (33, 58, 85), s);
         if view.field != Field::Find { self.app_label(Rect { x:g.search.x+12*s as i32, width:g.search.width.saturating_sub(24*s as u32), ..g.search },
             b"Find in document...", MUTED, false, s); }
-        self.app_button(g.assistant, b"Ask this app", false, s);
-        let name = if view.filename_len == 0 {
-            b"Untitled".as_slice()
-        } else {
-            &view.filename[..view.filename_len]
-        };
-        let tab = g.document_tab();
-        self.app_card(tab, (15, 27, 46), (33, 92, 124), s);
-        self.app_symbol(
-            Rect {
-                x: tab.x + 6 * s as i32,
-                width: 24 * s as u32,
-                ..tab
-            },
-            b'd',
-            MUTED,
-            s,
-        );
-        self.app_symbol(g.tab_close(), b'x', MUTED, s);
-        self.app_symbol(g.new_document(), b'+', MUTED, s);
-        self.app_label(
-            Rect {
-                x: tab.x + 36 * s as i32,
-                width: tab.width.saturating_sub(70 * s as u32),
-                ..tab
-            },
-            name,
-            TEXT,
-            false,
-            s,
-        );
-        if !saved {
-            self.fill_rounded_rect_alpha(
-                tab.x as usize + 7 * s,
-                tab.y as usize + 27 * s,
-                4 * s,
-                4 * s,
-                2 * s,
-                34,
-                211,
-                238,
-                255,
-            );
+        self.app_button(g.assistant, b"Search", false, s);
+        let count=view.tab_mask.count_ones() as usize;
+        let slots=(0..crate::ui::text_editor::TAB_LIMIT).filter(|i|view.tab_mask & (1<<i)!=0);
+        for (ordinal,i) in slots.enumerate() {
+            let tab=g.tab_at(ordinal,count);
+            let active=i==view.active_tab;
+            let close=g.close_at(tab);
+            if active {self.app_card(tab,(15,27,46),(33,92,124),s);}
+            let mut name=if view.tab_lengths[i]>0 {&view.tab_names[i][..view.tab_lengths[i]]}
+                else if active && view.filename_len>0 {&view.filename[..view.filename_len]} else {b"untitled"};
+            let gutter=if tab.width>100*s as u32 {32*s as u32} else {4*s as u32};
+            if gutter>4*s as u32 {self.app_symbol(Rect{x:tab.x+5*s as i32,width:24*s as u32,..tab},b'd',MUTED,s);}
+            let label=Rect{x:tab.x+gutter as i32,width:tab.width.saturating_sub(gutter+if active {close.width}else{0}),..tab};
+            while !name.is_empty() && self.app_text_width(name,false,s)>label.width as usize {name=&name[..name.len()-1];}
+            self.app_label(label,name,if active {TEXT}else{MUTED},false,s);
+            if active {
+                self.app_symbol(close,b'x',MUTED,s);
+                if !saved {self.fill_rounded_rect_alpha(tab.x.max(0) as usize+4*s,tab.bottom().max(0) as usize-5*s,4*s,4*s,2*s,34,211,238,255);}
+            }
         }
-        self.app_label(
-            Rect {
-                x: tab.right() + 56 * s as i32,
-                y: tab.y,
-                width: g.document.width.saturating_sub(tab.width + 88 * s as u32),
-                height: tab.height,
-            },
-            if !view.notice.is_empty() {
-                view.notice
-            } else if saved {
-                b"Saved"
-            } else {
-                b"Unsaved changes"
-            },
-            MUTED,
-            false,
-            s,
-        );
+        let add=g.tab_add(count);
+        self.app_symbol(add,b'+',MUTED,s);
+        if !view.notice.is_empty() {
+            let x=add.right()+8*s as i32;
+            self.app_label(Rect{x,width:(g.document.right()-x).max(0) as u32,..add},view.notice,MUTED,false,s);
+        }
         if view.field != Field::None {
             self.app_card(g.field, (16, 27, 58),
                 self.active_accent_surface(crate::ui::skin::AccentSurface::Focus), s);

@@ -486,11 +486,11 @@ fn verify_editor_bindings() -> Result<(), String> {
     let record = data[8..].chunks_exact_mut(128).find(|r| r[0] as usize == key.len() && &r[16..16+key.len()] == key)
         .ok_or("Missing editor binding")?;
     record[6..8].copy_from_slice(&320u16.to_le_bytes());
-    let terminal_key = b"editor.workspace.terminal.run";
+    let terminal_key = b"editor.workspace.terminal.toggle";
     let terminal_record = data[8..].chunks_exact_mut(128).find(|r|
         r[0] as usize == terminal_key.len() && &r[16..16+terminal_key.len()] == terminal_key)
         .ok_or("Missing terminal binding")?;
-    terminal_record[6..8].copy_from_slice(&1034u16.to_le_bytes());
+    terminal_record[6..8].copy_from_slice(&16u16.to_le_bytes());
     let dialog_key = b"editor.unsaved.sheet.cancel";
     let dialog_record = data[8..].chunks_exact_mut(128).find(|r|
         r[0] as usize == dialog_key.len() && &r[16..16+dialog_key.len()] == dialog_key)
@@ -523,6 +523,17 @@ fn verify_editor_bindings() -> Result<(), String> {
         let tab=layout.document_tab(); let close=layout.tab_close();
         assert_eq!(close.right(),tab.right());
         assert!(tab.contains(Point { x:close.x+1,y:close.y+1 }));
+        for count in 1..=crate::ui::text_editor::TAB_LIMIT {
+            let mut end=layout.document.x;
+            for index in 0..count {
+                let tab=layout.tab_at(index,count);
+                assert!(tab.x>=end && tab.width>0);
+                assert!(tab.contains(Point{x:layout.close_at(tab).x,y:layout.close_at(tab).y}));
+                end=tab.right();
+            }
+            let add=layout.tab_add(count);
+            assert!(add.x>=end && add.right()<=layout.document.right());
+        }
         let save=layout.toolbar_action(2);
         assert_eq!(save.right(),layout.menu_bar.right()-78*s);
         let help=layout.menu_button(Menu::Help);
@@ -541,10 +552,8 @@ fn verify_editor_bindings() -> Result<(), String> {
             let terminal = crate::ui::editor_chrome::terminal::Layout::new(
                 Rect { x:window.x+1, y:window.y+122, width:width-2, height:height-154 },
                 scale, crate::ui::editor_chrome::terminal::Preferences { open, height:224 }, 0, 0);
-            assert_eq!(terminal.run.right(),terminal.header.right()-176*s);
-            assert_eq!(terminal.run.height,26*scale as u32);
-            assert!(terminal.run.contains(Point { x:terminal.run.x+2,y:terminal.run.y+2 }));
-            assert!(!terminal.stop.contains(Point { x:terminal.run.x+2,y:terminal.run.y+2 }));
+            assert_eq!(terminal.toggle.x,terminal.header.x+16*s);
+            assert!(terminal.toggle.contains(Point { x:terminal.toggle.x+2,y:terminal.toggle.y+2 }));
         }
     }
     Ok(())

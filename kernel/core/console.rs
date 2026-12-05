@@ -78,6 +78,8 @@ const COMMAND_CAPACITY: usize = 512;
 mod diagnostics;
 #[path = "console_pool.rs"]
 mod pool_commands;
+#[path = "console_editor_tabs.rs"]
+mod editor_tabs;
 #[path = "console_editor.rs"]
 mod editor_commands;
 #[path = "console_editor_terminal.rs"]
@@ -674,6 +676,8 @@ struct ConsoleRuntime {
     app_window_resizing: Option<usize>,
     app_window_drag_offset_x: i32,
     app_window_drag_offset_y: i32,
+    editor_tab: usize,
+    editor_tab_mask: u8,
     editor_document: TextDocument,
     editor_tools: crate::ui::editor_tools::Presentation,
     assistant_session: crate::runtime::identity::StableId,
@@ -889,6 +893,7 @@ impl ConsoleRuntime {
             app_window_resizing: None,
             app_window_drag_offset_x: 0,
             app_window_drag_offset_y: 0,
+            editor_tab:0, editor_tab_mask:1,
             editor_document: TextDocument::new(),
             editor_tools: crate::ui::editor_tools::Presentation::new(),
             assistant_session: crate::runtime::identity::StableId::zero(),
@@ -1391,6 +1396,7 @@ impl ConsoleRuntime {
         editor_view.filename[..editor_view.filename_len].copy_from_slice(&self.editor_document_name[..editor_view.filename_len]);
         editor_view.path_len = self.editor_document_path_length.min(editor_view.path.len());
         editor_view.path[..editor_view.path_len].copy_from_slice(&self.editor_document_path[..editor_view.path_len]);
+        self.publish_editor_tabs(&mut editor_view);
         crate::ui::editor_tools::publish(editor_view);
         crate::ui::object_picker::publish(self.editor_picker);
 
@@ -2005,7 +2011,7 @@ impl ConsoleRuntime {
         })
         .flatten();
         let Some(task) = task else { return };
-        if action==0 && task.image_identity==crate::runtime::task_manager::IMAGE_TEXT_EDITOR && !self.editor_document.is_saved() {
+        if action==0 && task.image_identity==crate::runtime::task_manager::IMAGE_TEXT_EDITOR && (!self.editor_document.is_saved() || self.parked_dirty_tab().is_some()) {
             self.open_text_editor();self.request_editor_action(PendingDocumentAction::Close);return;
         }
         if action==1 && (task.image_identity>=crate::runtime::task_manager::IMAGE_PROCESS_BASE || matches!(task.image_identity,crate::runtime::task_manager::IMAGE_NATIVE_C|crate::runtime::task_manager::IMAGE_NATIVE_PYTHON)){return;}
@@ -2782,10 +2788,10 @@ impl ConsoleRuntime {
     // DESC: Loads one selected UTF-8 NamespaceRef into the native Text Editor window.
     // ------------------=
     fn open_text_editor_path(&mut self, path: &[u8]) -> bool {
-        if !self.editor_document.is_saved() {
-            self.editor_tools.notice=b"Save your modified document before opening another.";
+        if let Some(tab)=self.existing_editor_tab(path) {
+            self.switch_editor_tab(tab);
             self.open_text_editor();
-            return false;
+            return true;
         }
         if !crate::storage::object_inspect_path(path).is_ok_and(|(m,_)|m.logical_size as usize<=crate::ui::text_editor::DOCUMENT_CAPACITY){return false;}
         let mut content = [0u8; crate::ui::text_editor::DOCUMENT_CAPACITY];
@@ -2793,6 +2799,8 @@ impl ConsoleRuntime {
             self.current_user.0, self.current_session.0, path, &mut content) else {
             return false;
         };
+        if !TextDocument::accepts(&content[..length]) {return false;}
+        if (self.editor_document_path_length!=0 || !self.editor_document.bytes().is_empty() || !self.editor_document.is_saved()) && !self.new_editor_tab() {return false;}
         if !self.editor_document.open(&content[..length]) {
             return false;
         }
@@ -3779,7 +3787,7 @@ impl ConsoleRuntime {
             self.redraw();
             return;
         }
-        if self.desktop_app == DesktopAppKind::TextEditor && !self.editor_document.is_saved() {
+        if self.desktop_app == DesktopAppKind::TextEditor && (!self.editor_document.is_saved() || self.parked_dirty_tab().is_some()) {
             self.request_editor_action(PendingDocumentAction::Close);
             return;
         }
@@ -3810,7 +3818,7 @@ impl ConsoleRuntime {
             DesktopAppKind::TextEditor => {
                 self.reset_editor_generation();
                 self.editor_window.visible = false;
-                self.editor_document.clear();
+                self.clear_editor_tabs();
                 self.editor_document_path_length = 0;
                 self.editor_document_name_length = 0;
                 self.editor_scroll_row = 0;
@@ -4480,10 +4488,6 @@ impl ConsoleRuntime {
     // DESC: Opens the persisted Personal-space Text Editor document into the active buffer.
     // ------------------=
     fn open_editor_document(&mut self) {
-        if !self.editor_document.is_saved() {
-            self.request_editor_action(PendingDocumentAction::Open);
-            return;
-        }
         self.open_editor_document_unchecked();
     }
 
@@ -4492,7 +4496,6 @@ impl ConsoleRuntime {
     // DESC: Opens the native object picker after the active buffer has passed its dirty-document decision.
     // ------------------=
     fn open_editor_document_unchecked(&mut self) {
-        self.reset_editor_generation();
         self.editor_dialog = EditorDialog::Open;
         self.editor_picker.query = crate::ui::object_picker::Entry::empty();
         if self.editor_picker.location.len==0 { self.editor_picker.set_location(b"/"); }
@@ -4505,7 +4508,7 @@ impl ConsoleRuntime {
     // DESC: Performs a safe document transition immediately or presents the blocking Save, Discard, Cancel sheet.
     // ------------------=
     fn request_editor_action(&mut self, action: PendingDocumentAction) {
-        if self.editor_document.is_saved() {
+        if matches!(action,PendingDocumentAction::New|PendingDocumentAction::Open) || self.editor_document.is_saved() {
             self.perform_editor_action(action);
             return;
         }
@@ -4534,15 +4537,15 @@ impl ConsoleRuntime {
         self.editor_pending_action = PendingDocumentAction::None;
         self.editor_dialog = EditorDialog::None;
         match action {
-            PendingDocumentAction::Close => self.close_desktop_app_unchecked(),
-            PendingDocumentAction::New => {
-                self.reset_editor_generation();
-                self.editor_document.clear();
-                self.editor_document_path_length = 0;
-                self.editor_document_name_length = 0;
-                self.editor_scroll_row = 0;
-                self.editor_tools.notice = b"New untitled document.";
+            PendingDocumentAction::Close => {
+                if let Some(i)=self.parked_dirty_tab() {
+                    self.close_editor_tab();
+                    self.switch_editor_tab(i);
+                    self.request_editor_action(PendingDocumentAction::Close);
+                } else {self.close_desktop_app_unchecked();}
             }
+            PendingDocumentAction::CloseTab => self.close_editor_tab(),
+            PendingDocumentAction::New => {self.new_editor_tab();}
             PendingDocumentAction::Open => self.open_editor_document_unchecked(),
             PendingDocumentAction::None => {}
         }
@@ -4606,25 +4609,7 @@ impl ConsoleRuntime {
     // DESC: Opens a selected or directly addressed file through the same authenticated editor adapter.
     // ------------------=
     fn open_editor_entry(&mut self, entry: crate::ui::object_picker::Entry) {
-        let readable=crate::storage::object_inspect_path(entry.bytes()).is_ok_and(|(metadata,_)|
-            metadata.content_type != crate::storage::object::ContentType::Namespace
-                && metadata.logical_size as usize<=crate::ui::text_editor::DOCUMENT_CAPACITY);
-        if !readable {self.editor_picker.error=3;return;}
-        let mut content=[0u8; crate::ui::text_editor::DOCUMENT_CAPACITY];
-        if let Ok((length, revision))=crate::storage::editor_read_path(
-            self.current_user.0,self.current_session.0,entry.bytes(),&mut content) {
-            if self.editor_document.open(&content[..length]) {
-                self.editor_memory_revision=revision;
-                self.editor_document_path[..entry.len].copy_from_slice(entry.bytes());
-                self.editor_document_path_length=entry.len;
-                let name=crate::runtime::object_navigation::namespace_basename(entry.bytes());
-                let length=name.len().min(self.editor_document_name.len());
-                self.editor_document_name[..length].copy_from_slice(&name[..length]);
-                self.editor_document_name_length=length;
-                self.detect_editor_language();
-                self.editor_scroll_row=0; self.close_editor_dialog(); return;
-            }
-        }
+        if self.open_text_editor_path(entry.bytes()) { self.close_editor_dialog(); return; }
         self.editor_picker.error=3;
     }
 
@@ -13184,7 +13169,7 @@ impl ConsoleRuntime {
                 if task.is_some_and(|t|action==1 && (t.image_identity>=crate::runtime::task_manager::IMAGE_PROCESS_BASE || matches!(t.image_identity,crate::runtime::task_manager::IMAGE_NATIVE_C|crate::runtime::task_manager::IMAGE_NATIVE_PYTHON|crate::runtime::task_manager::IMAGE_PREVIEW)||t.image_identity.wrapping_sub(crate::runtime::task_manager::IMAGE_SCENE_BASE)<=32)){
                     self.output.write_line(b"Open this application normally to start a new process.");return true;
                 }
-                if action==0 && task.is_some_and(|t|t.image_identity==crate::runtime::task_manager::IMAGE_TEXT_EDITOR)&&!self.editor_document.is_saved(){
+                if action==0 && task.is_some_and(|t|t.image_identity==crate::runtime::task_manager::IMAGE_TEXT_EDITOR)&&(!self.editor_document.is_saved() || self.parked_dirty_tab().is_some()){
                     self.open_text_editor();self.request_editor_action(PendingDocumentAction::Close);return true;
                 }
                 let result = crate::runtime::with_runtime(|runtime| match action {

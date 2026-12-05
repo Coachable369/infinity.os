@@ -455,11 +455,6 @@ impl ConsoleRuntime {
                     return;
                 }
                 if matches!(request.target, DropTarget::Editor) {
-                    if !self.editor_document.is_saved() {
-                        self.spatial.notice =
-                            b"Save the modified editor document before opening a file.";
-                        return;
-                    }
                     if !crate::storage::object_inspect_path(item.path.get()).is_ok_and(|(m, _)| {
                         m.content_type == crate::storage::object::ContentType::Utf8Text
                     }) {

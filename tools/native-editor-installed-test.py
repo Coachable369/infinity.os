@@ -524,6 +524,51 @@ def editor_window_control(guest, control):
     ui.click(guest, target_x, target_y)
 
 # ------------------------=
+# FUNC: verify_document_tabs
+# DESC: Uses real pointer and keyboard input to check independent files, unsaved buffers, new-tab creation, and search selection.
+# ------------------=
+def verify_document_tabs(g):
+    g.launch("text",5)
+    state=ui.wait_feature(g,lambda v:v[12]==2)
+    x,y,width,height=state[21:25]
+    scale=2 if g.width>=2560 and g.height>=1440 else 1
+    if state[13]:
+        ui.panel_click(g,"toggle")
+    ui.click(g,x+80*scale,y+192*scale)
+    ui.text(g,"alpha beta alpha")
+    first=ui.wait_feature(g,lambda v:v[7]==16)
+    ui.click(g,x+222*scale,y+151*scale)
+    ui.wait_feature(g,lambda v:v[7]==0 and v[11])
+    ui.text(g,"second")
+    second=ui.wait_feature(g,lambda v:v[7]==6)
+    ui.click(g,x+75*scale,y+151*scale)
+    ui.wait_feature(g,lambda v:v[16]==first[16])
+    ui.click(g,x+80*scale,y+107*scale)
+    ui.text(g,"beta")
+    ui.click(g,x+width-80*scale,y+107*scale)
+    ui.wait_feature(g,lambda v:v[9:11]==(6,10))
+    g.screenshot("two-tabs-search")
+    g.key("esc")
+    ui.click(g,x+255*scale,y+151*scale)
+    ui.wait_feature(g,lambda v:v[16]==second[16])
+    g.key("ctrl","n")
+    ui.wait_feature(g,lambda v:v[7]==0 and v[11])
+    ui.click(g,x+65*scale,y+151*scale)
+    ui.wait_feature(g,lambda v:v[16]==first[16])
+    g.screenshot("three-tabs")
+    for tab_x,name,expected in [(75,"first-note.txt",first),(255,"second-note.txt",second)]:
+        ui.click(g,x+tab_x*scale,y+151*scale)
+        ui.wait_feature(g,lambda v:v[16]==expected[16])
+        g.key("ctrl","s")
+        ui.wait_editor_dialog(g,1)
+        ui.text(g,name)
+        g.key("ret")
+        ui.wait_editor_dialog(g,0)
+        ui.wait_feature(g,lambda v:v[11] and v[16]==expected[16])
+    g.screenshot("two-files-and-draft")
+    return first[16]
+
+# ------------------------=
 # FUNC: verify_editor_lifecycle
 # DESC: Exercises unsaved typing, minimize, Cancel and Discard through real input and checks preserved bytes and cleared assistant state.
 # ------------------=
@@ -644,6 +689,7 @@ def verify_editor_lifecycle(guest):
     result.update(passed=True, minimize_preserves=True, close_cancel_preserves=True,
                   discard_reopens_blank=True, source_transaction_cleared=True, no_compile_started=True)
     record("reopened-empty")
+    result["file_tabs"] = verify_document_tabs(guest)
     return result
 
 # ------------------------=

@@ -7,6 +7,7 @@ use runtime::identity::StableId;
 use ui::{text_editor::TextDocument,app_assistant::editor_compile_intent::{self,SourceLanguage}};
 
 mod storage {
+    pub mod editor_objects { pub type MemoryRevision = Option<(super::object::ObjectId,u32)>; }
     include!("storage.rs");
     use super::{Cell,Disk,RefCell};
     thread_local! {
@@ -85,7 +86,12 @@ impl storage::BlockDevice for Disk {
     fn flush(&mut self)->bool{true}
 }
 
+struct Output { remote: Option<()> }
+#[path="../kernel/core/console_editor_tabs.rs"] mod tabs;
 struct ConsoleRuntime {
+    output: Output, editor_tab:usize, editor_tab_mask:u8,
+    editor_memory_revision:storage::editor_objects::MemoryRevision, editor_tools:ui::editor_tools::Presentation,
+    editor_selection_dragging:bool, editor_scroll_dragging:bool,
     current_user:StableId,current_session:StableId,editor_document:TextDocument,
     editor_document_path:[u8;95],editor_document_path_length:usize,
     editor_document_name:[u8;47],editor_document_name_length:usize,editor_scroll_row:usize,
@@ -94,11 +100,18 @@ struct ConsoleRuntime {
 #[path="../kernel/core/console_source.rs"] mod source;
 impl ConsoleRuntime {
     // ------------------------=
+    // FUNC: reset_editor_generation
+    // DESC: The source-resolution fixture has no asynchronous model requests.
+    // ------------------=
+    fn reset_editor_generation(&mut self) {}
+
+    // ------------------------=
     // FUNC: new
     // DESC: Creates an empty retained editor for one actual authenticated identity.
     // ------------------=
     fn new(user:StableId,session:StableId)->Self{
-        Self{current_user:user,current_session:session,editor_document:TextDocument::new(),
+        Self{output:Output{remote:None}, editor_tab:0, editor_tab_mask:1, editor_memory_revision:None,
+            editor_tools:ui::editor_tools::Presentation::new(),editor_selection_dragging:false,editor_scroll_dragging:false,current_user:user,current_session:session,editor_document:TextDocument::new(),
             editor_document_path:[0;95],editor_document_path_length:0,editor_document_name:[0;47],
             editor_document_name_length:0,editor_scroll_row:0,editor_minimized:true,opened:0,detected:0}
     }
@@ -262,7 +275,14 @@ fn main(){
     assert_eq!(storage::CATALOG_READS.with(Cell::get),0);
     assert!(console.editor_document.undo());assert_eq!(console.editor_document.bytes(),SAVED);
     assert!(console.editor_document.redo());
-    rejected_without_editor_mutation(&mut console,b"Update the calendar app. Add reminders.");
+    let draft = console.editor_document.bytes().to_vec();
+    let original = console.editor_tab;
+    assert!(console.request(b"Update the calendar app. Add reminders.").is_ok());
+    assert_ne!(console.editor_tab,original);
+    console.switch_editor_tab(original);
+    assert_eq!(console.editor_document.bytes(),draft);
+    assert!(!console.editor_document.is_saved());
+    assert_eq!(console.editor_scroll_row,4);
     rejected_without_editor_mutation(&mut console,b"Update the weather app. Add forecasts.");
     console.load(CALC);
     rejected_without_editor_mutation(&mut console,b"Update the weather app. Add forecasts.");
@@ -271,6 +291,7 @@ fn main(){
     assert_eq!(&console.editor_document_path[..console.editor_document_path_length],CALENDAR);
     assert_eq!(console.opened,1);assert!(!console.editor_minimized);
 
+    console.clear_editor_tabs();
     console=ConsoleRuntime::new(admin.id,local.id);
     rejected_without_editor_mutation(&mut console,EXACT);
     rejected_without_editor_mutation(&mut console,b"Update the calculator app. Add cosine.");
@@ -299,6 +320,13 @@ fn main(){
     storage::CHANGE_DURING_READ.with(|change|change.set(true));
     assert!(console.request(EXACT).is_err());assert_eq!(editor_state(&console),before);
     assert!(!storage::CHANGE_DURING_READ.with(Cell::get));
+    let active = console.editor_tab;
+    let original = console.editor_document.bytes().to_vec();
+    while console.editor_tab_mask.count_ones() < ui::text_editor::TAB_LIMIT as u32 { assert!(console.new_editor_tab()); }
+    assert!(!console.new_editor_tab());
+    console.switch_editor_tab(active);
+    assert_eq!(console.editor_document.bytes(),original);
+    console.clear_editor_tabs();
     console.load(CALC);runtime::with_runtime(|runtime|runtime.identity.lock_session(local.id,admin.id).unwrap());
     rejected_without_editor_mutation(&mut console,EXACT);
 }

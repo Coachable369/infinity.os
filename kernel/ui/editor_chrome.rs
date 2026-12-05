@@ -167,6 +167,9 @@ pub enum Command {
     Palette,
     Performance,
     Terminal,
+    RunProgram,
+    StopProgram,
+    RestartProgram,
     Language(usize),
     Schemes,
     Fonts,
@@ -274,7 +277,7 @@ const SELECTION: [Entry; 3] = [
         command: Command::GoTo,
     },
 ];
-const VIEW: [Entry; 8] = [
+const VIEW: [Entry; 11] = [
     Entry {label:b"Toggle terminal",shortcut:b"Ctrl+`",command:Command::Terminal},
     Entry {
         label: b"Color scheme",
@@ -311,6 +314,9 @@ const VIEW: [Entry; 8] = [
         shortcut: b"",
         command: Command::Performance,
     },
+    Entry { label: b"Run program", shortcut: b"", command: Command::RunProgram },
+    Entry { label: b"Stop program", shortcut: b"", command: Command::StopProgram },
+    Entry { label: b"Restart program", shortcut: b"", command: Command::RestartProgram },
 ];
 const HELP: [Entry; 3] = [
     Entry { label: b"Find a command", shortcut: b"Ctrl+P", command: Command::Palette },
@@ -477,7 +483,7 @@ impl Layout {
     }
     // ------------------------=
     // FUNC: document_tab
-    // DESC: Gives the single document tab a stable, shared icon and title gutter.
+    // DESC: Resolves the Studio-authored template for a document tab.
     // ------------------=
     pub fn document_tab(self) -> Rect {
         let fallback = box_at(
@@ -515,6 +521,36 @@ impl Layout {
             tab.height,
         );
         super::app_scene::geometry(b"editor.workspace.document.new", self.document, self.scale, fallback)
+    }
+    // ------------------------=
+    // FUNC: tab_at
+    // DESC: Fits all open tabs within the authored document strip while reserving the add button.
+    // ------------------=
+    pub fn tab_at(self, ordinal: usize, count: usize) -> Rect {
+        let base=self.document_tab();
+        let gap=4*self.scale as u32;
+        let room=(self.document.right()-base.x).max(0) as u32;
+        let width=base.width.min(room.saturating_sub(self.new_document().width+gap*(count as u32+1))/count.max(1) as u32);
+        Rect{x:base.x+(ordinal as u32*(width+gap)) as i32,width,..base}
+    }
+    // ------------------------=
+    // FUNC: tab_add
+    // DESC: Keeps the authored add control immediately after the final visible document.
+    // ------------------=
+    pub fn tab_add(self,count:usize)->Rect {
+        let button=self.new_document();
+        let gap=(button.x-self.document_tab().right()).max(0);
+        Rect{x:(self.tab_at(count.saturating_sub(1),count).right()+gap).min(self.document.right()-button.width as i32),..button}
+    }
+    // ------------------------=
+    // FUNC: close_at
+    // DESC: Anchors the authored close affordance to its displayed tab.
+    // ------------------=
+    pub fn close_at(self,tab:Rect)->Rect {
+        let close=self.tab_close();
+        let width=close.width.min(tab.width/2);
+        let inset=(self.document_tab().right()-close.right()).clamp(0,tab.width.saturating_sub(width) as i32);
+        Rect{x:tab.right()-inset-width as i32,width,..close}
     }
     // ------------------------=
     // FUNC: menu_button

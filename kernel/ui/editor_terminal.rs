@@ -129,7 +129,7 @@ pub fn layout(area:Rect,scale:usize,cell:usize)->Layout {
     inspect(|state|Layout::new(area,scale,state.preferences,state.visual_count(state.viewport_columns),state.scroll))
 }
 #[derive(Clone,Copy,Debug)]
-pub struct Layout {pub panel:Rect,pub splitter:Rect,pub header:Rect,pub output:Rect,pub input:Rect,pub toggle:Rect,pub run:Rect,pub stop:Rect,pub restart:Rect,pub track:Rect,pub thumb:Rect}
+pub struct Layout {pub panel:Rect,pub splitter:Rect,pub header:Rect,pub output:Rect,pub input:Rect,pub toggle:Rect,pub track:Rect,pub thumb:Rect}
 impl Layout {
     // ------------------------=
     // FUNC: new
@@ -143,15 +143,6 @@ impl Layout {
         let head=Rect{height:header.min(height),..panel};
         let input=Rect{x:panel.x+8*s as i32,y:panel.bottom()-(36*s) as i32,width:panel.width.saturating_sub(16*s),height:28*s};
         let output=Rect{x:panel.x+12*s as i32,y:head.bottom()+4*s as i32,width:panel.width.saturating_sub(34*s),height:height.saturating_sub(72*s)};
-        let control=|index:u32| {
-            let key: &[u8] = match index {
-                0 => b"editor.workspace.terminal.run",
-                1 => b"editor.workspace.terminal.stop",
-                _ => b"editor.workspace.terminal.restart",
-            };
-            super::super::app_scene::geometry(key, head, scale,
-                Rect{x:panel.right()-((3-index)*72*s+8*s) as i32,y:head.y+3*s as i32,width:68*s,height:26*s})
-        };
         let track=Rect{x:panel.right()-12*s as i32,y:output.y,width:5*s,height:output.height};
         let visible=(output.height/(18*s)).max(1) as usize;
         let thumb_height=if rows<=visible {track.height}else{(track.height as usize*visible/rows).max(16*s as usize).min(track.height as usize) as u32};
@@ -160,7 +151,7 @@ impl Layout {
         Self{panel,splitter:Rect{y:panel.y-3*s as i32,height:6*s,..panel},header:head,output,input,
             toggle:super::super::app_scene::geometry(b"editor.workspace.terminal.toggle",head,scale,
                 Rect{width:panel.width.saturating_sub(224*s),..head}),
-            run:control(0),stop:control(1),restart:control(2),track,thumb}
+            track,thumb}
     }
     // ------------------------=
     // FUNC: rows

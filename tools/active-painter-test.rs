@@ -889,7 +889,7 @@ fn editor_terminal_pixels(){
     let narrow=ui::system_layout::SystemLayout::new(width,height).desktop_app_window_geometry(40,35,440,900,false);
     baseline.fill(0x030201);display.editor_window(narrow,b"print(42)\n",0,true,false,1);
     let g=ui::editor_chrome::Layout::new(narrow.window,1,false,editor_tools::Field::None);
-    assert!(g.terminal.run.right()<=g.terminal.panel.right()&&g.terminal.toggle.right()<=g.terminal.run.x);
+    assert!(g.terminal.toggle.right()<=g.terminal.panel.right());
     let mut file=std::fs::File::create("builds/validation/editor/terminal-narrow.ppm").unwrap();write!(file,"P6\n{width} {height}\n255\n").unwrap();
     for p in baseline{file.write_all(&[p as u8,(p>>8)as u8,(p>>16)as u8]).unwrap();}
     terminal::mutate(|state|*state=terminal::State::new());editor_tools::publish(editor_tools::Presentation::new());

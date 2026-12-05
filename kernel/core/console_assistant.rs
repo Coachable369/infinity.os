@@ -225,11 +225,6 @@ impl ConsoleRuntime {
             self.ai_chat_focus=0;
             let mut panel=assistant::read(2);
             panel.expanded=true;panel.focused=false;
-            if !self.editor_document.is_saved() && !self.editor_document.bytes().is_empty() {
-                panel.reject_unstarted_generation();
-                panel.reply(b"Save or discard your current document, then request the new application again. Your edits have not been changed.");
-                assistant::write(2,panel);return false;
-            }
             if matches!(panel.generation,assistant::GenerationStatus::Queued|assistant::GenerationStatus::Running) {
                 panel.reply(b"An application is already being generated.");assistant::write(2,panel);return false;
             }
@@ -238,7 +233,7 @@ impl ConsoleRuntime {
             // presentation binding while the document transaction is reset.
             let mut previous=assistant::read(2);previous.workflow_goal=None;
             assistant::write(2,previous);
-            self.perform_editor_action(PendingDocumentAction::New);
+            if !self.new_editor_tab() { assistant::write(2,panel); return false; }
             panel.reset_delivery();
             panel.clear_source_intent();
             panel.pending=Action::None;panel.argument_len=0;panel.awaiting_compile_save=false;
@@ -274,6 +269,7 @@ impl ConsoleRuntime {
     // ------------------=
     pub(super) fn reset_app_assistant_session(&mut self) {
         if self.assistant_session != self.current_session {
+            self.clear_editor_tabs();
             crate::runtime::ai::with_ai_runtime(|ai| ai.stop_application_agent());
             crate::runtime::ai::with_ai_runtime(|ai| ai.cancel_app_turn());
             assistant::reset();

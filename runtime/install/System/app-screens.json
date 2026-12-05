@@ -6782,8 +6782,8 @@
                   "kind" : "button",
                   "locked" : false,
                   "material" : 0,
-                  "text" : "Ask this app",
-                  "title" : "Ask this app"
+                  "text" : "Search",
+                  "title" : "Search"
                 }
               ],
               "fontSize" : 16,
@@ -6922,75 +6922,6 @@
                   "material" : 0,
                   "text" : "Terminal",
                   "title" : "Terminal"
-                },
-                {
-                  "anchors" : [
-                    "right",
-                    "top"
-                  ],
-                  "children" : [
-
-                  ],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 26,
-                    "width" : 68,
-                    "x" : 1054,
-                    "y" : 3
-                  },
-                  "hidden" : false,
-                  "id" : "terminal.run",
-                  "kind" : "button",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "Run",
-                  "title" : "Run"
-                },
-                {
-                  "anchors" : [
-                    "right",
-                    "top"
-                  ],
-                  "children" : [
-
-                  ],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 26,
-                    "width" : 68,
-                    "x" : 1126,
-                    "y" : 3
-                  },
-                  "hidden" : false,
-                  "id" : "terminal.stop",
-                  "kind" : "button",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "Stop",
-                  "title" : "Stop"
-                },
-                {
-                  "anchors" : [
-                    "right",
-                    "top"
-                  ],
-                  "children" : [
-
-                  ],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 26,
-                    "width" : 68,
-                    "x" : 1198,
-                    "y" : 3
-                  },
-                  "hidden" : false,
-                  "id" : "terminal.restart",
-                  "kind" : "button",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "Restart",
-                  "title" : "Restart"
                 }
               ],
               "fontSize" : 16,

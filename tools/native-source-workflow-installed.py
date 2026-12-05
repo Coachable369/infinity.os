@@ -299,41 +299,16 @@ def new_saved_buffer(guest, harness):
 
 
 # ------------------------=
-# FUNC: dirty_update_rejection
-# DESC: Leaves an unrelated unsaved editor document and proves a named update cannot overwrite it or start generation, compilation, or execution.
+# FUNC: start_unrelated_draft
+# DESC: Types into a separate unsaved tab before asking the assistant to update an existing named source.
 # ------------------=
-def dirty_update_rejection(guest, harness):
+def start_unrelated_draft(guest, harness):
     new_saved_buffer(guest, harness)
     editor = harness.features(guest)
     harness.ui.click(guest, editor[30] + 24, editor[29] + 12)
     guest.key("x")
-    dirty = harness.ui.wait_feature(guest, lambda row: row[7] == 1 and not row[11])
-    previous = state(guest, harness)
-    compiler = harness.read(guest, "INFINITY_NATIVE_BUILD_SNAPSHOT", 10)
-    python = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)
-    catalog = harness.read(guest, "INFINITY_GENERATED_APPS_SNAPSHOT", 16)
-    guest.key("ctrl", "j")
-    harness.ui.text(guest, "Update the calculator app and add numeric buttons")
-    guest.key("ret")
-    deadline = time.monotonic() + 30
-    while True:
-        receipt = state(guest, harness)
-        after = harness.features(guest)
-        assert after[7] == dirty[7] and after[16] == dirty[16] and not after[11], after
-        assert harness.read(guest, "INFINITY_NATIVE_BUILD_SNAPSHOT", 10)[2] == compiler[2]
-        assert harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)[2] == python[2]
-        assert harness.read(guest, "INFINITY_GENERATED_APPS_SNAPSHOT", 16)[12:14] == catalog[12:14]
-        if receipt["goal"] > previous["goal"] and receipt["plan_state"] in (6, 7) and not receipt["active_goal"]:
-            break
-        assert time.monotonic() < deadline, {"dirty_update_not_rejected": receipt}
-        time.sleep(.1)
-    guest.launch("text", 5)
-    editor = harness.features(guest)
-    harness.ui.click(guest, editor[30] + 24, editor[29] + 12)
-    guest.key("ctrl", "z")
-    harness.ui.wait_feature(guest, lambda row: row[7] == 0 and row[11])
-    return {"rejection": receipt, "preserved_bytes": dirty[7], "preserved_fingerprint": dirty[16],
-            "compiler_unchanged": True, "python_unchanged": True, "catalog_launches_unchanged": True}
+    draft = harness.ui.wait_feature(guest, lambda row: row[7] == 1 and not row[11])
+    return {"bytes": draft[7], "fingerprint": draft[16]}
 
 
 # ------------------------=
@@ -913,8 +888,7 @@ def verify(guest, harness, timeout, previous_python=None, previous_created=None,
             original_ui = harness.native_ui_state(guest)["elements"]
         result["pre_update_execution"] = {"context": running,
             "native": list(harness.read(guest, "INFINITY_NATIVE_APP_SNAPSHOT", 8))}
-        result["unrelated_dirty_rejected"] = dirty_update_rejection(guest, harness)
-        new_saved_buffer(guest, harness)
+        result["unrelated_draft"] = start_unrelated_draft(guest, harness)
         updated = request(guest, harness,
             "Update the calculator app and add numeric buttons and traditional mathematic calculator operators",
             0, False, timeout, directory / "03-named-update", created)

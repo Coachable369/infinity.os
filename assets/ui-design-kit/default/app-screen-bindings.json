@@ -6771,8 +6771,8 @@
                   "kind": "button",
                   "locked": false,
                   "material": 0,
-                  "text": "Ask this app",
-                  "title": "Ask this app"
+                  "text": "Search",
+                  "title": "Search"
                 }
               ],
               "fontSize": 16,
@@ -6914,69 +6914,6 @@
                     "top"
                   ],
                   "text": "Terminal",
-                  "fontSize": 16,
-                  "hidden": false,
-                  "locked": false,
-                  "material": 0,
-                  "children": []
-                },
-                {
-                  "id": "terminal.run",
-                  "title": "Run",
-                  "kind": "button",
-                  "frame": {
-                    "x": 1054,
-                    "y": 3,
-                    "width": 68,
-                    "height": 26
-                  },
-                  "anchors": [
-                    "right",
-                    "top"
-                  ],
-                  "text": "Run",
-                  "fontSize": 16,
-                  "hidden": false,
-                  "locked": false,
-                  "material": 0,
-                  "children": []
-                },
-                {
-                  "id": "terminal.stop",
-                  "title": "Stop",
-                  "kind": "button",
-                  "frame": {
-                    "x": 1126,
-                    "y": 3,
-                    "width": 68,
-                    "height": 26
-                  },
-                  "anchors": [
-                    "right",
-                    "top"
-                  ],
-                  "text": "Stop",
-                  "fontSize": 16,
-                  "hidden": false,
-                  "locked": false,
-                  "material": 0,
-                  "children": []
-                },
-                {
-                  "id": "terminal.restart",
-                  "title": "Restart",
-                  "kind": "button",
-                  "frame": {
-                    "x": 1198,
-                    "y": 3,
-                    "width": 68,
-                    "height": 26
-                  },
-                  "anchors": [
-                    "right",
-                    "top"
-                  ],
-                  "text": "Restart",
                   "fontSize": 16,
                   "hidden": false,
                   "locked": false,

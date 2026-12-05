@@ -202,7 +202,7 @@ final class NativePreviewTests: XCTestCase {
         let screen = try XCTUnwrap(store.appScenes.selected("editor"))
         let runner = NativePreviewRunner()
         let before = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: screen))
-        store.appScenes.edit(app: "editor", screen: screen.id, element: "terminal.run") { $0.frame.x -= 20 }
+        store.appScenes.edit(app: "editor", screen: screen.id, element: "terminal.toggle") { $0.frame.x += 20 }
         let changed = try XCTUnwrap(store.appScenes.selected("editor"))
         let after = try await runner.render(NativePreviewSnapshot.captureAppScene(store, screen: changed))
         XCTAssertNotEqual(before.pixels, after.pixels)
@@ -211,7 +211,7 @@ final class NativePreviewTests: XCTestCase {
         for offset in stride(from: 0, to: a.count, by: 4)
             where a[offset..<(offset+4)] != b[offset..<(offset+4)] {
             let pixel = offset / 4, x = pixel % screen.width, y = pixel / screen.width
-            if !(x >= 1035 && x < 1123 && y >= 739 && y < 765) { escaped += 1 }
+            if !(x >= 0 && x < 300 && y >= 736 && y < 768) { escaped += 1 }
         }
         XCTAssertEqual(escaped, 0)
     }

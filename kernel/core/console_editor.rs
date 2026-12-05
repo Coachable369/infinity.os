@@ -56,7 +56,7 @@ impl ConsoleRuntime {
             match command {
                 C::SaveAs => self.open_editor_save_as_dialog(),
                 C::Delete => self.delete_editor_document(),
-                C::Close => self.request_editor_action(PendingDocumentAction::Close),
+                C::Close => self.request_editor_action(PendingDocumentAction::CloseTab),
                 C::Syntax => self.editor_tools.open_menu(Menu::Syntax),
                 C::Schemes => self.editor_tools.open_menu(Menu::Schemes),
                 C::Fonts => self.editor_tools.open_menu(Menu::Fonts),
@@ -103,6 +103,12 @@ impl ConsoleRuntime {
                     self.input_window_assistant(ConsoleKey::Shortcut(b'i'));
                 }
                 C::Performance => self.open_settings(0),
+                C::RunProgram => self.editor_terminal_run(),
+                C::StopProgram | C::RestartProgram => {
+                    crate::ui::editor_chrome::terminal::mutate(|state| state.restart = matches!(command,C::RestartProgram));
+                    self.editor_terminal_stop();
+                    self.poll_editor_terminal();
+                }
                 C::Terminal => self.toggle_editor_terminal(),
                 _ => {}
             }
@@ -202,7 +208,8 @@ impl ConsoleRuntime {
             }
         }
         if g.assistant.contains(p) {
-            self.editor_command(crate::ui::editor_chrome::Command::Assistant);
+            if self.editor_tools.field==Field::Find {self.input_editor_tools(ConsoleKey::Enter); self.reveal_editor_cursor();}
+            else {self.editor_tools.begin(Field::Find);}
             return true;
         }
         if self.editor_tools.field == Field::Find && g.field_close.contains(p) {
@@ -213,13 +220,19 @@ impl ConsoleRuntime {
             if self.editor_tools.field != Field::Find { self.editor_tools.begin(Field::Find); }
             return true;
         }
-        if g.tab_close().contains(p) {
-            self.editor_command(crate::ui::editor_chrome::Command::Close);
+        let count=self.editor_tab_mask.count_ones() as usize;
+        if g.tab_add(count).contains(p) {
+            self.request_editor_action(PendingDocumentAction::New);
             return true;
         }
-        if g.new_document().contains(p) {
-            self.editor_command(crate::ui::editor_chrome::Command::New);
-            return true;
+        let mask=self.editor_tab_mask;
+        for (ordinal,i) in (0..crate::ui::text_editor::TAB_LIMIT).filter(|i|mask & (1<<i)!=0).enumerate() {
+            let tab=g.tab_at(ordinal,count);
+            if tab.contains(p) {
+                if i==self.editor_tab && g.close_at(tab).contains(p) {self.request_editor_action(PendingDocumentAction::CloseTab);}
+                else {self.switch_editor_tab(i);}
+                return true;
+            }
         }
         if self.editor_tools.field != Field::None && g.field_close.contains(p) {
             self.editor_tools.finish_tool();

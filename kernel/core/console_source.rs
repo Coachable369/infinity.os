@@ -84,7 +84,6 @@ impl ConsoleRuntime {
             }
         }
         if lookup::current_target(target) { return Err(b"Open an owned C or Python source file first."); }
-        if !self.editor_document.is_saved() { return Err(b"Save or discard your current edits before updating another application."); }
         let mut selected = [0; crate::ui::text_editor::DOCUMENT_PATH_CAPACITY];
         let mut length = 0;
         if target.starts_with(b"/") {
@@ -131,6 +130,18 @@ impl ConsoleRuntime {
             .ok_or(b"The selected source changed before opening.".as_slice())?;
         let mut snapshot = [0; crate::ui::text_editor::DOCUMENT_CAPACITY];
         let content_length = read_source_snapshot(&selected[..length], self.current_user.0, (object, version), &mut snapshot)?;
+        let language = if selected[..length].ends_with(b".py") { SourceLanguage::Python } else { SourceLanguage::C };
+        if let Some(tab) = self.existing_editor_tab(&selected[..length]) {
+            self.switch_editor_tab(tab);
+            if !self.editor_document.saved_source_matches(&snapshot[..content_length]) {
+                return Err(b"The saved source changed. Reopen it before requesting an update.");
+            }
+            self.open_text_editor();
+            return Ok((language, object, version));
+        }
+        if !super::TextDocument::accepts(&snapshot[..content_length]) { return Err(b"The source cannot be opened as text."); }
+        if (self.editor_document_path_length != 0 || !self.editor_document.bytes().is_empty() || !self.editor_document.is_saved())
+            && !self.new_editor_tab() { return Err(b"Close a document tab before opening this source."); }
         // Load the already verified version, not a second unpinned path read.
         // TextDocument::open validates before mutation; invalid source preserves the old document.
         if !self.editor_document.open(&snapshot[..content_length]) { return Err(b"The source could not be opened; your existing document was preserved."); }

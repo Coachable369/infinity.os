@@ -73,7 +73,7 @@ impl ConsoleRuntime {
     // FUNC: editor_terminal_stop
     // DESC: Stops the session-owned compiler or script through existing cancellable native lifecycles.
     // ------------------=
-    fn editor_terminal_stop(&mut self) {
+    pub(super) fn editor_terminal_stop(&mut self) {
         self.reset_input();
         #[cfg(all(feature="native-compiler",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
         compiler_commands::editor_stop(self);
@@ -95,7 +95,7 @@ impl ConsoleRuntime {
     // FUNC: editor_terminal_run
     // DESC: Saves the actual current document before selecting native Python or C execution.
     // ------------------=
-    fn editor_terminal_run(&mut self) {
+    pub(super) fn editor_terminal_run(&mut self) {
         if self.editor_terminal_running(){self.editor_tools.notice=b"Stop the current execution before running again.";return;}
         if self.editor_document_path_length==0 {self.open_editor_save_as_dialog();self.editor_tools.notice=b"Choose a .c or .py filename, then Run.";return;}
         if !self.save_editor_document(){self.editor_tools.notice=b"Save failed; nothing was executed.";return;}
@@ -167,9 +167,6 @@ impl ConsoleRuntime {
         self.ai_chat_focus=0;
         let mut assistant=crate::ui::app_assistant::read(2);assistant.focused=false;crate::ui::app_assistant::write(2,assistant);
         if g.toggle.contains(p){self.toggle_editor_terminal();}
-        else if g.run.contains(p){self.editor_terminal_run();}
-        else if g.stop.contains(p){terminal::mutate(|state|state.restart=false);self.editor_terminal_stop();}
-        else if g.restart.contains(p){terminal::mutate(|state|state.restart=true);self.editor_terminal_stop();self.poll_editor_terminal();}
         else if g.input.contains(p){
             terminal::mutate(|state|state.focused=true);
             let appearance=crate::ui::editor_tools::preferences::current();
@@ -227,7 +224,9 @@ impl ConsoleRuntime {
         let before=&self.editor_document.bytes()[..self.editor_document.cursor().min(self.editor_document.bytes().len())];
         values[19]=before.iter().filter(|b|**b==b'\n').count() as u64+1;
         values[20]=before.iter().rposition(|b|*b==b'\n').map_or(before.len(),|at|before.len()-at-1) as u64+1;
-        for (index,rect) in [geometry.panel,geometry.splitter,geometry.output,geometry.input,geometry.toggle,geometry.run,geometry.stop,geometry.restart,geometry.track,geometry.thumb].iter().enumerate(){
+        // Keep the three retired action rectangles empty in the version-one diagnostic ABI.
+        let empty = crate::ui::geometry::Rect::default();
+        for (index,rect) in [geometry.panel,geometry.splitter,geometry.output,geometry.input,geometry.toggle,empty,empty,empty,geometry.track,geometry.thumb].iter().enumerate(){
             values[24+index*4..28+index*4].copy_from_slice(&[rect.x as u64,rect.y as u64,rect.width as u64,rect.height as u64]);
         }
         values[64]=geometry.rows(editor.scale) as u64;values[65]=editor.body.height as u64;values[66]=editor.scale as u64;values[67]=(self.desktop_app==DesktopAppKind::TextEditor) as u64;

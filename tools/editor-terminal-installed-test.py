@@ -115,6 +115,16 @@ def fingerprint(source):
 # DESC: Activates the center of a measured native dock control using actual pointer input.
 # ------------------=
 def click(guest, h, control):
+    if control in ("run", "stop", "restart"):
+        state = h.features(guest)
+        scale = terminal(guest, h)["scale"]
+        h.ui.click(guest, state[21] + 235 * scale, state[22] + 64 * scale)
+        h.ui.wait_feature(guest, lambda v: v[25] == 4)
+        guest.key("end")
+        for _ in range(("restart", "stop", "run").index(control)):
+            guest.key("up")
+        guest.key("ret")
+        return
     x, y, w, height = terminal(guest, h)[control]
     assert w > 0 and height > 0
     h.ui.click(guest, x + w//2, y + height//2)

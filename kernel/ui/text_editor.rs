@@ -1,5 +1,6 @@
 //! Allocation-free document state for the installed native Text Editor.
 
+pub const TAB_LIMIT: usize = 6;
 pub const DOCUMENT_CAPACITY: usize = 16 * 1024;
 pub const DOCUMENT_NAME_CAPACITY: usize = 47;
 pub const DOCUMENT_PATH_CAPACITY: usize = 95;
@@ -10,6 +11,7 @@ pub const DOCUMENT_NAMESPACE: &[u8] = b"/personal/documents/";
 pub enum PendingDocumentAction {
     None,
     Close,
+    CloseTab,
     New,
     Open,
 }
@@ -348,17 +350,21 @@ impl TextDocument {
     }
 
     // ------------------------=
+    // FUNC: accepts
+    // DESC: Checks a file before allocating a tab for its contents.
+    // ------------------=
+    pub fn accepts(content:&[u8])->bool {
+        !(content.len() > DOCUMENT_CAPACITY
+            || content
+                .iter()
+                .any(|byte| !(32..=126).contains(byte) && !matches!(*byte, b'\n' | b'\t' | b'\r')))
+    }
+    // ------------------------=
     // FUNC: open
     // DESC: Loads bounded persisted document bytes as the current saved revision.
     // ------------------=
     pub fn open(&mut self, content: &[u8]) -> bool {
-        if content.len() > DOCUMENT_CAPACITY
-            || content
-                .iter()
-                .any(|byte| !(32..=126).contains(byte) && !matches!(*byte, b'\n' | b'\t' | b'\r'))
-        {
-            return false;
-        }
+        if !Self::accepts(content) {return false;}
         self.bytes[..content.len()].copy_from_slice(content);
         self.saved_bytes[..content.len()].copy_from_slice(content);
         self.length = content.len();

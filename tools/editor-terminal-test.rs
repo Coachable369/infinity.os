@@ -16,7 +16,7 @@ fn main(){
         assert_eq!(collapsed.panel.height,32*scale);assert_eq!(collapsed.panel.bottom(),area.bottom());
         let g=Layout::new(area,scale as usize,Preferences{open:true,height:1024},300,12);
         assert!(g.panel.y>=area.y+72*scale as i32);assert_eq!(g.panel.bottom(),area.bottom());
-        for r in [g.run,g.stop,g.restart,g.input,g.output,g.thumb]{assert!(r.x>=area.x&&r.right()<=area.right());assert!(r.y>=area.y&&r.bottom()<=area.bottom());}
+        for r in [g.toggle,g.input,g.output,g.thumb]{assert!(r.x>=area.x&&r.right()<=area.right());assert!(r.y>=area.y&&r.bottom()<=area.bottom());}
         let row=g.row_at(Point{x:g.output.x,y:g.output.y},scale as usize,100,3).unwrap();assert_eq!(row,100-g.rows(scale as usize)-3);
         assert_eq!(g.drag_scroll(g.track.bottom(),0,scale as usize,300),0);
         assert_eq!(g.drag_scroll(g.track.y,0,scale as usize,300),300-g.rows(scale as usize));

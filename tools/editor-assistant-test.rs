@@ -84,8 +84,7 @@ fn editing() {
 fn dirty_document_lifecycle() {
     for action in [
         PendingDocumentAction::Close,
-        PendingDocumentAction::New,
-        PendingDocumentAction::Open,
+        PendingDocumentAction::CloseTab,
     ] {
         assert_eq!(
             resolve_unsaved_decision(action, UnsavedDecision::Cancel, true),

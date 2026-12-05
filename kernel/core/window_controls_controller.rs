@@ -165,8 +165,7 @@ impl ConsoleRuntime {
                         if id==2 && self.editor_tools.menu==crate::ui::editor_chrome::Menu::None {
                             let g=crate::ui::editor_chrome::Layout::new(window,layout.scale(),
                                 crate::ui::app_assistant::read(2).expanded,self.editor_tools.field);
-                            let running=crate::ui::editor_chrome::terminal::inspect(|state|state.running);
-                            return [(g.terminal.run,!running),(g.terminal.stop,running),(g.terminal.restart,true),
+                            return [(g.assistant,true),
                                 (g.field_close,self.editor_tools.field!=crate::ui::editor_tools::Field::None)]
                                 .into_iter().find(|(rect,enabled)|*enabled && rect.contains(point))
                                 .map(|(rect,_)|controls::Highlight{rect,pressed:self.pointer_pressed});
