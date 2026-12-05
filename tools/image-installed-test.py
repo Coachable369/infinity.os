@@ -24,6 +24,9 @@ BONSAI_BYTES=7_206_168_928
 spec=importlib.util.spec_from_file_location("image_native_guest",ROOT/"tools/native-editor-installed-test.py")
 native=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(native)
+widget_spec=importlib.util.spec_from_file_location("image_widget_input",ROOT/"tools/ai-widget-installed-test.py")
+widget=importlib.util.module_from_spec(widget_spec)
+widget_spec.loader.exec_module(widget)
 
 # ------------------------=
 # FUNC: digest_range
@@ -398,8 +401,37 @@ def export_images(guest,work,label):
     return json.loads(result.stdout)
 
 # ------------------------=
+# FUNC: submit_widget_image
+# DESC: Types one natural image request through the real focused widget and requires a new native model turn and owned image-service admission.
+# ------------------=
+def submit_widget_image(guest,events):
+    start=image_state(guest);guest.key("ctrl","j")
+    focused=widget.wait(guest,native,lambda s:s[3]==1 and s[4]==2 and s[10]==1 and s[36]==0)
+    assert focused[9]!=1 and focused[15]==0, dict(widget_already_busy=list(focused))
+    # Ctrl+X is scoped by production input_ai_chat to focus2's composer, not an
+    # editor selection. Avoid replacing the clipboard when that draft is empty.
+    if focused[5]:guest.key("ctrl","x")
+    empty=widget.wait(guest,native,lambda s:s[4]==2 and s[5:7]==(0,0) and s[36]==0)
+    prompt="Please create an image of a small blue glass sphere on a white table."
+    guest.text(prompt)
+    typed=widget.wait(guest,native,lambda s:s[4]==2 and s[5:7]==(len(prompt.encode()),len(prompt.encode())))
+    assert typed[14]==empty[14]
+    began=time.monotonic();guest.key("ret")
+    submitted=widget.wait(guest,native,lambda s:s[14]>typed[14] and s[5:7]==(0,0))
+    turn=submitted[14]
+    admitted=wait_image(guest,lambda s:s["id"]>start["id"] and 1<=s["phase"]<=5,
+        "widget-image-admitted",events,180)
+    current=widget.snapshot(guest,native);advice=native.read(guest,"INFINITY_LLM_ADVICE_SNAPSHOT",24)
+    assert current[14]==turn and advice[:2]==(0x494e464c4c4d3031,1) and advice[8]==turn
+    assert advice[11]>0 and advice[13]==1, dict(native_classifier_state=list(advice))
+    assert admitted["origin"]==1 and admitted["owner"]!="00"*16 and admitted["session"]!="00"*16
+    assert admitted["correlation"]>0 and admitted["steps"]==4
+    return admitted,dict(prompt=prompt,prior_turn=typed[14],turn=turn,native_tokens=advice[11],
+        admission_seconds=time.monotonic()-began,admitted=admitted)
+
+# ------------------------=
 # FUNC: exercise
-# DESC: Exercises actual image admission/status/cancel, full generation, Preview opening and persistent owned BMP identity through installed native services.
+# DESC: Exercises natural widget admission and same-session CLI cancellation, then explicit CLI generation, Preview opening and persistent owned BMP identity.
 # ------------------=
 def exercise(guest,work,proof):
     before=export_images(guest,work,"objects-before");proof["objects_before"]=before
@@ -407,11 +439,18 @@ def exercise(guest,work,proof):
     proof["boot_resources"]=[boot_resources(guest,proof["preparation"])]
     blocks=guest.qmp("query-block");assert not any(d.get("removable") and d.get("inserted") for d in blocks)
     proof["detached_devices"]=blocks;guest.launch("command",5);events=proof["events"]
-    start=image_state(guest);command_rows(guest,"image a small blue glass sphere on a white table")
-    cancelled=wait_image(guest,lambda s:s["id"]>start["id"] and 1<=s["phase"]<=5,"cancel-admitted",events,60)
+    widget_job,proof["widget_request"]=submit_widget_image(guest,events)
+    cancelled=widget_job
     cancelled=wait_image(guest,lambda s:s["id"]==cancelled["id"] and s["phase"]==4,"cancel-denoising",events,1800,job=cancelled["id"])
-    command_rows(guest,"image status");command_rows(guest,"image cancel")
+    proof["widget_denoising_screenshot"]=str(guest.screenshot("image-widget-denoising"))
+    guest.launch("command",5)
+    proof["widget_cli_status"]=command_rows(guest,"image status")
+    after_status=image_state(guest)
+    assert all(after_status[key]==widget_job[key] for key in ("id","owner","session","origin","correlation"))
+    command_rows(guest,"image cancel")
     cancelled=wait_image(guest,lambda s:s["id"]==cancelled["id"] and s["phase"]==9,"cancelled",events,120,job=cancelled["id"])
+    assert all(cancelled[key]==widget_job[key] for key in ("id","owner","session","origin","correlation"))
+    assert widget.snapshot(guest,native)[14]==proof["widget_request"]["turn"]
     assert not cancelled["artifact"] and cancelled["object"]=="00"*16;proof["cancelled"]=cancelled
     guest.stop();after_cancel=export_images(guest,work,"objects-cancelled");assert after_cancel==before
     proof["objects_cancelled"]=after_cancel;guest.boot(False);guest.authenticate()
