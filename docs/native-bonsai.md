@@ -163,9 +163,11 @@ Completed evidence:
 - Bonsai-only C hardware adapters compiled for ARM64 and x86_64. Nine numerical
   tests and the real two-token Prism/cancellation fixture passed. The new C
   objects have no software-float helper dependencies; their only external
-  dependency is the unchanged native exponential primitive. Native linked
-  kernels with these adapters still require the final integration link. The ARM
-  Rust library compiled successfully with the final wrappers.
+  dependency is the unchanged native exponential primitive. The final ARM
+  installed kernel, QEMU kernel and EFI bootloader linked successfully
+  (manifest `20261205T132940024781Z-90943`). The x86 Rust library compiled from
+  the isolated scoped source snapshot with unchanged embedded inputs
+  (`20261205T133405729717Z-92186`); its final kernel link remains pending.
 - The real Hermes application-interaction suite passed, including legal actions,
   cancellation/reuse and sensitive-operation approval boundaries.
 - The scoped commit snapshot compiled independently of unrelated working-tree
@@ -176,6 +178,10 @@ Completed evidence:
   not an overall acceptance pass.
 - Packaging/parity tools compiled; a Hermes-only FAT fixture passed loader,
   model and notice parity.
+- Complete Bonsai P3 staging passed pinned-artifact and concatenated-shard
+  verification: 14 shards, 7,206,168,928 bytes
+  (`20261205T133014360757Z-91262`). This is staging evidence, not ISO or
+  installed-generation acceptance.
 
 Pending gates: ARM64 and x86_64 native source-generation/watchdog acceptance; current release
 ISOs and full bundled parity; fresh installation and ISO-detached cold boot,
