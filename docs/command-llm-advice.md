@@ -22,7 +22,10 @@ arguments; use `ai ask PROMPT` to send text that starts with a control word.
 Command Window has a 512-byte input line, including the command words. The AI
 widget accepts up to 4096 bytes; use it for longer questions.
 
-The selected Hermes or Ministral model produces the answer locally. A missing
+Hermes produces communication and advice locally. Bonsai is reserved for
+authorized editor source generation, updates and repair; it is not a global
+chat selection or an `llm`/`ai ask`/SSH model option. `model inspect bonsai`
+reports coding availability without changing the communication model. A missing
 model or an active generation returns an admission error. Command Window remains
 usable while inference runs; the completed response is delivered to the initiating
 terminal once. `ai response` displays that command session's current reply and

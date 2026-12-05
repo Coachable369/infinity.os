@@ -215,18 +215,18 @@ def main():
         tk.finished(guest,python,previous)
         native.adaptive_click(guest,command_bounds[0]+100,command_bounds[1]+command_bounds[3]-40)
         before=advice.wait(guest,lambda s:s["native_ready"]==s["selected_ready"]==1,"model available",300)
+        assert before["model"] == 0x41491005, before  # Hermes communication identity.
         guest.command("ai ask What is the diagnostic project code")
         admitted=advice.wait(guest,lambda s:s["admitted_turn"]>before["admitted_turn"],"separate question admitted",60)
         proof["answer_receipt"]=advice.completed(guest,admitted,(before["audit_count"],before["audit_fingerprint"]),240,True)
         proof["answer"]=str(guest.screenshot("memory-browser-model-answer"))
-        guest.command("model select ministral")
-        switched=advice.wait(guest,lambda s:s["model"]!=before["model"] and s["native_ready"]==s["selected_ready"]==1,
-                             "second model selected",60)
+        # Coding-model inspection must not switch the communication engine or
+        # make source generation a prerequisite for ordinary memory recall.
+        guest.command("model inspect bonsai")
         assert memory.command(guest,"search ORBIT")[5:7] == (1,identity)
-        guest.command("model select hermes")
-        restored=advice.wait(guest,lambda s:s["model"]==before["model"] and s["native_ready"]==s["selected_ready"]==1,
-                             "original model restored",60)
-        proof["model_switch"]=[switched["model"],restored["model"]]
+        communication=advice.wait(guest,lambda s:s["model"]==0x41491005 and s["native_ready"]==s["selected_ready"]==1,
+                                  "Hermes retained after coding inspection and recall",60)
+        proof["communication_model"]={"before":before["model"],"after_coding_inspection":communication["model"]}
         guest.stop()
         guest.boot(False)
         guest.authenticate()

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Primary Hermes payload with Ministral as the secondary installed local model.
+# Primary Hermes payload with Bonsai as the secondary installed local model.
 set -eu
 cd "$(dirname "$0")/.."
 . tools/require-build-kit.sh

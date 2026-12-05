@@ -4,13 +4,29 @@ use std::{
     process::{Command, Stdio},
 };
 // ------------------------=
+// FUNC: assert_absent
+// DESC: Rejects unexpected payload files without buffering obsolete multi-gigabyte model shards.
+// ------------------=
+fn assert_absent(image: &str, name: &str) {
+    let status = Command::new("mtype")
+        .args(["-i", image, &format!("::/EFI/INFINITY/PAYLOAD/{name}")])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(!status.success(), "unexpected payload: {name}");
+}
+// ------------------------=
 // FUNC: main
-// DESC: Verifies extracted EFI and model bytes, not logs or source strings, from a built or installed ESP.
+// DESC: Verifies extracted EFI and pinned Bonsai bytes; no secondary flag accepts Hermes-only media.
 // ------------------=
 fn main() {
     let image = std::env::args()
         .nth(1)
         .expect("ESP image, or disk.raw@@1048576");
+    let options: Vec<_> = std::env::args().skip(2).collect();
+    assert!(options.is_empty() || options == ["--bonsai"], "expected only --bonsai");
+    let bonsai = !options.is_empty();
     let mut loaders = 0;
     for (arch, name, machine) in [("aarch64", "BOOTAA64.EFI", 0xaa64u16),
                                   ("x86_64", "BOOTX64.EFI", 0x8664u16)] {
@@ -27,20 +43,12 @@ fn main() {
     assert_eq!(loaders, 1);
     let mut buffer = [0u8; 65536];
     for part in 0..10 {
-        let path = format!("::/EFI/INFINITY/PAYLOAD/P2-{part:03}.BIN");
-        let removed = Command::new("mtype")
-            .args(["-i", &image, &path])
-            .output()
-            .unwrap();
-        assert!(
-            !removed.status.success(),
-            "removed model shard is still packaged"
-        );
+        assert_absent(&image, &format!("P2-{part:03}.BIN"));
     }
-    if std::env::args().any(|value| value == "--ministral") {
+    if bonsai {
         let mut digest = Sha256::new();
         let mut total = 0u64;
-        for part in 0..4 {
+        for part in 0..14 {
             let path = format!("::/EFI/INFINITY/PAYLOAD/P3-{part:03}.BIN");
             let mut child = Command::new("mtype")
                 .args(["-i", &image, &path])
@@ -58,30 +66,33 @@ fn main() {
                 digest.update(&buffer[..count]);
             }
             assert!(child.wait().unwrap().success());
-            assert_eq!(length, if part < 3 { 536_870_912 } else { 536_410_272 });
+            assert_eq!(length, if part < 13 { 536_870_912 } else { 226_847_072 });
             total += length;
         }
-        assert_eq!(total, 2_147_023_008);
+        assert_eq!(total, 7_206_168_928);
         assert_eq!(
             digest.finalize().as_slice(),
             [
-                0x9e, 0xd1, 0x50, 0xd4, 0x36, 0x7e, 0x68, 0xdf, 0x0a, 0xc8, 0xe1, 0x54, 0x0f, 0x6d,
-                0xdc, 0x65, 0xb4, 0x2d, 0x0e, 0xe2, 0x63, 0x78, 0x32, 0x9d, 0x1e, 0xcb, 0xca, 0x60,
-                0xf9, 0x3f, 0xc5, 0xf8
+                0x39, 0x07, 0xdc, 0x16, 0x58, 0xdb, 0x1f, 0x78, 0xa9, 0x82, 0x6b, 0xf8, 0xd5, 0xbc,
+                0xb8, 0xdc, 0x65, 0xdb, 0x0d, 0x46, 0x63, 0x88, 0x93, 0x7a, 0xf5, 0x7f, 0x22, 0x94,
+                0xfa, 0xe6, 0x2e, 0xc1
             ]
         );
-        let license = Command::new("mtype")
-            .args([
-                "-i",
-                &image,
-                "::/EFI/INFINITY/PAYLOAD/MINISTRAL-LICENSE.txt",
-            ])
-            .output()
-            .unwrap();
-        assert!(license.status.success());
-        assert_eq!(
-            license.stdout,
-            std::fs::read("docs/licenses/Ministral-Apache-2.0.txt").unwrap()
-        );
+        assert_absent(&image, "P3-014.BIN");
+        assert_absent(&image, "MINISTRAL-LICENSE.txt");
+        for (name, source) in [
+            ("BONSAI-LICENSE.txt", "docs/licenses/Bonsai-Apache-2.0.txt"),
+            ("BONSAI-NOTICE.txt", "docs/licenses/Bonsai-NOTICE.txt"),
+            ("UNICODE-TOKENIZER-LICENSE.txt", "docs/licenses/Unicode-Tokenizer-LICENSE.txt"),
+        ] {
+            let license = Command::new("mtype")
+                .args(["-i", &image, &format!("::/EFI/INFINITY/PAYLOAD/{name}")])
+                .output()
+                .unwrap();
+            assert!(license.status.success());
+            assert_eq!(license.stdout, std::fs::read(source).unwrap());
+        }
+    } else {
+        assert_absent(&image, "P3-000.BIN");
     }
 }

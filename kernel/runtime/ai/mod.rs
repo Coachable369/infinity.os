@@ -62,6 +62,35 @@ use provider::local_provider;
 use types::*;
 use voice::VoiceService;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ApplicationModel { Hermes, Bonsai }
+
+impl ApplicationModel {
+    // ------------------------=
+    // FUNC: for_request
+    // DESC: Assigns only editor source generation to Bonsai; semantic decisions and ordinary app requests stay on Hermes.
+    // ------------------=
+    const fn for_request(id: usize, kind: qwen::service::SubmissionKind, interpreting: bool) -> Self {
+        if id == 2 && matches!(kind, qwen::service::SubmissionKind::ApplicationSource) && !interpreting {
+            Self::Bonsai
+        } else { Self::Hermes }
+    }
+    // ------------------------=
+    // FUNC: service
+    // DESC: Resolves the lease's own slot without falling back to the communication engine when coding is unavailable.
+    // ------------------=
+    fn service<'a, T>(self, hermes: &'a Option<T>, coding: &'a Option<T>) -> Option<&'a T> {
+        match self { Self::Hermes => hermes.as_ref(), Self::Bonsai => coding.as_ref() }
+    }
+    // ------------------------=
+    // FUNC: service_mut
+    // DESC: Borrows only the service selected by the application lease, keeping snapshots and continuations on their original model.
+    // ------------------=
+    fn service_mut<'a, T>(self, hermes: &'a mut Option<T>, coding: &'a mut Option<T>) -> Option<&'a mut T> {
+        match self { Self::Hermes => hermes.as_mut(), Self::Bonsai => coding.as_mut() }
+    }
+}
+
 struct ProgressMessage<'a> { bytes: &'a mut [u8], length: usize }
 impl core::fmt::Write for ProgressMessage<'_> {
     // ------------------------=
@@ -163,9 +192,10 @@ pub struct AiRuntime {
     pub chat: ChatRuntime,
     cpu: LocalCpuBackend,
     qwen: Option<qwen::service::Service>,
-    other_native: Option<qwen::service::Service>,
+    coding: Option<qwen::service::Service>,
     active_native: ModelId,
     app_owner: Option<usize>,
+    app_model: ApplicationModel,
     remote_advice: remote_advice::State,
     app_workflow_goal: Option<u64>,
     app_saved: Option<qwen::service::Conversation>,
@@ -635,8 +665,8 @@ impl AiRuntime {
     // ------------------=
     #[cfg(not(target_os = "none"))]
     pub fn acceptance_native_output(&self) -> &[u8] {
-        self.qwen
-            .as_ref()
+        let model = if self.app_owner.is_some() { self.app_model } else { ApplicationModel::Hermes };
+        model.service(&self.qwen, &self.coding)
             .map(|service| service.output())
             .unwrap_or(b"")
     }
@@ -647,7 +677,8 @@ impl AiRuntime {
     // ------------------=
     #[cfg(not(target_os = "none"))]
     pub fn acceptance_native_progress(&self) -> usize {
-        self.qwen.as_ref().map_or(0, |service| service.progress_tokens())
+        let model = if self.app_owner.is_some() { self.app_model } else { ApplicationModel::Hermes };
+        model.service(&self.qwen, &self.coding).map_or(0, |service| service.progress_tokens())
     }
     // ------------------------=
     // FUNC: acceptance_app_context_limit
@@ -656,7 +687,8 @@ impl AiRuntime {
     #[cfg(not(target_os = "none"))]
     pub fn acceptance_app_context_limit(&mut self, output: &[u8], started_ns: u64) -> bool {
         if self.app_owner.is_none()
-            || !self.qwen.as_mut().is_some_and(|service| service.acceptance_context_limit(output)) { return false; }
+            || !self.app_model.service_mut(&mut self.qwen, &mut self.coding)
+                .is_some_and(|service| service.acceptance_context_limit(output)) { return false; }
         self.app_started_ns = Some(started_ns);
         true
     }
@@ -667,7 +699,7 @@ impl AiRuntime {
     #[cfg(not(target_os = "none"))]
     pub fn acceptance_app_lease_state(&self) -> (Option<u64>, Option<u64>, bool, bool) {
         (self.app_workflow_goal, self.app_started_ns, self.app_saved.is_some(),
-            self.qwen.as_ref().is_some_and(|service| service.busy()))
+            self.app_model.service(&self.qwen, &self.coding).is_some_and(|service| service.busy()))
     }
     // ------------------------=
     // FUNC: acceptance_native_context
@@ -702,6 +734,9 @@ impl AiRuntime {
         if !self.chat.enabled() {
             return Err(b"AI is disabled in Settings.");
         }
+        if kind == qwen::service::SubmissionKind::ApplicationSource && id != 2 {
+            return Err(b"Source generation requires the native editor workflow.");
+        }
         let workflow_goal=crate::ui::app_assistant::read(id).workflow_goal;
         if !self.generation_workflow_current(workflow_goal) {
             return Err(b"This application request belongs to an interrupted goal.");
@@ -709,20 +744,12 @@ impl AiRuntime {
         if self.app_owner.is_some()
             || self.execution.busy()
             || self.qwen.as_ref().is_some_and(|s| s.busy())
+            || self.coding.as_ref().is_some_and(|s| s.busy())
         {
             return Err(b"The local model is busy. Wait for the current reply, then retry.");
         }
-        let selected = self.chat.selected_model();
-        if matches!(selected, chat::HERMES_MODEL_ID | chat::MINISTRAL_MODEL_ID)
-            && selected != self.active_native
-        {
-            if !self.native_ready(selected) {
-                return Err(b"The selected model is still loading or is not installed.");
-            }
-            core::mem::swap(&mut self.qwen, &mut self.other_native);
-            self.active_native = selected;
-        }
         let mut intent_prompt=[0u8;4096];
+        let interpreting_source=self.source_pending.is_some_and(|ticket|id==2 && ticket.origin==RequestOrigin::Application(2));
         let intent_length=self.source_pending.filter(|ticket|id==2 && ticket.origin==RequestOrigin::Application(2))
             .and_then(|ticket| {
                 let guide=source_intent::GUIDANCE;
@@ -732,21 +759,42 @@ impl AiRuntime {
                 let end=n.checked_add(ticket.length)?;
                 intent_prompt.get_mut(n..end)?.copy_from_slice(&ticket.request[..ticket.length]);Some(end)
             });
+        if interpreting_source && intent_length.is_none() {
+            return Err(b"The source intent context is too large. No source generation was started.");
+        }
         let prompt=intent_length.map_or(prompt,|length|&intent_prompt[..length]);
         let mut memory_prompt=[0u8;32768];
         let memory_length=self.memory_augmented_prompt(self.chat_owner,self.hermes_session,prompt,&mut memory_prompt);
         let prompt=memory_length.map_or(prompt,|n|&memory_prompt[..n]);
-        let Some(service) = self.qwen.as_mut() else {
-            return Err(b"The local language model is still loading or is not installed.");
+        let model = ApplicationModel::for_request(id, kind, interpreting_source || self.app_tools);
+        if model.service(&self.qwen, &self.coding).is_none() {
+            return Err(if model == ApplicationModel::Bonsai {
+                b"The coding model is unavailable. Source generation cannot start."
+            } else { b"The local language model is still loading or is not installed." });
+        }
+        if model == ApplicationModel::Bonsai {
+            if let Some(hermes) = self.qwen.as_mut() { hermes.pause_idle_prefix(); }
+        }
+        self.app_model = model;
+        let Some(service) = self.app_model.service_mut(&mut self.qwen, &mut self.coding) else {
+            self.app_model = ApplicationModel::Hermes;
+            return Err(b"The requested local model is unavailable.");
         };
-        self.app_saved = service.suspend_conversation();
+        self.app_saved = if model == ApplicationModel::Hermes {
+            let Some(saved) = service.suspend_conversation() else {
+                self.app_model = ApplicationModel::Hermes;
+                return Err(b"The local model is busy. Wait for the current reply, then retry.");
+            };
+            Some(saved)
+        } else { service.clear_conversation(); None };
         let submitted=if intent_length.is_some() || self.app_tools {service.submit_desktop(prompt,b"")}
             else {service.submit_with_kind(prompt,kind)};
         if submitted.is_ok() && intent_length.is_some() {service.constrain_decision(source_intent::decision_grammar);}
         if submitted.is_err() {
             if let Some(saved) = self.app_saved.take() {
                 service.restore_conversation(saved);
-            }
+            } else { service.clear_conversation(); }
+            self.app_model = ApplicationModel::Hermes;
             return Err(if kind==qwen::service::SubmissionKind::ApplicationSource {
                 b"This source request leaves insufficient local context for a complete rewrite. Reduce the application scope or source size and retry."
             } else {b"This request exceeds the local model context. Select a smaller passage and retry."});
@@ -768,11 +816,21 @@ impl AiRuntime {
         self.app_owner
     }
     // ------------------------=
+    // FUNC: app_generation_model
+    // DESC: Reports the actual owned application model independently of the user's communication selection.
+    // ------------------=
+    pub fn app_generation_model(&self) -> Option<ModelId> {
+        self.app_owner.map(|_| match self.app_model {
+            ApplicationModel::Hermes => chat::HERMES_MODEL_ID,
+            ApplicationModel::Bonsai => chat::BONSAI_MODEL_ID,
+        })
+    }
+    // ------------------------=
     // FUNC: app_generation_progress
     // DESC: Exposes content-free progress for the current isolated application-generation lease.
     // ------------------=
     pub fn app_generation_progress(&self) -> Option<qwen::service::InferenceProgress> {
-        self.app_owner.and_then(|_| self.qwen.as_ref().map(|service| service.progress()))
+        self.app_owner.and_then(|_| self.app_model.service(&self.qwen, &self.coding).map(|service| service.progress()))
     }
 
     // ------------------------=
@@ -786,7 +844,7 @@ impl AiRuntime {
             self.source_pending=None;self.inference_request=None;
         }
         if let Some(id) = self.app_owner.take() {
-            if let Some(service) = self.qwen.as_mut() {
+            if let Some(service) = self.app_model.service_mut(&mut self.qwen, &mut self.coding) {
                 if let Some(saved) = self.app_saved.take() {
                     service.restore_conversation(saved);
                 } else {
@@ -824,6 +882,8 @@ impl AiRuntime {
     // DESC: Releases the bounded progress watchdog whenever the app-generation model lease ends.
     // ------------------=
     fn clear_app_turn_timing(&mut self) {
+        self.app_model = ApplicationModel::Hermes;
+        self.app_saved = None;
         self.app_tools=false;self.app_tools_expanded=false;
         if self.source_saved.is_none(){self.source_answer=false;}
         self.app_workflow_goal = None;
@@ -852,7 +912,7 @@ impl AiRuntime {
             self.cancel_app_turn();
             return true;
         }
-        let Some(service) = self.qwen.as_mut() else {
+        let Some(service) = self.app_model.service_mut(&mut self.qwen, &mut self.coding) else {
             let mut panel = crate::ui::app_assistant::read(id);
             self.source_pending=None;
             panel.generation = crate::ui::app_assistant::GenerationStatus::Failed;
@@ -1047,9 +1107,7 @@ impl AiRuntime {
     // DESC: Derives chat availability from the owned native services so boot and owner changes cannot leave stale model flags.
     // ------------------=
     fn refresh_native_readiness(&mut self) {
-        let ministral_ready = self.native_ready(chat::MINISTRAL_MODEL_ID);
         let hermes_ready = self.native_ready(chat::HERMES_MODEL_ID);
-        self.chat.set_ministral_ready(ministral_ready);
         self.chat.set_hermes_ready(hermes_ready);
     }
 
@@ -1068,11 +1126,12 @@ impl AiRuntime {
     // DESC: Clears idle native conversation caches for an explicitly requested repeatable benchmark.
     // ------------------=
     pub fn reset_native_benchmark(&mut self) -> bool {
-        if self.qwen.as_ref().is_some_and(|service| service.busy()) || !self.chat.input().is_empty()
+        if self.app_owner.is_some() || self.coding.as_ref().is_some_and(|service| service.busy())
+            || self.qwen.as_ref().is_some_and(|service| service.busy()) || !self.chat.input().is_empty()
         {
             return false;
         }
-        for slot in [&mut self.qwen, &mut self.other_native] {
+        for slot in [&mut self.qwen, &mut self.coding] {
             if let Some(service) = slot.as_mut() {
                 service.clear_conversation();
             }
@@ -1081,14 +1140,12 @@ impl AiRuntime {
     }
     // ------------------------=
     // FUNC: native_ready
-    // DESC: Resolves model availability across isolated active and parked native services.
+    // DESC: Resolves verified communication and coding services by identity without making coding a selectable chat model.
     // ------------------=
     pub fn native_ready(&self, id: ModelId) -> bool {
-        if id == self.active_native {
-            return self.qwen.is_some();
-        }
         match id {
-            chat::HERMES_MODEL_ID | chat::MINISTRAL_MODEL_ID => self.other_native.is_some(),
+            chat::HERMES_MODEL_ID => self.qwen.is_some(),
+            chat::BONSAI_MODEL_ID => self.coding.is_some(),
             _ => false,
         }
     }
@@ -1164,13 +1221,11 @@ impl AiRuntime {
             if !self.remote_advice_active(){if let Some(service) = self.qwen.as_mut() {
                 service.clear_conversation();
             }}
-            if let Some(service) = self.other_native.as_mut() {
+            if let Some(service) = self.coding.as_mut() {
                 service.clear_conversation();
             }
-            let ministral_ready = self.native_ready(chat::MINISTRAL_MODEL_ID);
             let hermes_ready = self.native_ready(chat::HERMES_MODEL_ID);
             self.chat = ChatRuntime::new();
-            self.chat.set_ministral_ready(ministral_ready);
             self.chat.set_hermes_ready(hermes_ready);
             self.chat_owner = owner;
         }
@@ -1210,7 +1265,7 @@ impl AiRuntime {
         if changed {
             self.remote_advice.local_epoch=self.remote_advice.local_epoch.wrapping_add(1);
             if !self.remote_advice_active(){if let Some(service)=self.qwen.as_mut(){service.clear_conversation();}}
-            if let Some(service)=self.other_native.as_mut(){service.clear_conversation();}
+            if let Some(service)=self.coding.as_mut(){service.clear_conversation();}
         }
     }
 
@@ -1321,29 +1376,25 @@ impl AiRuntime {
         cancelled
     }
     // ------------------------=
-    // FUNC: load_ministral
-    // DESC: Registers verified secondary Ministral weights without sharing mutable caches.
+    // FUNC: load_bonsai
+    // DESC: Registers a coding-only service after its verified native loader succeeds, retaining Hermes and its conversation in place.
     // ------------------=
-    pub fn load_ministral(&mut self, bytes: &'static [u8], arena: &'static mut [u8]) -> bool {
-        if self.other_native.is_some() || self.active_native != chat::HERMES_MODEL_ID {
+    pub fn load_bonsai(&mut self, bytes: &'static [u8], arena: &'static mut [u8]) -> bool {
+        if self.coding.is_some() || self.app_owner.is_some() || self.qwen.as_ref().is_some_and(|service| service.busy()) {
             return false;
         }
-        let Ok(mut service) = qwen::service::Service::load(bytes, arena) else {
+        let Ok(service) = qwen::service::Service::load_bonsai(bytes, arena) else {
             return false;
         };
-        service.set_tool_grammar(control::protocol_allows);
-        if bytes.len() != 2_147_023_008 {
-            return false;
-        }
         let descriptor = ModelDescriptor {
-            id: chat::MINISTRAL_MODEL_ID,
+            id: chat::BONSAI_MODEL_ID,
             version: 1,
             provider: model::LOCAL_PROVIDER_ID,
             adapter: RuntimeAdapter::InfinityNative,
-            capabilities: CAP_REASONING,
+            capabilities: CAP_CODING,
             size: bytes.len() as u64,
             requirements: ModelRequirements {
-                memory_bytes: 3_489_200_288,
+                memory_bytes: service.allocated_bytes as u64,
                 backend: BackendClass::Cpu,
                 minimum_backend_version: 1,
             },
@@ -1351,14 +1402,14 @@ impl AiRuntime {
             object_ref: [0; 16],
             install_state: InstallState::Loaded,
             install_class: InstallClass::SystemOptional,
-            checksum: 0xd450d19e,
+            // First SHA-256 word of the PQ2_0 artifact verified by Service::load_bonsai.
+            checksum: 0x16dc0739,
             private_data_eligible: true,
         };
         if self.models.register(descriptor).is_err() {
             return false;
         }
-        self.other_native = Some(service);
-        self.chat.set_ministral_ready(true);
+        self.coding = Some(service);
         true
     }
     // ------------------------=
@@ -1477,21 +1528,12 @@ impl AiRuntime {
         }
         if !matches!(
             self.chat.selected_model(),
-            chat::MINISTRAL_MODEL_ID | chat::HERMES_MODEL_ID
+            chat::HERMES_MODEL_ID
         ) {
             return self.chat.submit_input();
         }
         if self.chat.selected_model() != self.active_native {
-            if !self.native_ready(self.chat.selected_model()) {
-                return false;
-            }
-            let inference_request = self.inference_request.take();
-            let source_pending=self.source_pending.take();
-            self.cancel_chat();
-            self.inference_request = inference_request;
-            self.source_pending=source_pending;
-            core::mem::swap(&mut self.qwen, &mut self.other_native);
-            self.active_native = self.chat.selected_model();
+            return false;
         }
         let mut conversation_prefix = [0u8; 3072];
         // Only tool-enabled inference consumes the capability directory.
@@ -2048,9 +2090,10 @@ impl AiRuntime {
             chat: ChatRuntime::new(),
             cpu: LocalCpuBackend::new(4),
             qwen: None,
-            other_native: None,
+            coding: None,
             active_native: chat::HERMES_MODEL_ID,
             app_owner: None,
+            app_model: ApplicationModel::Hermes,
             remote_advice: remote_advice::State::new(),
             app_workflow_goal: None,
             app_saved: None,
@@ -2701,6 +2744,77 @@ pub fn initialize_global() -> bool {
             .initialize_with_model_refs(refs[0], refs[1], refs[2])
             .is_ok()
     })
+}
+
+#[cfg(all(test,not(target_os="none")))]
+mod coding_routing_tests {
+    use super::*;
+    // ------------------------=
+    // FUNC: source_generation_is_the_only_coding_admission
+    // DESC: Exercises the production role selector across caller, request-kind and semantic-classification boundaries.
+    // ------------------=
+    #[test]
+    fn source_generation_is_the_only_coding_admission() {
+        use qwen::service::SubmissionKind::*;
+        for (id, kind, interpreting, expected) in [
+            (2, ApplicationSource, false, ApplicationModel::Bonsai),
+            (2, ApplicationSource, true, ApplicationModel::Hermes),
+            (2, Conversation, false, ApplicationModel::Hermes),
+            (2, Conversation, true, ApplicationModel::Hermes),
+            (1, ApplicationSource, false, ApplicationModel::Hermes),
+            (crate::ui::app_assistant::NATIVE_OWNER, ApplicationSource, false, ApplicationModel::Hermes),
+            // Continuations retain an existing lease; they never select a new model here.
+            (2, ApplicationContinuation, false, ApplicationModel::Hermes),
+        ] {
+            assert_eq!(ApplicationModel::for_request(id, kind, interpreting), expected);
+        }
+    }
+    // ------------------------=
+    // FUNC: coding_slot_never_falls_back_or_mutates_hermes
+    // DESC: Exercises the same generic lease accessors used by submission, polling and cancellation against distinct owned state.
+    // ------------------=
+    #[test]
+    fn coding_slot_never_falls_back_or_mutates_hermes() {
+        let mut hermes = Some(17u32);
+        let mut coding = None;
+        assert_eq!(ApplicationModel::Bonsai.service(&hermes, &coding), None);
+        assert_eq!(ApplicationModel::Bonsai.service_mut(&mut hermes, &mut coding), None);
+        coding = Some(23);
+        *ApplicationModel::Bonsai.service_mut(&mut hermes, &mut coding).unwrap() = 29;
+        assert_eq!(hermes, Some(17));
+        assert_eq!(coding, Some(29));
+        assert_eq!(ApplicationModel::Hermes.service(&hermes, &coding), Some(&17));
+    }
+    // ------------------------=
+    // FUNC: invalid_coding_artifact_never_registers_readiness
+    // DESC: Rejects invalid bytes through the actual native loader without fabricating a coding service or changing chat selection.
+    // ------------------=
+    #[test]
+    fn invalid_coding_artifact_never_registers_readiness() {
+        let mut ai = Box::new(AiRuntime::new());
+        assert!(!ai.load_bonsai(b"invalid", &mut []));
+        assert!(!ai.native_ready(chat::BONSAI_MODEL_ID));
+        assert!(!ai.native_ready(chat::MINISTRAL_MODEL_ID));
+        assert!(ai.models.inspect(chat::BONSAI_MODEL_ID).is_none());
+        assert_eq!(ai.chat.selected_model(), chat::HERMES_MODEL_ID);
+        assert_eq!(ai.app_generation_model(), None);
+    }
+    // ------------------------=
+    // FUNC: coding_admission_failure_releases_no_foreign_lease
+    // DESC: Exercises missing-model and invalid-caller admission while retaining the user's communication model and releasing no unrelated state.
+    // ------------------=
+    #[test]
+    fn coding_admission_failure_releases_no_foreign_lease() {
+        let mut ai = Box::new(AiRuntime::new());
+        for id in [1, 2] {
+            assert!(ai.submit_app_source(id, b"Create an application.").is_err());
+            assert_eq!(ai.app_turn_owner(), None);
+            assert_eq!(ai.app_generation_model(), None);
+            assert_eq!(ai.app_model, ApplicationModel::Hermes);
+            assert!(ai.app_saved.is_none());
+        }
+        assert_eq!(ai.chat.selected_model(), chat::HERMES_MODEL_ID);
+    }
 }
 
 #[cfg(all(test,not(target_os="none")))]

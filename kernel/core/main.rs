@@ -229,9 +229,9 @@ fn initialize_kernel(info: *const BootInfo) {
     runtime::announce_services();
     crash::set_phase(crash::CrashPhase::UserInterface);
     if info.model_address != 0
-        && matches!(info.model_bytes, 2_019_373_888 | 4_166_396_896)
+        && matches!(info.model_bytes, 2_019_373_888 | 9_225_542_816)
         && info.model_work_address != 0
-        && info.model_work_bytes >= if info.model_bytes == 4_166_396_896 { 2560 * 1024 * 1024 } else { 1280 * 1024 * 1024 }
+        && info.model_work_bytes >= if info.model_bytes == 9_225_542_816 { 2880 * 1024 * 1024 } else { 1280 * 1024 * 1024 }
     {
         // SAFETY: the boot ABI owns these dedicated non-overlapping allocations;
         // firmware reserves them and they are handed to the AI service once.
@@ -246,11 +246,16 @@ fn initialize_kernel(info: *const BootInfo) {
         };
         let ready = runtime::ai::with_ai_runtime(|ai| {
             let (hermes, second) = model.split_at(2_019_373_888);
-            let first_arena_bytes = if second.is_empty() { arena.len() } else { arena.len() / 2 };
+            let first_arena_bytes = if second.is_empty() { arena.len() } else { 1600 * 1024 * 1024 };
             let (hermes_arena, second_arena) = arena.split_at_mut(first_arena_bytes);
             let ready = ai.load_hermes(hermes, hermes_arena);
-            if second.len() == 2_147_023_008 {
-                ai.load_ministral(second, second_arena);
+            if second.len() == 7_206_168_928 {
+                let bonsai_ready = ai.load_bonsai(second, &mut second_arena[..1280 * 1024 * 1024]);
+                output_text(if bonsai_ready {
+                    b"[AI] native Bonsai verified and ready\n"
+                } else {
+                    b"[AI] native Bonsai verification failed\n"
+                });
             }
             ready
         });
@@ -260,9 +265,9 @@ fn initialize_kernel(info: *const BootInfo) {
             } else { b"[AI] MP startup bridge discovered\n" });
         }
         output_text(if ready {
-            b"[AI] native Qwen3-8B verified and ready\n"
+            b"[AI] native Hermes verified and ready\n"
         } else {
-            b"[AI] native Qwen3-8B verification failed\n"
+            b"[AI] native Hermes verification failed\n"
         });
     }
     console::initialize(system::SystemSnapshot::new(info, devices));

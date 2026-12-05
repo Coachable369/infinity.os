@@ -62,6 +62,10 @@ clean = false
 command = ["make", "test"]
 clean = false
 
+[profiles.bonsai-tests]
+command = ["make", "bonsai-tests"]
+clean = false
+
 [profiles.task-automation-tests]
 command = ["make", "task-automation-test"]
 clean = false

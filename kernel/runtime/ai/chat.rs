@@ -9,8 +9,11 @@ pub const CHAT_TEXT_CAPACITY: usize = 16384;
 pub const CHAT_INPUT_CAPACITY: usize = 4096;
 pub const SYSTEM_ASSISTANT_MODEL_ID: ModelId = DIALOGUE_MODEL_ID;
 pub const INTENT_ASSISTANT_MODEL_ID: ModelId = super::model::LOCAL_INTENT_MODEL_ID;
+// Retained only to identify retired persisted selections and reject old callers.
 pub const MINISTRAL_MODEL_ID: ModelId = 0x4149_1004;
 pub const HERMES_MODEL_ID: ModelId = 0x4149_1005;
+pub const BONSAI_MODEL_ID: ModelId = 0x4149_1006;
+const RETIRED_MINISTRAL_CHAT_INDEX: usize = 4;
 
 // ------------------------=
 // FUNC: response_line_height
@@ -81,7 +84,14 @@ pub struct ChatModel {
     pub description: &'static [u8],
 }
 
-pub const CHAT_MODELS: [ChatModel; 5] = [
+// Inspection metadata only; the coding engine is deliberately absent from CHAT_MODELS.
+pub const BONSAI_MODEL: ChatModel = ChatModel {
+    id: BONSAI_MODEL_ID,
+    name: b"PrismML Ternary Bonsai 2 27B",
+    description: b"Coding only - native editor source generation, updates and repair",
+};
+
+pub const CHAT_MODELS: [ChatModel; 4] = [
     ChatModel {
         id: SYSTEM_ASSISTANT_MODEL_ID,
         name: b"Infinity Dialogue v1",
@@ -102,11 +112,6 @@ pub const CHAT_MODELS: [ChatModel; 5] = [
         name: b"Hermes 3 Llama 3.2 3B",
         description: b"Primary local intent/tools - Q4_K_M - 4K context",
     },
-    ChatModel {
-        id: MINISTRAL_MODEL_ID,
-        name: b"Ministral 3 3B",
-        description: b"Lightweight local CPU - Q4_K_M - 4K context",
-    },
 ];
 
 #[derive(Clone, Copy)]
@@ -115,7 +120,6 @@ pub struct ChatRuntime {
     count: usize,
     turn_id: u64,
     selected_model: ModelId,
-    ministral_ready: bool,
     hermes_ready: bool,
     pub generation_state: GenerationState,
     enabled: bool,
@@ -144,7 +148,6 @@ impl ChatRuntime {
             count: 0,
             turn_id: 0,
             selected_model: HERMES_MODEL_ID,
-            ministral_ready: false,
             hermes_ready: false,
             generation_state: GenerationState::Ready,
             enabled: true,
@@ -302,19 +305,11 @@ impl ChatRuntime {
     // ------------------=
     pub const fn selected_model_ready(&self) -> bool {
         match self.selected_model {
-            MINISTRAL_MODEL_ID => self.ministral_ready,
             HERMES_MODEL_ID => self.hermes_ready,
             _ => true,
         }
     }
 
-    // ------------------------=
-    // FUNC: set_ministral_ready
-    // DESC: Makes the second model ready only after verified native initialization.
-    // ------------------=
-    pub fn set_ministral_ready(&mut self, ready: bool) {
-        self.ministral_ready = ready;
-    }
     // ------------------------=
     // FUNC: set_hermes_ready
     // DESC: Exposes Hermes availability only after pinned native initialization.
@@ -435,9 +430,13 @@ impl ChatRuntime {
 
     // ------------------------=
     // FUNC: select_model_index
-    // DESC: Selects a real installed chat model by bounded registry index.
+    // DESC: Selects a chat model while migrating the retired persisted Ministral index to Hermes; coding models are never chat choices.
     // ------------------=
     pub fn select_model_index(&mut self, index: usize) -> bool {
+        if index == RETIRED_MINISTRAL_CHAT_INDEX {
+            self.selected_model = HERMES_MODEL_ID;
+            return true;
+        }
         let Some(model) = CHAT_MODELS.get(index) else {
             return false;
         };
@@ -639,7 +638,7 @@ impl ChatRuntime {
     // ------------------=
     pub fn submit(&mut self, input: &[u8]) -> bool {
         if !self.selected_model_ready()
-            || matches!(self.selected_model, MINISTRAL_MODEL_ID | HERMES_MODEL_ID)
+            || self.selected_model == HERMES_MODEL_ID
         {
             return false;
         }

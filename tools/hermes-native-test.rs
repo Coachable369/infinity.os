@@ -16,9 +16,9 @@ fn main() {
     let arena = unsafe {
         std::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<u8>(), arena.len() * 16)
     };
-    // Hermes must not be admitted through the existing pinned Qwen loader.
+    // Hermes must not be admitted through the pinned coding-model loader.
     let invalid_arena = Box::leak(vec![0u8; 16].into_boxed_slice());
-    assert!(qwen::service::Service::load(bytes, invalid_arena).is_err());
+    assert!(qwen::service::Service::load_bonsai(bytes, invalid_arena).is_err());
     let mut service = qwen::service::Service::load_hermes(bytes, arena).unwrap();
     // Compare actual tokens for two different user preferences and a subsequent clear.
     let mut prompts = Vec::new();

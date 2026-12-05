@@ -1,4 +1,4 @@
-//! Independent scalar GGUF Q4_K/Q6_K decoding. No host inference library.
+//! Native GGUF scalar and quantized decoding. No host inference library.
 use super::gguf::{Error, Tensor};
 
 // ------------------------=
@@ -109,6 +109,25 @@ pub fn row(tensor: Tensor<'_>, index: usize, output: &mut [f32]) -> Result<(), E
         1 => {
             for (i, value) in output.iter_mut().enumerate() {
                 *value = fp16(&tensor.data[(index * width + i) * 2..]);
+            }
+        }
+        30 => {
+            for (i, value) in output.iter_mut().enumerate() {
+                let at = (index * width + i) * 2;
+                let bits = u16::from_le_bytes([tensor.data[at], tensor.data[at + 1]]);
+                *value = f32::from_bits((bits as u32) << 16);
+            }
+        }
+        142 => {
+            if width % 128 != 0 { return Err(Error::Format); }
+            let start = index * (width / 128) * 34;
+            for (block, chunk) in output.chunks_exact_mut(128).enumerate() {
+                let bytes = &tensor.data[start + block * 34..start + (block + 1) * 34];
+                let scale = fp16(bytes);
+                for (lane, value) in chunk.iter_mut().enumerate() {
+                    let code = (bytes[2 + lane / 4] >> ((lane % 4) * 2)) & 3;
+                    *value = (code as i32 - 1) as f32 * scale;
+                }
             }
         }
         kind @ (12 | 14) => {

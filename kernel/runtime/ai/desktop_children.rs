@@ -306,7 +306,7 @@ impl AiRuntime {
         let mut unclear_name = None;
         let create = crate::ui::app_assistant::editor_compile_intent::create_application(task);
         let engine = if !create && command.is_none() {
-            if !self.native_ready(model) {
+            if model != super::chat::HERMES_MODEL_ID || !self.native_ready(model) {
                 return Err(b"The selected model is unavailable for an agent.");
             }
             let free = self.children.engines.iter().enumerate().position(|(i, e)| {
@@ -322,12 +322,7 @@ impl AiRuntime {
                     .iter()
                     .position(Option::is_none)
                     .ok_or(b"All agent engines are busy.".as_slice())?;
-                let parent = if self.active_native == model {
-                    self.qwen.as_mut()
-                } else {
-                    self.other_native.as_mut()
-                };
-                let child = parent
+                let child = self.qwen.as_mut()
                     .and_then(Service::child_engine)
                     .ok_or(b"The selected model has no free agent cache.".as_slice())?;
                 self.children.engines[i] = Some((model, child));

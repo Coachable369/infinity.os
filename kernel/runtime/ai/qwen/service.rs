@@ -4,11 +4,97 @@ use super::{
     tokenizer::{Entry, Tokenizer},
     transformer::{Engine, Progress, Weights, CONTEXT, KV_FLOATS, WORK_FLOATS},
 };
+// Engines retain independent caches; Hermes continues using its accepted worker path.
+enum NativeEngine {
+    Hermes(Engine<'static, 'static>),
+    Bonsai(super::bonsai::Engine<'static, 'static>),
+}
+impl NativeEngine {
+    // ------------------------=
+    // FUNC: reset
+    // DESC: Clears only the selected model cache.
+    // ------------------=
+    fn reset(&mut self) {
+        match self { Self::Hermes(engine) => engine.reset(), Self::Bonsai(engine) => engine.reset() }
+    }
+    // ------------------------=
+    // FUNC: cancel
+    // DESC: Cancels the selected engine without touching another model.
+    // ------------------=
+    fn cancel(&mut self) {
+        match self { Self::Hermes(engine) => engine.cancel(), Self::Bonsai(engine) => engine.cancel() }
+    }
+    // ------------------------=
+    // FUNC: rewind_prefix
+    // DESC: Rewinds the selected model to its supported reusable prefix.
+    // ------------------=
+    fn rewind_prefix(&mut self, position: usize) {
+        match self { Self::Hermes(engine) => engine.rewind_prefix(position), Self::Bonsai(engine) => engine.rewind_prefix(position) }
+    }
+    // ------------------------=
+    // FUNC: resume_prefix
+    // DESC: Returns the committed prefix safe to reuse for this engine.
+    // ------------------=
+    fn resume_prefix(&mut self) -> usize {
+        match self { Self::Hermes(engine) => engine.resume_prefix(), Self::Bonsai(engine) => engine.resume_prefix() }
+    }
+    // ------------------------=
+    // FUNC: begin
+    // DESC: Begins one bounded model token.
+    // ------------------=
+    fn begin(&mut self, token: u32) -> Result<Progress, Error> {
+        match self { Self::Hermes(engine) => engine.begin(token), Self::Bonsai(engine) => engine.begin(token) }
+    }
+    // ------------------------=
+    // FUNC: begin_with_prediction
+    // DESC: Begins prefill or decoding without redundant vocabulary projections.
+    // ------------------=
+    fn begin_with_prediction(&mut self, token: u32, predict: bool) -> Result<Progress, Error> {
+        match self { Self::Hermes(engine) => engine.begin_with_prediction(token, predict), Self::Bonsai(engine) => engine.begin_with_prediction(token, predict) }
+    }
+    // ------------------------=
+    // FUNC: step
+    // DESC: Advances one cooperative inference slice.
+    // ------------------=
+    fn step(&mut self) -> Result<Progress, Error> {
+        match self { Self::Hermes(engine) => engine.step(), Self::Bonsai(engine) => engine.step() }
+    }
+    // ------------------------=
+    // FUNC: constrained_token
+    // DESC: Selects a token permitted by the application protocol.
+    // ------------------=
+    fn constrained_token(&self, permitted: impl FnMut(u32) -> bool) -> Option<u32> {
+        match self { Self::Hermes(engine) => engine.constrained_token(permitted), Self::Bonsai(engine) => engine.constrained_token(permitted) }
+    }
+    // ------------------------=
+    // FUNC: capacity
+    // DESC: Returns the selected engine's bounded context size.
+    // ------------------=
+    fn capacity(&self) -> usize {
+        match self { Self::Hermes(engine) => engine.capacity, Self::Bonsai(engine) => engine.capacity }
+    }
+    // ------------------------=
+    // FUNC: profile
+    // DESC: Reads the selected engine's timing counters.
+    // ------------------=
+    fn profile(&self) -> super::metrics::Profile {
+        match self { Self::Hermes(engine) => engine.profile, Self::Bonsai(engine) => engine.profile }
+    }
+    // ------------------------=
+    // FUNC: clear_profile
+    // DESC: Clears request timings without changing execution state.
+    // ------------------=
+    fn clear_profile(&mut self) {
+        match self {
+            Self::Hermes(engine) => engine.profile = super::metrics::Profile::new(),
+            Self::Bonsai(engine) => engine.profile = super::metrics::Profile::new(),
+        }
+    }
+}
 pub struct Service {
     spare: &'static mut [u8],
-    ministral: bool,
     hermes: bool,
-    engine: Engine<'static, 'static>,
+    engine: NativeEngine,
     tokenizer: Tokenizer<'static, 'static>,
     prompt: [u32; CONTEXT],
     prompt_count: usize,
@@ -35,6 +121,7 @@ pub struct Service {
     worker_start: [u64; 3],
 }
 pub struct Conversation {
+    hermes: bool,
     prompt: [u32; CONTEXT],
     count: usize,
     desktop_context: bool,
@@ -93,6 +180,7 @@ impl Service {
             return None;
         }
         let saved = Conversation {
+            hermes: self.hermes,
             prompt: self.prompt,
             count: self.prompt_count,
             desktop_context: self.desktop_context,
@@ -108,6 +196,7 @@ impl Service {
     // ------------------=
     pub fn restore_conversation(&mut self, saved: Conversation) {
         self.clear_conversation();
+        if saved.hermes != self.hermes { return; }
         self.prompt = saved.prompt;
         self.prompt_count = saved.count;
         self.desktop_context = saved.desktop_context;
@@ -115,10 +204,10 @@ impl Service {
     }
 
     // ------------------------=
-    // FUNC: load
-    // DESC: Verifies the pinned artifact before binding an exclusively owned boot-reserved arena.
+    // FUNC: load_bonsai
+    // DESC: Loads the pinned coding model into an exclusively owned boot-reserved arena.
     // ------------------=
-    pub fn load(bytes: &'static [u8], arena: &'static mut [u8]) -> Result<Self, Error> {
+    pub fn load_bonsai(bytes: &'static [u8], arena: &'static mut [u8]) -> Result<Self, Error> {
         Self::load_checked(bytes, arena, false)
     }
     // ------------------------=
@@ -138,34 +227,21 @@ impl Service {
         hermes: bool,
     ) -> Result<Self, Error> {
         use sha2::{Digest, Sha256};
-        let ministral = bytes.len() == 2_147_023_008;
         let expected = if hermes {
             [
                 0x91, 0x77, 0x6f, 0xe0, 0xf6, 0xcd, 0x74, 0x83, 0xd9, 0xd5, 0xe0, 0x61, 0x62, 0xfd,
                 0xd1, 0xf8, 0xf0, 0x26, 0x2c, 0x15, 0xce, 0xd2, 0x69, 0x79, 0x1b, 0x4d, 0x96, 0xa6,
                 0x55, 0xe8, 0xa5, 0xa2,
             ]
-        } else if ministral {
-            [
-                0x9e, 0xd1, 0x50, 0xd4, 0x36, 0x7e, 0x68, 0xdf, 0x0a, 0xc8, 0xe1, 0x54, 0x0f, 0x6d,
-                0xdc, 0x65, 0xb4, 0x2d, 0x0e, 0xe2, 0x63, 0x78, 0x32, 0x9d, 0x1e, 0xcb, 0xca, 0x60,
-                0xf9, 0x3f, 0xc5, 0xf8,
-            ]
         } else {
-            return Err(Error::Unsupported);
+            [0x39,0x07,0xdc,0x16,0x58,0xdb,0x1f,0x78,0xa9,0x82,0x6b,0xf8,0xd5,0xbc,0xb8,0xdc,
+             0x65,0xdb,0x0d,0x46,0x63,0x88,0x93,0x7a,0xf5,0x7f,0x22,0x94,0xfa,0xe6,0x2e,0xc1]
         };
-        if (hermes && bytes.len() != 2_019_373_888)
-            || (!hermes && !ministral)
-            || Sha256::digest(bytes).as_slice() != expected
-        {
+        let expected_len = if hermes { 2_019_373_888 } else { 7_206_168_928 };
+        if bytes.len() != expected_len || Sha256::digest(bytes).as_slice() != expected {
             return Err(Error::Format);
         }
         let model = Model::parse(bytes)?;
-        let weights = if hermes {
-            Weights::load_hermes(model)?
-        } else {
-            Weights::load(model)?
-        };
         let count = |key| -> Result<usize, Error> {
             let (kind, mut values) = model.metadata(key)?;
             if kind != 9 || values.u32()? != 8 {
@@ -175,7 +251,7 @@ impl Service {
         };
         let tokens = count(b"tokenizer.ggml.tokens")?;
         let merges = count(b"tokenizer.ggml.merges")?;
-        let floats = KV_FLOATS + WORK_FLOATS;
+        let floats = if hermes { KV_FLOATS + WORK_FLOATS } else { super::bonsai::required_floats() };
         let required = floats
             .checked_mul(4)
             .and_then(|n| n.checked_add((tokens + merges) * core::mem::size_of::<Entry>()))
@@ -190,10 +266,6 @@ impl Service {
         let pointer = arena.as_mut_ptr();
         // SAFETY: arena is exclusively owned for the service lifetime; the checked
         // regions are aligned, disjoint, and remain inside this boot allocation.
-        let kv = unsafe { core::slice::from_raw_parts_mut(pointer.cast::<f32>(), KV_FLOATS) };
-        let work = unsafe {
-            core::slice::from_raw_parts_mut(pointer.add(KV_FLOATS * 4).cast::<f32>(), WORK_FLOATS)
-        };
         let entries = unsafe { pointer.add(floats * 4).cast::<Entry<'static>>() };
         for i in 0..tokens + merges {
             unsafe {
@@ -203,17 +275,22 @@ impl Service {
         let vocabulary = unsafe { core::slice::from_raw_parts_mut(entries, tokens) };
         let merge_index = unsafe { core::slice::from_raw_parts_mut(entries.add(tokens), merges) };
         let tokenizer = Tokenizer::load(model, vocabulary, merge_index)?;
-        let engine = Engine::new(weights, kv, work)?;
-        Ok(Self::from_engine(ministral, hermes, engine, tokenizer, spare, bytes.len() + arena_bytes))
+        let memory = unsafe { core::slice::from_raw_parts_mut(pointer.cast::<f32>(), floats) };
+        let engine = if hermes {
+            let (kv, work) = memory.split_at_mut(KV_FLOATS);
+            NativeEngine::Hermes(Engine::new(Weights::load_hermes(model)?, kv, work)?)
+        } else {
+            NativeEngine::Bonsai(super::bonsai::Engine::new(model, memory)?)
+        };
+        Ok(Self::from_engine(hermes, engine, tokenizer, spare, bytes.len() + arena_bytes))
     }
     // ------------------------=
     // FUNC: from_engine
     // DESC: Initializes a private generation state over an exclusively owned engine.
     // ------------------=
-    fn from_engine(ministral: bool, hermes: bool, engine: Engine<'static, 'static>, tokenizer: Tokenizer<'static, 'static>, spare: &'static mut [u8], allocated: usize) -> Self {
+    fn from_engine(hermes: bool, engine: NativeEngine, tokenizer: Tokenizer<'static, 'static>, spare: &'static mut [u8], allocated: usize) -> Self {
         Self {
             spare,
-            ministral,
             hermes,
             engine,
             tokenizer,
@@ -249,14 +326,16 @@ impl Service {
     pub(crate) fn child_engine(&mut self) -> Option<Self> {
         const CACHE: usize = super::transformer::LAYERS * 768 * super::transformer::KV_WIDTH * 2;
         const BYTES: usize = (CACHE + WORK_FLOATS) * 4;
+        let NativeEngine::Hermes(parent) = &self.engine else { return None; };
+        let weights = parent.weights;
         if self.spare.len() < BYTES { return None; }
         let (arena, remaining) = core::mem::take(&mut self.spare).split_at_mut(BYTES);
         self.spare = remaining;
         // The parent allocation and split boundaries are aligned; each child permanently owns a disjoint region.
         let floats = unsafe { core::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<f32>(), BYTES / 4) };
         let (kv, work) = floats.split_at_mut(CACHE);
-        let engine = Engine::new(self.engine.weights, kv, work).ok()?;
-        Some(Self::from_engine(self.ministral, self.hermes, engine, self.tokenizer, &mut [], BYTES))
+        let engine = Engine::new(weights, kv, work).ok()?;
+        Some(Self::from_engine(true, NativeEngine::Hermes(engine), self.tokenizer, &mut [], BYTES))
     }
     // ------------------------=
     // FUNC: uncertain_spoken_name
@@ -394,7 +473,7 @@ impl Service {
         self.completed = false;
         self.stop_reason = StopReason::None;
         let text = core::str::from_utf8(text).map_err(|_| Error::Format)?;
-        self.engine.profile = super::metrics::Profile::new();
+        self.engine.clear_profile();
         self.worker_start = super::workers::kernel_profile_ns();
         let previous = self.prompt_count;
         self.turn_start = previous;
@@ -403,7 +482,7 @@ impl Service {
             (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
         let changed = self.preferences_key != Some(key);
         let result = self.append_turn(text, changed.then_some(preferences)).and_then(|()| {
-            if self.prompt_count < self.engine.capacity && submission_fits(self.prompt_count,kind) {Ok(())} else {Err(Error::Overflow)}
+            if self.prompt_count < self.engine.capacity() && submission_fits(self.prompt_count,kind) {Ok(())} else {Err(Error::Overflow)}
         });
         if let Err(error) = result {
             self.prompt_count = previous;
@@ -433,7 +512,7 @@ impl Service {
     pub fn profile(&self) -> (super::metrics::Profile, [u64; 3]) {
         let now = super::workers::kernel_profile_ns();
         (
-            self.engine.profile,
+            self.engine.profile(),
             core::array::from_fn(|i| now[i].saturating_sub(self.worker_start[i])),
         )
     }
@@ -442,31 +521,29 @@ impl Service {
     // DESC: Retains prior turns as tokens and bounds the complete conversation to the context window.
     // ------------------=
     fn append_turn(&mut self, text: &str, preferences: Option<&str>) -> Result<(), Error> {
-        if self.ministral {
-            self.control(if self.prompt_count == 0 { b"<s>" } else { b"</s>" })?;
-            self.control(b"[INST]")?;
-        } else {
-            if self.prompt_count != 0 {
-                self.control(b"<|im_end|>")?;
-                self.text("\n")?;
-            }
-            self.control(b"<|im_start|>")?;
-            self.text("user\n")?;
+        if self.prompt_count != 0 {
+            self.control(b"<|im_end|>")?;
+            self.text("\n")?;
         }
+        self.control(b"<|im_start|>")?;
+        self.text("user\n")?;
         if let Some(current) = preferences {
             self.text("Current response preferences (replace previous preferences):\n")?;
             self.text(current)?;
             self.text("\nRequest:\n")?;
         }
         self.text(text)?;
-        if self.ministral {
-            self.control(b"[/INST]")?;
-            return if self.prompt_count < CONTEXT - 1 { Ok(()) } else { Err(Error::Overflow) };
-        }
         self.control(b"<|im_end|>")?;
         self.text("\n")?;
         self.control(b"<|im_start|>")?;
         self.text("assistant\n")?;
+        if !self.hermes {
+            // Official Qwen35 template with enable_thinking=false for source output.
+            self.control(b"<think>")?;
+            self.text("\n\n")?;
+            self.control(b"</think>")?;
+            self.text("\n\n")?;
+        }
         if self.prompt_count >= CONTEXT - 1 {
             return Err(Error::Overflow);
         }
@@ -546,6 +623,11 @@ impl Service {
     // DESC: Reports optional idle prefix work which never blocks a submitted user turn.
     // ------------------=
     pub fn priming(&self) -> bool { self.priming }
+    // ------------------------=
+    // FUNC: pause_idle_prefix
+    // DESC: Parks optional idle prefill at its committed KV prefix before another model borrows the existing matrix queue.
+    // ------------------=
+    pub(crate) fn pause_idle_prefix(&mut self) { self.interrupt_priming(); }
     // ------------------------=
     // FUNC: needs_desktop_prime
     // DESC: Avoids rebuilding personal context on idle ticks once token history exists.
@@ -702,7 +784,7 @@ impl Service {
                 record[..current.len()].copy_from_slice(current);
                 record[current.len()..current.len() + length].copy_from_slice(&candidate[..length]);
                 if decision || record[..current.len() + length].trim_ascii_start().starts_with(b"OS_") {
-                    let end = if self.hermes { 128039 } else { 2 };
+                    let end = if self.hermes { 128039 } else { 248046 };
                     let tokenizer = &self.tokenizer;
                     let mut permitted = |token| {
                         if token == end {
@@ -721,11 +803,11 @@ impl Service {
                 }
             }
         }
-        if (self.ministral && next == 2)
+        if (!self.hermes && (next == 248046 || next == 248044))
             || (self.hermes && next == 128039)
-            || self.prompt_count >= self.engine.capacity
+            || self.prompt_count >= self.engine.capacity()
         {
-            self.completed = (self.ministral && next == 2) || (self.hermes && next == 128039);
+            self.completed = (!self.hermes && (next == 248046 || next == 248044)) || (self.hermes && next == 128039);
             self.stop_reason = if self.completed { StopReason::EndToken } else { StopReason::ContextLimit };
             self.busy = false;
             return Ok(false);

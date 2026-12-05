@@ -97,7 +97,7 @@ pub fn error_message(error: AdviceError) -> &'static [u8] {
     match error {
         AdviceError::Denied=>b"AI advice requires an active signed-in session with chat enabled. Open AI & Voice Settings to enable chat.",
         AdviceError::Busy=>b"The local model or voice conversation is busy. Wait for it to finish, or cancel your active request.",
-        AdviceError::Unavailable=>b"Select an available Hermes or Ministral model in AI & Voice Settings, then retry.",
+        AdviceError::Unavailable=>b"Enable Hermes communication in AI & Voice Settings, then retry.",
         AdviceError::InvalidInput=>b"Enter a nonempty ASCII prompt of at most 4096 bytes.",
         AdviceError::InvalidCommand=>b"Unexpected arguments. Use ai help; use ai ask PROMPT to send literal text.",
         AdviceError::InvalidDecision(weighted::Error::Syntax)=>b"Use one weights= tuple and one scores= matrix. Example: weights=80,20 scores=9,4/4,9.",
@@ -200,7 +200,8 @@ impl AiRuntime {
         if self.execution.busy() || self.app_owner.is_some() || self.application_agent.is_some()
             || self.intelligence_goal.is_some() || self.chat.generation_state == GenerationState::Running
             || self.qwen.as_ref().is_some_and(|service| service.busy()) { return Err(AdviceError::Busy); }
-        if !self.native_ready(self.chat.selected_model()) { return Err(AdviceError::Unavailable); }
+        if self.chat.selected_model() != super::chat::HERMES_MODEL_ID
+            || !self.native_ready(super::chat::HERMES_MODEL_ID) { return Err(AdviceError::Unavailable); }
         let mode = if decision_question(input) { AdviceMode::Decide } else { mode };
         let mut prompt = [0u8; 6144];
         let length = prepare_prompt(mode, input, facts, &mut prompt)?;
@@ -208,10 +209,6 @@ impl AiRuntime {
         let mut context_length = self.hermes_memory.as_ref().map_or(Ok(0), |profile|
             profile.selected_context(input, &mut context[..1536])).map_err(|_| AdviceError::ContextFull)?;
         context_length+=self.recall_memory(owner,self.hermes_session,input,256,&mut context[context_length..]).unwrap_or(0);
-        if self.chat.selected_model() != self.active_native {
-            core::mem::swap(&mut self.qwen, &mut self.other_native);
-            self.active_native = self.chat.selected_model();
-        }
         let submitted_ns = crate::ui::performance::monotonic_ns();
         let service = self.qwen.as_mut().ok_or(AdviceError::Unavailable)?;
         service.submit_personal(&prompt[..length], &context[..context_length], None).map_err(|error|
@@ -252,7 +249,7 @@ impl AiRuntime {
             || self.app_saved.is_some() || self.application_saved.is_some() || self.intelligence_goal.is_some()
             || self.chat.generation_state==GenerationState::Running
             || self.qwen.as_ref().is_some_and(|service|service.busy())
-            || self.other_native.as_ref().is_some_and(|service|service.busy()) {return Err(AdviceError::Busy);}
+            || self.coding.as_ref().is_some_and(|service|service.busy()) {return Err(AdviceError::Busy);}
         #[cfg(target_os="none")]
         if !audio_reset_allowed(turn) {
             return Err(AdviceError::Busy);

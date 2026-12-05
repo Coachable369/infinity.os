@@ -1,5 +1,7 @@
 //! GGUF byte-level BPE with explicit merge ranks and caller-owned indexes.
 use super::gguf::{Error, Model};
+#[path = "tokenizer_unicode.rs"]
+mod unicode;
 
 #[derive(Clone, Copy)]
 pub struct Entry<'a> {
@@ -13,6 +15,7 @@ pub struct Tokenizer<'a, 'b> {
     merges: &'b [Entry<'a>],
     tekken: bool,
     llama: bool,
+    qwen35: bool,
 }
 impl<'a, 'b> Tokenizer<'a, 'b> {
     // ------------------------=
@@ -46,7 +49,7 @@ impl<'a, 'b> Tokenizer<'a, 'b> {
         }
         let (_, mut pre) = model.metadata(b"tokenizer.ggml.pre")?;
         let pre = pre.string()?;
-        if pre != b"tekken" && pre != b"llama-bpe" {
+        if pre != b"tekken" && pre != b"llama-bpe" && pre != b"qwen35" {
             return Err(Error::Unsupported);
         }
         Ok(Self {
@@ -54,6 +57,7 @@ impl<'a, 'b> Tokenizer<'a, 'b> {
             merges,
             tekken: pre == b"tekken",
             llama: pre == b"llama-bpe",
+            qwen35: pre == b"qwen35",
         })
     }
     // ------------------------=
@@ -81,7 +85,9 @@ impl<'a, 'b> Tokenizer<'a, 'b> {
         let mut used = 0;
         let mut remaining = text;
         while !remaining.is_empty() {
-            let length = if self.tekken {
+            let length = if self.qwen35 {
+                qwen35_piece_length(remaining)
+            } else if self.tekken {
                 tekken_piece_length(remaining)?
             } else if self.llama && remaining.chars().next().is_some_and(char::is_numeric) {
                 remaining
@@ -299,6 +305,79 @@ fn piece_length(text: &str) -> usize {
     }
 }
 
+// ------------------------=
+// FUNC: qwen35_piece_length
+// DESC: Implements the official Qwen35 Unicode-aware pretokenizer without changing Hermes segmentation.
+// ------------------=
+fn qwen35_piece_length(text: &str) -> usize {
+    let mut chars = text.char_indices();
+    let (_, first) = chars.next().unwrap();
+    if first == '\'' {
+        for suffix in ["s", "t", "re", "ve", "m", "ll", "d"] {
+            if text
+                .get(1..1 + suffix.len())
+                .is_some_and(|v| v.eq_ignore_ascii_case(suffix))
+            {
+                return 1 + suffix.len();
+            }
+        }
+    }
+    let letter = |c: char| matches!(unicode::category(c), 1 | 2);
+    let number = |c: char| unicode::category(c) == 3;
+    let mut length = first.len_utf8();
+    let second = chars.clone().next().map(|(_, c)| c);
+    if letter(first)
+        || (first != '\r' && first != '\n' && unicode::category(first) != 1 && !number(first) && second.is_some_and(letter))
+    {
+        for (at, c) in chars {
+            if !letter(c) {
+                break;
+            }
+            length = at + c.len_utf8();
+        }
+        return length;
+    }
+    if number(first) {
+        return length;
+    }
+    let punctuation = |c: char| !c.is_whitespace() && !letter(c) && !number(c);
+    if punctuation(first) || (first == ' ' && second.is_some_and(punctuation)) {
+        let mut newline = false;
+        for (at, c) in chars {
+            if c == '\r' || c == '\n' {
+                newline = true;
+            } else if newline || !punctuation(c) {
+                break;
+            }
+            length = at + c.len_utf8();
+        }
+        return length;
+    }
+    let mut last_newline = if first == '\r' || first == '\n' {
+        length
+    } else {
+        0
+    };
+    let mut last_start = 0;
+    for (at, c) in chars {
+        if !c.is_whitespace() {
+            break;
+        }
+        last_start = at;
+        length = at + c.len_utf8();
+        if c == '\r' || c == '\n' {
+            last_newline = length;
+        }
+    }
+    if last_newline != 0 {
+        last_newline
+    } else if length < text.len() && last_start > 0 {
+        last_start
+    } else {
+        length
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -355,6 +434,7 @@ mod tests {
                 merges: &merges,
                 tekken,
                 llama: !tekken,
+                qwen35: false,
             };
             let mut ids = [u32::MAX; 4];
             assert_eq!(tokenizer.encode("');", &mut ids), Ok(1));

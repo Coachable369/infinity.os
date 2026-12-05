@@ -40,7 +40,7 @@ Use these commands:
   `build/test-media/InfinityOS-aarch64-qemu-models.bootmedia` and its SHA-256,
   leaving the canonical release ISOs and checksum index unchanged. It uses the
   shared native implementation linked for QEMU RAM, with the same Hermes and
-  Ministral payload, loader, audio, kernel-byte and full-bundle parity gates.
+  Bonsai payload, loader, audio, kernel-byte and full-bundle parity gates.
 - `./build-kit tests`
 - `./build-kit studio`
 - `./build-kit run <executable> [arguments...]`
@@ -74,8 +74,14 @@ For isolated generated-application acceptance after that profile succeeds:
   build/acceptance/generated-arm-01
 ```
 
-The harness creates a private sparse 32 GiB disk and a 12 GiB guest, installs the
-tested media, then cold-boots without its ISO. It never changes a VirtualBox VM.
+The model-inclusive harness creates a private sparse 32 GiB disk and defaults to
+16 GiB RAM for installed text-only testing; existing focused source-workflow and
+widget modes retain 20 GiB. The 16 GiB minimum is provisional: measured installed
+boot and inference acceptance remain pending, and optional image inference is
+outside this budget. It installs the tested media, then cold-boots without its ISO.
+It never changes a VirtualBox VM. The current user's 22,480 MiB / 8 CPU VM is
+unchanged. See [Bonsai boot budgets](native-bonsai.md) for the separate x86 live
+installer preload requirement; 16 GiB does not promise that every x86 ISO fits.
 Supply `--application-case <repository-local JSON>` for independent domain
 assertions; generation, compilation and launch alone are not game/app correctness
 evidence. Test media is not a full release claim. Keep generation probes and this

@@ -1,4 +1,4 @@
-//! Real pinned Hermes decision followed by an actual registry-mediated application state transition.
+//! Real Hermes communication and Bonsai coding through registry-mediated application state transitions.
 #[path="../kernel/runtime/mod.rs"] mod runtime;
 #[path="storage.rs"] mod storage;
 #[path="../kernel/ui/mod.rs"] mod ui;
@@ -15,10 +15,43 @@ fn output_text(_: &[u8]) {}
 use runtime::ai::{application,application_host,qwen,AiRuntime};
 use application::*;
 // ------------------------=
+// FUNC: model_input
+// DESC: Maps pinned model bytes read-only and owns a separately aligned arena for the host process lifetime.
+// ------------------=
+fn model_input(path:&str,arena_mib:usize)->(&'static [u8],&'static mut [u8]) {
+    use std::os::fd::AsRawFd;
+    // Supported macOS/Linux hosts use a 64-bit off_t; PROT_READ=1, MAP_PRIVATE=2.
+    unsafe extern "C" {
+        fn mmap(address:*mut core::ffi::c_void,length:usize,protection:core::ffi::c_int,
+            flags:core::ffi::c_int,fd:core::ffi::c_int,offset:i64)->*mut core::ffi::c_void;
+    }
+    let file=std::fs::File::open(path).unwrap();
+    let length=usize::try_from(file.metadata().unwrap().len()).unwrap();
+    assert!(length>0 && length<=isize::MAX as usize);
+    // SAFETY: the read-only file descriptor covers length bytes; the OS chooses the address.
+    let mapping=unsafe{mmap(core::ptr::null_mut(),length,1,2,file.as_raw_fd(),0)};
+    assert_ne!(mapping as isize,-1,"Model mapping failed: {}",std::io::Error::last_os_error());
+    // SAFETY: retain the immutable file mapping until process exit. Closing the descriptor
+    // does not invalidate it; no service can mutate these pinned model bytes.
+    let bytes=unsafe{core::slice::from_raw_parts(mapping.cast::<u8>(),length)};
+    let arena=Box::leak(vec![0u128;arena_mib*1024*1024/16].into_boxed_slice());
+    // SAFETY: the leaked u128 allocation is aligned and exclusively owned by this service.
+    let arena=unsafe{std::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<u8>(),arena.len()*16)};
+    (bytes,arena)
+}
+// ------------------------=
 // FUNC: main
 // DESC: Verifies the real shared inference service selects and executes a legal semantic move; this is host evidence, not guest proof.
 // ------------------=
 fn main() {
+    let worker_count=match std::env::var("INFINITY_AI_TEST_WORKERS") {
+        Ok(value)=>match value.as_bytes() {
+            [count @ b'1'..=b'8']=>usize::from(*count-b'0'),
+            _=>panic!("INFINITY_AI_TEST_WORKERS must be an integer from 1 through 8"),
+        },
+        Err(std::env::VarError::NotPresent)=>4,
+        Err(_)=>panic!("INFINITY_AI_TEST_WORKERS must be valid Unicode containing 1 through 8"),
+    };
     if std::env::args().any(|value|value=="--export-generation-prompt")
         && !std::env::args().any(|value|value=="--repair-runtime-source") {
         generation_probe::export_generation_prompt().unwrap();
@@ -31,28 +64,31 @@ fn main() {
     source_reserve_boundaries();
     if std::env::args().any(|value|value=="--preview-only") {return;}
     let arguments:Vec<_>=std::env::args().collect();
+    let generating=arguments.iter().any(|value|matches!(value.as_str(),
+        "--generate"|"--repair"|"--repair-current"|"--repair-runtime-source"|"--admission-only"));
+    let default_model=if generating {"bonsai"} else {"hermes"};
     let selected=arguments.iter().position(|value|value=="--model")
-        .map(|index|arguments.get(index+1).expect("--model requires hermes or ministral").as_str()).unwrap_or("hermes");
-    assert!(matches!(selected,"hermes"|"ministral"),"--model requires hermes or ministral");
-    assert!(selected=="hermes" || arguments.iter().any(|value|value=="--generate"),"Alternate model comparison currently requires --generate");
-    let path=if selected=="ministral" {"model-cache/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf"}
-        else {"model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf"};
-    let bytes=Box::leak(std::fs::read(path).unwrap().into_boxed_slice());
-    let arena=Box::leak(vec![0u128;1280*1024*1024/16].into_boxed_slice());
-    let arena=unsafe{std::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<u8>(),arena.len()*16)};
+        .map(|index|arguments.get(index+1).expect("--model requires hermes or bonsai").as_str()).unwrap_or(default_model);
+    assert_eq!(selected,default_model,"Generation requires Bonsai; ordinary application interaction requires Hermes");
     let mut ai=Box::new(AiRuntime::new());
-    let model=if selected=="ministral" {
-        assert!(ai.load_ministral(bytes,arena));runtime::ai::chat::MINISTRAL_MODEL_ID
-    } else {assert!(ai.load_hermes(bytes,arena));runtime::ai::chat::HERMES_MODEL_ID};
+    let (bytes,arena)=model_input("model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf",1600);
+    assert!(ai.load_hermes(bytes,arena));
     ai.bind_chat_owner([1;16]);
-    let index=runtime::ai::chat::CHAT_MODELS.iter().position(|entry|entry.id==model).unwrap();
-    assert!(ai.chat.select_model_index(index));
+    assert!(ai.native_ready(runtime::ai::chat::HERMES_MODEL_ID));
+    assert!(!ai.native_ready(runtime::ai::chat::BONSAI_MODEL_ID));
+    assert!(ai.submit_app_source(2,b"Create an application.").is_err());
+    assert_eq!(ai.app_generation_model(),None);
+    assert_eq!(ai.app_turn_owner(),None);
+    let (bytes,arena)=model_input("model-cache/Ternary-Bonsai-2-27B-PQ2_0.gguf",1280);
+    assert!(ai.load_bonsai(bytes,arena));
+    assert_eq!(ai.chat.selected_model(),runtime::ai::chat::HERMES_MODEL_ID);
+    assert!(ai.native_ready(runtime::ai::chat::BONSAI_MODEL_ID));
     source_reserve_releases_lease(&mut ai);
     context_limit_continuation_boundary(&mut ai);
     if arguments.iter().any(|value|value=="--admission-only") {return;}
-    let workers:Vec<_>=(0..4).map(|id|std::thread::spawn(move||unsafe{qwen::workers::run_host_worker(id)})).collect();
+    let workers:Vec<_>=(0..worker_count).map(|id|std::thread::spawn(move||unsafe{qwen::workers::run_host_worker(id)})).collect();
     let start=std::time::Instant::now();
-    while qwen::workers::online()!=4 {assert!(start.elapsed().as_secs()<10);std::thread::yield_now();}
+    while qwen::workers::online()!=worker_count {assert!(start.elapsed().as_secs()<10);std::thread::yield_now();}
     if arguments.iter().any(|value|value=="--repair-runtime-source") {
         let result=generation_probe::run_runtime_repair(&mut ai);
         unsafe {qwen::workers::stop_host_workers();}
@@ -157,6 +193,7 @@ fn source_reserve_releases_lease(ai:&mut AiRuntime) {
     assert_eq!(ai.app_turn_owner(),None);
     assert!(ai.submit_app_turn(1,b"Say hello.").is_ok());
     assert_eq!(ai.app_turn_owner(),Some(1));
+    assert_eq!(ai.app_generation_model(),Some(runtime::ai::chat::HERMES_MODEL_ID));
     ai.cancel_app_turn();assert_eq!(ai.app_turn_owner(),None);
     let request=b"Create a calendar app";
     let mut panel=ui::app_assistant::Panel::new();
@@ -167,6 +204,8 @@ fn source_reserve_releases_lease(ai:&mut AiRuntime) {
     ui::app_assistant::write(2,panel);
     assert!(ai.submit_app_source(2,&prompt[..length]).is_ok());
     assert_eq!(ai.app_turn_owner(),Some(2));
+    assert_eq!(ai.app_generation_model(),Some(runtime::ai::chat::BONSAI_MODEL_ID));
+    assert_eq!(ai.chat.selected_model(),runtime::ai::chat::HERMES_MODEL_ID);
     ai.cancel_app_turn();assert_eq!(ai.app_turn_owner(),None);
     for diagnostics in [b"".as_slice(),b"source.c:1:25: error: expected ';' after return statement"] {
         let mut repair=ui::app_assistant::Panel::new();
@@ -195,7 +234,8 @@ fn context_limit_continuation_boundary(ai:&mut AiRuntime) {
     ai.prime_desktop_context();
     let (tokens,desktop)=ai.acceptance_native_context().unwrap();
     let saved_tokens=tokens.to_vec();
-    assert_eq!(!saved_tokens.is_empty(),ai.chat.selected_model()==runtime::ai::chat::HERMES_MODEL_ID);
+    assert!(!saved_tokens.is_empty());
+    assert_eq!(ai.chat.selected_model(),runtime::ai::chat::HERMES_MODEL_ID);
     for oversized in [false,true] {
         let request=b"create a graphical notes app in Python";
         let route=ai.route_application_request(2,request).unwrap();
@@ -239,7 +279,9 @@ fn context_limit_continuation_boundary(ai:&mut AiRuntime) {
         } else {
             assert_eq!(panel.generation,GenerationStatus::Running);
             assert_eq!(ai.app_turn_owner(),Some(2));
-            assert_eq!(ai.acceptance_app_lease_state(),(Some(goal),Some(started),true,true));
+            // Bonsai owns the continuation; Hermes history stays parked, not borrowed.
+            assert_eq!(ai.acceptance_app_lease_state(),(Some(goal),Some(started),false,true));
+            assert_eq!(ai.app_generation_model(),Some(runtime::ai::chat::BONSAI_MODEL_ID));
             assert!(ai.app_generation_progress().unwrap().prompt_tokens>0);
         }
         assert!(ai.cancel_chat());
@@ -352,7 +394,7 @@ fn repair_compiler(compiler:&str, builtin_include:&std::path::Path)->std::proces
 
 // ------------------------=
 // FUNC: compiler_repair_probe
-// DESC: Feeds a real Clang failure to Hermes through the production repair prompt, compiles its correction, and checks executable behavior rather than prose.
+// DESC: Feeds a real Clang failure to Bonsai through the production repair prompt, compiles its correction, and checks executable behavior rather than prose.
 // ------------------=
 fn compiler_repair_probe(ai:&mut AiRuntime) {
     use ui::app_assistant::{Panel,GenerationStatus};
@@ -389,7 +431,10 @@ fn compiler_repair_probe(ai:&mut AiRuntime) {
     ai.submit_app_source(2,&prompt[..length]).unwrap();
     let started=std::time::Instant::now();
     let mut last=Vec::new();
-    while ai.app_turn_owner().is_some() && started.elapsed().as_secs()<300 {ai.poll_qwen();if !ai.acceptance_native_output().is_empty(){last=ai.acceptance_native_output().to_vec();}}
+    while ai.app_turn_owner().is_some() && started.elapsed().as_secs()<300 {
+        ai.poll_qwen();
+        if ai.app_turn_owner()==Some(2) && !ai.acceptance_native_output().is_empty(){last=ai.acceptance_native_output().to_vec();}
+    }
     assert!(ai.app_turn_owner().is_none());
     std::fs::write("build/application-repair-model-output.txt",&last).unwrap();
     let panel=ui::app_assistant::read(2);assert_eq!(panel.generation,GenerationStatus::Complete,"{}",String::from_utf8_lossy(&panel.response[..panel.response_len]));
@@ -488,6 +533,10 @@ fn buffered_source_preview() {
 // ------------------=
 fn prefill_progress(ai:&mut AiRuntime) {
     ai.submit_app_turn(1,b"Read this context before answering: a document editor exposes typed insertion actions with an object reference, a position, and bounded UTF-8 text. Explain the purpose in one short sentence.").unwrap();
+    // Mirror the controller's post-admission transition before polling the app lease.
+    let mut panel=ui::app_assistant::read(1);
+    panel.generation=ui::app_assistant::GenerationStatus::Running;
+    ui::app_assistant::write(1,panel);
     let initial=ai.acceptance_native_progress();
     let started=std::time::Instant::now();
     loop {

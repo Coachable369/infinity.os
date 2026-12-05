@@ -63,8 +63,8 @@ impl AiRuntime {
     pub fn submit_remote_advice(&mut self,owner:[u8;16],session:[u8;16],model:ModelId,input:&[u8],mode:AdviceMode,facts:Option<Facts>)->Result<u64,AdviceError> {
         if !authorized(owner,session){return Err(AdviceError::Denied);}
         if self.app_owner.is_some()||self.execution.busy()||self.application_agent.is_some()||self.intelligence_goal.is_some()
-            ||self.chat.generation_state==GenerationState::Running||self.qwen.as_ref().is_some_and(|s|s.busy())||self.other_native.as_ref().is_some_and(|s|s.busy()){return Err(AdviceError::Busy);}
-        if !matches!(model,super::chat::HERMES_MODEL_ID|super::chat::MINISTRAL_MODEL_ID)||!self.native_ready(model){return Err(AdviceError::Unavailable);}
+            ||self.chat.generation_state==GenerationState::Running||self.qwen.as_ref().is_some_and(|s|s.busy())||self.coding.as_ref().is_some_and(|s|s.busy()){return Err(AdviceError::Busy);}
+        if model!=super::chat::HERMES_MODEL_ID||!self.native_ready(model){return Err(AdviceError::Unavailable);}
         let mut prompt=[0u8;6144];let mode=if text_request::decision_question(input){AdviceMode::Decide}else{mode};
         let length=text_request::prepare_prompt(mode,input,facts,&mut prompt)?;
         let mut memory_context=[0;256];
@@ -72,7 +72,6 @@ impl AiRuntime {
         let existing=self.remote_advice.find(owner,session);
         let index=existing.or_else(||self.remote_advice.sessions.iter().position(|s|s.turn==0||!authorized(s.owner,s.session))).ok_or(AdviceError::Busy)?;
         if self.remote_advice.next_turn==u64::MAX{return Err(AdviceError::ContextFull);}
-        if model!=self.active_native{core::mem::swap(&mut self.qwen,&mut self.other_native);self.active_native=model;}
         let service=self.qwen.as_mut().ok_or(AdviceError::Unavailable)?;
         let saved=service.suspend_conversation().ok_or(AdviceError::Busy)?;
         let reuse=existing==Some(index)&&self.remote_advice.sessions[index].model==model;
@@ -88,6 +87,7 @@ impl AiRuntime {
         let slot=&mut self.remote_advice.sessions[index];slot.owner=owner;slot.session=session;slot.model=model;slot.turn=turn;slot.state=GenerationState::Running;slot.output.fill(0);slot.length=0;
         self.remote_advice.active=Some(index);self.remote_advice.saved=Some(saved);self.remote_advice.saved_epoch=self.remote_advice.local_epoch;
         let now=crate::ui::performance::monotonic_ns();self.remote_advice.started=now;self.remote_advice.progress=now;self.remote_advice.tokens=service.progress_tokens();
+        self.app_model=super::ApplicationModel::Hermes;
         self.app_owner=Some(OWNER);self.app_workflow_goal=None;
         Ok(turn)
     }

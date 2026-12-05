@@ -46,7 +46,9 @@ static uint64_t EFIAPI payload_read(uint32_t kind, uint64_t offset, size_t lengt
 static void cache_install_payloads(EFI_SYSTEM_TABLE *system, InfinityBootInfo *info) {
     uint64_t total = 0;
     for (uint32_t kind = 0; kind < 2; ++kind) {
-        for (uint32_t part = 0; part < PAYLOAD_PARTS; ++part) {
+        const uint32_t part_limit = kind == 0 ? PAYLOAD_ESP_PARTS : PAYLOAD_KERNEL_PARTS;
+        uint32_t part = 0;
+        for (; part < part_limit; ++part) {
             uint8_t probe;
             if (payload_read(kind, (uint64_t)part * PAYLOAD_PART_BYTES, 1, &probe)) break;
             uint8_t metadata[512];
@@ -55,7 +57,7 @@ static void cache_install_payloads(EFI_SYSTEM_TABLE *system, InfinityBootInfo *i
             if (payload_file->get_info(payload_file, &guid, &size, metadata) != EFI_SUCCESS || size < 16)
                 fail(system, L"Invalid payload metadata\r\n", "Invalid payload metadata\n");
             uint64_t bytes = read_u64(metadata + 8);
-            if (!bytes || bytes > PAYLOAD_PART_BYTES || total + bytes > UINT64_C(8) * 1024 * 1024 * 1024)
+            if (!bytes || bytes > PAYLOAD_PART_BYTES || total > PAYLOAD_TOTAL_BYTES - bytes)
                 fail(system, L"Installer payload exceeds bounds\r\n", "Installer payload exceeds bounds\n");
             uint64_t address = (uint64_t)IDENTITY_MAP_GIB * 1024 * 1024 * 1024 - 1;
             if (system->boot_services->allocate_pages(EFI_ALLOCATE_MAX_ADDRESS, EFI_LOADER_DATA,
@@ -70,8 +72,13 @@ static void cache_install_payloads(EFI_SYSTEM_TABLE *system, InfinityBootInfo *i
             }
             payload_cache[kind][part] = (PayloadPart){(const uint8_t *)(uintptr_t)address, bytes};
             total += bytes;
-            if (bytes < PAYLOAD_PART_BYTES) break;
+            if (bytes < PAYLOAD_PART_BYTES) { ++part; break; }
         }
+        /* Reject an over-limit stream or a shard after a short tail; never
+         * hand a silently truncated installation image to the kernel. */
+        uint8_t extra;
+        if (payload_read(kind, (uint64_t)part * PAYLOAD_PART_BYTES, 1, &extra) == 0)
+            fail(system, L"Installer payload exceeds bounds\r\n", "Installer payload has excess shards\n");
     }
     if (total) info->payload_bridge = (uint64_t)(uintptr_t)payload_cached_read;
 }
@@ -100,10 +107,11 @@ static void prepare_payloads(EFI_HANDLE image, EFI_SYSTEM_TABLE *system, Infinit
         fail(system, L"Invalid native model payload\r\n", "Invalid native model payload\n");
     const uint8_t second_model = payload_read(3, 0, sizeof(probe), probe) == 0;
     if (second_model && !equal_bytes(probe, (const uint8_t *)"GGUF", 4))
-        fail(system, L"Invalid Ministral model payload\r\n", "Invalid Ministral model payload\n");
+        fail(system, L"Invalid Bonsai model payload\r\n", "Invalid Bonsai model payload\n");
     const uint64_t primary_bytes = UINT64_C(2019373888);
-    const uint64_t model_bytes = primary_bytes + (second_model ? UINT64_C(2147023008) : 0);
-    const uint64_t work_bytes = UINT64_C(1600) * 1024 * 1024 * (1 + second_model);
+    const uint64_t model_bytes = primary_bytes + (second_model ? UINT64_C(7206168928) : 0);
+    /* Preserve Hermes capacity; Bonsai owns a separate 1280 MiB arena. */
+    const uint64_t work_bytes = (UINT64_C(1600) + (second_model ? UINT64_C(1280) : 0)) * 1024 * 1024;
     uint64_t model = 0, work = 0;
     uint32_t allocation_type = EFI_ALLOCATE_ANY_PAGES;
 #if !defined(INFINITY_AARCH64)
@@ -115,7 +123,7 @@ static void prepare_payloads(EFI_HANDLE image, EFI_SYSTEM_TABLE *system, Infinit
         system->boot_services->allocate_pages(allocation_type, EFI_LOADER_DATA,
             (size_t)(work_bytes / PAGE_SIZE), &work) != EFI_SUCCESS)
         fail(system, L"Native models require more available RAM\r\n", "Native model arena allocation failed\n");
-    serial_write("[BOOT] loading native Hermes and optional Ministral payloads\n");
+    serial_write("[BOOT] loading native Hermes and optional Bonsai payloads\n");
     for (uint64_t offset = 0; offset < model_bytes;) {
         size_t count = 1024 * 1024;
         uint32_t kind = offset < primary_bytes ? 4 : 3;

@@ -13472,10 +13472,15 @@ impl ConsoleRuntime {
         use crate::runtime::ai::{model::LOCAL_INTENT_MODEL_ID, types::DataLocality};
         for (alias, id) in [
             (b"hermes".as_slice(), crate::runtime::ai::chat::HERMES_MODEL_ID),
-            (b"ministral".as_slice(), crate::runtime::ai::chat::MINISTRAL_MODEL_ID),
+            (b"bonsai".as_slice(), crate::runtime::ai::chat::BONSAI_MODEL_ID),
         ] {
             for prefix in [b"model inspect ".as_slice(), b"model select ", b"model test ", b"model bench "] {
                 if command.strip_prefix(prefix) != Some(alias) { continue; }
+                if id == crate::runtime::ai::chat::BONSAI_MODEL_ID && prefix != b"model inspect " {
+                    self.output.fail(crate::runtime::console_execution::Diagnostic::Unsupported);
+                    self.output.write_line(b"Bonsai is coding-only. Request source generation, updates or repair in the editor; Hermes handles chat and advice.");
+                    return true;
+                }
                 if self.output.remote.is_some() && prefix!=b"model inspect " {
                     if !self.workplace_authorized(false)||!self.ai_chat_allowed(){self.output.fail(crate::runtime::console_execution::Diagnostic::Denied);return true;}
                     if !crate::runtime::ai::with_ai_runtime(|ai|ai.native_ready(id)){
@@ -13488,8 +13493,12 @@ impl ConsoleRuntime {
                     return true;
                 }
                 crate::runtime::ai::with_ai_runtime(|ai| {
-                    let entry = crate::runtime::ai::chat::CHAT_MODELS.iter().position(|m| m.id == id).unwrap();
-                    let metadata = crate::runtime::ai::chat::CHAT_MODELS[entry];
+                    let metadata = if id == crate::runtime::ai::chat::BONSAI_MODEL_ID {
+                        crate::runtime::ai::chat::BONSAI_MODEL
+                    } else {
+                        let Some(model) = crate::runtime::ai::chat::CHAT_MODELS.iter().find(|m| m.id == id) else { return; };
+                        *model
+                    };
                     self.output.write_line(metadata.name);
                     self.output.write_line(metadata.description);
                     self.output.write_line(if ai.native_ready(id) { b"Loaded: local CPU" } else { b"Unloaded / not installed" });
@@ -13504,6 +13513,7 @@ impl ConsoleRuntime {
                             self.output.write_line(b"Composer is not empty; test not started.");
                         } else {
                             if prefix == b"model bench " && !ai.reset_native_benchmark() { return; }
+                            let Some(entry) = crate::runtime::ai::chat::CHAT_MODELS.iter().position(|m| m.id == id) else { return; };
                             ai.chat.select_model_index(entry);
                             if prefix == b"model test " || prefix == b"model bench " {
                                 for byte in b"hello" { ai.chat.push_input(*byte); }
@@ -13596,7 +13606,9 @@ impl ConsoleRuntime {
                 for index in 0..ai.models.count() {
                     if let Some(model) = ai.models.nth(index) {
                         self.output.write_segments(&[
-                            crate::runtime::ai::chat::CHAT_MODELS.iter().find(|entry| entry.id == model.id).map_or(b"Local model".as_slice(), |entry| entry.name),
+                            if model.id == crate::runtime::ai::chat::BONSAI_MODEL_ID {
+                                b"PrismML Ternary Bonsai 2 27B (coding only)"
+                            } else {crate::runtime::ai::chat::CHAT_MODELS.iter().find(|entry| entry.id == model.id).map_or(b"Local model".as_slice(), |entry| entry.name)},
                             b"  provider=local  state=",
                             if model.install_state
                                 == crate::runtime::ai::types::InstallState::Loaded

@@ -14,8 +14,11 @@ from iso_fat import fat_image
 
 ROOT = Path(__file__).resolve().parent.parent
 CHUNK_BYTES = 512 * 1024 * 1024
+# Shared packaging contract with payload_cache.h and qwen-pack.rs.
+INSTALL_ESP_PARTS = 64
+INSTALL_KERNEL_PARTS = 3
 MODELS = (
-    (3, 2_147_023_008, "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8"),
+    (3, 7_206_168_928, "3907dc1658db1f78a9826bf8d5bcb8dc65db0d466388937af57f2294fae62ec1"),
     (4, 2_019_373_888, "91776fe0f6cd7483d9d5e06162fdd1f8f0262c15ced269791b4d96a655e8a5a2"),
 )
 MEDIA = {
@@ -101,14 +104,19 @@ def stream_member(image: Path, member: str, sink) -> tuple[bool, int, str]:
 # ------------------=
 def reassemble_installed_esp(live_esp: Path, installed_esp: Path) -> None:
     parts = 0
+    previous_length = CHUNK_BYTES
     with installed_esp.open("wb") as target:
         while True:
             member = f"::/EFI/INFINITY/PAYLOAD/P0-{parts:03}.BIN"
             present, length, _ = stream_member(live_esp, member, target)
             if not present:
+                if length:
+                    raise RuntimeError(f"unreadable installed-image shard {parts}")
                 break
-            if length == 0 or (parts > 0 and length > CHUNK_BYTES):
+            if (parts >= INSTALL_ESP_PARTS or not 0 < length <= CHUNK_BYTES
+                    or previous_length != CHUNK_BYTES):
                 raise RuntimeError(f"invalid installed-image shard {parts}")
+            previous_length = length
             parts += 1
     if parts == 0:
         raise RuntimeError("ISO has no installed System Generation payload")
@@ -137,12 +145,34 @@ def verify_model(installed_esp: Path, slot: int, expected_bytes: int, expected_h
                 break
             digest.update(block)
             length += len(block)
-        if process.wait() != 0 or length == 0:
+        if process.wait() != 0 or length != min(CHUNK_BYTES, expected_bytes - total):
             raise RuntimeError(f"missing native model slot {slot} shard {part}")
         total += length
         part += 1
     if total != expected_bytes or digest.hexdigest() != expected_hash:
         raise RuntimeError(f"native model slot {slot} failed full-content verification")
+    extra = subprocess.run(
+        ["mtype", "-i", str(installed_esp), f"::/EFI/INFINITY/PAYLOAD/P{slot}-{part:03}.BIN"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    if extra.returncode == 0:
+        raise RuntimeError(f"native model slot {slot} has excess shards")
+
+
+# ------------------------=
+# FUNC: verify_model_notices
+# DESC: Requires exact Bonsai and Unicode tokenizer notice bytes in the installed generation.
+# ------------------=
+def verify_model_notices(installed_esp: Path) -> None:
+    for source, name in (
+        ("Bonsai-Apache-2.0.txt", "BONSAI-LICENSE.txt"),
+        ("Bonsai-NOTICE.txt", "BONSAI-NOTICE.txt"),
+        ("Unicode-Tokenizer-LICENSE.txt", "UNICODE-TOKENIZER-LICENSE.txt"),
+    ):
+        actual = subprocess.check_output(
+            ["mtype", "-i", str(installed_esp), f"::/EFI/INFINITY/PAYLOAD/{name}"])
+        if actual != (ROOT / "docs/licenses" / source).read_bytes():
+            raise RuntimeError(f"installed model notice differs: {name}")
 
 
 # ------------------------=
@@ -210,7 +240,8 @@ def verify_precision_artwork(live_esp: Path, installed_esp: Path,
                 if part == 0 or length:
                     raise RuntimeError(f"missing or unreadable kernel artifact: {member}")
                 break
-            if not length or (installed and (length > CHUNK_BYTES or previous_length != CHUNK_BYTES)):
+            if not length or (installed and (part >= INSTALL_KERNEL_PARTS
+                    or length > CHUNK_BYTES or previous_length != CHUNK_BYTES)):
                 raise RuntimeError(f"invalid kernel artifact extent: {member}")
             previous_length = length
             part += 1
@@ -253,6 +284,7 @@ def verify_iso(iso: Path) -> None:
         verify_boot_loader(iso, live_esp, installed_esp, work)
         for model in MODELS:
             verify_model(installed_esp, *model)
+        verify_model_notices(installed_esp)
     print(f"PASS: complete native model bundle and live/installed Precision artwork verified in {iso}")
 
 

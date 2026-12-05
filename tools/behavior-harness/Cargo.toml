@@ -216,8 +216,8 @@ name = "milestone-11-compute-test"
 path = "../milestone-11-compute-test.rs"
 
 [[bin]]
-name = "ministral-native-test"
-path = "../ministral-native-test.rs"
+name = "bonsai-native-test"
+path = "../bonsai-native-test.rs"
 
 [[bin]]
 name = "browser-entropy-test"
@@ -250,3 +250,7 @@ path = "../voice-identity-test.rs"
 [[bin]]
 name = "voice-identity-host-test"
 path = "../voice-identity-host-test.rs"
+
+[[bin]]
+name = "bonsai-format-test"
+path = "../bonsai-format-test.rs"

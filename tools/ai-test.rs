@@ -672,23 +672,30 @@ fn desktop_chat() {
         chat.last_response_kind(),
         Some(runtime::ai::generation::ResponseKind::Comparison)
     );
-    assert!(!chat.select_model_index(CHAT_MODELS.len()));
+    assert_eq!(CHAT_MODELS.len(), 4);
+    assert!(!CHAT_MODELS.iter().any(|model| matches!(model.id,
+        runtime::ai::chat::MINISTRAL_MODEL_ID | runtime::ai::chat::BONSAI_MODEL_ID)));
+    assert!(!chat.select_model_index(CHAT_MODELS.len() + 1));
     let before = chat.message_count();
     assert!(chat.select_model_index(3));
     assert_eq!(chat.selected_model(), runtime::ai::chat::HERMES_MODEL_ID);
     assert!(!chat.selected_model_ready());
     assert!(!chat.submit(b"hello"));
     assert_eq!(chat.message_count(), before);
-    assert_eq!(chat.select_next_model(), 4);
-    assert_eq!(chat.selected_model(), runtime::ai::chat::MINISTRAL_MODEL_ID);
+    assert_eq!(chat.select_next_model(), 0);
+    // Old persisted index 4 migrates to Hermes, never to the coding engine.
+    assert!(chat.select_model_index(4));
+    assert_eq!(chat.selected_model(), runtime::ai::chat::HERMES_MODEL_ID);
+    assert_eq!(chat.selected_model_index(), 3);
     assert!(!chat.selected_model_ready());
     assert!(!chat.submit(b"hello"));
     assert_eq!(chat.message_count(), before);
-    chat.set_ministral_ready(true);
+    chat.set_hermes_ready(true);
     assert!(chat.selected_model_ready());
     // A native model never routes through canned local responses, even when ready.
     assert!(!chat.submit(b"hello"));
     assert_eq!(chat.select_next_model(), 0);
+    chat.set_hermes_ready(false);
     assert!(chat.select_model_index(3));
     assert_eq!(chat.selected_model(), runtime::ai::chat::HERMES_MODEL_ID);
     assert!(!chat.selected_model_ready());

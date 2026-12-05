@@ -66,8 +66,11 @@ for Qwen and Ministral. Artifact:
 
 Do not interpret 1.37–1.45x kernel throughput as the same tokens/sec gain:
 Q4 work, attention, bandwidth, scheduling and other inference costs remain.
-For a controlled installed test, use an ISO-detached 12 GiB VM, fixed CPU count,
-the same Qwen3-8B Q4_K_M model, 4K context and exact prompt. Reset conversation
+For current Hermes/Bonsai installed text-only tests, use the provisional 16 GiB
+minimum, with measured acceptance pending; see [native Bonsai](native-bonsai.md).
+The following comparison protocol refers to the historical Qwen3-8B artifact:
+use an ISO-detached guest, fixed CPU count, the same Qwen3-8B Q4_K_M model, 4K
+context and exact prompt. Reset conversation
 and KV state between trials, separate cold loading from warm decode, alternate
 baseline/candidate kernels, and collect at least five trials of `ai status`
 token counts/decode duration plus first-token and maximum work-slice metrics.

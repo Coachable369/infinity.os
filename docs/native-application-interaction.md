@@ -5,13 +5,13 @@ general generated-app interaction plan or chess acceptance has passed.
 
 ## Implemented path
 
-`explicit user request → trusted app session → existing local model → validated
+`explicit user request → trusted app session → Hermes → validated
 choice → isolated app syscall → new observation + receipt`
 
 - `kernel/runtime/ai/application.rs`: version-one instance registry. Bindings are
   owner/session/launch-specific; no authority is inherited by a relaunch.
 - `application_host.rs`: BSP-owned adapter for the current native process.
-- `application_agent.rs`: cooperative decision loop using the existing model
+- `application_agent.rs`: cooperative decision loop using the Hermes model
   service. Desktop conversation is suspended/restored, not copied to the app.
 - `application_decision.rs`: bounded prompt and strict choice parser. Model
   output selects a published choice; it cannot supply a syscall number.
@@ -23,6 +23,13 @@ Generated GUI applications are instructed to implement this contract. Explicit
 “create ... and play me” requests carry their original objective through the
 compile lease and authorize an interaction session after launch. Merely creating
 or opening an application does not grant autonomous control.
+
+Source creation, updates, compiler repair and their continuations use a separate
+Bonsai coding service after the existing native editor admission checks. Hermes
+retains communication, intent classification and application control. Bonsai has
+no global chat-selector entry; source generation never changes chat selection or
+borrows Hermes conversation tokens. The retired persisted Ministral index maps
+to Hermes.
 
 ## Version-one wire contract
 
@@ -220,11 +227,15 @@ and first-editor-source times, incremental generated C snapshots, compiler/linke
 diagnostics, and native ELF machine/type checks. `--target both` checks both
 native targets using their existing application CRTs. Only actual model output
 is compiled; the harness does not substitute sample application code.
-`--model ministral` compares the already installed secondary model with the
-default `--model hermes` using the same production prompt and workflow. This
-host-only choice neither downloads models nor changes the OS's Hermes default.
+Generation and repair default to `--model bonsai`; `--model hermes` is reserved
+for ordinary interaction probes. The harness loads both pinned models, retains
+Hermes for communication, and asserts that the source lease belongs to Bonsai.
+Neither path downloads models or exposes Bonsai as a global chat choice.
+`watchdog.jsonl` records observed token-progress gaps and maximum poll duration
+without changing the production watchdog. Timing measurements remain pending.
 
-This is host-Hermes generation and native cross-compilation evidence, not an
+When run successfully, this provides host-Bonsai generation and native
+cross-compilation evidence, not an
 installed compiler or gameplay acceptance test. `result.json` explicitly leaves
 `installed_acceptance` and `domain_behavior_verified` false. Domain acceptance
 requires the generated application's actual state and validated interactions in

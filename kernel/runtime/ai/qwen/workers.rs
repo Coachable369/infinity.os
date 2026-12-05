@@ -8,7 +8,9 @@ const COUNT: usize = 64;
 #[cfg(test)]
 const ROWS: usize = 4096;
 const WIDTH: usize = 12288;
-const CACHE_FLOATS: usize = (WIDTH + WIDTH / 256 * 9 * 4) / 4;
+const BONSAI_WIDTH: usize = 17408;
+const BONSAI_ROWS: usize = 248320;
+const CACHE_FLOATS: usize = (BONSAI_WIDTH + BONSAI_WIDTH / 256 * 9 * 4) / 4;
 const MATRIX_ROWS: usize = 131072;
 // Smaller claims bound straggler/cancellation latency without changing row math.
 const CHUNK_ROWS: usize = 32;
@@ -45,9 +47,12 @@ static NEXT_ROW: AtomicUsize = AtomicUsize::new(0);
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 // Exclusive row ranges are assigned by NEXT_ROW; BSP reads only after all APs
 // publish completion. No worker retains a pointer into engine-owned output.
-static mut MATRIX_OUTPUT: [f32; MATRIX_ROWS] = [0.0; MATRIX_ROWS];
+static mut MATRIX_OUTPUT: [f32; BONSAI_ROWS] = [0.0; BONSAI_ROWS];
+// Trusted native matrix codec; activation and staging buffers remain mailbox-owned.
+pub type MatrixKernel = unsafe fn(*const u8, *const f32, usize, usize, *mut f32, *mut f32, bool);
 struct Job {
     background: Option<unsafe fn()>,
+    kernel: Option<MatrixKernel>,
     pure: *const PureJob,
     data: *const u8,
     kind: u32,
@@ -55,7 +60,7 @@ struct Job {
     rows: usize,
     finished: u64,
     elapsed: u64,
-    input: [f32; WIDTH],
+    input: [f32; BONSAI_WIDTH],
     cache: [f32; CACHE_FLOATS],
 }
 struct PureJob {
@@ -81,6 +86,7 @@ impl Slot {
             speech: AtomicBool::new(false),
             job: UnsafeCell::new(Job {
                 background: None,
+                kernel: None,
                 pure: core::ptr::null(),
                 data: core::ptr::null(),
                 kind: 0,
@@ -88,7 +94,7 @@ impl Slot {
                 rows: 0,
                 finished: 0,
                 elapsed: 0,
-                input: [0.0; WIDTH],
+                input: [0.0; BONSAI_WIDTH],
                 cache: [0.0; CACHE_FLOATS],
             }),
         }
@@ -525,13 +531,20 @@ unsafe extern "efiapi" fn worker_entry(argument: *mut u8) {
                         refresh: i32,
                     );
                 }
-                let stride = job.width / 256 * if job.kind == 12 { 144 } else { 210 };
+                let stride = if job.kind == 142 { job.width / 128 * 34 }
+                    else { job.width / 256 * if job.kind == 12 { 144 } else { 210 } };
                 let mut refresh = 1;
                 while !CANCELLED.load(Ordering::Acquire) {
                     let at = NEXT_ROW.fetch_add(CHUNK_ROWS, Ordering::Relaxed);
                     if at >= job.rows {
                         break;
                     }
+                    if let Some(kernel) = job.kernel {
+                        kernel(job.data.add(at * stride), job.input.as_ptr(), job.width,
+                            CHUNK_ROWS.min(job.rows - at),
+                            (&raw mut MATRIX_OUTPUT).cast::<f32>().add(at),
+                            job.cache.as_mut_ptr(), refresh != 0);
+                    } else {
                     infinity_qwen_dot_rows_cached(
                         job.kind,
                         job.data.add(at * stride),
@@ -542,6 +555,7 @@ unsafe extern "efiapi" fn worker_entry(argument: *mut u8) {
                         job.cache.as_mut_ptr(),
                         refresh,
                     );
+                    }
                     refresh = 0;
                 }
                 job.finished = counter();
@@ -616,6 +630,26 @@ pub unsafe fn rows(
     output: &mut [f32],
     cursor: &mut usize,
 ) -> Option<bool> {
+    matrix_rows(kind, data, input, output, cursor, None)
+}
+
+// ------------------------=
+// FUNC: bonsai_rows
+// DESC: Submits only the pinned PQ2 geometry through the existing matrix queue and its unchanged speech reservations.
+// ------------------=
+/// Safety: same BSP-only lifetime and queue-ownership contract as rows; kernel
+/// is trusted resident code and must use only the supplied mailbox-owned buffers.
+pub unsafe fn bonsai_rows(data: &[u8], input: &[f32], output: &mut [f32], cursor: &mut usize,
+    kernel: MatrixKernel) -> Option<bool> {
+    matrix_rows(142, data, input, output, cursor, Some(kernel))
+}
+
+// ------------------------=
+// FUNC: matrix_rows
+// DESC: Applies codec-specific bounds before the unchanged serialized worker admission and collection protocol.
+// ------------------=
+unsafe fn matrix_rows(kind: u32, data: &[u8], input: &[f32], output: &mut [f32], cursor: &mut usize,
+    kernel: Option<MatrixKernel>) -> Option<bool> {
     unsafe {
         if PENDING.0 != 0 {
             let Some((start, discarded)) = collect_completed_matrix() else {
@@ -632,18 +666,23 @@ pub unsafe fn rows(
                 return Some(true);
             }
         }
+        let (max_width, max_rows) = match (kind, kernel.is_some()) {
+            (12 | 14, false) => (WIDTH, MATRIX_ROWS),
+            (142, true) => (BONSAI_WIDTH, BONSAI_ROWS),
+            _ => return None,
+        };
         let ready = READY.load(Ordering::Acquire);
         if ready == 0
-            || !matches!(kind, 12 | 14)
             || input.is_empty()
-            || input.len() > WIDTH
+            || input.len() > max_width
             || input.len() % 256 != 0
             || *cursor >= output.len()
-            || output.len() > MATRIX_ROWS
+            || output.len() > max_rows
         {
             return None;
         }
-        let stride = input.len() / 256 * if kind == 12 { 144 } else { 210 };
+        let stride = if kind == 142 { input.len() / 128 * 34 }
+            else { input.len() / 256 * if kind == 12 { 144 } else { 210 } };
         if data.len() < output.len().checked_mul(stride)? {
             return None;
         }
@@ -683,6 +722,7 @@ pub unsafe fn rows(
             job.rows = output.len();
             job.width = input.len();
             job.kind = kind;
+            job.kernel = kernel;
             job.data = data.as_ptr();
             job.input[..input.len()].copy_from_slice(input);
             mask |= 1 << i;
@@ -723,6 +763,7 @@ pub fn drain() {
 
 #[cfg(test)]
 mod tests {
+    include!("../../../../tools/bonsai-worker-tests.rs");
     static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
     static PURE_CONTEXT: core::sync::atomic::AtomicPtr<PureFixture> =
         core::sync::atomic::AtomicPtr::new(core::ptr::null_mut());

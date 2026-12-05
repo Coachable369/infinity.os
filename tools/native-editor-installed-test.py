@@ -1017,19 +1017,16 @@ def prepare_streaming_request(guest, request):
 
 # ------------------------=
 # FUNC: benchmark_model_identity
-# DESC: Hashes the actual selected model shards from the stopped private installation without copying or modifying model data.
+# DESC: Verifies Hermes communication preference and both installed model artifacts without changing selection or claiming a sampled coding-engine identity.
 # ------------------=
-def benchmark_model_identity(disk, model):
+def benchmark_model_identity(disk):
     profile = json.loads(subprocess.check_output([str(ROOT / "build/tools/installed-object-test"),
                                                  str(disk), "--profile-only"], text=True))
-    expected_index = 3 if model == "hermes" else 4
     assert profile["read_only"] and profile["active_user_count"] == 1
-    assert profile["profiles"] == [{"chat_model_index": expected_index, "chat_enabled": True}], profile
+    assert profile["profiles"] == [{"chat_model_index": 3, "chat_enabled": True}], profile
     module_spec = importlib.util.spec_from_file_location("bundle_identity", ROOT / "tools/full-bundle-iso-test.py")
     bundle = importlib.util.module_from_spec(module_spec)
     module_spec.loader.exec_module(bundle)
-    slot = 4 if model == "hermes" else 3
-    _, length, digest = next(entry for entry in bundle.MODELS if entry[0] == slot)
     with disk.open("rb") as source:
         source.seek(512)
         header = bytearray(source.read(512))
@@ -1045,10 +1042,16 @@ def benchmark_model_identity(disk, model):
         esp = [struct.unpack_from("<Q", entries, i + 32)[0] for i in range(0, len(entries), stride)
                if entries[i:i+16] == bytes.fromhex("28732ac11ff8d211ba4b00a0c93ec93b")]
     assert len(esp) == 1
-    bundle.verify_model(pathlib.Path(str(disk) + "@@" + str(esp[0] * 512)), slot, length, digest)
-    return {"name": model, "slot": slot, "bytes": length, "sha256": digest,
-            "verified_from_installed_esp": True, "persisted_profile": profile,
-            "selection": "Persisted native user profile, decoded before boot; no active-model snapshot exists in baseline"}
+    models = {}
+    for role, name, slot in (("communication", "hermes", 4), ("coding", "bonsai", 3)):
+        _, length, digest = next(entry for entry in bundle.MODELS if entry[0] == slot)
+        bundle.verify_model(pathlib.Path(str(disk) + "@@" + str(esp[0] * 512)), slot, length, digest)
+        models[role] = {"name": name, "slot": slot, "bytes": length, "sha256": digest,
+                        "verified_from_installed_esp": True}
+    return {"models": models, "persisted_profile": profile,
+            "selection": "Hermes communication remains selected; admitted editor source leases route automatically to Bonsai",
+            "runtime_coding_model_identity_verified": False,
+            "identity_scope": "Installed artifact hashes and persisted communication selection; generation snapshot has no coding ModelId"}
 
 # ------------------------=
 # FUNC: benchmark_metrics
@@ -1167,7 +1170,7 @@ def test_benchmark_metrics():
 # FUNC: benchmark_generation
 # DESC: Measures an unchanged installed model through real desktop input, records sampled timings, then cancels without compiling generated code.
 # ------------------=
-def benchmark_generation(guest, request, timeout, model, identity):
+def benchmark_generation(guest, request, timeout, identity):
     evidence = guest.work.parent / f"benchmark-{time.time_ns()}"
     evidence.mkdir()
     (evidence / "request.txt").write_text(request)
@@ -1176,7 +1179,7 @@ def benchmark_generation(guest, request, timeout, model, identity):
     result = {"benchmark_completed": False, "generated_application_acceptance": False,
               "evidence_directory": str(evidence), "model": identity,
               "kernel_sha256": kernel_hash, "hardware": {"architecture": guest.arch,
-              "acceleration": guest.acceleration, "vcpus": 4, "memory_mib": 12288,
+              "acceleration": guest.acceleration, "vcpus": 4, "memory_mib": guest.memory_mb,
               "display": list(guest.state()[11:13]), "audio_device": False},
               "minimum_decode_tokens": 128, "minimum_decode_seconds": 60,
               "measurement_scope": "Host input receipt plus sampled guest counters; not exact runtime event timestamps or application correctness"}
@@ -1416,7 +1419,6 @@ def main():
     parser.add_argument("--source-workflows-update-evidence", type=pathlib.Path, help="Independently verify updates of prior actual generated C source; does not claim the prior application's UI passed")
     parser.add_argument("--streaming-only", action="store_true", help="Verify real incremental model/editor output and cancellation/readmission only; not generated application acceptance")
     parser.add_argument("--benchmark-generation", action="store_true", help="Measure at least 128 decode tokens and 60 seconds of installed generation without compilation; requires --generate-request")
-    parser.add_argument("--benchmark-model", choices=("hermes", "ministral"), default="hermes", help="Require this model in the private installation's persisted profile; never change model selection during measurement")
     parser.add_argument("--audio-checkpoints", action="store_true", help="Add actual emulated HDA/WAV and require checkpoint completion plus non-silent PCM during --streaming-only")
     parser.add_argument("--terminal-audio-only", action="store_true", help="Isolate spoken cancellation after two real source deliveries; does not claim the sustained-generation checkpoint")
     parser.add_argument("--compiler-only", action="store_true", help="Diagnose compile, publication and launch without claiming model-generation acceptance")
@@ -1539,8 +1541,10 @@ def main():
                 ["/bin/cp", "-c", str(source_iso), str(installer)], check=False).returncode:
             shutil.copyfile(source_iso, installer)
         packaged = desktop.extract_media_kernels(artifacts / "installer.iso", artifacts, args.arch)
+    # Model-inclusive media use a provisional 16 GiB installed text-only floor;
+    # measured boot/inference acceptance is pending. Keep existing 20 GiB modes.
     guest = NativeGuest(work, 1, f"/opt/homebrew/share/qemu/edk2-{args.arch}-code.fd",
-                           reuse=reuse_disk, width=1024, height=768, memory_mb=20480 if args.source_workflows or args.source_followup_only or args.widget_controls_only else 12288)
+                           reuse=reuse_disk, width=1024, height=768, memory_mb=20480 if args.source_workflows or args.source_followup_only or args.widget_controls_only else 16384)
     guest.arch = args.arch
     guest.acceleration = args.accel or ("hvf" if args.arch == "aarch64" else "tcg")
     guest.trace_native_faults = args.trace_native_faults
@@ -1568,7 +1572,7 @@ def main():
         report["updated_kernel_sha256"] = previous_report["updated_kernel_sha256"]
         report["canonical_release_media"] = False
     if args.benchmark_generation:
-        report["benchmark_model"] = benchmark_model_identity(guest.work / "installed.raw", args.benchmark_model)
+        report["benchmark_model"] = benchmark_model_identity(guest.work / "installed.raw")
     try:
         if args.reuse_installed:
             guest.boot(False)
@@ -1635,7 +1639,7 @@ def main():
             return
         if args.benchmark_generation:
             report["benchmark"] = benchmark_generation(guest, args.generate_request, args.generation_timeout,
-                                                        args.benchmark_model, report["benchmark_model"])
+                                                        report["benchmark_model"])
             report["installed_boot_verified"] = True
             return
         if args.generate_request:

@@ -1,8 +1,8 @@
 # Native Qwen3-8B bring-up
 
-The current installer also packages [Ministral 3 3B](native-ministral.md) for
-comparison. That document describes the additional P3 payload, larger ESP and
-combined RAM reservations; Qwen-only sizes below describe the earlier layout.
+The current installer packages Hermes in P4 and
+[Bonsai 2 27B](native-bonsai.md) in P3. That document describes current payloads,
+ESP limits and RAM reservations; the Qwen-only details below are historical.
 
 ## Performance follow-up
 
@@ -120,9 +120,14 @@ Lifecycle tests and actual shaded-font pixel/clip tests cover this path; a guest
 visual check is still required before claiming installed-animation acceptance.
 
 The ARM64 streamed ISO is published only by `./build.sh --target aarch64`;
-`tools/build-qwen.sh` is a guarded subordinate step. This path needs a 12 GiB VM,
-at least a 16 GiB disk, EFI, xHCI USB input, and a firmware entropy source
-(TPM 2.0 on the tested VirtualBox ARM configuration).
+`tools/build-qwen.sh` is a guarded subordinate step. Current Hermes/Bonsai media
+use a **16 GiB provisional installed text-only minimum**, with measured boot and
+inference acceptance pending. The user's current 22,480 MiB / 8 CPU VM remains
+unchanged. Disk capacity must fit the actual packaged ESP and system layout;
+the old 16 GiB disk figure is not a current capacity guarantee. EFI, xHCI USB
+input and a firmware entropy source remain required (TPM 2.0 on the tested
+VirtualBox ARM configuration). See [Bonsai boot budgets](native-bonsai.md) for
+optional image memory and the separate x86 live installer preload requirement.
 
 ## Payload and inference
 

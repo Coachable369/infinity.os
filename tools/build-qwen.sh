@@ -22,7 +22,7 @@ case "$arch" in
     *) echo 'Unsupported native model target' >&2; exit 2 ;;
 esac
 case "$machine" in native) ;; qemu) test "$arch" = aarch64 || exit 2 ;; *) exit 2 ;; esac
-ministral=model-cache/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf
+bonsai=model-cache/Ternary-Bonsai-2-27B-PQ2_0.gguf
 hermes=${INFINITY_HERMES_MODEL:-}
 if test -z "$hermes"; then exec sh tools/build-hermes.sh --target "$arch" --machine "$machine"; fi
 test -f "$hermes"
@@ -53,12 +53,31 @@ payload_build=$(mktemp -d build/hermes/payload.XXXXXX)
 # files, but do not retain tens of GiB after every successful or failed build.
 trap 'test ! -d "$payload_build" || rm -r -- "$payload_build"; rm -f -- "$installer_output.partial"; rmdir "$lock"' EXIT
 trap 'exit 130' HUP INT TERM
-if ! test -f "$ministral"; then
-    curl -fL --retry 3 -o "$ministral.part" https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF/resolve/eb599d408350ea2bb60452cb86be7c7b2fc28227/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf
-    mv "$ministral.part" "$ministral"
+if ! test -f "$bonsai"; then
+    curl -fL --retry 3 --continue-at - -o "$bonsai.part" 'https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-gguf/resolve/839bd57023c1558945afea70a74fa83c054f35f9/Ternary-Bonsai-2-27B-PQ2_0.gguf'
 fi
+# Verify both reused cache entries and downloads before publishing a cache file
+# or starting packaging. Keep the previous model cache until release acceptance.
+python3 - "$bonsai" <<'PY'
+import hashlib
+from pathlib import Path
+import sys
+
+target = Path(sys.argv[1])
+source = target if target.is_file() else Path(str(target) + '.part')
+if source.stat().st_size != 7_206_168_928:
+    raise SystemExit('Bonsai artifact length mismatch')
+digest = hashlib.sha256()
+with source.open('rb') as stream:
+    while chunk := stream.read(1024 * 1024):
+        digest.update(chunk)
+if digest.hexdigest() != '3907dc1658db1f78a9826bf8d5bcb8dc65db0d466388937af57f2294fae62ec1':
+    raise SystemExit('Bonsai artifact SHA-256 mismatch')
+if source != target:
+    source.replace(target)
+PY
 model_bytes=$(wc -c < "$hermes")
-secondary_bytes=$(wc -c < "$ministral")
+secondary_bytes=$(wc -c < "$bonsai")
 python3 tools/iso-staging.py check build "$((2 * (model_bytes + secondary_bytes) + 3221225472))"
 # The canonical ISO must never inherit an installed kernel accepted only because
 # a timestamp or incomplete dependency list left an older Make product in place.
@@ -82,14 +101,23 @@ mkdir -p ${payload_build}/installed/EFI/INFINITY/PAYLOAD ${payload_build}/live/E
 mkdir -p ${payload_build}/iso/EFI/BOOT
 cp build/$arch/$boot ${payload_build}/iso/EFI/BOOT/
 cp -R "$installed_fat/EFI/." ${payload_build}/installed/EFI/
-build/behavior-harness/release/qwen-pack ministral "$ministral" ${payload_build}/installed/EFI/INFINITY/PAYLOAD
+build/behavior-harness/release/qwen-pack bonsai "$bonsai" ${payload_build}/installed/EFI/INFINITY/PAYLOAD
 if test -n "$hermes"; then
     build/behavior-harness/release/qwen-pack hermes "$hermes" ${payload_build}/installed/EFI/INFINITY/PAYLOAD
     cp docs/licenses/Hermes-Llama-3.2-LICENSE.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/HERMES-LICENSE.txt
     cp docs/licenses/Hermes-NOTICE.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/HERMES-NOTICE.txt
 fi
-cp docs/licenses/Ministral-Apache-2.0.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/MINISTRAL-LICENSE.txt
+cp docs/licenses/Bonsai-Apache-2.0.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/BONSAI-LICENSE.txt
+cp docs/licenses/Bonsai-NOTICE.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/BONSAI-NOTICE.txt
+cp docs/licenses/Unicode-Tokenizer-LICENSE.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/UNICODE-TOKENIZER-LICENSE.txt
 esp_size=$(python3 tools/iso-staging.py size "${payload_build}/installed")
+# Match the native installer cache and installed-kernel layout before copying
+# multi-gigabyte staging data. This includes any optional P5 bytes in the ESP.
+kernel_bytes=$(wc -c < "$installed_kernel")
+if test "$esp_size" -gt 34359738368 || test "$kernel_bytes" -le 0 || test "$kernel_bytes" -gt 1610612736; then
+    echo 'ERROR: installer exceeds the 32 GiB ESP or 1536 MiB kernel boot limit' >&2
+    exit 1
+fi
 # Consumptive copies need headroom for one model shard, not a second whole tree.
 python3 tools/iso-staging.py check "$payload_build" 1073741824
 mkfile -n "$esp_size" ${payload_build}/installed-esp.img
@@ -98,7 +126,7 @@ python3 tools/iso-staging.py consume "${payload_build}/installed" "${payload_bui
 # The packed ESP owns these bytes now; release the disposable duplicate tree.
 rm -r -- "${payload_build}/installed"
 if test "${INFINITY_SKIP_VALIDATION:-0}" != 1; then
-    CARGO_TARGET_DIR=build/behavior-harness cargo run --quiet --release --manifest-path tools/behavior-harness/Cargo.toml --bin qwen-install-parity -- ${payload_build}/installed-esp.img --ministral
+    CARGO_TARGET_DIR=build/behavior-harness cargo run --quiet --release --manifest-path tools/behavior-harness/Cargo.toml --bin qwen-install-parity -- ${payload_build}/installed-esp.img --bonsai
     if test -n "$hermes"; then
         CARGO_TARGET_DIR=build/behavior-harness cargo run --quiet --release --manifest-path tools/behavior-harness/Cargo.toml --bin hermes-install-parity -- ${payload_build}/installed-esp.img
     fi

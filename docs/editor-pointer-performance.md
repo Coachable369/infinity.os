@@ -19,7 +19,9 @@
   On a six-vCPU guest the intended split is one UI/service CPU plus five workers.
   This is not a general-purpose multicore UI scheduler or new x86 SMP support.
   Static mailboxes grow from about 256 KiB to 4 MiB; private AP stacks are reserved
-  only for discovered CPUs. The 12 GiB target remains unchanged.
+  only for discovered CPUs. The historical target for this pass was 12 GiB.
+  Current Hermes/Bonsai installed text-only testing uses a provisional 16 GiB
+  minimum, with measured acceptance pending; see [native Bonsai](native-bonsai.md).
 
 ## Verification and deployment
 

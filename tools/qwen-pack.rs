@@ -71,19 +71,26 @@ fn main() {
                 0x55, 0xe8, 0xa5, 0xa2
             ]
         );
-    } else if args[1] == "ministral" {
+    } else if args[1] == "bonsai" {
         let (length, _, digest) = split(&args[2], &args[3], 3);
-        assert_eq!(length, 2_147_023_008);
+        assert_eq!(length, 7_206_168_928);
         assert_eq!(
             digest,
             [
-                0x9e, 0xd1, 0x50, 0xd4, 0x36, 0x7e, 0x68, 0xdf, 0x0a, 0xc8, 0xe1, 0x54, 0x0f, 0x6d,
-                0xdc, 0x65, 0xb4, 0x2d, 0x0e, 0xe2, 0x63, 0x78, 0x32, 0x9d, 0x1e, 0xcb, 0xca, 0x60,
-                0xf9, 0x3f, 0xc5, 0xf8
+                0x39, 0x07, 0xdc, 0x16, 0x58, 0xdb, 0x1f, 0x78, 0xa9, 0x82, 0x6b, 0xf8, 0xd5, 0xbc,
+                0xb8, 0xdc, 0x65, 0xdb, 0x0d, 0x46, 0x63, 0x88, 0x93, 0x7a, 0xf5, 0x7f, 0x22, 0x94,
+                0xfa, 0xe6, 0x2e, 0xc1
             ]
         );
     } else {
         assert_eq!(args[1], "install");
+        // Match payload_cache.h and the existing 1536 MiB installed-kernel
+        // layout ceiling. Check both inputs before creating any payload output.
+        for (path, maximum) in [(&args[2], 32u64 * 1024 * 1024 * 1024),
+                                (&args[3], 1536u64 * 1024 * 1024)] {
+            let length = fs::metadata(path).unwrap().len();
+            assert!(length > 0 && length <= maximum, "installer payload exceeds boot capacity");
+        }
         let mut manifest = File::create(&args[5]).unwrap();
         for (slot, name, path) in [(0, "ESP_IMAGE", &args[2]), (1, "KERNEL_IMAGE", &args[3])] {
             let (length, crc, digest) = split(path, &args[4], slot);

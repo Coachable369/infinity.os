@@ -1,4 +1,4 @@
-//! Actual Hermes generation with structured progress and native-target compilation.
+//! Actual Bonsai generation with structured progress and native-target compilation; Hermes remains the communication engine.
 //! Compilation here uses the host cross-toolchain, not the installed compiler.
 use crate::{runtime::ai::AiRuntime, ui};
 use std::{error::Error, fs, io::Write, path::{Path,PathBuf}, process::Command, time::{Duration,Instant,SystemTime,UNIX_EPOCH}};
@@ -81,7 +81,7 @@ fn options() -> Result<Options> {
     let stamp=SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
     let mut result=Options {
         request:"Build a simple UI C based calculator application".into(),
-        model:"hermes".into(),
+        model:"bonsai".into(),
         directory:PathBuf::from(format!("build/application-generation/{stamp}")),
         targets:vec!["aarch64"], deadline:Duration::from_secs(300), repair_rounds:2,
         runtime_source:None, runtime_diagnostics:None,
@@ -100,7 +100,7 @@ fn options() -> Result<Options> {
             "--output-dir" => {index+=1;result.directory=PathBuf::from(args.get(index).ok_or("Missing output directory")?);},
             "--model" => {
                 index+=1;result.model=args.get(index).ok_or("Missing model")?.clone();
-                if !matches!(result.model.as_str(),"hermes"|"ministral") {return Err("Unsupported installed model".into());}
+                if result.model!="bonsai" {return Err("Source generation requires --model bonsai; Hermes remains communication".into());}
             },
             "--target" => {
                 index+=1;
@@ -326,10 +326,20 @@ fn generation_attempt(ai:&mut AiRuntime,options:&Options,directory:&Path,prompt:
     let original=if runtime_repair {document.bytes().to_vec()} else {Vec::new()};
     fs::write(directory.join("prompt.txt"),prompt)?;
     ai.submit_app_source(2,prompt).map_err(|error|format!("Generation admission: {}",String::from_utf8_lossy(error)))?;
+    if ai.app_generation_model()!=Some(crate::runtime::ai::chat::BONSAI_MODEL_ID)
+        || ai.chat.selected_model()!=crate::runtime::ai::chat::HERMES_MODEL_ID {
+        ai.cancel_app_turn();
+        return Err("Generation must own Bonsai while Hermes remains the communication model".into());
+    }
     let mut panel=ui::app_assistant::read(2);panel.generation=ui::app_assistant::GenerationStatus::Running;
     ui::app_assistant::write(2,panel);
     let started=Instant::now();let mut next_report=Duration::ZERO;
     let mut progress=fs::File::create(directory.join("progress.jsonl"))?;
+    let mut watchdog=fs::File::create(directory.join("watchdog.jsonl"))?;
+    let mut last_token_progress=Duration::ZERO;
+    let mut last_token_work=ai.acceptance_native_progress();
+    let mut max_observed_token_gap=Duration::ZERO;
+    let mut max_poll=Duration::ZERO;
     let mut raw=Vec::new();let mut last_source=0;let mut snapshots=0;let mut first_output=None;
     let mut first_source=None;let mut first_editor=None;let mut token_work=0;let mut prompt_tokens=0;
     let mut processed_tokens=0;let mut generated_tokens=0;
@@ -338,8 +348,18 @@ fn generation_attempt(ai:&mut AiRuntime,options:&Options,directory:&Path,prompt:
     let mut continuation_count=0;
     let mut editor_commits=0;let mut streamed_before_completion=false;
     while ai.app_turn_owner().is_some() && started.elapsed()<options.deadline {
-        ai.poll_qwen();token_work=token_work.max(ai.acceptance_native_progress());
+        let poll_started=Instant::now();
+        ai.poll_qwen();
+        max_poll=max_poll.max(poll_started.elapsed());
+        let sampled_elapsed=started.elapsed();
+        max_observed_token_gap=max_observed_token_gap.max(sampled_elapsed.saturating_sub(last_token_progress));
         let current_continuations=ui::app_assistant::read(2).continuation_count();
+        if ai.app_turn_owner()==Some(2) {
+            let work=ai.acceptance_native_progress();
+            token_work=token_work.max(work);
+            if work>last_token_work || current_continuations!=continuation_count {last_token_progress=sampled_elapsed;}
+            last_token_work=work;
+        }
         if current_continuations!=continuation_count {
             fs::write(directory.join(format!("model-output-part-{continuation_count:03}.txt")),&raw)?;
             raw.clear();continuation_count=current_continuations;
@@ -354,7 +374,9 @@ fn generation_attempt(ai:&mut AiRuntime,options:&Options,directory:&Path,prompt:
             current_prompt_tokens=inference.prompt_tokens;current_processed_tokens=inference.processed_tokens;
             current_generated_tokens=inference.generated_tokens;
         }
-        let output=ai.acceptance_native_output();
+        // A completed coding lease returns control to Hermes; its retained reply
+        // is communication history, never evidence of this generation attempt.
+        let output=if ai.app_turn_owner()==Some(2) {ai.acceptance_native_output()} else {&[]};
         if !output.is_empty() {raw.clear();raw.extend_from_slice(output);first_output.get_or_insert(started.elapsed().as_millis());}
         let committed=match stream_document(document,started.elapsed().as_nanos().min(u64::MAX as u128) as u64) {
             Ok(committed)=>committed,
@@ -370,6 +392,13 @@ fn generation_attempt(ai:&mut AiRuntime,options:&Options,directory:&Path,prompt:
         let current=ui::app_assistant::read(2);
         if current.argument_len>0 {first_source.get_or_insert(started.elapsed().as_millis());}
         if started.elapsed()>=next_report || ai.app_turn_owner().is_none() {
+            // Observe the production timeout unchanged. Polling alone is never
+            // progress; native source-token gaps must be measured before tuning.
+            let timing=format!("{{\"elapsed_ms\":{},\"observed_token_gap_ms\":{},\"max_observed_token_gap_ms\":{},\"max_poll_us\":{},\"token_work\":{},\"continuation_count\":{},\"generation_state\":{},\"lease_owned\":{}}}\n",
+                sampled_elapsed.as_millis(),sampled_elapsed.saturating_sub(last_token_progress).as_millis(),
+                max_observed_token_gap.as_millis(),max_poll.as_micros(),last_token_work,
+                current_continuations,current.generation as u8,ai.app_turn_owner().is_some());
+            watchdog.write_all(timing.as_bytes())?;watchdog.flush()?;
             let record=format!("{{\"elapsed_ms\":{},\"token_work_high_water\":{},\"prompt_tokens_high_water\":{},\"processed_tokens_high_water\":{},\"generated_tokens_high_water\":{},\"current_prompt_tokens\":{},\"current_processed_tokens\":{},\"current_generated_tokens\":{},\"observed_total_prompt_tokens\":{},\"observed_total_processed_tokens\":{},\"observed_total_generated_tokens\":{},\"output_bytes\":{},\"source_bytes\":{},\"editor_bytes\":{},\"continuation_count\":{},\"generation_state\":{},\"lease_owned\":{}}}\n",
                 started.elapsed().as_millis(),token_work,prompt_tokens,processed_tokens,generated_tokens,
                 current_prompt_tokens,current_processed_tokens,current_generated_tokens,

@@ -208,6 +208,8 @@ impl<'a> Model<'a> {
             1 => (1, 2),
             12 => (256, 144),
             14 => (256, 210),
+            30 => (1, 2), // BF16 projection weights.
+            142 => (128, 34), // Prism PQ2_0: fp16 scale + 128 packed two-bit lanes.
             _ => return Err(Error::Unsupported),
         };
         if dimensions[0] % block != 0 {
