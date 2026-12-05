@@ -5,8 +5,10 @@
 #[path = "../kernel/runtime/font_preferences.rs"] pub mod font_preferences;
 #[path = "../kernel/runtime/font.rs"] pub mod font;
 #[path="../kernel/runtime/face_setup.rs"] pub mod face_setup;
+#[path="../kernel/runtime/ai/image_service.rs"] pub mod image_service;
 mod runtime { pub use super::{font_faces,font_preferences,font,face_setup};
     pub mod ai {
+        pub use crate::image_service;
         pub struct PreviewRuntime;
         pub struct PreviewPlan(pub &'static [u8]);
         impl PreviewPlan {
@@ -69,6 +71,8 @@ mod personalization_view;
 #[path="../kernel/core/bootstrap/app_style.rs"] mod app_style;
 #[path="../kernel/core/bootstrap/panel_view.rs"] mod panel_view;
 #[path="../kernel/core/bootstrap/ai_widget_view.rs"] mod ai_widget_view;
+#[path="../kernel/core/bootstrap/image_generation_view.rs"] mod image_generation_view;
+#[path="image-generation-render-test.rs"] mod image_generation_render_test;
 #[path="ai-widget-tests.rs"] mod ai_widget_tests;
 #[path="ai-galaxy-widget-test.rs"] mod ai_galaxy_widget_tests;
 #[path="../kernel/core/bootstrap/assistant_view.rs"] mod assistant_view;
@@ -441,6 +445,7 @@ fn main() {
     if std::env::args().any(|arg|arg=="--login-waves-only") {configuration_wizard_render::login_wave_tests::verify();return;}
     if std::env::args().any(|arg|arg=="--login-voice-feedback-only") {configuration_wizard_render::login_voice_tests::verify();return;}
     if std::env::args().any(|arg|arg=="--task-management-only") {task_management_native_render_tests::verify();return;}
+    if std::env::args().any(|arg|arg=="--image-generation-only"||arg=="--image-error-only"||arg=="--image-capacity-only") {image_generation_render_test::verify();return;}
     if std::env::args().any(|arg|arg=="--settings-only") {settings_native_render_tests::verify();return;}
     if std::env::args().any(|arg|arg=="--voice-enrollment-only") {configuration_wizard_render::verify_voice();return;}
     if std::env::args().any(|arg|arg=="--face-enrollment-only") {configuration_wizard_render::verify_face();return;}

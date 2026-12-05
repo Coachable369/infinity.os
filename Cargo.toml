@@ -8,7 +8,8 @@ path = "kernel/core/main.rs"
 crate-type = ["staticlib"]
 
 [features]
-default = ["native-compiler", "native-python", "native-face"]
+default = ["native-compiler", "native-python", "native-face", "native-image"]
+native-image = []
 native-face = ["native-compiler", "dep:infinity-speaker-core"]
 native-compiler = []
 native-python = ["native-compiler"]

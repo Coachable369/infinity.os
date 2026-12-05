@@ -34,6 +34,7 @@ pub use self::face_scan_view::animate as face_scan_animation_tick;
 pub use self::face_setup_view::face_preview_present;
 mod panel_view;
 mod ai_widget_view;
+mod image_generation_view;
 mod file_preview_view;
 mod navigator_chrome;
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]

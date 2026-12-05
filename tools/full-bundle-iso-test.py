@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+import runpy
 import subprocess
 import struct
 import sys
@@ -176,6 +177,15 @@ def verify_model_notices(installed_esp: Path) -> None:
 
 
 # ------------------------=
+# FUNC: verify_image_model
+# DESC: Verifies the optional image payload's actual installed bytes, conversion policy, and license notices.
+# ------------------=
+def verify_image_model(installed_esp: Path) -> None:
+    image_model = runpy.run_path(str(ROOT / "tools/image-model.py"))
+    image_model["verify_esp"](installed_esp, image_model["MODEL"])
+
+
+# ------------------------=
 # FUNC: verify_boot_loader
 # DESC: Proves live and freshly installed boot paths contain the exact current native worker adapter.
 # ------------------=
@@ -285,6 +295,7 @@ def verify_iso(iso: Path) -> None:
         for model in MODELS:
             verify_model(installed_esp, *model)
         verify_model_notices(installed_esp)
+        verify_image_model(installed_esp)
     print(f"PASS: complete native model bundle and live/installed Precision artwork verified in {iso}")
 
 

@@ -28,7 +28,7 @@ impl ConsoleRuntime {
                     .and_then(|profile|ai::chat::CHAT_MODELS.get(profile.chat_model_index as usize).map(|model|model.id)))
                     .flatten()).unwrap_or(ai::chat::HERMES_MODEL_ID);
                 let facts=self.advice_facts();
-                match ai::with_ai_runtime(|runtime|runtime.submit_remote_advice(owner,session,model,prompt,mode,facts)) {
+                match ai::with_ai_runtime(|runtime|runtime.submit_remote_image_or_advice(owner,session,model,prompt,mode,facts)) {
                     Ok(turn)=>{self.remote_llm_delivered=None;self.output.write_number(b"Local AI request: ",turn);self.output.write_line(b"Generating a response. You can keep using this shell.");},
                     Err(error)=>self.remote_advice_error(error),
                 }
@@ -72,7 +72,26 @@ impl ConsoleRuntime {
     fn print_remote_advice(&mut self,automatic:bool) {
         let mut bytes=[0u8;16384];
         let state=ai::with_ai_runtime(|runtime|runtime.remote_advice_state(self.current_user.0,self.current_session.0));
-        let Some((turn,_))=state else {if !automatic{self.output.write_line(b"This shell has no AI response yet.");}return;};
+        let Some((turn,state))=state else {if !automatic{self.output.write_line(b"This shell has no AI response yet.");}return;};
+        if state==ai::chat::GenerationState::Complete {
+            match ai::with_ai_runtime(|runtime|runtime.take_remote_image_request(self.current_user.0,self.current_session.0,turn)) {
+                Ok(Some(request))=>{
+                    self.remote_llm_delivered=Some(turn);
+                    let result=self.submit_admitted_image_result(request);
+                    if let Err(error)=ai::with_ai_runtime(|runtime|runtime.record_remote_image_admission(self.current_user.0,self.current_session.0,turn,result)) {
+                        self.remote_advice_error(error);
+                    }
+                    return;
+                },
+                Ok(None)=>{},
+                Err(error)=>{self.remote_advice_error(error);return;},
+            }
+            match ai::with_ai_runtime(|runtime|runtime.remote_image_admission(self.current_user.0,self.current_session.0,turn)) {
+                Ok(Some(result))=>{self.print_image_admission(turn,result);return;},
+                Ok(None)=>{},
+                Err(error)=>{self.remote_advice_error(error);return;},
+            }
+        }
         match ai::with_ai_runtime(|runtime|runtime.remote_advice_reply(self.current_user.0,self.current_session.0,turn,&mut bytes)) {
             Ok((state,length))=>{
                 if length>0 {self.output.write_line(&bytes[..length]);}
@@ -238,7 +257,7 @@ impl ConsoleRuntime {
             Command::Prompt(mode, prompt) => {
                 let facts = self.advice_facts();
                 let result = ai::with_ai_runtime(|runtime|
-                    runtime.submit_text_advice(self.current_user.0, prompt, mode, facts, true));
+                    runtime.submit_image_or_advice(self.current_user.0, prompt, mode, facts, true));
                 match result {
                     Ok(turn) => {
                         self.record_advice_submission(1,if text_request::decision_question(prompt) {AdviceMode::Decide}else{mode},turn);

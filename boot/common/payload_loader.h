@@ -9,7 +9,7 @@ static uint32_t payload_kind = UINT32_MAX, payload_part = UINT32_MAX;
 // DESC: Reads a bounded logical payload range across independently seekable shards.
 // ------------------=
 static uint64_t EFIAPI payload_read(uint32_t kind, uint64_t offset, size_t length, void *destination) {
-    if (!payload_root || kind > 4 || length > 1024 * 1024) return 1;
+    if (!payload_root || kind > 5 || length > 1024 * 1024) return 1;
     uint8_t *out = destination;
     while (length) {
         uint64_t part64 = offset / UINT64_C(536870912);
@@ -136,4 +136,50 @@ static void prepare_payloads(EFI_HANDLE image, EFI_SYSTEM_TABLE *system, Infinit
     }
     info->model_address = model; info->model_bytes = model_bytes;
     info->model_work_address = work; info->model_work_bytes = work_bytes;
+}
+
+#include "image_model.h"
+// ------------------------=
+// FUNC: image_payload_read
+// DESC: Restricts the optional image loader to the independent P5 model slot.
+// ------------------=
+static uint64_t image_payload_read(void *context,uint64_t offset,size_t length,void *destination) {
+    (void)context;return payload_read(5,offset,length,destination);
+}
+// ------------------------=
+// FUNC: image_payload_allocate
+// DESC: Reserves optional image pages without borrowing the accepted speech or language-model arenas.
+// ------------------=
+static uint64_t image_payload_allocate(void *context,uint64_t bytes) {
+    EFI_SYSTEM_TABLE *system=context;
+    uint64_t address=0;
+    uint32_t type=EFI_ALLOCATE_ANY_PAGES;
+#if !defined(INFINITY_AARCH64)
+    address=(uint64_t)IDENTITY_MAP_GIB*1024*1024*1024-1;
+    type=EFI_ALLOCATE_MAX_ADDRESS;
+#endif
+    if(system->boot_services->allocate_pages(type,EFI_LOADER_DATA,
+        (size_t)((bytes+PAGE_MASK)/PAGE_SIZE),&address)!=EFI_SUCCESS) return 0;
+    return address;
+}
+// ------------------------=
+// FUNC: image_payload_release
+// DESC: Returns optional image pages when a model is incomplete or exceeds available RAM.
+// ------------------=
+static void image_payload_release(void *context,uint64_t address,uint64_t bytes) {
+    EFI_SYSTEM_TABLE *system=context;
+    system->boot_services->free_pages(address,(size_t)((bytes+PAGE_MASK)/PAGE_SIZE));
+}
+// ------------------------=
+// FUNC: prepare_image_payload
+// DESC: Publishes optional image-only resources after required boot allocations have succeeded.
+// ------------------=
+static void prepare_image_payload(EFI_SYSTEM_TABLE *system,InfinityBootInfo *info,uint8_t installed) {
+    InfinityImageResources resources={0};
+    if(installed) infinity_image_load(image_payload_read,image_payload_allocate,image_payload_release,system,&resources);
+    info->image_model_address=resources.model_address;
+    info->image_model_bytes=resources.model_bytes;
+    info->image_work_address=resources.work_address;
+    info->image_work_bytes=resources.work_bytes;
+    info->image_model_status=resources.status;
 }

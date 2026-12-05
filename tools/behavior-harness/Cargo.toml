@@ -254,3 +254,7 @@ path = "../voice-identity-host-test.rs"
 [[bin]]
 name = "bonsai-format-test"
 path = "../bonsai-format-test.rs"
+
+[[bin]]
+name = "image-native-adapter-test"
+path = "../image-native-adapter-test.rs"

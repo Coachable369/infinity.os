@@ -11,6 +11,9 @@ pub mod clock;
 pub mod control;
 pub mod session_request;
 pub mod source_intent;
+pub mod image_intent;
+pub mod image_service;
+pub mod image_generation;
 pub mod text_request;
 pub mod remote_advice;
 pub mod generation;
@@ -216,6 +219,11 @@ pub struct AiRuntime {
     requests: RequestApi,
     inference_request: Option<kit::InferenceRequest>,
     source_context: Option<source_intent::Context>,
+    image_pending: Option<image_intent::Ticket>,
+    image_request: Option<image_intent::AdmittedRequest>,
+    image_dispatch_ready: bool,
+    #[cfg(not(target_os="none"))]
+    image_decision_evidence:Option<(image_intent::Decision,u64)>,
     source_pending: Option<source_intent::Ticket>,
     source_update: Option<source_intent::AdmittedUpdate>,
     source_dispatch_ready: bool,
@@ -294,6 +302,7 @@ impl AiRuntime {
     // DESC: Converts one model-selected current-source intent into an owner-bound plan using only the retained original request.
     // ------------------=
     fn admit_source_proposal(&mut self)->bool {
+        self.image_pending=None;
         self.source_rejection=None;
         let Some(ticket)=self.source_pending.take() else{return false;};
         if ticket.context.owner!=self.chat_owner || ticket.context.session!=self.hermes_session
@@ -330,8 +339,9 @@ impl AiRuntime {
     fn admit_model_command(&mut self,command:control::Command)->bool {
         self.source_rejection=None;
         self.restore_source_conversation();
+        if command==control::Command::ImageGenerate {return self.admit_image_proposal();}
         if command==control::Command::SourceUpdateCurrent {return self.admit_source_proposal();}
-        if self.source_pending.take().is_some() {self.inference_request=None;return false;}
+        if self.image_pending.take().is_some() || self.source_pending.take().is_some() {self.inference_request=None;return false;}
         self.inference_request.take().and_then(|turn|turn.resolve(command,self.chat_owner))
             .is_some_and(|request|self.execution.stage(request).is_ok())
     }
@@ -350,7 +360,7 @@ impl AiRuntime {
     // DESC: Retires source-change authority before ordinary tool discovery while retaining the initiating user's general inference provenance.
     // ------------------=
     fn source_tool_fallback(&mut self) {
-        self.restore_source_conversation();self.source_pending=None;
+        self.image_pending=None;self.restore_source_conversation();self.source_pending=None;
     }
 
     // ------------------------=
@@ -365,6 +375,7 @@ impl AiRuntime {
     // DESC: Removes both edit and general-action authority before an informational or clarification response can be generated.
     // ------------------=
     fn retire_source_for_answer(&mut self)->Option<source_intent::Ticket> {
+        self.image_pending=None;
         let ticket=self.source_pending.take();self.inference_request=None;self.restore_source_conversation();
         ticket.filter(|ticket|ticket.context.owner==self.chat_owner && ticket.context.session==self.hermes_session)
     }
@@ -538,6 +549,7 @@ impl AiRuntime {
         {
             return Err(b"The local model is busy. Wait for the current reply, then retry.");
         }
+        self.clear_image_intent();
         let request = self.requests.accept(input, self.chat_owner, origin);
         self.source_pending=None;
         self.source_rejection=None;
@@ -561,6 +573,9 @@ impl AiRuntime {
         let semantic_source=if route==RequestRoute::Inference(InferenceMode::DesktopTools) && !explicit_memory {
             self.source_context.and_then(|context|source_intent::Ticket::admit(context,&request,self.hermes_session))
         }else{None};
+        let semantic_image=if matches!(route,RequestRoute::Inference(_)) && !explicit_memory && !software_goal {
+            image_intent::Ticket::admit(&request,self.hermes_session)
+        }else{None};
         if let (RequestRoute::Control(command), false) = (route, software_goal) {
             self.execution
                 .stage(ExecutionRequest {
@@ -570,7 +585,7 @@ impl AiRuntime {
                     correlation_id: request.correlation_id,
                 })
                 .map_err(|_| b"An OS action is already pending.".as_slice())?;
-        } else if !explicit_memory && semantic_source.is_none() && intelligence::Service::classify(input, false)
+        } else if !explicit_memory && semantic_source.is_none() && semantic_image.is_none() && intelligence::Service::classify(input, false)
             == intelligence::RequestClass::ComplexGoal
         {
             let id = self.begin_native_goal(input, request.owner, origin, software_goal)?;
@@ -581,6 +596,7 @@ impl AiRuntime {
             self.inference_request=kit::InferenceRequest::admit_editor(&request);
         }
         if route==RequestRoute::Inference(InferenceMode::DesktopTools) {self.source_pending=semantic_source;}
+        self.image_pending=semantic_image;
         Ok(route)
     }
 
@@ -1198,6 +1214,7 @@ impl AiRuntime {
     // ------------------=
     pub fn bind_chat_owner(&mut self, owner: [u8; 16]) {
         if self.chat_owner != owner {
+            self.clear_image_intent();
             self.revoke_children();
             self.source_rejection=None;
             self.source_saved=None;self.source_answer=false;
@@ -1236,6 +1253,7 @@ impl AiRuntime {
     // ------------------=
     pub fn load_hermes_memory(&mut self,session:[u8;16],document:Option<hermes_profile::Document>) {
         if self.hermes_session!=session {
+            self.clear_image_intent();
             self.revoke_children();
             self.source_rejection=None;
             self.source_saved=None;self.source_answer=false;
@@ -1346,6 +1364,7 @@ impl AiRuntime {
     // DESC: Cancels active native generation while preserving its partial response.
     // ------------------=
     pub fn cancel_chat(&mut self) -> bool {
+        self.clear_image_intent();
         self.source_rejection=None;
         self.source_pending=None;self.source_update=None;self.source_dispatch_ready=false;self.source_plan=None;self.lexical_source_goal=None;
         self.inference_request = None;
@@ -1495,6 +1514,7 @@ impl AiRuntime {
             } else {&input[..length]};
             if let Some(receipt) = (route == RequestRoute::Inference(InferenceMode::Conversation))
                 .then(||self.personal_memory_reply(request, &mut reply)).flatten() {
+                self.clear_image_intent();
                 self.chat.begin_native_turn();
                 self.chat.update_native_response(&reply[..receipt.length]);
                 // Failed writes are factual spoken receipts too, not inference failures.
@@ -1530,17 +1550,20 @@ impl AiRuntime {
             self.chat.selected_model(),
             chat::HERMES_MODEL_ID
         ) {
+            self.image_pending=None;
             return self.chat.submit_input();
         }
         if self.chat.selected_model() != self.active_native {
+            self.image_pending=None;
             return false;
         }
         let mut conversation_prefix = [0u8; 3072];
         // Only tool-enabled inference consumes the capability directory.
-        let prefix_length = if route == RequestRoute::Inference(InferenceMode::Conversation) {
+        let prefix_length = if route == RequestRoute::Inference(InferenceMode::Conversation) && self.image_pending.is_none() {
             0
         } else {
             let Some(length) = self.conversation_prefix(&mut conversation_prefix) else {
+                self.image_pending=None;
                 self.inference_request = None;
                 self.chat.generation_state = chat::GenerationState::Failed;
                 return false;
@@ -1553,9 +1576,11 @@ impl AiRuntime {
         }
         self.flush_memory_candidate();
         let Some(service) = self.qwen.as_mut() else {
+            self.image_pending=None;
             return false;
         };
         if !self.chat.enabled() || service.busy() {
+            self.image_pending=None;
             return false;
         }
         let input = self.chat.input();
@@ -1567,24 +1592,28 @@ impl AiRuntime {
                 self.hermes_memory.as_ref(),input,&mut augmented[..1792])
         };
         let augmented_len=profile_len+vector_len;
-        if self.source_pending.is_some() {
+        if self.source_pending.is_some() || self.image_pending.is_some() {
             self.source_saved=service.suspend_conversation();
-            if self.source_saved.is_none(){self.source_pending=None;return false;}
+            if self.source_saved.is_none(){self.source_pending=None;self.image_pending=None;return false;}
         }
         #[cfg(target_os="none")]
         let prompt_phase = voice_conversation::WorkPhase::begin(12, origin == RequestOrigin::Voice);
         self.deferred_tool_catalog = route == RequestRoute::Inference(InferenceMode::DesktopTools);
-        let submitted = if route == RequestRoute::Inference(InferenceMode::Conversation) {
+        let submitted = if route == RequestRoute::Inference(InferenceMode::Conversation) && self.image_pending.is_none() {
             service.submit_recalled(input, &augmented[..profile_len], &augmented[profile_len..augmented_len], None)
         } else {
             service.prime_desktop(&conversation_prefix[..prefix_length], &augmented[..augmented_len])
                 .and_then(|_| service.submit_personal(input, &augmented[..augmented_len], Some(
                     &conversation_prefix[..prefix_length])))
         };
-        if submitted.is_ok() && self.source_pending.is_some() {service.constrain_decision(source_intent::decision_grammar);}
+        if submitted.is_ok() {
+            if self.image_pending.is_some(){service.constrain_decision(image_intent::grammar);}
+            else if self.source_pending.is_some(){service.constrain_decision(source_intent::decision_grammar);}
+        }
         #[cfg(target_os="none")]
         drop(prompt_phase);
         if let Err(error) = submitted {
+            self.image_pending=None;
             self.inference_request = None;
             self.chat.generation_state = if error == qwen::gguf::Error::Overflow {
                 chat::GenerationState::ContextFull
@@ -1612,6 +1641,7 @@ impl AiRuntime {
     // DESC: Checkpoints and releases an active plan when the user explicitly submits a newer text or voice objective.
     // ------------------=
     fn interrupt_active_intelligence(&mut self) {
+        self.clear_image_intent();
         self.source_rejection=None;
         self.source_pending=None;self.source_update=None;self.source_dispatch_ready=false;self.source_plan=None;self.lexical_source_goal=None;
         let Some(id) = self.intelligence_goal.take() else {
@@ -1656,6 +1686,9 @@ impl AiRuntime {
         };
         match self.execution.take(context) {
             Ok(Some(request)) => {
+                self.image_dispatch_ready=request.command==control::Command::ImageGenerate
+                    && self.image_request.is_some_and(|image|image.owner==owner && image.session==self.hermes_session
+                        && image.correlation==request.correlation_id);
                 self.source_dispatch_ready=request.command==control::Command::SourceUpdateCurrent
                     && self.intelligence_execution.is_some_and(|(_,command)|command==request.command);
                 Some(request.command)
@@ -1757,6 +1790,7 @@ impl AiRuntime {
     // DESC: Advances local inference outside rendering and publishes model-produced text only.
     // ------------------=
     pub fn poll_qwen(&mut self) -> bool {
+        if let Some(changed)=self.poll_image_intent(){return changed;}
         if self.application_agent.is_some() && self.poll_application_agent() {return true;}
         if self.intelligence_goal.is_some() && self.poll_intelligence_runtime() {
             return true;
@@ -1836,6 +1870,7 @@ impl AiRuntime {
     // DESC: Builds a bounded resident tool schema from the installed validated registry, avoiding full discovery for everyday controls.
     // ------------------=
     fn conversation_prefix(&self, out: &mut [u8]) -> Option<usize> {
+        if self.image_pending.is_some(){return self.image_intent_prefix(out);}
         if self.source_pending.is_some() {
             let guidance=source_intent::GUIDANCE;
             out.get_mut(..guidance.len())?.copy_from_slice(guidance);
@@ -2114,6 +2149,11 @@ impl AiRuntime {
             requests: RequestApi::new(),
             inference_request: None,
             source_context: None,
+            image_pending: None,
+            image_request: None,
+            image_dispatch_ready: false,
+            #[cfg(not(target_os="none"))]
+            image_decision_evidence:None,
             source_pending: None,
             source_update: None,
             source_dispatch_ready: false,
@@ -2698,6 +2738,7 @@ impl AiRuntime {
         // Only work that was executing at shutdown should restart on login.
         // Explicitly interrupted plans remain available for an intentional resume.
         if input[33] != intelligence::PlanState::Executing as u8 { return Ok(id); }
+        self.clear_image_intent();
         self.source_rejection=None;
         self.source_pending=None;self.source_update=None;self.source_dispatch_ready=false;self.source_plan=None;self.lexical_source_goal=None;
         self.intelligence.begin(id,owner,registry)?;

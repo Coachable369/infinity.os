@@ -281,6 +281,40 @@ pub unsafe fn background(task: unsafe fn()) -> bool {
     background_with_priority(task, false)
 }
 
+#[path="../image_worker_admission.rs"]
+mod image_admission;
+// ------------------------=
+// FUNC: image_capacity
+// DESC: Reports whether optional image compute has a CPU outside the existing native service cohort.
+// ------------------=
+pub fn image_capacity()->bool {
+    image_admission::eligible(READY.load(Ordering::Acquire))!=0
+}
+// ------------------------=
+// FUNC: background_image
+// DESC: Admits one image-only task on a spare AP without entering or modifying the existing background queue.
+// ------------------=
+/// Safety: BSP-only; callback owns separate buffers, honors cancellation and a
+/// deadline, and never calls firmware, UI, matrix queues or helper borrowing.
+pub unsafe fn background_image(task:unsafe fn())->bool {
+    if WAITING_BACKGROUND.is_some() {return false;}
+    let candidates=image_admission::eligible(READY.load(Ordering::Acquire));
+    for index in (0..COUNT).rev() {
+        if candidates&(1usize<<index)==0 {continue;}
+        let slot=&SLOTS[index];
+        if slot.state.compare_exchange(0,RESERVED,Ordering::AcqRel,Ordering::Acquire).is_err() {continue;}
+        (*slot.job.get()).background=Some(task);
+        slot.speech.store(false,Ordering::Relaxed);
+        slot.state.store(4,Ordering::Release);
+        #[cfg(not(target_os="none"))]
+        wake_host(index);
+        #[cfg(all(target_arch="aarch64",target_os="none"))]
+        core::arch::asm!("sev",options(nomem,nostack));
+        return true;
+    }
+    false
+}
+
 // ------------------------=
 // FUNC: background_speech
 // DESC: Admits a speech task whose active mailbox reserves helper capacity against concurrent LLM matrices.
@@ -864,6 +898,33 @@ mod tests {
             thread.join().unwrap();
         }
         assert_eq!(online(), 0);
+    }
+    // ------------------------=
+    // FUNC: image_lease_preserves_native_service_cohort
+    // DESC: Exercises real AP admission and proves existing background work runs while an image occupies only its extra CPU.
+    // ------------------=
+    #[test]
+    fn image_lease_preserves_native_service_cohort() {
+        let _lock=TEST_LOCK.lock().unwrap();
+        let threads=start_fixture_workers(6);
+        assert!(!image_capacity());
+        assert!(!unsafe {background_image(held_background)});
+        finish_fixture_workers(threads);
+        let threads=start_fixture_workers(7);
+        BACKGROUND_STARTED.store(false,Ordering::Release);
+        BACKGROUND_RELEASE.store(false,Ordering::Release);
+        QUEUED_BACKGROUND_RAN.store(false,Ordering::Release);
+        assert!(image_capacity());
+        assert!(unsafe {background_image(held_background)});
+        await_condition(||BACKGROUND_STARTED.load(Ordering::Acquire));
+        assert_eq!(SLOTS[6].state.load(Ordering::Acquire),4);
+        assert!(SLOTS[..6].iter().all(|slot|slot.state.load(Ordering::Acquire)==0));
+        assert!(unsafe {background_speech(queued_background)});
+        await_condition(||QUEUED_BACKGROUND_RAN.load(Ordering::Acquire));
+        assert_eq!(SLOTS[6].state.load(Ordering::Acquire),4);
+        BACKGROUND_RELEASE.store(true,Ordering::Release);
+        await_condition(||SLOTS.iter().take(7).all(|slot|slot.state.load(Ordering::Acquire)==0));
+        finish_fixture_workers(threads);
     }
     // ------------------------=
     // FUNC: speech_reserves_helpers_only_for_its_active_lease

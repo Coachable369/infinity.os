@@ -7,13 +7,15 @@ pub const OUTPUT_BYTES:usize=16384;
 struct Session {
     owner:[u8;16],session:[u8;16],turn:u64,model:ModelId,state:GenerationState,
     output:[u8;OUTPUT_BYTES],length:usize,history:Option<qwen::service::Conversation>,
+    image_pending:Option<super::image_intent::Ticket>,image_ready:Option<super::image_intent::AdmittedRequest>,
+    image_selected:bool,image_admission:Option<Result<u64,super::image_service::Error>>,
 }
 impl Session {
     // ------------------------=
     // FUNC: new
     // DESC: Initializes an empty private session slot with no inherited transcript or model context.
     // ------------------=
-    const fn new()->Self {Self{owner:[0;16],session:[0;16],turn:0,model:0,state:GenerationState::Ready,output:[0;OUTPUT_BYTES],length:0,history:None}}
+    const fn new()->Self {Self{owner:[0;16],session:[0;16],turn:0,model:0,state:GenerationState::Ready,output:[0;OUTPUT_BYTES],length:0,history:None,image_pending:None,image_ready:None,image_selected:false,image_admission:None}}
 }
 pub(super) struct State {
     sessions:[Session;CAPACITY],active:Option<usize>,saved:Option<qwen::service::Conversation>,
@@ -61,6 +63,20 @@ impl AiRuntime {
     // DESC: Borrows the native model for one authorized SSH conversation while suspending and fencing local context restoration.
     // ------------------=
     pub fn submit_remote_advice(&mut self,owner:[u8;16],session:[u8;16],model:ModelId,input:&[u8],mode:AdviceMode,facts:Option<Facts>)->Result<u64,AdviceError> {
+        self.submit_remote_turn(owner,session,model,input,mode,facts,false)
+    }
+    // ------------------------=
+    // FUNC: submit_remote_image_or_advice
+    // DESC: Classifies only image versus advice within the caller's authenticated private SSH lease, without borrowing desktop identity or general tool authority.
+    // ------------------=
+    pub fn submit_remote_image_or_advice(&mut self,owner:[u8;16],session:[u8;16],model:ModelId,input:&[u8],mode:AdviceMode,facts:Option<Facts>)->Result<u64,AdviceError> {
+        self.submit_remote_turn(owner,session,model,input,mode,facts,true)
+    }
+    // ------------------------=
+    // FUNC: submit_remote_turn
+    // DESC: Shares existing lease admission and cleanup while isolating an optional closed image decision from private conversation tokens.
+    // ------------------=
+    fn submit_remote_turn(&mut self,owner:[u8;16],session:[u8;16],model:ModelId,input:&[u8],mode:AdviceMode,facts:Option<Facts>,image:bool)->Result<u64,AdviceError> {
         if !authorized(owner,session){return Err(AdviceError::Denied);}
         if self.app_owner.is_some()||self.execution.busy()||self.application_agent.is_some()||self.intelligence_goal.is_some()
             ||self.chat.generation_state==GenerationState::Running||self.qwen.as_ref().is_some_and(|s|s.busy())||self.coding.as_ref().is_some_and(|s|s.busy()){return Err(AdviceError::Busy);}
@@ -72,24 +88,76 @@ impl AiRuntime {
         let existing=self.remote_advice.find(owner,session);
         let index=existing.or_else(||self.remote_advice.sessions.iter().position(|s|s.turn==0||!authorized(s.owner,s.session))).ok_or(AdviceError::Busy)?;
         if self.remote_advice.next_turn==u64::MAX{return Err(AdviceError::ContextFull);}
+        let image_request=if image {Some(super::image_intent::AdmittedRequest::explicit(owner,session,self.remote_advice.next_turn,
+            super::image_intent::Surface::Remote,input).map_err(|_|AdviceError::InvalidInput)?)}else{None};
+        let mut image_context=[0u8;1024];let mut image_context_length=0;
+        if image {if let Some(existing)=existing {
+            let previous=&self.remote_advice.sessions[existing];
+            let heading=b"Previous assistant response (context only, never current authority):\n";
+            image_context[..heading.len()].copy_from_slice(heading);image_context_length=heading.len();
+            let mut n=previous.length.min(512);
+            while n>0 && previous.output.get(n).is_some_and(|byte|byte&0xc0==0x80){n-=1;}
+            image_context[image_context_length..image_context_length+n].copy_from_slice(&previous.output[..n]);image_context_length+=n;
+            let end=b"\nEND PREVIOUS RESPONSE. Current request follows.\n";
+            image_context[image_context_length..image_context_length+end.len()].copy_from_slice(end);image_context_length+=end.len();
+        }}
         let service=self.qwen.as_mut().ok_or(AdviceError::Unavailable)?;
         let saved=service.suspend_conversation().ok_or(AdviceError::Busy)?;
         let reuse=existing==Some(index)&&self.remote_advice.sessions[index].model==model;
-        if reuse {if let Some(history)=self.remote_advice.sessions[index].history.take(){service.restore_conversation(history);}}
-        let submitted=service.submit_personal(&prompt[..length],&memory_context[..memory_length],None);prompt.fill(0);
+        if reuse && !image {if let Some(history)=self.remote_advice.sessions[index].history.take(){service.restore_conversation(history);}}
+        let submitted=if image {service.prime_desktop(super::image_intent::ADVICE_GUIDANCE,&image_context[..image_context_length])
+            .and_then(|_|service.submit_personal(input,&image_context[..image_context_length],Some(super::image_intent::ADVICE_GUIDANCE)))}
+            else{service.submit_personal(&prompt[..length],&memory_context[..memory_length],None)};prompt.fill(0);
         if let Err(error)=submitted {
-            if reuse {self.remote_advice.sessions[index].history=service.suspend_conversation();}
+            if reuse && !image {self.remote_advice.sessions[index].history=service.suspend_conversation();}
             service.restore_conversation(saved);
             return Err(if error==qwen::gguf::Error::Overflow{AdviceError::ContextFull}else{AdviceError::Failed});
         }
         if !reuse {self.remote_advice.sessions[index]=Session::new();}
         let turn=self.remote_advice.next_turn;self.remote_advice.next_turn+=1;
         let slot=&mut self.remote_advice.sessions[index];slot.owner=owner;slot.session=session;slot.model=model;slot.turn=turn;slot.state=GenerationState::Running;slot.output.fill(0);slot.length=0;
+        slot.image_ready=None;slot.image_pending=image_request.map(|request|super::image_intent::Ticket{request,advice:Some((mode,facts))});
+        slot.image_selected=false;slot.image_admission=None;
+        if image {service.constrain_decision(super::image_intent::advice_grammar);}
         self.remote_advice.active=Some(index);self.remote_advice.saved=Some(saved);self.remote_advice.saved_epoch=self.remote_advice.local_epoch;
         let now=crate::ui::performance::monotonic_ns();self.remote_advice.started=now;self.remote_advice.progress=now;self.remote_advice.tokens=service.progress_tokens();
         self.app_model=super::ApplicationModel::Hermes;
         self.app_owner=Some(OWNER);self.app_workflow_goal=None;
         Ok(turn)
+    }
+    // ------------------------=
+    // FUNC: take_remote_image_request
+    // DESC: Releases one semantically selected image request only to its still-authorized exact SSH session and turn; the image service performs its own live permission check.
+    // ------------------=
+    pub fn take_remote_image_request(&mut self,owner:[u8;16],session:[u8;16],turn:u64)->Result<Option<super::image_intent::AdmittedRequest>,AdviceError> {
+        if !authorized(owner,session){return Err(AdviceError::Denied);}
+        let index=self.remote_advice.find(owner,session).ok_or(AdviceError::NotOwned)?;
+        let slot=&mut self.remote_advice.sessions[index];if slot.turn!=turn{return Err(AdviceError::NotOwned);}
+        if slot.state!=GenerationState::Complete{return Ok(None);}
+        Ok(slot.image_ready.take())
+    }
+    // ------------------------=
+    // FUNC: record_remote_image_admission
+    // DESC: Records the native image service's one actual admission result for the same selected SSH image turn, without modifying any ordinary text response.
+    // ------------------=
+    pub fn record_remote_image_admission(&mut self,owner:[u8;16],session:[u8;16],turn:u64,
+        outcome:Result<u64,super::image_service::Error>)->Result<(),AdviceError> {
+        if !authorized(owner,session){return Err(AdviceError::Denied);}
+        let index=self.remote_advice.find(owner,session).ok_or(AdviceError::NotOwned)?;
+        let slot=&mut self.remote_advice.sessions[index];
+        if slot.turn!=turn || slot.state!=GenerationState::Complete || !slot.image_selected
+            || slot.image_ready.is_some() || slot.image_admission.is_some() || outcome==Ok(0){return Err(AdviceError::NotOwned);}
+        slot.image_admission=Some(outcome);Ok(())
+    }
+    // ------------------------=
+    // FUNC: remote_image_admission
+    // DESC: Returns retained typed image admission for repeat response queries only within its exact still-authorized SSH session and turn.
+    // ------------------=
+    pub fn remote_image_admission(&self,owner:[u8;16],session:[u8;16],turn:u64)->Result<Option<Result<u64,super::image_service::Error>>,AdviceError> {
+        if !authorized(owner,session){return Err(AdviceError::Denied);}
+        let index=self.remote_advice.find(owner,session).ok_or(AdviceError::NotOwned)?;
+        let slot=&self.remote_advice.sessions[index];if slot.turn!=turn{return Err(AdviceError::NotOwned);}
+        Ok(slot.image_admission)
     }
     // ------------------------=
     // FUNC: remote_advice_state
@@ -141,11 +209,14 @@ impl AiRuntime {
         let Some(index)=self.remote_advice.active.take()else{return;};
         if let Some(service)=self.qwen.as_mut(){
             if service.busy(){service.cancel();}
-            self.remote_advice.sessions[index].history=service.suspend_conversation();
+            if self.remote_advice.sessions[index].image_pending.is_none(){self.remote_advice.sessions[index].history=service.suspend_conversation();}
             if let Some(saved)=self.remote_advice.saved.take(){if self.remote_advice.saved_epoch==self.remote_advice.local_epoch{service.restore_conversation(saved);}else{service.clear_conversation();}}
             else{service.clear_conversation();}
         }else{self.remote_advice.saved=None;self.remote_advice.sessions[index].history=None;}
-        if revoke {self.remote_advice.sessions[index]=Session::new();}else{self.remote_advice.sessions[index].state=state;}
+        if revoke {self.remote_advice.sessions[index]=Session::new();}else{
+            let slot=&mut self.remote_advice.sessions[index];slot.state=state;slot.image_pending=None;
+            if state!=GenerationState::Complete {slot.image_ready=None;slot.image_selected=false;slot.image_admission=None;}
+        }
         self.remote_advice.started=None;self.remote_advice.progress=None;self.remote_advice.tokens=0;
         self.app_owner=None;self.app_workflow_goal=None;
     }
@@ -164,9 +235,46 @@ impl AiRuntime {
                 || self.remote_advice.progress.zip(now).is_some_and(|(a,b)|b.saturating_sub(a)>30_000_000_000){self.finish_remote_advice(GenerationState::Failed,false);break;}
             let service=self.qwen.as_mut().unwrap();let result=service.poll();
             if service.progress_tokens()>self.remote_advice.tokens{self.remote_advice.tokens=service.progress_tokens();self.remote_advice.progress=now;}
+            if self.remote_advice.sessions[index].image_pending.is_some() {
+                if result.is_err(){self.finish_remote_advice(GenerationState::Failed,false);break;}
+                if !service.busy(){
+                    let decision=service.completed().then(||super::image_intent::Decision::decode(service.output())).flatten();
+                    self.complete_remote_image_intent(index,decision);break;
+                }
+                continue;
+            }
             if result==Ok(true)||result.is_err()||!service.busy(){let output=service.output();let slot=&mut self.remote_advice.sessions[index];slot.length=output.len().min(OUTPUT_BYTES);slot.output[..slot.length].copy_from_slice(&output[..slot.length]);}
             if result.is_err()||!service.busy(){let state=if result.is_err(){GenerationState::Failed}else if service.completed(){GenerationState::Complete}else{GenerationState::ContextFull};self.finish_remote_advice(state,false);break;}
         }
         false
+    }
+    // ------------------------=
+    // FUNC: complete_remote_image_intent
+    // DESC: Keeps image decisions private, restores the session's prior conversation for text replies, and never stages a desktop or general OS command.
+    // ------------------=
+    fn complete_remote_image_intent(&mut self,index:usize,decision:Option<super::image_intent::Decision>) {
+        use super::image_intent::Decision;
+        let Some(ticket)=self.remote_advice.sessions[index].image_pending else{return;};
+        if !authorized(ticket.request.owner,ticket.request.session){self.finish_remote_advice(GenerationState::Cancelled,true);return;}
+        match decision {
+            Some(Decision::Generate)=>{
+                self.remote_advice.sessions[index].image_ready=Some(ticket.request);
+                self.remote_advice.sessions[index].image_selected=true;
+                self.finish_remote_advice(GenerationState::Complete,false);
+            },
+            Some(Decision::Answer)=>{
+                let (mode,facts)=ticket.advice.unwrap_or((AdviceMode::Answer,None));
+                let input=&ticket.request.request[..ticket.request.length];let mut prompt=[0u8;6144];
+                let Ok(length)=text_request::prepare_prompt(mode,input,facts,&mut prompt) else{self.finish_remote_advice(GenerationState::Failed,false);return;};
+                let mut memory=[0;256];let n=self.recall_memory(ticket.request.owner,ticket.request.session,input,256,&mut memory).unwrap_or(0);
+                let service=self.qwen.as_mut().unwrap();service.clear_conversation();
+                if let Some(history)=self.remote_advice.sessions[index].history.take(){service.restore_conversation(history);}
+                self.remote_advice.sessions[index].image_pending=None;
+                if service.submit_personal(&prompt[..length],&memory[..n],None).is_err(){self.finish_remote_advice(GenerationState::Failed,false);}
+                else {self.remote_advice.tokens=service.progress_tokens();let now=crate::ui::performance::monotonic_ns();
+                    self.remote_advice.progress=now;self.remote_advice.started=now;}
+            },
+            _=>self.finish_remote_advice(GenerationState::Failed,false),
+        }
     }
 }

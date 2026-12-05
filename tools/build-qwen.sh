@@ -26,6 +26,8 @@ bonsai=model-cache/Ternary-Bonsai-2-27B-PQ2_0.gguf
 hermes=${INFINITY_HERMES_MODEL:-}
 if test -z "$hermes"; then exec sh tools/build-hermes.sh --target "$arch" --machine "$machine"; fi
 test -f "$hermes"
+python3 tools/image-model.py ensure
+image_model=model-cache/sdxl-lightning-4step-unet-q4_0.gguf
 mkdir -p model-cache build/qwen build/hermes build/tools builds
 installer_output=builds/InfinityOS-$arch.iso
 installed_kernel=build/$arch/installed-kernel.elf
@@ -78,7 +80,8 @@ if source != target:
 PY
 model_bytes=$(wc -c < "$hermes")
 secondary_bytes=$(wc -c < "$bonsai")
-python3 tools/iso-staging.py check build "$((2 * (model_bytes + secondary_bytes) + 3221225472))"
+image_bytes=$(wc -c < "$image_model")
+python3 tools/iso-staging.py check build "$((2 * (model_bytes + secondary_bytes + image_bytes) + 3221225472))"
 # The canonical ISO must never inherit an installed kernel accepted only because
 # a timestamp or incomplete dependency list left an older Make product in place.
 # Remove only this architecture's disposable kernel products; durable toolchains,
@@ -110,6 +113,7 @@ fi
 cp docs/licenses/Bonsai-Apache-2.0.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/BONSAI-LICENSE.txt
 cp docs/licenses/Bonsai-NOTICE.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/BONSAI-NOTICE.txt
 cp docs/licenses/Unicode-Tokenizer-LICENSE.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/UNICODE-TOKENIZER-LICENSE.txt
+python3 tools/image-model.py package "${payload_build}/installed/EFI/INFINITY/PAYLOAD" --model "$image_model"
 esp_size=$(python3 tools/iso-staging.py size "${payload_build}/installed")
 # Match the native installer cache and installed-kernel layout before copying
 # multi-gigabyte staging data. This includes any optional P5 bytes in the ESP.
@@ -130,6 +134,7 @@ if test "${INFINITY_SKIP_VALIDATION:-0}" != 1; then
     if test -n "$hermes"; then
         CARGO_TARGET_DIR=build/behavior-harness cargo run --quiet --release --manifest-path tools/behavior-harness/Cargo.toml --bin hermes-install-parity -- ${payload_build}/installed-esp.img
     fi
+    python3 tools/image-model.py verify-esp "${payload_build}/installed-esp.img" --model "$image_model"
 fi
 python3 tools/iso-staging.py check "$payload_build" "$((esp_size + 1073741824))"
 build/behavior-harness/release/qwen-pack install ${payload_build}/installed-esp.img "$installed_kernel" ${payload_build}/live/EFI/INFINITY/PAYLOAD build/qwen/payload-manifest.rs
@@ -153,7 +158,7 @@ fi
 # payload manifest and target/features; do not recompile every dependency into a
 # disposable staging directory on every packaging attempt.
 RUSTC_BOOTSTRAP=1 CARGO_TARGET_DIR=build/cargo cargo build --release -Z build-std=core --target "$triple" --features "$payload_features"
-/opt/homebrew/opt/lld/bin/ld.lld -nostdlib -static -T "$linker_script" -o ${payload_build}/live/EFI/INFINITY/KERNEL.ELF build/cargo/$triple/release/libinfinity_kernel.a build/$arch/qwen-math.o build/voice-kokoro/$arch/private-native.o "$@"
+/opt/homebrew/opt/lld/bin/ld.lld -nostdlib -static -T "$linker_script" -o ${payload_build}/live/EFI/INFINITY/KERNEL.ELF build/cargo/$triple/release/libinfinity_kernel.a build/$arch/qwen-math.o build/voice-kokoro/$arch/private-native.o build/native-image/$arch/private-native.o "$@"
 if test "${INFINITY_SKIP_VALIDATION:-0}" != 1; then
     rustc --edition=2021 -O tools/cursor-install-parity.rs -o build/tools/cursor-install-parity
     python3 tools/voice-kokoro/install-parity.py "$installed_kernel" ${payload_build}/live/EFI/INFINITY/KERNEL.ELF

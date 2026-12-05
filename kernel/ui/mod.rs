@@ -12,6 +12,7 @@ pub mod browser_start;
 pub mod browser_settings;
 pub mod app_assistant;
 pub mod ai_widget;
+pub mod image_generation;
 pub mod app_features;
 pub mod app_launcher;
 pub mod app_menu;

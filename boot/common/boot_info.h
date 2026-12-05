@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #define INFINITY_BOOT_MAGIC UINT64_C(0x494e46424f4f5430)
-#define INFINITY_BOOT_VERSION 11u
+#define INFINITY_BOOT_VERSION 12u
 #define INFINITY_ARCH_X86_64 2u
 #define INFINITY_ARCH_AARCH64 3u
 /* network_reserved discriminator: firmware_network is an ECAM function address.
@@ -65,8 +65,14 @@ typedef struct {
     uint64_t native_controller_base;
     uint64_t native_controller_auxiliary;
     uint64_t display_exchange; /* Valid only while ARM retains boot services. */
+    /* Optional SDXL resources; independent of text/speech and native process memory. */
+    uint64_t image_model_address;
+    uint64_t image_model_bytes;
+    uint64_t image_work_address;
+    uint64_t image_work_bytes;
+    uint64_t image_model_status;
 } InfinityBootInfo;
 
-_Static_assert(sizeof(InfinityBootInfo) == 400, "BootInfo ABI changed");
+_Static_assert(sizeof(InfinityBootInfo) == 440, "BootInfo ABI changed");
 
 #endif

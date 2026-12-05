@@ -10,6 +10,8 @@ mod ui;
 mod measured_speech_chunk;
 #[path = "source-intent-test.rs"]
 mod source_intent_tests;
+#[path = "image-intent-test.rs"]
+mod image_intent_tests;
 
 // ------------------------=
 // FUNC: output_text
@@ -815,6 +817,8 @@ fn desktop_chat() {
 // DESC: Runs the Milestone 6 host acceptance suite.
 // ------------------=
 fn main() {
+    if std::env::args().any(|arg|arg=="--image-intent-contract"){image_intent_tests::contract();return;}
+    if std::env::args().any(|arg|arg=="--image-intent-native"){app_native();return;}
     if std::env::args().any(|arg| arg == "--source-intent-contract") {
         source_intent_tests::contract();
         return;
@@ -1569,6 +1573,12 @@ fn app_native() {
     assert!((1..=16).contains(&workers));
     let threads: Vec<_> = (0..workers).map(|i| std::thread::spawn(move || unsafe { runtime::ai::qwen::workers::run_host_worker(i) })).collect();
     while runtime::ai::qwen::workers::online() != workers { std::thread::yield_now(); }
+    if std::env::args().any(|arg|arg=="--image-intent-native") {
+        image_intent_tests::native(&mut ai);
+        unsafe { runtime::ai::qwen::workers::stop_host_workers(); }
+        for thread in threads {thread.join().unwrap();}
+        return;
+    }
     if std::env::args().any(|arg| arg == "--source-intent-native") {
         source_intent_tests::native(&mut ai);
         unsafe { runtime::ai::qwen::workers::stop_host_workers(); }

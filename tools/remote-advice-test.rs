@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 //! Real identity, model-context and output ownership acceptance for isolated SSH advice.
+#[path="../kernel/storage/fabric_provider_state.rs"]pub mod fabric_provider_state;
+mod storage {pub mod object {pub use crate::fabric_provider_state;}}
 #[path="../kernel/runtime/mod.rs"]mod runtime;
 #[path="../kernel/ui/mod.rs"]mod ui;
 use runtime::ai::{AiRuntime,chat::{GenerationState,HERMES_MODEL_ID},text_request::{AdviceMode,AdviceError},remote_advice::OUTPUT_BYTES};
@@ -33,6 +35,11 @@ fn contract(users:&Users) {
     let mut ai=Box::new(AiRuntime::new());ai.bind_chat_owner(users.b.0);ai.chat.set_enabled(false);
     for(owner,session)in[([0;16],users.remote_a.0),(users.a.0,users.local.0),(users.b.0,users.remote_a.0),(users.a.0,[9;16])]{assert_eq!(ai.submit_remote_advice(owner,session,HERMES_MODEL_ID,b"hello",AdviceMode::Answer,None),Err(AdviceError::Denied));}
     assert_eq!(ai.submit_remote_advice(users.a.0,users.remote_a.0,HERMES_MODEL_ID,b"hello",AdviceMode::Answer,None),Err(AdviceError::Unavailable));
+    for(owner,session)in[([0;16],users.remote_a.0),(users.a.0,users.local.0),(users.b.0,users.remote_a.0),(users.a.0,[9;16])]{
+        assert_eq!(ai.submit_remote_image_or_advice(owner,session,HERMES_MODEL_ID,b"Draw a harbor",AdviceMode::Answer,None),Err(AdviceError::Denied));
+        assert_eq!(ai.take_remote_image_request(owner,session,1),Err(AdviceError::Denied));
+    }
+    assert_eq!(ai.submit_remote_image_or_advice(users.a.0,users.remote_a.0,HERMES_MODEL_ID,b"Draw a harbor",AdviceMode::Answer,None),Err(AdviceError::Unavailable));
     assert_eq!(ai.remote_advice_state(users.a.0,users.remote_a.0),None);assert_eq!(ai.remote_advice_latest(users.a.0,users.remote_a.0),Err(AdviceError::NotOwned));
     runtime::with_runtime(|r|r.identity.update_ai_chat_preferences(users.a,users.a,false,3).unwrap());assert_eq!(ai.submit_remote_advice(users.a.0,users.remote_a.0,HERMES_MODEL_ID,b"hello",AdviceMode::Answer,None),Err(AdviceError::Denied));runtime::with_runtime(|r|r.identity.update_ai_chat_preferences(users.a,users.a,true,3).unwrap());
     assert!(ai.reset_remote_advice(users.a.0,users.remote_a.0).is_ok());
@@ -52,6 +59,10 @@ fn poll_remote(ai:&mut AiRuntime,owner:[u8;16],session:[u8;16],turn:u64)->Vec<u8
 fn native(users:&Users) {
     let weights=Box::leak(std::fs::read("model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf").unwrap().into_boxed_slice());let arena=Box::leak(vec![0u128;1280*1024*1024/16].into_boxed_slice());let arena=unsafe{std::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<u8>(),arena.len()*16)};
     let mut ai=Box::new(AiRuntime::new());assert!(ai.load_hermes(weights,arena));let threads:Vec<_>=(0..4).map(|i|std::thread::spawn(move||unsafe{runtime::ai::qwen::workers::run_host_worker(i)})).collect();let start=std::time::Instant::now();while runtime::ai::qwen::workers::online()!=4{assert!(start.elapsed().as_secs()<10);std::thread::yield_now();}
+    if std::env::args().any(|a|a=="--image-native") {
+        image_native(users,&mut ai);
+        unsafe{runtime::ai::qwen::workers::stop_host_workers();}for thread in threads{thread.join().unwrap();}return;
+    }
     ai.bind_chat_owner(users.b.0);ai.submit_text_advice(users.b.0,b"Return the integer 7 only.",AdviceMode::Answer,None,true).unwrap();let started=std::time::Instant::now();while ai.chat.generation_state==GenerationState::Running{ai.poll_qwen();assert!(started.elapsed().as_secs()<180);}assert_eq!(ai.chat.generation_state,GenerationState::Complete);
     ai.chat.push_input(b'x');let desktop=ai.chat.state_hash();let original=ai.acceptance_native_context().unwrap().0.to_vec();assert!(!original.is_empty());
     let prompt=b"weights=20,80 scores=9,4/4,9 Reply with exactly CHOICE:1 or CHOICE:2 for the highest scoring option, and no other text.";
@@ -67,7 +78,47 @@ fn native(users:&Users) {
     unsafe{runtime::ai::qwen::workers::stop_host_workers();}for thread in threads{thread.join().unwrap();}
 }
 // ------------------------=
+// FUNC: image_native
+// DESC: Exercises real private SSH classification, same-session image delivery, ordinary text fallback, cancellation and credential revocation without desktop impersonation.
+// ------------------=
+fn image_native(users:&Users,ai:&mut AiRuntime) {
+    use runtime::ai::image_intent::Surface;
+    ai.bind_chat_owner(users.b.0);ai.chat.set_enabled(false);ai.chat.push_input(b'x');
+    let desktop=ai.chat.state_hash();let original=ai.acceptance_native_context().unwrap().0.to_vec();
+    let cases:&[(&[u8],bool)]=&[(b"I would love a watercolor of a quiet harbor.",true),
+        (b"What is SDXL and how does image generation work?",false)];
+    for (index,(input,image)) in cases.iter().enumerate() {
+        let turn=ai.submit_remote_image_or_advice(users.a.0,users.remote_a.0,HERMES_MODEL_ID,input,AdviceMode::Answer,None).unwrap();
+        assert_eq!(ai.take_remote_image_request(users.b.0,users.remote_b.0,turn),Err(AdviceError::NotOwned));
+        assert!(ai.take_remote_image_request(users.a.0,users.remote_a.0,turn).unwrap().is_none());
+        let started=std::time::Instant::now();let output=poll_remote(ai,users.a.0,users.remote_a.0,turn);
+        let result=ai.take_remote_image_request(users.a.0,users.remote_a.0,turn).unwrap();assert_eq!(result.is_some(),*image);
+        if let Some(receipt)=result {assert_eq!(&receipt.request[..receipt.length],*input);assert_eq!(receipt.owner,users.a.0);
+            assert_eq!(receipt.session,users.remote_a.0);assert_eq!(receipt.surface,Surface::Remote);assert!(output.is_empty());
+            assert_eq!(ai.remote_image_admission(users.a.0,users.remote_a.0,turn),Ok(None));
+            assert_eq!(ai.record_remote_image_admission(users.a.0,users.remote_a.0,turn,Ok(0)),Err(AdviceError::NotOwned));
+            ai.record_remote_image_admission(users.a.0,users.remote_a.0,turn,Ok(0x314)).unwrap();
+            assert_eq!(ai.remote_image_admission(users.a.0,users.remote_a.0,turn),Ok(Some(Ok(0x314))));
+            assert_eq!(ai.record_remote_image_admission(users.a.0,users.remote_a.0,turn,Ok(0x315)),Err(AdviceError::NotOwned));
+            assert_eq!(ai.remote_image_admission(users.b.0,users.remote_b.0,turn),Err(AdviceError::NotOwned));
+        } else {assert!(!output.is_empty());assert_eq!(ai.remote_image_admission(users.a.0,users.remote_a.0,turn),Ok(None));
+            assert_eq!(ai.record_remote_image_admission(users.a.0,users.remote_a.0,turn,Ok(0x314)),Err(AdviceError::NotOwned));}
+        assert!(ai.take_remote_image_request(users.a.0,users.remote_a.0,turn).unwrap().is_none());
+        assert_eq!(ai.chat.state_hash(),desktop);assert_eq!(ai.acceptance_native_context().unwrap().0,original);
+        println!("PASS remote image semantic case {index}: image={image}, elapsed_ms={}",started.elapsed().as_millis());
+    }
+    let turn=ai.submit_remote_image_or_advice(users.a.0,users.remote_a.0,HERMES_MODEL_ID,b"Draw a mountain",AdviceMode::Answer,None).unwrap();
+    ai.cancel_remote_advice(users.a.0,users.remote_a.0,turn).unwrap();
+    assert_eq!(ai.remote_advice_state(users.a.0,users.remote_a.0),Some((turn,GenerationState::Cancelled)));
+    assert!(ai.take_remote_image_request(users.a.0,users.remote_a.0,turn).unwrap().is_none());
+    assert_eq!(ai.chat.state_hash(),desktop);assert_eq!(ai.acceptance_native_context().unwrap().0,original);
+    let revoked=ai.submit_remote_image_or_advice(users.a.0,users.remote_a.0,HERMES_MODEL_ID,b"Draw a harbor",AdviceMode::Answer,None).unwrap();
+    runtime::with_runtime(|r|r.identity.manage_ssh_key_durable(users.local,users.a,users.key_a,true,20,|_|Ok(())).unwrap());
+    ai.poll_qwen();assert!(!ai.remote_advice_active());
+    assert_eq!(ai.take_remote_image_request(users.a.0,users.remote_a.0,revoked),Err(AdviceError::Denied));assert_eq!(ai.chat.state_hash(),desktop);
+}
+// ------------------------=
 // FUNC: main
 // DESC: Runs typed access checks and optional real model privacy acceptance without claiming installed-VM verification.
 // ------------------=
-fn main(){let users=identities();contract(&users);if std::env::args().any(|a|a=="--native"){native(&users);}println!("PASS isolated SSH AI ownership and lease acceptance");}
+fn main(){let users=identities();contract(&users);if std::env::args().any(|a|a=="--native"||a=="--image-native"){native(&users);}println!("PASS isolated SSH AI ownership and lease acceptance");}

@@ -5656,6 +5656,7 @@ impl super::DisplayDevice {
                 self.ai_widget_advice_notice(geometry.transcript_viewport(scale),
                     crate::runtime::ai::text_request::error_message(notice),scale);
             }
+            self.ai_widget_image_result(geometry.transcript_viewport(scale),scale);
             self.hovered_agent(geometry.panel,scale);
             self.ai_widget_status_menu(geometry.status,crate::ui::ai_widget::current_menu(),voice_enabled,can_stop,scale);
             return;
@@ -5797,6 +5798,7 @@ impl super::DisplayDevice {
         if let Some(notice)=chat.advice_notice() {
             self.ai_widget_advice_notice(viewport,crate::runtime::ai::text_request::error_message(notice),scale);
         }
+        self.ai_widget_image_result(viewport,scale);
         let composer_text = chat.input();
         self.ai_widget_composer(geometry.composer,composer_text,chat.input_cursor(),
             crate::ui::text_input::caret(3),scale,(accent_r,accent_g,accent_b));
@@ -6174,6 +6176,7 @@ pub fn system_ui_present(
             console.restore_cursor();
             let mut chat_content = crate::runtime::ai::with_ai_runtime(|runtime| runtime.chat.state_hash());
             chat_content ^= crate::ui::ai_widget::menu_hash().wrapping_mul(0x94d049bb133111eb);
+            chat_content ^= crate::ui::image_generation::revision().wrapping_mul(0x517cc1b727220a95);
             #[cfg(target_os="none")]
             { chat_content ^= (crate::runtime::ai::voice_conversation::state().0 as u64).wrapping_mul(0x9e3779b97f4a7c15); }
             let chat_changed = console.last_chat_content != chat_content;

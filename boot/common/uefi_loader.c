@@ -1758,11 +1758,14 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system) {
     uint64_t map_key = 0;
     uint32_t descriptor_version = 0;
     system->boot_services->get_memory_map(&map_size, NULL, &map_key, &descriptor_size, &descriptor_version);
-    map_size += descriptor_size * 8;
+    /* Reserve the required handoff buffer before optional image allocations.
+       Leave descriptor room for their page ranges and firmware file buffers. */
+    map_size += descriptor_size * 64;
     void *memory_map = NULL;
     if (descriptor_size == 0 || system->boot_services->allocate_pool(EFI_LOADER_DATA, map_size, &memory_map) != EFI_SUCCESS)
         fail(system, L"ERROR: memory-map allocation failed\r\n", "ERROR: memory-map allocation failed\n");
     info->memory_map_address = (uint64_t)(uintptr_t)memory_map;
+    prepare_image_payload(system, info, booted_installed_generation);
     serial_write("[BOOT] memory prepared\n[BOOT] transferring control\n");
 
 #if defined(INFINITY_AARCH64)

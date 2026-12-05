@@ -186,6 +186,7 @@ impl ConsoleRuntime {
     // ------------------=
     pub(super) fn synchronize_workplace(&mut self) {
         let active=self.workplace_authorized(false);
+        self.synchronize_image_view();
         crate::ui::terminal_edit::session(self.current_session.0);
         #[cfg(feature="native-browser")]
         crate::runtime::browser::native_fields_session(self.current_session.0,active);

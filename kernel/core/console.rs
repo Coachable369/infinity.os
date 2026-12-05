@@ -92,6 +92,8 @@ mod generated_app_commands;
 mod assistant_commands;
 #[path = "console_llm.rs"]
 mod llm_commands;
+#[path = "console_image.rs"]
+mod console_image;
 #[path = "console_automation.rs"]
 mod automation_commands;
 #[path = "console_task_automation.rs"]
@@ -1890,6 +1892,7 @@ impl ConsoleRuntime {
             crate::ui::ai_widget::publish_menu(menu);
             return true;
         }
+        if self.image_widget_key(key) {return true;}
         if self.ai_chat_preparing() && matches!(self.ai_chat_focus, 2 | 3)
             && !matches!(key, ConsoleKey::Escape | ConsoleKey::Tab(_) | ConsoleKey::Shortcut(b'm' | b'c')) {
             return true;
@@ -3139,6 +3142,7 @@ impl ConsoleRuntime {
         use crate::runtime::ai::control::Command;
         if command.requires_app_ready() && (self.editor_dialog != EditorDialog::None || self.settings_editing) { return Some(false); }
         match command {
+            Command::ImageGenerate => return Some(self.dispatch_image_generation()),
             Command::Setting(request) => return Some(self.dispatch_setting(request)),
             Command::Clock(request) => return Some(self.dispatch_clock(request)),
             Command::Memory(request) => return Some(crate::runtime::ai::with_ai_runtime(|ai| ai.memory_action(self.current_user.0,self.current_session.0,request))),
@@ -9209,6 +9213,7 @@ impl ConsoleRuntime {
                     y: self.pointer_y * self.system.framebuffer_height as i32 / 1000,
                 })).unwrap_or(false);
             if clicked && chat_state.0 && !over_window && self.resize_pointer_shape().is_none() {
+                if self.image_widget_pointer(clicked) {return;}
                 if let Some(target) =
                     layout.ai_chat_target(self.pointer_x, self.pointer_y, chat_state.1)
                 {
@@ -10727,7 +10732,7 @@ impl ConsoleRuntime {
         if !private && self.workplace_authorized(false) {self.command_history.record(&command[..length]);}
         if self.shell_environment(&command[..length]) {self.reset_input();return;}
         if matches!(command_word(&command[..length],0),Some(b"cat"|b"tail")) {self.log_command(&command[..length]);self.reset_input();return;}
-        if self.automation_command(&command[..length]) || self.llm_command(&command[..length]) { self.reset_input(); return; }
+        if self.image_command(&command[..length]) || self.automation_command(&command[..length]) || self.llm_command(&command[..length]) { self.reset_input(); return; }
         if command_word(&command[..length],0).is_some_and(|w|w.eq_ignore_ascii_case(b"cd"))
             && self.workplace_authorized(false) {
             self.execute_native_navigation_command(&command[..length]);self.reset_input();return;
@@ -13468,6 +13473,7 @@ impl ConsoleRuntime {
     // DESC: Projects typed AI, model, provider, voice, and agent state into the human console.
     // ------------------=
     fn execute_ai_command(&mut self, command: &[u8]) -> bool {
+        if self.image_command(command) {return true;}
         if self.llm_command(command) { return true; }
         use crate::runtime::ai::{model::LOCAL_INTENT_MODEL_ID, types::DataLocality};
         for (alias, id) in [
@@ -15187,7 +15193,11 @@ fn poll_native_ai_inner() {
             ai_changed = true;
         }
     } }
-    unsafe { if let Some(runtime) = (&mut *(&raw mut RUNTIME)).as_mut() { ai_changed |= runtime.poll_llm_response(); } }
+    ai_changed |= crate::runtime::ai::image_service::poll();
+    unsafe { if let Some(runtime) = (&mut *(&raw mut RUNTIME)).as_mut() {
+        ai_changed |= runtime.poll_llm_response();
+        ai_changed |= runtime.poll_image_result();
+    } }
     if ai_changed {
         let checkpoint=crate::runtime::ai::with_ai_runtime(|ai|ai.take_intelligence_checkpoint_request());
         if let Some(goal)=checkpoint { unsafe { if let Some(runtime)=(&*(&raw const RUNTIME)).as_ref() {

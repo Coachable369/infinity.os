@@ -270,8 +270,35 @@ fn initialize_kernel(info: *const BootInfo) {
             b"[AI] native Hermes verification failed\n"
         });
     }
+    initialize_image_model(info);
     console::initialize(system::SystemSnapshot::new(info, devices));
     crash::set_phase(crash::CrashPhase::Input);
+}
+
+// ------------------------=
+// FUNC: image_clock_ns
+// DESC: Supplies the optional image worker with a lock-free native monotonic clock.
+// ------------------=
+extern "C" fn image_clock_ns()->u64 {runtime::ai::qwen::workers::clock_ns()}
+
+// ------------------------=
+// FUNC: initialize_image_model
+// DESC: Registers only the loader's independent optional SDXL resources without changing any text or speech model.
+// ------------------=
+fn initialize_image_model(info:&BootInfo) {
+    if info.image_model_status!=1 || info.image_model_address==0 || info.image_work_address==0
+        || info.image_model_bytes<1024*1024 || info.image_model_bytes>8*1024*1024*1024
+        || info.image_work_bytes!=8*1024*1024*1024 {return;}
+    // SAFETY: versioned boot handoff reserves these separate regions for the image
+    // engine only. configure validates disjoint ranges and retains sole ownership.
+    let ready=unsafe {
+        runtime::ai::image_generation::backend::configure(
+            core::slice::from_raw_parts(info.image_model_address as *const u8,info.image_model_bytes as usize),
+            core::slice::from_raw_parts_mut(info.image_work_address as *mut u8,info.image_work_bytes as usize),
+            image_clock_ns).is_ok()
+    };
+    output_text(if ready {b"[AI] SDXL-Lightning image model resources ready\n"}
+        else {b"[AI] SDXL-Lightning image model unavailable\n"});
 }
 
 // ------------------------=

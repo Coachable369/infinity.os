@@ -163,6 +163,7 @@ pub enum Command {
     SettingsSection(u8),
     Context(ContextRequest),
     SourceUpdateCurrent,
+    ImageGenerate,
     Spatial,
     Holographic,
     WorldShift,
@@ -430,6 +431,7 @@ impl Command {
     // ------------------=
     pub fn decode(bytes: &[u8]) -> Option<Self> {
         let bytes = bytes.trim_ascii();
+        if bytes==b"OS_IMAGE:generate" {return Some(Self::ImageGenerate);}
         if bytes==b"OS_SOURCE:update_current" {return Some(Self::SourceUpdateCurrent);}
         if let Some(request) = bytes.strip_prefix(b"OS_MEMORY:") {return super::memory_request::Native::decode(request).map(Self::Memory);}
         if let Some(request) = bytes.strip_prefix(b"OS_SETTING:") {
@@ -729,7 +731,7 @@ impl Command {
     // DESC: Keeps native authorized system controls independent of unrelated application dialogs and editor focus.
     // ------------------=
     pub fn requires_app_ready(self) -> bool {
-        !matches!(self,Self::Setting(_)|Self::Clock(_)|Self::Memory(_))
+        !matches!(self,Self::Setting(_)|Self::Clock(_)|Self::Memory(_)|Self::ImageGenerate)
     }
 
     // ------------------------=
@@ -747,6 +749,7 @@ impl Command {
             };
         }
         match self {
+            Self::ImageGenerate => b"Image generation request submitted.",
             Self::SourceUpdateCurrent => b"Updating the current owned source through its native validation workflow.",
             Self::Memory(_) => b"The authorized memory operation completed.",
             Self::Setting(_) => b"The setting was saved and applied.",
@@ -796,6 +799,7 @@ pub fn protocol_output(bytes: &[u8]) -> bool {
         b"OS_RESTORE:",
         b"OS_CONTEXT:",
         b"OS_SOURCE:",
+        b"OS_IMAGE:",
         b"OS_SETTINGS:",
         b"OS_SURFACE:",
         b"OS_LAUNCH:",

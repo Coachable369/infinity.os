@@ -63,6 +63,7 @@ OBJCOPY := $(LLVM)/llvm-objcopy
 RUSTC := rustc
 CARGO := cargo
 include $(dir $(lastword $(MAKEFILE_LIST)))tools/browser-build.mk
+include $(dir $(firstword $(MAKEFILE_LIST)))tools/image-build.mk
 QEMU_X64 := qemu-system-x86_64
 
 QEMU_AARCH64 := qemu-system-aarch64
@@ -529,7 +530,7 @@ $(BUILD)/voice-flite/%/libflite.a: $(FLITE_PORT_SOURCES)
 	python3 tools/voice-flite/build.py --target $*
 
 $(BUILD)/x86_64/installed-kernel.elf: $(BUILD)/x86_64/installed-kernel.o linker/x86_64.ld $(BUILD)/x86_64/qwen-math.o $(BUILD)/x86_64/bonsai-math.o $(BUILD)/voice-kokoro/x86_64/private-native.o
-	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/x86_64.ld -o $@ $(BUILD)/x86_64/libinstalled-kernel.a $(BUILD)/x86_64/qwen-math.o $(BUILD)/x86_64/bonsai-math.o $(BUILD)/voice-kokoro/x86_64/private-native.o $(BROWSER_X86)
+	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/x86_64.ld -o $@ $(BUILD)/x86_64/libinstalled-kernel.a $(BUILD)/x86_64/qwen-math.o $(BUILD)/x86_64/bonsai-math.o $(BUILD)/voice-kokoro/x86_64/private-native.o $(BUILD)/native-image/x86_64/private-native.o $(BROWSER_X86)
 
 $(BUILD)/x86_64/kernel.o: $(KERNEL_SOURCES) $(SPLASH_ASSET) $(BUILD)/x86_64/installed-esp.img $(BUILD)/x86_64/installed-kernel.elf
 	@mkdir -p $(@D)
@@ -539,7 +540,7 @@ $(BUILD)/x86_64/kernel.o: $(KERNEL_SOURCES) $(SPLASH_ASSET) $(BUILD)/x86_64/inst
 	touch $@
 
 $(BUILD)/x86_64/kernel.elf: $(BUILD)/x86_64/kernel.o linker/x86_64.ld $(BUILD)/x86_64/qwen-math.o $(BUILD)/x86_64/bonsai-math.o $(BUILD)/voice-kokoro/x86_64/private-native.o
-	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/x86_64.ld -o $@ $(BUILD)/x86_64/libkernel.a $(BUILD)/x86_64/qwen-math.o $(BUILD)/x86_64/bonsai-math.o $(BUILD)/voice-kokoro/x86_64/private-native.o $(BROWSER_X86)
+	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/x86_64.ld -o $@ $(BUILD)/x86_64/libkernel.a $(BUILD)/x86_64/qwen-math.o $(BUILD)/x86_64/bonsai-math.o $(BUILD)/voice-kokoro/x86_64/private-native.o $(BUILD)/native-image/x86_64/private-native.o $(BROWSER_X86)
 
 $(BUILD)/x86_64/loader.obj: boot/common/uefi_loader.c boot/common/boot_info.h boot/common/native_controller.h boot/common/native_controller_firmware.h boot/common/native_pool.h boot/common/video_modes.h boot/common/tpm_random.h boot/x86_64/workers.h boot/common/payload_loader.h boot/common/payload_cache.h
 	@mkdir -p $(@D)
@@ -1019,7 +1020,7 @@ $(BUILD)/aarch64/bonsai-math.o: kernel/runtime/ai/qwen/bonsai_math.c
 	$(CLANG) --target=aarch64-none-elf -mstrict-align -ffreestanding -fno-builtin -fno-stack-protector -ffp-contract=off -O3 -c $< -o $@
 
 $(BUILD)/aarch64/installed-kernel.elf: $(BUILD)/aarch64/installed-kernel.stamp linker/aarch64.ld $(BUILD)/aarch64/qwen-math.o $(BUILD)/aarch64/bonsai-math.o $(BUILD)/voice-kokoro/aarch64/private-native.o
-	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/aarch64.ld -o $@ $(BUILD)/aarch64/libinstalled-kernel.a $(BUILD)/aarch64/qwen-math.o $(BUILD)/aarch64/bonsai-math.o $(BUILD)/voice-kokoro/aarch64/private-native.o $(BROWSER_ARM)
+	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/aarch64.ld -o $@ $(BUILD)/aarch64/libinstalled-kernel.a $(BUILD)/aarch64/qwen-math.o $(BUILD)/aarch64/bonsai-math.o $(BUILD)/voice-kokoro/aarch64/private-native.o $(BUILD)/native-image/aarch64/private-native.o $(BROWSER_ARM)
 
 $(BUILD)/aarch64/installed-esp.img: $(BUILD)/aarch64/BOOTAA64.EFI $(FONT_ASSETS) $(UI_ASSETS) $(ICON_ASSETS) $(INSTALLER_UI_ASSETS) $(INSTALLER_IMAGE_ASSETS) $(CRASH_ASSETS) $(APPLICATION_ASSETS) $(NODE_ASSETS)
 	python3 tools/iso-staging.py reset-ui $(BUILD)/installed-fat-aarch64
@@ -1052,10 +1053,10 @@ $(BUILD)/aarch64/kernel.stamp: $(KERNEL_SOURCES) $(SPLASH_ASSET) $(BUILD)/aarch6
 	touch $@
 
 $(BUILD)/aarch64/kernel.elf: $(BUILD)/aarch64/kernel.stamp linker/aarch64.ld $(BUILD)/aarch64/qwen-math.o $(BUILD)/aarch64/bonsai-math.o $(BUILD)/voice-kokoro/aarch64/private-native.o
-	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/aarch64.ld -o $@ $(BUILD)/aarch64/libkernel.a $(BUILD)/aarch64/qwen-math.o $(BUILD)/aarch64/bonsai-math.o $(BUILD)/voice-kokoro/aarch64/private-native.o $(BROWSER_ARM)
+	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/aarch64.ld -o $@ $(BUILD)/aarch64/libkernel.a $(BUILD)/aarch64/qwen-math.o $(BUILD)/aarch64/bonsai-math.o $(BUILD)/voice-kokoro/aarch64/private-native.o $(BUILD)/native-image/aarch64/private-native.o $(BROWSER_ARM)
 
 $(BUILD)/aarch64/kernel-qemu.elf: $(QEMU_KERNEL_STAMP) linker/aarch64-qemu.ld $(BUILD)/aarch64/qwen-math.o $(BUILD)/aarch64/bonsai-math.o $(BUILD)/voice-kokoro/aarch64/private-native.o
-	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/aarch64-qemu.ld -o $@ $(QEMU_KERNEL_LIBRARY) $(BUILD)/aarch64/qwen-math.o $(BUILD)/aarch64/bonsai-math.o $(BUILD)/voice-kokoro/aarch64/private-native.o $(BROWSER_ARM)
+	$(LD_LLD) -nostdlib -static $(BROWSER_LINK) -T linker/aarch64-qemu.ld -o $@ $(QEMU_KERNEL_LIBRARY) $(BUILD)/aarch64/qwen-math.o $(BUILD)/aarch64/bonsai-math.o $(BUILD)/voice-kokoro/aarch64/private-native.o $(BUILD)/native-image/aarch64/private-native.o $(BROWSER_ARM)
 
 $(BUILD)/aarch64/kernel-browser-qemu.stamp: $(KERNEL_SOURCES) $(SPLASH_ASSET) $(ICON_RUNTIME_ASSETS)
 
