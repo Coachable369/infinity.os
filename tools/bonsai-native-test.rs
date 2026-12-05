@@ -31,6 +31,12 @@ fn main() {
         let arena=Box::leak(vec![0u128;1280*1024*1024/16].into_boxed_slice());
         let arena=unsafe{std::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<u8>(),arena.len()*16)};
         let mut service=qwen::service::Service::load_bonsai(bytes,arena).unwrap();
+        if let Some(path)=option("--prompt-count") {
+            let prompt=std::fs::read(path).unwrap();
+            service.submit_with_kind(&prompt,qwen::service::SubmissionKind::ApplicationSource).unwrap();
+            println!("{{\"prompt_bytes\":{},\"prompt_tokens\":{},\"inference_executed\":false}}",prompt.len(),service.progress().prompt_tokens);
+            return;
+        }
         assert!(!service.busy());assert!(!service.needs_desktop_prime());
         service.submit_with_preferences(b"Write a Rust function that adds two integers.",qwen::service::SubmissionKind::ApplicationSource,"[]").unwrap();
         assert!(service.busy());assert!(service.progress().prompt_tokens>0);
@@ -48,10 +54,18 @@ fn main() {
     let tokens:Vec<u32>=option("--tokens").map(|p|std::fs::read_to_string(p).unwrap().split_whitespace().map(|s|s.parse().unwrap()).collect()).unwrap_or(vec![9419]);
     assert!(!tokens.is_empty());
     let began=std::time::Instant::now();let mut last=0;
+    let mut phase_ns=[0u128;32];
     for (i,&token) in tokens.iter().enumerate() {
         engine.begin_with_prediction(token,i+1==tokens.len()).unwrap();
+        let mut phase=engine.acceptance_phase();let mut phase_start=std::time::Instant::now();
         loop {
-            match engine.step().unwrap() {
+            let progress=engine.step().unwrap();
+            let next=engine.acceptance_phase();
+            if next!=phase || progress!=qwen::transformer::Progress::Working {
+                let now=std::time::Instant::now();phase_ns[phase]+=now.duration_since(phase_start).as_nanos();
+                phase=next;phase_start=now;
+            }
+            match progress {
                 qwen::transformer::Progress::Working => (),
                 qwen::transformer::Progress::Prefilled => {assert!(i+1<tokens.len());break;},
                 qwen::transformer::Progress::Token(value) => {assert_eq!(i+1,tokens.len());last=value;break;},
@@ -61,6 +75,7 @@ fn main() {
         }
         eprintln!("native token {}/{} elapsed {:?}",i+1,tokens.len(),began.elapsed());
     }
+    eprintln!("host_phase_ns={phase_ns:?}");
     let logits=engine.acceptance_logits();assert_eq!(logits.len(),248320);assert!(logits.iter().all(|v|v.is_finite()));
     if let Some(path)=option("--output") {
         let mut file=std::fs::File::create(path).unwrap();for value in logits {file.write_all(&value.to_le_bytes()).unwrap();}

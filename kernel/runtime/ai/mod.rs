@@ -12,6 +12,7 @@ pub mod control;
 pub mod session_request;
 pub mod source_intent;
 pub mod image_intent;
+pub mod image_request;
 pub mod image_service;
 pub mod image_generation;
 pub mod text_request;
@@ -554,6 +555,16 @@ impl AiRuntime {
         self.source_pending=None;
         self.source_rejection=None;
         let mut route = IntentRouter::route(&mut self.instruction_mapping, &request);
+        // Specialist selections are entry points to the existing authorized
+        // services, never aliases for the small canned conversation model.
+        if origin == RequestOrigin::DesktopChat && matches!(route, RequestRoute::Inference(_))
+            && image_request::explicit(input) {
+            let image = image_intent::AdmittedRequest::explicit(request.owner, self.hermes_session,
+                request.correlation_id, image_intent::Surface::Widget, input)
+                .map_err(|_| b"Image request is invalid or the session is unavailable.".as_slice())?;
+            self.stage_image(image).map_err(|_| b"Image generation is busy or unavailable.".as_slice())?;
+            return Ok(RequestRoute::Control(control::Command::ImageGenerate));
+        }
         if matches!(route,RequestRoute::Inference(_))
             && self.hermes_memory.as_ref().is_some_and(|profile|profile.enabled(b"learning_enabled")) {
             if let Some(command)=intent_learning::resolve(&mut self.persistent_memory,&mut memory_api::Native,
@@ -585,8 +596,8 @@ impl AiRuntime {
                     correlation_id: request.correlation_id,
                 })
                 .map_err(|_| b"An OS action is already pending.".as_slice())?;
-        } else if !explicit_memory && semantic_source.is_none() && semantic_image.is_none() && intelligence::Service::classify(input, false)
-            == intelligence::RequestClass::ComplexGoal
+        } else if !explicit_memory && semantic_source.is_none() && semantic_image.is_none() && (software_goal || intelligence::Service::classify(input, false)
+            == intelligence::RequestClass::ComplexGoal)
         {
             let id = self.begin_native_goal(input, request.owner, origin, software_goal)?;
             route = RequestRoute::Goal(id);
@@ -842,6 +853,27 @@ impl AiRuntime {
         })
     }
     // ------------------------=
+    // FUNC: generation_inhibits_idle
+    // DESC: Keeps only the matching local session awake during bounded native generation; explicit lock and revocation remain authoritative.
+    // ------------------=
+    pub fn generation_inhibits_idle(&self, owner: [u8;16], session: [u8;16], now: Option<u64>) -> bool {
+        if owner == [0;16] || session == [0;16] || owner != self.chat_owner
+            || session != self.hermes_session || !self.chat.enabled() { return false; }
+        if image_service::status(image_service::Actor { owner, session }).is_ok_and(|job|
+            job.phase.active() && job.origin != image_service::Origin::Remote) { return true; }
+        if let Some(id) = self.app_owner {
+            let panel = crate::ui::app_assistant::read(id);
+            if panel.generation == crate::ui::app_assistant::GenerationStatus::Running
+                && self.app_model.service(&self.qwen, &self.coding).is_some_and(|service| service.busy())
+                && !crate::ui::app_assistant::generation_timed_out(self.app_started_ns,
+                    self.app_progress_ns, now, panel.generation_budget(id)) { return true; }
+        }
+        self.intelligence_goal.and_then(|id| self.intelligence.inspect(id, owner)).is_some_and(|plan|
+            plan.state == intelligence::PlanState::Executing
+                && !matches!(plan.goal.origin, intelligence::RequestOrigin::NativeService)
+                && now.is_some_and(|value| value < plan.limits.deadline))
+    }
+    // ------------------------=
     // FUNC: app_generation_progress
     // DESC: Exposes content-free progress for the current isolated application-generation lease.
     // ------------------=
@@ -954,10 +986,11 @@ impl AiRuntime {
                 let progress=service.progress();
                 if progress.generated_tokens==0 && previous/32!=self.app_progress_tokens/32 {
                     let mut panel=crate::ui::app_assistant::read(id);
-                    let mut message=[0u8;128];
+                    let mut message=[0u8;192];
                     let mut writer=ProgressMessage{bytes:&mut message,length:0};
                     use core::fmt::Write;
-                    let _=write!(&mut writer,"Preparing SDK context: {} / {} tokens. Code will stream into the editor.",progress.processed_tokens,progress.prompt_tokens);
+                    let model = if self.app_model == ApplicationModel::Bonsai { "Bonsai 2 27B" } else { "Hermes 3 3B" };
+                    let _=write!(&mut writer,"{}: preparing SDK context {} / {} tokens. Code will stream into the editor.",model,progress.processed_tokens,progress.prompt_tokens);
                     let length=writer.length;
                     panel.reply(&message[..length]);
                     crate::ui::app_assistant::write(id,panel);
@@ -1156,7 +1189,7 @@ impl AiRuntime {
     }
     // ------------------------=
     // FUNC: native_ready
-    // DESC: Resolves verified communication and coding services by identity without making coding a selectable chat model.
+    // DESC: Resolves verified communication and coding engines independently of the widget's specialist selection.
     // ------------------=
     pub fn native_ready(&self, id: ModelId) -> bool {
         match id {
@@ -1547,13 +1580,13 @@ impl AiRuntime {
             return true;
         }
         if !matches!(
-            self.chat.selected_model(),
+            self.chat.communication_model(),
             chat::HERMES_MODEL_ID
         ) {
             self.image_pending=None;
             return self.chat.submit_input();
         }
-        if self.chat.selected_model() != self.active_native {
+        if self.chat.communication_model() != self.active_native {
             self.image_pending=None;
             return false;
         }
@@ -2015,7 +2048,7 @@ impl AiRuntime {
         let Some(service) = self.qwen.as_mut() else {
             return false;
         };
-        if self.chat.selected_model() != self.active_native || !self.chat.enabled() {
+        if self.chat.communication_model() != self.active_native || !self.chat.enabled() {
             service.cancel();
             self.chat.generation_state = chat::GenerationState::Cancelled;
             return true;
@@ -2795,6 +2828,32 @@ pub fn initialize_global() -> bool {
 #[cfg(all(test,not(target_os="none")))]
 mod coding_routing_tests {
     use super::*;
+    // ------------------------=
+    // FUNC: generation_idle_inhibition_is_owned_and_bounded
+    // DESC: Exercises a real admitted app workflow and ensures idle locking resumes on deadline, cancellation or session mismatch.
+    // ------------------=
+    #[test]
+    fn generation_idle_inhibition_is_owned_and_bounded() {
+        let mut ai=Box::new(AiRuntime::new());
+        let owner=[41;16];let session=[42;16];
+        ai.bind_chat_owner(owner);ai.load_hermes_memory(session,None);
+        assert!(!ai.generation_inhibits_idle(owner,session,Some(0)));
+        ai.begin_native_goal(b"Create a simple calculator application",owner,RequestOrigin::DesktopChat,true).unwrap();
+        assert!(ai.generation_inhibits_idle(owner,session,Some(1)));
+        assert!(!ai.generation_inhibits_idle([43;16],session,Some(1)));
+        assert!(!ai.generation_inhibits_idle(owner,[43;16],Some(1)));
+        assert!(!ai.generation_inhibits_idle(owner,session,Some(1_200_000_000_000)));
+        let mut idle=crate::ui::session_state::SessionIdleState::new();
+        for _ in 0..600 {
+            if ai.generation_inhibits_idle(owner,session,Some(1)) {idle.note_activity();}
+            else {assert!(!idle.tick(true,60));}
+        }
+        assert_eq!(idle.elapsed_seconds(),0);
+        ai.cancel_chat();
+        assert!(!ai.generation_inhibits_idle(owner,session,Some(1)));
+        for _ in 0..59 {assert!(!idle.tick(true,60));}
+        assert!(idle.tick(true,60));
+    }
     // ------------------------=
     // FUNC: source_generation_is_the_only_coding_admission
     // DESC: Exercises the production role selector across caller, request-kind and semantic-classification boundaries.

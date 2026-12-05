@@ -31,10 +31,14 @@ int __wrap_infinity_image_private_image_generate_latent(const char *prompt,uint6
     size_t elements=(size_t)(width/8)*(height/8)*4,bytes=elements*sizeof(float);
     require(width==FIXTURE_WIDTH && height==FIXTURE_WIDTH && bytes<=capacity_bytes,101);
     require((uintptr_t)latent==ARENA_ADDRESS+LATENT_OFFSET,102);
+#ifdef IMAGE_LATENT_FILE
+    for(size_t index=0;index<elements;index++) latent[index]=((const float *)REFERENCE_ADDRESS)[index];
+#else
     for(size_t index=0;index<elements;index++) {
         int value=(int)((index*17+index/31)%257)-128;
         latent[index]=(float)value*(1.0f/64.0f);
     }
+#endif
     /* The first decode intentionally retains extra scratch. Its high-water
        must survive reset even when the second phase uses less memory. */
     const size_t scratch_bytes=256u*1024u*1024u;

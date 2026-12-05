@@ -15,14 +15,26 @@ through Hermes after classification, with its saved conversation restored.
 The explicit `image PROMPT` command supplies the same native image operation.
 `image status`, `image cancel` and `image open` address only the caller's current
 job. SSH must retain its authenticated account and session when using these
-commands. Image generation is not a language-model selection: it does not
-replace Hermes in the widget's conversation model picker.
+commands. The widget also exposes an SDXL-Lightning image specialist selection.
+It retains Hermes for conversation; explicit image requests work with every
+widget selection, including Local Intent. Leading creation requests such as
+"Create an image", "Could you generate a picture", "Draw", "Paint" and "Sketch"
+take the same authorized image path without waiting for classification. Negated
+requests, questions about generation and requests for image-editor software do
+not use this shortcut. Ambiguous requests retain semantic routing.
 
 ## Backend and resources
 
 The backend is ByteDance SDXL-Lightning **4-step**, using the official all-in-one
 checkpoint pinned in `tools/image-model.py`. The native conversion quantizes
-UNet matrices to Q4_0 and preserves the source precision of CLIP and VAE tensors.
+UNet matrices to Q4_0 and preserves the source precision of CLIP. It embeds the
+FP16-safe SDXL VAE from `madebyollin/sdxl-vae-fp16-fix`, revision
+`207b116dae70ace3637169f1ddd2434b91b3a8cd`, SHA-256
+`235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1`.
+The corrected VAE replaces the original decoder inside the same local GGUF;
+there is no runtime download or external inference service. Conversion receipts
+bind both source checkpoints and the quantization policy. To migrate an older
+cache explicitly, use `./build-kit run python3 tools/image-model.py reconvert`.
 Inference uses Euler with trailing timesteps, four steps and CFG disabled.
 Model licenses and source attribution accompany the installed payload.
 
@@ -81,6 +93,24 @@ The December 5 installed ARM run completed the four sampling steps, decoded
 and saved a 1024×1024 BMP, and retained identical owned bytes after a disk-only
 cold boot. The exported image was entirely black. Image-output acceptance
 therefore remains open; lifecycle completion is not usable-image proof.
+
+The follow-up isolated the fault to the original decoder: a finite 1024px
+denoiser latent produced 3,145,728 nonfinite decoded values with that VAE. The
+corrected, bundled VAE produced zero nonfinite values and a coherent lighthouse
+watercolor from the exact same latent. Native latent capture and RGB conversion
+now reject nonfinite tensors rather than publishing black pixels as success.
+The host's eight-thread corrected decode took 48.610 seconds, comparable to the
+original decoder. This is a correctness fix, not a demonstrated image speedup.
+The production image engine still uses one independent worker; safe parallel
+execution and installed image latency remain open. Host reference tools are
+diagnostic executables and are never linked into or required by InfinityOS.
+
+The production freestanding ARM decoder also decoded that saved latent into a
+coherent 1024px image, reached Ready at 580.993 seconds, used 7,130,521,600 bytes
+of its arena, and passed latent scrubbing and release assertions. This standalone
+QEMU/HVF result validates the native decoder, not a full native denoiser run or
+an installed desktop session. Evidence is linked in the
+[specialist improvements report](ai-specialist-improvements-2026-12-05.md).
 
 The quoted-task router improves the verified image, app-edit and browser
 examples, but an ambiguous appearance request such as “Make it blue” can still

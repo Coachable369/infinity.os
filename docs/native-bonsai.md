@@ -61,15 +61,48 @@ completion, cancellation, failure and timeout release that lease. Rewind replays
 retained token IDs without mixing Bonsai and Hermes histories.
 
 Intent interpretation, ordinary app replies, desktop chat, typed advice and SSH
-advice use Hermes. Bonsai has no global chat-selector entry: `model inspect bonsai`
-reports its coding descriptor, while `model select/test/bench bonsai` cannot submit
-a chat turn. Persisted retired Ministral index 4 maps to Hermes index 3.
+advice use Hermes. The widget exposes Bonsai as a coding specialist at index 4
+and SDXL-Lightning as an image specialist at index 5. Selecting either preserves
+Hermes for conversation and intent handling; authorized editor source workflows
+still execute through the dedicated Bonsai service. The image selection persists
+as storage value 6, preserving historical storage value 5 as Hermes on upgrade.
+The app assistant displays the actual leased model during generation.
 
 The watchdog retains its 90-second no-progress limit and total limits of
 20 minutes for source work and 10 minutes for ordinary app conversation. Progress
 advances at token boundaries; polling cannot extend a stalled lease. Native
 prefill, token gaps and complete source workflows still require target timing
 acceptance, especially after parallel-kernel changes.
+
+## December 5 optimization evidence
+
+The shared C kernels now use four independent double-precision accumulation
+lanes with unchanged float products. ARM adds a runtime-detected DotProd packed
+matrix path; ARMv8 SIMD remains the fallback and x86 uses the shared C kernels.
+No speech workers, audio inputs or audio scheduling contracts change.
+
+The same warm two-token native-engine host probe improved from 1.1347 seconds
+to 0.84034 seconds: approximately **35% more token throughput**, not 10x.
+Ten numerical tests pass. Against the pinned Prism reference, next-token argmax
+remains 353, relative RMS error is 0.00450535 and maximum logit error is 0.0978397.
+The packed projection benchmark measured 9.748 ms with baseline ARM SIMD and
+7.075 ms with DotProd for 1,000 projections on this host.
+
+The calculator's coding prompt shrank from 705 to 485 tokens by compacting
+terminal instructions and excluding irrelevant service documentation. Acceptance
+rules remain included; service requests and existing service imports retain
+their documentation. A full generated-source run before the final DotProd
+optimization reached first output at 203.861 seconds and completed 1,035 output
+tokens in 719.747 seconds. Its source compiled and linked for ARM, streamed into
+the editor, released its lease and admitted another turn. This proves the
+generation lifecycle and compilation, **not calculator correctness**; inspection
+found domain errors in generated code. Installed performance and a 10x gain
+remain unverified.
+
+Bounded, locally owned generation inhibits only the matching session's idle
+timeout. Cancellation, deadline, owner/session mismatch and explicit locking
+remain authoritative. Focused tests exercise the timeout and cancellation states.
+See [the task evidence report](ai-specialist-improvements-2026-12-05.md).
 
 ## Boot memory and installation
 

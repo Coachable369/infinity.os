@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "finite-values.h"
 #include "stable-diffusion.h"
 #include <cstdlib>
 #include <cstring>
@@ -15,7 +16,8 @@ static bool latent_captured;
 extern "C" int image_capture_latent(const float *values, size_t bytes, uint32_t width, uint32_t height) {
     size_t expected = static_cast<size_t>(width / 8) * (height / 8) * 4 * sizeof(float);
     if (!latent_target || latent_captured || !values || width != latent_width || height != latent_height
-        || bytes != expected || bytes > latent_capacity) return 0;
+        || bytes != expected || bytes > latent_capacity
+        || !image_values_finite(values,bytes/sizeof(float))) return 0;
     image_check();
     std::memcpy(latent_target, values, bytes);
     latent_captured = true;

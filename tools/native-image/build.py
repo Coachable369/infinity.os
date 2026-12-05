@@ -164,6 +164,19 @@ def prepare():
     replace(destination / "clip.hpp", "                    char b = token_str[i];",
         "                    unsigned char b = static_cast<unsigned char>(token_str[i]);")
     replace(engine, "cfg_scale != 1.0", "cfg_scale > 1.0", count=2)
+    replace(engine, "    ggml_tensor* c_vector = cond_pair.second;  // [adm_in_channels, ]",
+        "    ggml_tensor* c_vector = cond_pair.second;  // [adm_in_channels, ]\n"
+        "#ifdef IMAGE_REFERENCE\n"
+        "    extern void image_reference_values(const char *, const float *, size_t);\n"
+        "    image_reference_values(\"conditioning\", static_cast<const float *>(c->data), ggml_nelements(c));\n"
+        "    if (c_vector) image_reference_values(\"pooled\", static_cast<const float *>(c_vector->data), ggml_nelements(c_vector));\n"
+        "#endif")
+    replace(engine, "            float* positive_data = (float*)out_cond->data;",
+        "            float* positive_data = (float*)out_cond->data;\n"
+        "#ifdef IMAGE_REFERENCE\n"
+        "            extern void image_reference_values(const char *, const float *, size_t);\n"
+        "            image_reference_values(\"unet\", positive_data, ggml_nelements(out_cond));\n"
+        "#endif")
     replace(engine,
         "    if (seed < 0) {\n"
         "        // Generally, when using the provided command line, the seed is always >0.\n"
@@ -185,7 +198,10 @@ def prepare():
     replace(engine, "ggml_tensor* compute_first_stage(ggml_context* work_ctx, ggml_tensor* x, bool decode) {",
         "ggml_tensor* compute_first_stage(ggml_context* work_ctx, ggml_tensor* x, bool decode) {\n"
         "        if (decode) image_phase(IMAGE_DECODING, 4);")
-    replace(engine, "    // Decode to image\n", "#ifdef IMAGE_NATIVE\n"
+    replace(engine, "    // Decode to image\n", "#ifdef IMAGE_REFERENCE\n"
+        "    extern bool image_reference_latent(const float *, size_t);\n"
+        "    if (!image_reference_latent(static_cast<const float *>(final_latents[0]->data), ggml_nelements(final_latents[0]))) { ggml_free(work_ctx); return nullptr; }\n"
+        "#endif\n#ifdef IMAGE_NATIVE\n"
         "    if (final_latents.size() != 1) image_fail(IMAGE_ENGINE);\n"
         "    ggml_tensor *saved_latent = final_latents[0];\n"
         "    if (saved_latent->type != GGML_TYPE_F32 || !ggml_is_contiguous(saved_latent)\n"
@@ -199,6 +215,7 @@ def prepare():
                      '    sd_ctx_t *context = static_cast<sd_ctx_t *>(opaque);\n'
                      '    return context && context->sd && context->sd->version == VERSION_XL;\n}\n')
         output.write('\n#ifdef IMAGE_NATIVE\n#include "vae-phase.hpp"\n#endif\n')
+        output.write('\n#ifdef IMAGE_REFERENCE\n#include "reference-decode.hpp"\n#endif\n')
     model = destination / "model.cpp"
     replace(model, "if (type != GGML_TYPE_COUNT) {",
         'if (type != GGML_TYPE_COUNT && starts_with(tensor_storage.name, "model.diffusion_model.")\n'
@@ -279,23 +296,29 @@ def compile_unit(source, output, flags, compiler):
 
 # ------------------------=
 # FUNC: host_converter
-# DESC: Builds a CPU-only host conversion utility; this path is never linked into InfinityOS or treated as native inference proof.
+# DESC: Builds isolated CPU conversion or numerical-reference tools, never linked into InfinityOS or used as installed-runtime proof.
 # ------------------=
-def host_converter(source):
+def host_converter(source, reference=False):
     output = WORK / "host"
     output.mkdir(parents=True, exist_ok=True)
     common = ["-O2", "-DNDEBUG", "-DGGML_MAX_NAME=128", "-DSD_USE_FLASH_ATTENTION",
-              "-I" + str(source), "-I" + str(source / "thirdparty"),
+              "-I" + str(OWN), "-I" + str(source), "-I" + str(source / "thirdparty"),
               "-I" + str(source / "ggml/include"), "-I" + str(source / "ggml/include/ggml"), "-I" + str(source / "ggml/src"),
               "-include", str(OWN / "engine.h")]
+    if reference and os.environ.get("IMAGE_REFERENCE_NO_FLASH") == "1":
+        common.remove("-DSD_USE_FLASH_ATTENTION")
+    if reference:
+        common.append("-DIMAGE_REFERENCE")
     objects = []
-    for index, path in enumerate(units(source) + ggml_units(source) + [OWN / "convert.cpp", OWN / "host-hooks.c"]):
+    for index, path in enumerate(units(source) + ggml_units(source) + [OWN / ("reference.cpp" if reference else "convert.cpp"), OWN / "host-hooks.c"]):
         cxx = path.suffix == ".cpp"
         flags = common + (["-std=c++17", "-include", str(OWN / "model-stream.hpp"), "-include", str(OWN / "block-types.hpp")] if cxx else ["-std=gnu11"])
         obj = output / f"{index}-{path.name}.o"
         compile_unit(path, obj, flags, LLVM / ("clang++" if cxx else "clang"))
         objects.append(obj)
-    run(LLVM / "clang++", *objects, "-o", output / "sd-image-convert")
+    run(LLVM / "clang++", *objects, "-o", output / ("sd-image-reference" if reference else "sd-image-convert"))
+    if reference:
+        return
     (output / "manifest.json").write_text(json.dumps({"purpose": "checkpoint-conversion-only",
         "sd_commit": SD_COMMIT, "ggml_commit": GGML_COMMIT,
         "policy": "Q4_0 only model.diffusion_model.* rank2; preserve other source tensor precision",
@@ -309,6 +332,8 @@ def host_converter(source):
 def self_test(source, workspace_only=False, vae_allocation=False):
     output = WORK / "tests"
     output.mkdir(parents=True, exist_ok=True)
+    run(LLVM / "clang", "-O2", OWN / "finite-values-test.c", "-o", output / "finite-values-test")
+    run(output / "finite-values-test")
     common = ["-O2", "-DGGML_MAX_NAME=128", "-I" + str(OWN), "-I" + str(source),
         "-I" + str(source / "thirdparty"), "-I" + str(source / "ggml/include"),
         "-I" + str(source / "ggml/include/ggml"), "-I" + str(source / "ggml/src"),
@@ -476,6 +501,7 @@ def main():
         raise SystemExit("Use ./build-kit run python3 tools/native-image/build.py")
     parser = argparse.ArgumentParser()
     parser.add_argument("--host-converter", action="store_true")
+    parser.add_argument("--host-reference", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--workspace-test", action="store_true")
     parser.add_argument("--vae-allocation", action="store_true")
@@ -492,8 +518,8 @@ def main():
         self_test(source, workspace_only=True)
     elif args.self_test:
         self_test(source)
-    elif args.host_converter:
-        host_converter(source)
+    elif args.host_converter or args.host_reference:
+        host_converter(source, args.host_reference)
     else:
         native(source, args.target)
 

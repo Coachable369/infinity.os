@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -35,7 +36,7 @@ def receipts(data,complete=False):
 # FUNC: report
 # DESC: Preserves typed failures, measured stage timing and generated pixel data independently of any engine log wording.
 # ------------------=
-def report(data,destination,complete=False,phase_test=False,decoder_test=False):
+def report(data,destination,complete=False,phase_test=False,decoder_test=False,size=1024):
     records=receipts(data,complete)
     phases=[]
     failures=[]
@@ -55,7 +56,7 @@ def report(data,destination,complete=False,phase_test=False,decoder_test=False):
         elif kind==11:
             phase_comparison=dict(zip(("width","height","bytes","reference_ns","elapsed_ns","peak_bytes","mismatches","wrapper_calls"),struct.unpack("<8Q",payload)))
         elif kind==3:
-            dimension=256 if phase_test else 1024
+            dimension=256 if phase_test else 1024 if decoder_test else size
             if len(payload)!=dimension*dimension*3 or max(payload)==min(payload):
                 raise RuntimeError("Native image output is absent or uniform")
             name="vae-reset-fixture.ppm" if phase_test else "vae-decoder-fixture.ppm" if decoder_test else "image.ppm"
@@ -88,14 +89,24 @@ def report(data,destination,complete=False,phase_test=False,decoder_test=False):
 # ------------------=
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--compile-only",action="store_true")
+    parser.add_argument("--size",type=int,choices=(256,512,1024),default=1024,help="Diagnostic text-to-image resolution; does not change production defaults")
+    parser.add_argument("--latent",type=Path,help="Repository-local finite 1024px latent for decoder-only native verification")
     fixture=parser.add_mutually_exclusive_group()
     fixture.add_argument("--phase-test",action="store_true",help="Compare real256px VAE decoding across the production phase reset using a test-owned latent")
     fixture.add_argument("--decoder-test",action="store_true",help="Decode a real 1024px latent fixture through the production reset within an 800-second budget; does not prove text-to-image generation")
     args=parser.parse_args()
+    if args.latent:
+        args.latent=args.latent.resolve()
+        if not args.decoder_test or not args.latent.is_relative_to(ROOT):
+            parser.error("--latent requires --decoder-test and a repository-local file")
+        latent=args.latent.read_bytes()
+        if len(latent)!=262144 or not all(math.isfinite(value[0]) for value in struct.iter_unpack("<f",latent)):
+            parser.error("--latent requires exactly 65536 finite float32 values")
     if os.environ.get("INFINITY_BUILD_KIT_ACTIVE")!="1":raise RuntimeError("Use ./build-kit image-native-probe")
     work=ROOT/"builds/.studio-work"/("image-native-phase-probe" if args.phase_test else "image-native-decoder-probe" if args.decoder_test else "image-native-probe");work.mkdir(parents=True,exist_ok=True)
     source="phase-probe.c" if args.phase_test or args.decoder_test else "probe.c"
-    definitions=["-DIMAGE_DECODER_ONLY=1"] if args.decoder_test else []
+    definitions=["-DIMAGE_DECODER_ONLY=1"] if args.decoder_test else [f"-DIMAGE_PROBE_SIZE={args.size}"]
+    if args.latent:definitions.append("-DIMAGE_LATENT_FILE=1")
     compiler="/opt/homebrew/opt/llvm/bin/clang"
     subprocess.run([compiler,"--target=aarch64-none-elf","-ffreestanding","-fno-builtin","-fno-stack-protector",
                     "-O2","-DMODEL_BYTES="+str(MODEL.stat().st_size),*definitions,"-c",str(ROOT/"tools/image-native-probe"/source),
@@ -114,12 +125,16 @@ def main():
     model_tools=runpy.run_path(str(ROOT/"tools/image-model.py"))
     receipt=model_tools["model_receipt"](MODEL)
     inputs={"model_sha256":receipt["sha256"],"source_sha256":receipt["source_sha256"],"model_bytes":MODEL.stat().st_size,"phase_test":args.phase_test,"decoder_test":args.decoder_test}
+    if args.latent:inputs["latent_sha256"]=hashlib.sha256(latent).hexdigest()
     for name in ("probe.elf","private-native.o","compiler-builtins.a"):
         inputs[name]=hashlib.sha256((work/name).read_bytes()).hexdigest()
     (destination/"inputs.json").write_text(json.dumps(inputs,indent=2)+"\n")
     serial=destination/"receipt.bin"
     command=["qemu-system-aarch64","-machine","virt","-cpu","host","-accel","hvf","-m","16G",
              "-nographic","-monitor","none","-serial","file:"+str(serial),"-kernel",str(work/"probe.elf")]
+    if args.latent:
+        fixture_path=work/"latent.bin";fixture_path.write_bytes(latent)
+        command.extend(["-device",f"loader,file={fixture_path},addr=0x50000000,force-raw=on"])
     # QEMU's generic loader uses bounded file reads. Split only the physical
     # input, retaining the identical contiguous guest-visible model bytes.
     copied=hashlib.sha256();offset=0;part=0
@@ -141,12 +156,12 @@ def main():
             while process.poll() is None:
                 if time.monotonic()>deadline:raise RuntimeError("Native image probe exceeded its bounded execution time")
                 data=serial.read_bytes() if serial.exists() else b""
-                evidence=report(data,destination,phase_test=args.phase_test,decoder_test=args.decoder_test)
+                evidence=report(data,destination,phase_test=args.phase_test,decoder_test=args.decoder_test,size=args.size)
                 if evidence["phases"]!=last:
                     last=evidence["phases"];print(json.dumps(last[-1:] or []),flush=True)
                 time.sleep(1)
             if process.returncode:raise RuntimeError("QEMU native image probe failed; see "+str(destination))
-            print(json.dumps(report(serial.read_bytes(),destination,True,args.phase_test,args.decoder_test)),flush=True)
+            print(json.dumps(report(serial.read_bytes(),destination,True,args.phase_test,args.decoder_test,size=args.size)),flush=True)
         finally:
             if process.poll() is None:process.terminate();process.wait(timeout=15)
     print(destination,flush=True)

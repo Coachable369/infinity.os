@@ -10,7 +10,8 @@ Distilled from Stable Diffusion XL Base 1.0 by Stability AI.
 https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0
 
 InfinityOS converts the UNet matrix weights to GGUF Q4_0 for native CPU use.
-The text encoders and VAE retain their source precision. Inference uses four
+The text encoders retain their source precision. The bundled VAE uses the pinned
+SDXL-VAE-FP16-Fix correction; see its included model card and notice. Inference uses four
 Euler steps with trailing timesteps and no classifier-free guidance.
 This is an image-generation model, separate from the Hermes conversation model.
 

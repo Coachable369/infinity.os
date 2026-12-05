@@ -22,7 +22,12 @@ SHARD_BYTES = 512 * 1024 * 1024
 WORK_BYTES = 8 * 1024 * 1024 * 1024
 MAGIC = b"ISDXL4\0\0"
 ENGINE_NOTICES = ("stable-diffusion.cpp-LICENSE.txt", "ggml-LICENSE.txt", "THIRD-PARTY-NOTICES.txt")
-POLICY = "unet-rank2-q4_0-clip-vae-original-v1"
+POLICY = "unet-rank2-q4_0-clip-original-vae-fp16-fix-v2"
+VAE_REVISION = "207b116dae70ace3637169f1ddd2434b91b3a8cd"
+VAE_SHA256 = "235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1"
+VAE_BYTES = 334_641_162
+VAE = ROOT / "model-cache/sdxl.vae.fp16-fix.safetensors"
+VAE_NOTICES = ("SDXL-VAE-FP16-Fix-NOTICE.txt", "SDXL-VAE-FP16-Fix-MODEL-CARD.md")
 SD_REVISION = "1d2af5ca3fc30dec9657a6cca8f87c20dfd83f1c"
 GGML_REVISION = "57869ad3b7b1f49ae18e3238b0d69a9467a8f068"
 
@@ -73,6 +78,36 @@ def fetch():
     finally:
         temporary.unlink(missing_ok=True)
     return target
+
+
+# ------------------------=
+# FUNC: fetch_vae
+# DESC: Pins the local SDXL decoder correction and verifies it before publishing any bytes to model conversion.
+# ------------------=
+def fetch_vae():
+    if VAE.exists():
+        if VAE.stat().st_size != VAE_BYTES or digest(VAE) != VAE_SHA256:
+            raise RuntimeError("Existing SDXL VAE does not match the pinned decoder correction")
+        return VAE
+    VAE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = VAE.with_suffix(".partial")
+    try:
+        url = f"https://huggingface.co/madebyollin/sdxl-vae-fp16-fix/resolve/{VAE_REVISION}/sdxl.vae.safetensors"
+        with urllib.request.urlopen(url, timeout=120) as source, temporary.open("wb") as output:
+            count = 0
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                count += len(chunk)
+                if count > VAE_BYTES:
+                    raise RuntimeError("SDXL VAE exceeds its pinned extent")
+                output.write(chunk)
+            output.flush()
+            os.fsync(output.fileno())
+        if temporary.stat().st_size != VAE_BYTES or digest(temporary) != VAE_SHA256:
+            raise RuntimeError("SDXL VAE integrity verification failed")
+        temporary.replace(VAE)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return VAE
 
 
 # ------------------------=
@@ -198,6 +233,7 @@ def inspect_model(path):
 def model_receipt(model):
     receipt = json.loads(Path(str(model) + ".json").read_text())
     if (receipt.get("source_sha256") != SOURCE_SHA256 or receipt.get("source_revision") != REVISION
+            or receipt.get("vae_revision") != VAE_REVISION or receipt.get("vae_sha256") != VAE_SHA256
             or receipt.get("policy") != POLICY or receipt.get("sd_revision") != SD_REVISION
             or receipt.get("ggml_revision") != GGML_REVISION or receipt.get("sha256") != digest(model)):
         raise RuntimeError("SDXL conversion receipt does not match the packaged model")
@@ -210,18 +246,20 @@ def model_receipt(model):
 # FUNC: ensure
 # DESC: Produces the native SDXL model from the pinned checkpoint with verified tensor policy and atomic publication.
 # ------------------=
-def ensure():
-    if MODEL.exists():
+def ensure(reconvert=False):
+    if MODEL.exists() and not reconvert:
         model_receipt(MODEL)
         return MODEL
     source = fetch()
+    vae = fetch_vae()
     subprocess.run(["python3", str(ROOT / "tools/native-image/build.py"), "--host-converter"], check=True, cwd=ROOT)
     converter = ROOT / "build/native-image/host/sd-image-convert"
     temporary = MODEL.with_suffix(".partial.gguf")
     receipt_path = Path(str(MODEL) + ".json")
     try:
-        subprocess.run([str(converter), str(source), str(temporary)], check=True, cwd=ROOT)
+        subprocess.run([str(converter), str(source), str(temporary), str(vae)], check=True, cwd=ROOT)
         receipt = {"source_revision": REVISION, "source_sha256": SOURCE_SHA256,
+                   "vae_revision": VAE_REVISION, "vae_sha256": VAE_SHA256,
                    "sd_revision": SD_REVISION, "ggml_revision": GGML_REVISION,
                    "policy": POLICY, "sha256": digest(temporary),
                    "converter_sha256": digest(converter), "tensor_contract": inspect_model(temporary)}
@@ -271,11 +309,13 @@ def package(model, destination):
                 "file": model.name, "bytes": length, "sha256": checksum,
                 "steps": 4, "sampler": "euler", "schedule": "trailing", "cfg": 0,
                 "width": 1024, "height": 1024, "work_bytes": WORK_BYTES,
-                "quantization": "UNet Q4_0; original CLIP and VAE precision", "shards": part}
+                "quantization": "UNet Q4_0; original CLIP precision; pinned FP16-safe VAE", "shards": part}
     manifest["conversion"] = receipt
     (destination / "SDXL-MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
     shutil.copyfile(ROOT / "docs/licenses/SDXL-Lightning-LICENSE.txt", destination / "SDXL-LICENSE.txt")
     shutil.copyfile(ROOT / "docs/licenses/SDXL-Lightning-NOTICE.txt", destination / "SDXL-NOTICE.txt")
+    for name in VAE_NOTICES:
+        shutil.copyfile(ROOT / "docs/licenses" / name, destination / name)
     for name in ENGINE_NOTICES:
         shutil.copyfile(ROOT / "tools/native-image/licenses" / name, destination / ("SDXL-engine-" + name))
     return manifest
@@ -324,6 +364,7 @@ def verify_esp(image, model):
         assert extra.returncode != 0
         notices = [("SDXL-LICENSE.txt", ROOT / "docs/licenses/SDXL-Lightning-LICENSE.txt"),
                    ("SDXL-NOTICE.txt", ROOT / "docs/licenses/SDXL-Lightning-NOTICE.txt")]
+        notices.extend((name, ROOT / "docs/licenses" / name) for name in VAE_NOTICES)
         notices.extend(("SDXL-engine-" + name, ROOT / "tools/native-image/licenses" / name) for name in ENGINE_NOTICES)
         for name, original in notices:
             target = destination / name
@@ -338,14 +379,14 @@ def verify_esp(image, model):
 # ------------------=
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["fetch", "ensure", "package", "verify-esp"])
+    parser.add_argument("action", choices=["fetch", "ensure", "reconvert", "package", "verify-esp"])
     parser.add_argument("destination", nargs="?", type=Path)
     parser.add_argument("--model", type=Path, default=MODEL)
     args = parser.parse_args()
     if args.action == "fetch":
         print(fetch())
-    elif args.action == "ensure":
-        print(ensure())
+    elif args.action in ("ensure", "reconvert"):
+        print(ensure(reconvert=args.action == "reconvert"))
     else:
         if args.destination is None:
             parser.error("package needs a staging destination")

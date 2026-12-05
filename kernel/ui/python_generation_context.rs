@@ -89,6 +89,8 @@ pub fn needs_service_reference(request: &[u8], source: &[u8]) -> bool {
     word(request, &[b"log", b"logs", b"logging", b"logkit", b"network", b"networking",
         b"networkkit", b"socket", b"tcp", b"tls", b"http", b"https", b"server", b"client"])
         || imports(source, b"infinity_log") || imports(source, b"infinity_network")
+        || source.windows(b"infinity/log.h".len()).any(|part|part==b"infinity/log.h")
+        || source.windows(b"infinity/network.h".len()).any(|part|part==b"infinity/network.h")
 }
 
 // ------------------------=

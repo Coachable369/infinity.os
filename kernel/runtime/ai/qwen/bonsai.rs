@@ -487,6 +487,13 @@ impl<'a, 'b> Engine<'a, 'b> {
     }
 
     // ------------------------=
+    // FUNC: acceptance_phase
+    // DESC: Exposes only the current numeric inference phase for host-side wall-clock profiling without changing target scheduling.
+    // ------------------=
+    #[cfg(not(target_os = "none"))]
+    pub fn acceptance_phase(&self) -> usize { self.phase as usize }
+
+    // ------------------------=
     // FUNC: step_inner
     // DESC: Runs at most eight matrix/state rows, 32 attention positions, or one fixed-width vector phase.
     // ------------------=

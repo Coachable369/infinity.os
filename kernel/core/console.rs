@@ -15608,13 +15608,17 @@ pub fn clock_tick() {
                 runtime.caret_visible = !runtime.caret_visible;
             }
             let timeout_seconds = u32::from(runtime.user_no_activity_timeout_minutes()) * 60;
+            let generation_active = crate::runtime::ai::with_ai_runtime(|ai|
+                ai.generation_inhibits_idle(runtime.current_user.0, runtime.current_session.0,
+                    crate::ui::performance::monotonic_ns()));
+            if generation_active { runtime.session_idle.note_activity(); }
             if matches!(
                 runtime.mode,
                 ConsoleMode::Desktop
                     | ConsoleMode::AppLauncher
                     | ConsoleMode::SystemMenu
                     | ConsoleMode::Settings
-            ) && runtime
+            ) && !generation_active && runtime
                 .session_idle
                 .tick(!runtime.current_session.is_zero(), timeout_seconds)
             {

@@ -88,11 +88,19 @@ static inline float bonsai_sqrt(float input) {
 
 // ------------------------=
 // FUNC: bonsai_dot_ordered
-// DESC: Rounds products to F32 before sequential F64 accumulation, preserving the scalar Rust oracle's order.
+// DESC: Rounds products to F32 and accumulates four independent F64 lanes to avoid a serial dependency at every element.
 // ------------------=
 static inline float bonsai_dot_ordered(const float *a, const float *b, size_t count) {
-    double total = -0.0;
-    for (size_t i = 0; i < count; ++i) {
+    double lanes[4] = { -0.0, -0.0, -0.0, -0.0 };
+    size_t i = 0;
+    for (; i + 4 <= count; i += 4) {
+        for (size_t lane = 0; lane < 4; ++lane) {
+            float product = a[i + lane] * b[i + lane];
+            lanes[lane] += (double)product;
+        }
+    }
+    double total = (lanes[0] + lanes[1]) + (lanes[2] + lanes[3]);
+    for (; i < count; ++i) {
         float product = a[i] * b[i];
         total += (double)product;
     }
@@ -111,7 +119,7 @@ void infinity_bonsai_dot(const float *a, const float *b, size_t count, float *ou
 
 // ------------------------=
 // FUNC: infinity_bonsai_delta_rows
-// DESC: Writes at most eight transposed GDN state rows without modifying committed state or reassociating arithmetic.
+// DESC: Writes at most eight transposed GDN state rows with F32 products and bounded F64 sums, leaving committed state untouched.
 // ------------------=
 void infinity_bonsai_delta_rows(const float *old, float *next, const float *q, const float *k,
     const float *v, float *output, const float *decay, const float *beta,

@@ -1,4 +1,5 @@
 /* Included only by the private engine after its unchanged SDXL implementation. */
+#include "finite-values.h"
 
 struct ImageVaePhase : StableDiffusionGGML {
     // ------------------------=
@@ -53,6 +54,7 @@ extern "C" int image_vae_decode(const float *latent, size_t latent_bytes, uint32
     ggml_tensor *decoded = owner.decode_first_stage(work.get(), input);
     if (!decoded || decoded->type != GGML_TYPE_F32 || decoded->ne[0] != width || decoded->ne[1] != height
         || decoded->ne[2] != 3 || decoded->ne[3] != 1) return IMAGE_ENGINE;
+    if (!image_values_finite(static_cast<const float *>(decoded->data),ggml_nelements(decoded))) return IMAGE_ENGINE;
     unsigned char *pixels = sd_tensor_to_image(decoded);
     if (!pixels) return IMAGE_MEMORY;
     image_check();

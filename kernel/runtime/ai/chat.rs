@@ -13,7 +13,7 @@ pub const INTENT_ASSISTANT_MODEL_ID: ModelId = super::model::LOCAL_INTENT_MODEL_
 pub const MINISTRAL_MODEL_ID: ModelId = 0x4149_1004;
 pub const HERMES_MODEL_ID: ModelId = 0x4149_1005;
 pub const BONSAI_MODEL_ID: ModelId = 0x4149_1006;
-const RETIRED_MINISTRAL_CHAT_INDEX: usize = 4;
+pub const IMAGE_MODEL_ID: ModelId = 0x4149_1007;
 
 // ------------------------=
 // FUNC: response_line_height
@@ -84,14 +84,14 @@ pub struct ChatModel {
     pub description: &'static [u8],
 }
 
-// Inspection metadata only; the coding engine is deliberately absent from CHAT_MODELS.
+// Specialist modes retain native authorization and dispatch to their own engines.
 pub const BONSAI_MODEL: ChatModel = ChatModel {
     id: BONSAI_MODEL_ID,
-    name: b"PrismML Ternary Bonsai 2 27B",
+    name: b"Bonsai 2 27B (Coding)",
     description: b"Coding only - native editor source generation, updates and repair",
 };
 
-pub const CHAT_MODELS: [ChatModel; 4] = [
+pub const CHAT_MODELS: [ChatModel; 6] = [
     ChatModel {
         id: SYSTEM_ASSISTANT_MODEL_ID,
         name: b"Infinity Dialogue v1",
@@ -111,6 +111,12 @@ pub const CHAT_MODELS: [ChatModel; 4] = [
         id: HERMES_MODEL_ID,
         name: b"Hermes 3 Llama 3.2 3B",
         description: b"Primary local intent/tools - Q4_K_M - 4K context",
+    },
+    BONSAI_MODEL,
+    ChatModel {
+        id: IMAGE_MODEL_ID,
+        name: b"SDXL-Lightning (Images)",
+        description: b"Local image generation - saves to your Documents folder",
     },
 ];
 
@@ -300,6 +306,14 @@ impl ChatRuntime {
     }
 
     // ------------------------=
+    // FUNC: communication_model
+    // DESC: Keeps Hermes as the conversational engine while a coding or image specialist is selected in the widget.
+    // ------------------=
+    pub const fn communication_model(&self) -> ModelId {
+        match self.selected_model { BONSAI_MODEL_ID | IMAGE_MODEL_ID => HERMES_MODEL_ID, other => other }
+    }
+
+    // ------------------------=
     // FUNC: selected_model_ready
     // DESC: Keeps catalog selection distinct from actual local inference availability.
     // ------------------=
@@ -430,13 +444,9 @@ impl ChatRuntime {
 
     // ------------------------=
     // FUNC: select_model_index
-    // DESC: Selects a chat model while migrating the retired persisted Ministral index to Hermes; coding models are never chat choices.
+    // DESC: Selects a communication or specialist mode; the replaced coding slot now selects Bonsai.
     // ------------------=
     pub fn select_model_index(&mut self, index: usize) -> bool {
-        if index == RETIRED_MINISTRAL_CHAT_INDEX {
-            self.selected_model = HERMES_MODEL_ID;
-            return true;
-        }
         let Some(model) = CHAT_MODELS.get(index) else {
             return false;
         };
@@ -638,7 +648,7 @@ impl ChatRuntime {
     // ------------------=
     pub fn submit(&mut self, input: &[u8]) -> bool {
         if !self.selected_model_ready()
-            || self.selected_model == HERMES_MODEL_ID
+            || matches!(self.selected_model, HERMES_MODEL_ID | BONSAI_MODEL_ID | IMAGE_MODEL_ID)
         {
             return false;
         }

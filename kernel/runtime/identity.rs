@@ -2083,7 +2083,9 @@ fn write_user(
         .map(|value| {
             0x80 | (value.remote_processing as u8)
                 | ((value.chat_enabled as u8) << 1)
-                | ((value.chat_model_index.min(15)) << 2)
+                // Persist the image specialist as 6: historical on-disk 5
+                // represented Hermes and must keep that meaning on upgrade.
+                | ((if value.chat_model_index == 5 { 6 } else { value.chat_model_index.min(15) }) << 2)
                 | ((!value.speech_output_enabled as u8) << 6)
         })
         .unwrap_or(0x82);
@@ -2155,6 +2157,7 @@ fn read_user(
         chat_model_index: if ai_preferences_versioned {
             match (ai_preferences >> 2) & 0x0f {
                 0..=4 => (ai_preferences >> 2) & 0x0f,
+                6 => 5,
                 _ => 3, // Former Hermes index 5 and unknown selections use Hermes.
             }
         } else {

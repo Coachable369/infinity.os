@@ -1,7 +1,66 @@
 //! Bounded PQ2 x Q8_K CPU adapters with pointer-only ARM64 soft-float entrypoints.
 use super::{Error, Tensor};
 
+// ------------------------=
+// FUNC: has_dot_product
+// DESC: Selects the optional ARM integer-dot adapter only when the executing CPU advertises FEAT_DotProd.
+// ------------------=
+#[cfg(target_arch = "aarch64")]
+fn has_dot_product() -> bool {
+    use core::sync::atomic::{AtomicU8, Ordering};
+    static SUPPORT: AtomicU8 = AtomicU8::new(0);
+    let cached=SUPPORT.load(Ordering::Relaxed);
+    if cached!=0 {return cached==2;}
+    #[cfg(not(target_os="none"))]
+    let available=std::arch::is_aarch64_feature_detected!("dotprod");
+    #[cfg(target_os="none")]
+    let available={
+        let features:u64;
+        // SAFETY: the native kernel reads its architectural feature register;
+        // no optional instruction executes until this capability is present.
+        unsafe {core::arch::asm!("mrs {}, ID_AA64ISAR0_EL1",out(reg) features,options(nomem,nostack));}
+        (features>>44)&15==1
+    };
+    SUPPORT.store(if available {2} else {1},Ordering::Relaxed);available
+}
+
 pub(super) const CACHE_FLOATS: usize = 17408 / 256 + 17408 / 4;
+
+#[cfg(test)]
+mod performance_tests {
+    // ------------------------=
+    // FUNC: packed_projection_matches_integer_reference
+    // DESC: Benchmarks real native packed projection while checking ordered integer-dot results for every output row.
+    // ------------------=
+    #[test]
+    fn packed_projection_matches_integer_reference() {
+        let width=5120;let rows=32;let stride=width/128*34;
+        let mut bytes=vec![0u8;stride*rows];
+        for (i,block) in bytes.chunks_exact_mut(34).enumerate() {
+            block[..2].copy_from_slice(&0x3c00u16.to_le_bytes());
+            for (j,value) in block[2..].iter_mut().enumerate() {*value=(i*17+j*37) as u8;}
+        }
+        let packed:Vec<f32>=(0..width/4).map(|i|f32::from_bits((i as u32).wrapping_mul(0x9173abcd))).collect();
+        let scales=vec![0.125; width/256];
+        let tensor=super::Tensor {name:b"bench",kind:142,rank:2,dimensions:[width,rows,0,0],data:&bytes};
+        let expected:Vec<_>=(0..rows).map(|i|super::packed_scalar(&bytes[i*stride..(i+1)*stride],&packed,&scales)).collect();
+        let mut output=vec![0.;rows];
+        #[cfg(target_arch="aarch64")]
+        {
+            let start=std::time::Instant::now();
+            // SAFETY: this test supplies complete immutable row and Q8 buffers
+            // and an exclusive output. Force the baseline ISA for comparison.
+            for _ in 0..1000 {unsafe{super::infinity_bonsai_pq2_q8_rows(bytes.as_ptr(),packed.as_ptr().cast(),
+                scales.as_ptr(),std::hint::black_box(output.as_mut_ptr()),width,rows,0);}}
+            assert_eq!(output,expected);
+            eprintln!("baseline_projection_ns={}",start.elapsed().as_nanos());
+        }
+        let start=std::time::Instant::now();
+        for _ in 0..1000 {super::packed_rows(tensor,&packed,&scales,0,std::hint::black_box(&mut output)).unwrap();}
+        eprintln!("packed_projection_ns={}",start.elapsed().as_nanos());
+        assert_eq!(output,expected);
+    }
+}
 
 // ------------------------=
 // FUNC: prepare_q8
@@ -81,6 +140,7 @@ pub(super) fn packed_rows(
             output.as_mut_ptr(),
             width,
             output.len(),
+            has_dot_product() as usize,
         );
     }
     #[cfg(not(target_arch = "aarch64"))]
@@ -175,7 +235,7 @@ pub(super) unsafe fn worker_rows(
 extern "C" {
     // ------------------------=
     // FUNC: infinity_bonsai_pq2_q8_rows
-    // DESC: Multiplies packed two-bit weights and signed eight-bit activations with the baseline ARMv8 SIMD ISA.
+    // DESC: Multiplies packed weights and signed activations using baseline ARMv8 SIMD or the detected optional DotProd adapter.
     // ------------------=
     fn infinity_bonsai_pq2_q8_rows(
         weights: *const u8,
@@ -184,6 +244,7 @@ extern "C" {
         output: *mut f32,
         width: usize,
         rows: usize,
+        dot_product: usize,
     );
 }
 
@@ -194,6 +255,7 @@ macro_rules! native_pq2 {
         core::arch::global_asm!(
             ".text", ".arch armv8-a+simd", ".p2align 2", ".globl {packed}", "{packed}:",
             $enter,
+            "cbnz x6, 20f",
             // x0=weights x1=Q8 bytes x2=scales x3=output x4=width x5=rows.
             "cbz x5, 8f", "adr x12, 9f", "ld1 {{v5.16b, v6.16b}}, [x12]",
             "movi v7.16b, #3", "movi v16.16b, #1",
@@ -221,6 +283,23 @@ macro_rules! native_pq2 {
             "addv s0, v0.4s", "scvtf s0, s0", "fmul s0, s0, s29", "fadd s30, s30, s0",
             "subs x11, x11, #1", "b.ne 3b", "subs x8, x8, #1", "b.ne 2b",
             "str s30, [x3], #4", "subs x5, x5, #1", "b.ne 1b",
+            "b 8f",
+            // The optional adapter deinterleaves Q8 once per 64 activations,
+            // then consumes four packed weight planes with integer dot products.
+            ".arch armv8.2-a+dotprod", "20:", "cbz x5, 8f",
+            "movi v7.16b, #3", "movi v16.16b, #1",
+            "21:", "mov x6, x1", "mov x7, x2", "lsr x8, x4, #8", "movi v30.4s, #0",
+            "22:", "ldr s28, [x7], #4", "mov x11, #2",
+            "23:", "ld1 {{v29.b}}[0], [x0], #1", "ld1 {{v29.b}}[1], [x0], #1",
+            "fcvt s29, h29", "fmul s29, s29, s28", "movi v0.4s, #0", "mov x9, #2",
+            "24:", "ld1 {{v4.16b}}, [x0], #16", "ld4 {{v20.16b, v21.16b, v22.16b, v23.16b}}, [x6], #64",
+            "and v17.16b, v4.16b, v7.16b", "sub v17.16b, v17.16b, v16.16b", "sdot v0.4s, v17.16b, v20.16b",
+            "ushr v17.16b, v4.16b, #2", "and v17.16b, v17.16b, v7.16b", "sub v17.16b, v17.16b, v16.16b", "sdot v0.4s, v17.16b, v21.16b",
+            "ushr v17.16b, v4.16b, #4", "and v17.16b, v17.16b, v7.16b", "sub v17.16b, v17.16b, v16.16b", "sdot v0.4s, v17.16b, v22.16b",
+            "ushr v17.16b, v4.16b, #6", "sub v17.16b, v17.16b, v16.16b", "sdot v0.4s, v17.16b, v23.16b",
+            "subs x9, x9, #1", "b.ne 24b", "addv s0, v0.4s", "scvtf s0, s0",
+            "fmul s0, s0, s29", "fadd s30, s30, s0", "subs x11, x11, #1", "b.ne 23b",
+            "subs x8, x8, #1", "b.ne 22b", "str s30, [x3], #4", "subs x5, x5, #1", "b.ne 21b",
             "8:", $leave, "ret",
             ".p2align 4", "9:",
             ".byte 0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3",

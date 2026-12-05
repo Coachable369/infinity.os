@@ -126,6 +126,9 @@ void fault(void) {
     __asm__ volatile("mrs %0,elr_el1\nmrs %1,esr_el1\nmrs %2,far_el1":"=r"(pc),"=r"(syndrome),"=r"(address));
     record(8,24);number(pc);number(syndrome);number(address);require(0,99);
 }
+#ifndef IMAGE_PROBE_SIZE
+#define IMAGE_PROBE_SIZE 1024
+#endif
 // ------------------------=
 // FUNC: prepare
 // DESC: Starts one real bounded image invocation after its preceding job has been retired.
@@ -133,7 +136,7 @@ void fault(void) {
 static void prepare(uint64_t id,uint64_t duration) {
     static const char prompt[]="A lighthouse on a rocky coast at sunset, watercolor painting";
     current_id=id;last_stage=99;last_step=99;
-    require(image_prepare(id,prompt,sizeof(prompt)-1,42,1024,1024,now()+duration)==IMAGE_OK,10+id);
+    require(image_prepare(id,prompt,sizeof(prompt)-1,42,IMAGE_PROBE_SIZE,IMAGE_PROBE_SIZE,now()+duration)==IMAGE_OK,10+id);
 }
 // ------------------------=
 // FUNC: retired
@@ -181,7 +184,7 @@ void main(void) {
     struct image_snapshot state;image_snapshot(&state);snapshot(2,&state);
     require(state.id==4 && state.stage==IMAGE_READY && state.error==IMAGE_OK && state.step==4,70);
     size_t length=0;const unsigned char *pixels=image_rgb(4,&length);
-    require(pixels && length==1024*1024*3,71);
+    require(pixels && length==IMAGE_PROBE_SIZE*IMAGE_PROBE_SIZE*3,71);
     record(3,length);for(size_t index=0;index<length;index++)put(pixels[index]);
     retired(4,IMAGE_READY,IMAGE_OK);
     record(4,8);number(1);finish();

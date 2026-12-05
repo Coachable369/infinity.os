@@ -674,9 +674,9 @@ fn desktop_chat() {
         chat.last_response_kind(),
         Some(runtime::ai::generation::ResponseKind::Comparison)
     );
-    assert_eq!(CHAT_MODELS.len(), 4);
+    assert_eq!(CHAT_MODELS.len(), 6);
     assert!(!CHAT_MODELS.iter().any(|model| matches!(model.id,
-        runtime::ai::chat::MINISTRAL_MODEL_ID | runtime::ai::chat::BONSAI_MODEL_ID)));
+        runtime::ai::chat::MINISTRAL_MODEL_ID)));
     assert!(!chat.select_model_index(CHAT_MODELS.len() + 1));
     let before = chat.message_count();
     assert!(chat.select_model_index(3));
@@ -684,19 +684,25 @@ fn desktop_chat() {
     assert!(!chat.selected_model_ready());
     assert!(!chat.submit(b"hello"));
     assert_eq!(chat.message_count(), before);
-    assert_eq!(chat.select_next_model(), 0);
-    // Old persisted index 4 migrates to Hermes, never to the coding engine.
+    assert_eq!(chat.select_next_model(), 4);
+    // Specialist selections must use native dispatch rather than canned text.
     assert!(chat.select_model_index(4));
-    assert_eq!(chat.selected_model(), runtime::ai::chat::HERMES_MODEL_ID);
-    assert_eq!(chat.selected_model_index(), 3);
-    assert!(!chat.selected_model_ready());
+    assert_eq!(chat.selected_model(), runtime::ai::chat::BONSAI_MODEL_ID);
+    assert_eq!(chat.communication_model(), HERMES_MODEL_ID);
+    assert_eq!(chat.selected_model_index(), 4);
     assert!(!chat.submit(b"hello"));
     assert_eq!(chat.message_count(), before);
+    assert_eq!(chat.select_next_model(), 5);
+    assert_eq!(chat.selected_model(), IMAGE_MODEL_ID);
+    assert_eq!(chat.communication_model(), HERMES_MODEL_ID);
+    assert!(!chat.submit(b"an image of a lake"));
+    assert_eq!(chat.message_count(), before);
+    assert!(chat.select_model_index(3));
     chat.set_hermes_ready(true);
     assert!(chat.selected_model_ready());
     // A native model never routes through canned local responses, even when ready.
     assert!(!chat.submit(b"hello"));
-    assert_eq!(chat.select_next_model(), 0);
+    assert_eq!(chat.select_next_model(), 4);
     chat.set_hermes_ready(false);
     assert!(chat.select_model_index(3));
     assert_eq!(chat.selected_model(), runtime::ai::chat::HERMES_MODEL_ID);
@@ -769,6 +775,12 @@ fn desktop_chat() {
     identities.update_ai_chat_preferences(user.id, user.id, true, 4).unwrap();
     let restored = runtime::identity::IdentitySystem::decode(&identities.encode()).unwrap();
     assert_eq!(restored.ai_profile(user.id).unwrap().chat_model_index, 4);
+    identities.update_ai_chat_preferences(user.id, user.id, true, 5).unwrap();
+    let restored = runtime::identity::IdentitySystem::decode(&identities.encode()).unwrap();
+    assert_eq!(restored.ai_profile(user.id).unwrap().chat_model_index, 5);
+    assert!(restored_chat.select_model_index(restored.ai_profile(user.id).unwrap().chat_model_index as usize));
+    assert_eq!(restored_chat.selected_model(), runtime::ai::chat::IMAGE_MODEL_ID);
+    assert_eq!(restored_chat.communication_model(), runtime::ai::chat::HERMES_MODEL_ID);
     let other = identities
         .create_user(b"other-user", b"Other User", 2)
         .unwrap();
@@ -817,6 +829,7 @@ fn desktop_chat() {
 // DESC: Runs the Milestone 6 host acceptance suite.
 // ------------------=
 fn main() {
+    if std::env::args().any(|arg|arg=="--widget-model-contract") {desktop_chat();return;}
     if std::env::args().any(|arg|arg=="--image-intent-contract"){image_intent_tests::contract();return;}
     if std::env::args().any(|arg|arg=="--image-intent-native"){app_native();return;}
     if std::env::args().any(|arg| arg == "--source-intent-contract") {

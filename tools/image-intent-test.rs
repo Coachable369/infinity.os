@@ -106,6 +106,7 @@ fn diagnostic(ai:&AiRuntime) {
 // DESC: Verifies closed decisions, exact original bytes, one-shot policy dispatch and lifecycle revocation independently of generated prose.
 // ------------------=
 pub fn contract() {
+    explicit_widget_models();
     diagnostic_contract();
     envelope_contract();
     overflow_admission_contract();
@@ -168,6 +169,41 @@ pub fn contract() {
     ai.finish_control(Command::ImageGenerate,true);
     assert_eq!(ai.acceptance_route_request(b"What is my favorite color?",RequestOrigin::DesktopChat),
         Ok(RequestRoute::Inference(InferenceMode::Conversation)));
+}
+
+// ------------------------=
+// FUNC: explicit_widget_models
+// DESC: Exercises the widget ingress with every model selection and verifies exact request ownership through the normal authorization broker.
+// ------------------=
+fn explicit_widget_models() {
+    let input=b"Create an image of a cat riding a horse";
+    for index in 0..crate::runtime::ai::chat::CHAT_MODELS.len() {
+        let mut ai=Box::new(AiRuntime::new());bind(&mut ai,44);
+        assert!(ai.chat.select_model_index(index));
+        for &byte in input {assert!(ai.chat.push_input(byte));}
+        assert!(ai.submit_chat());
+        assert!(ai.take_image_request().is_none());
+        assert_eq!(ai.take_control([44;16],true),Some(Command::ImageGenerate));
+        let image=ai.take_image_request().unwrap();
+        assert_eq!(image.owner,[44;16]);assert_eq!(image.session,[0x51;16]);
+        assert_eq!(&image.request[..image.length],input);
+        assert_eq!(ai.chat.generation_state,GenerationState::Running);
+    }
+    let mut ai=Box::new(AiRuntime::new());bind(&mut ai,45);
+    ai.chat.select_model_index(2);
+    for &byte in input {assert!(ai.chat.push_input(byte));}
+    assert!(ai.submit_chat());
+    assert!(ai.take_control([46;16],true).is_none());
+    assert!(ai.take_image_request().is_none());
+    for index in [4,5] {
+        for input in [b"Hello".as_slice(), b"Do not create an image of a cat", b"Explain image generation"] {
+            let mut ai=Box::new(AiRuntime::new());bind(&mut ai,47);
+            assert!(ai.chat.select_model_index(index));
+            assert!(matches!(ai.acceptance_route_request(input,RequestOrigin::DesktopChat).unwrap(),RequestRoute::Inference(_)));
+            assert!(ai.take_control([47;16],true).is_none());
+            assert!(ai.take_image_request().is_none());
+        }
+    }
 }
 
 // ------------------------=

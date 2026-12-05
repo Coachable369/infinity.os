@@ -229,7 +229,7 @@ impl AiRuntime {
     // FUNC: stage_image
     // DESC: Stages immutable request provenance without starting inference, writing files or inventing a success result.
     // ------------------=
-    fn stage_image(&mut self,request:AdmittedRequest)->Result<(),Error> {
+    pub(super) fn stage_image(&mut self,request:AdmittedRequest)->Result<(),Error> {
         if request.owner!=self.chat_owner || request.session!=self.hermes_session {return Err(Error::Denied);}
         self.execution.stage(kit::ExecutionRequest{command:control::Command::ImageGenerate,owner:request.owner,
             origin:kit::RequestOrigin::DesktopChat,correlation_id:request.correlation}).map_err(|_|Error::Busy)?;
@@ -368,7 +368,7 @@ impl AiRuntime {
         self.image_pending?;
         let blocked=DiagnosticReason::blocked(
             self.chat_deadline_ns.zip(crate::ui::performance::monotonic_ns()).is_some_and(|(end,now)|now>=end),
-            self.chat.enabled(),self.chat.selected_model()==self.active_native);
+            self.chat.enabled(),self.chat.communication_model()==self.active_native);
         if let Some(reason)=blocked {
             let observed=self.image_diagnostic(None,None);
             if let Some(service)=self.qwen.as_mut(){service.cancel();}
@@ -404,7 +404,7 @@ impl AiRuntime {
         if owner==[0;16] || owner!=self.chat_owner || self.hermes_session==[0;16] || !self.chat.enabled(){return Err(AdviceError::Denied);}
         if self.execution.busy() || self.app_owner.is_some() || self.application_agent.is_some() || self.intelligence_goal.is_some()
             || self.chat.generation_state==chat::GenerationState::Running || self.qwen.as_ref().is_some_and(|s|s.busy()) {return Err(AdviceError::Busy);}
-        if self.chat.selected_model()!=chat::HERMES_MODEL_ID || self.active_native!=chat::HERMES_MODEL_ID
+        if self.chat.communication_model()!=chat::HERMES_MODEL_ID || self.active_native!=chat::HERMES_MODEL_ID
             || !self.native_ready(chat::HERMES_MODEL_ID){return Err(AdviceError::Unavailable);}
         let envelope=self.requests.accept(input,owner,kit::RequestOrigin::DesktopChat);
         let request=AdmittedRequest::explicit(owner,self.hermes_session,envelope.correlation_id,Surface::Console,input).map_err(|_|AdviceError::InvalidInput)?;
