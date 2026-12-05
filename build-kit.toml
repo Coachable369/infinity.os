@@ -114,6 +114,16 @@ command = ["env", "CARGO_TARGET_DIR=builds/.studio-work/image-tests/cargo", "car
 clean = false
 domain = "studio"
 
+[profiles.image-intent-tests]
+command = ["env", "CARGO_TARGET_DIR=builds/.studio-work/image-tests/cargo", "cargo", "run", "--quiet", "--release", "--manifest-path", "tools/behavior-harness/Cargo.toml", "--bin", "ai-test", "--", "--image-intent-contract"]
+clean = false
+domain = "studio"
+
+[profiles.image-intent-model-test]
+command = ["env", "CARGO_TARGET_DIR=builds/.studio-work/image-tests/cargo", "cargo", "run", "--quiet", "--release", "--manifest-path", "tools/behavior-harness/Cargo.toml", "--bin", "ai-test", "--", "--image-intent-native"]
+clean = false
+domain = "studio"
+
 [profiles.ssh-tests]
 command = ["sh", "tools/ssh-test.sh"]
 clean = false

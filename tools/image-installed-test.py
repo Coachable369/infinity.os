@@ -579,7 +579,7 @@ def submit_widget_image(guest,events):
 
 # ------------------------=
 # FUNC: exercise
-# DESC: Exercises natural widget admission and same-session CLI cancellation, then explicit CLI generation, Preview opening and persistent owned BMP identity.
+# DESC: Runs the selected surface gate and unchanged CLI generation, Preview opening and persistent owned BMP checks with separate acceptance receipts.
 # ------------------=
 def exercise(guest,work,proof):
     before=export_images(guest,work,"objects-before");proof["objects_before"]=before
@@ -587,22 +587,25 @@ def exercise(guest,work,proof):
     proof["boot_resources"]=[boot_resources(guest,proof["preparation"])]
     blocks=guest.qmp("query-block");assert not any(d.get("removable") and d.get("inserted") for d in blocks)
     proof["detached_devices"]=blocks;guest.launch("command",5);events=proof["events"]
-    widget_job,proof["widget_request"]=submit_widget_image(guest,events)
-    cancelled=widget_job
-    cancelled=wait_image(guest,lambda s:s["id"]==cancelled["id"] and s["phase"]==4,"cancel-denoising",events,1800,job=cancelled["id"])
-    proof["widget_denoising_screenshot"]=str(guest.screenshot("image-widget-denoising"))
-    guest.launch("command",5)
-    proof["widget_cli_status"]=command_rows(guest,"image status")
-    after_status=image_state(guest)
-    assert all(after_status[key]==widget_job[key] for key in ("id","owner","session","origin","correlation"))
-    command_rows(guest,"image cancel")
-    cancelled=wait_image(guest,lambda s:s["id"]==cancelled["id"] and s["phase"]==9,"cancelled",events,120,job=cancelled["id"])
-    assert all(cancelled[key]==widget_job[key] for key in ("id","owner","session","origin","correlation"))
-    assert widget.snapshot(guest,native)[14]==proof["widget_request"]["turn"]
-    assert not cancelled["artifact"] and cancelled["object"]=="00"*16;proof["cancelled"]=cancelled
-    guest.stop();after_cancel=export_images(guest,work,"objects-cancelled");assert after_cancel==before
-    proof["objects_cancelled"]=after_cancel;guest.boot(False);guest.authenticate()
-    proof["boot_resources"].append(boot_resources(guest,proof["preparation"]));guest.launch("command",5)
+    if proof["selected_phase"]=="full":
+        widget_job,proof["widget_request"]=submit_widget_image(guest,events)
+        proof["widget_routing_verified"]=True
+        cancelled=widget_job
+        cancelled=wait_image(guest,lambda s:s["id"]==cancelled["id"] and s["phase"]==4,"cancel-denoising",events,1800,job=cancelled["id"])
+        proof["widget_denoising_screenshot"]=str(guest.screenshot("image-widget-denoising"))
+        guest.launch("command",5)
+        proof["widget_cli_status"]=command_rows(guest,"image status")
+        after_status=image_state(guest)
+        assert all(after_status[key]==widget_job[key] for key in ("id","owner","session","origin","correlation"))
+        command_rows(guest,"image cancel")
+        cancelled=wait_image(guest,lambda s:s["id"]==cancelled["id"] and s["phase"]==9,"cancelled",events,120,job=cancelled["id"])
+        assert all(cancelled[key]==widget_job[key] for key in ("id","owner","session","origin","correlation"))
+        assert widget.snapshot(guest,native)[14]==proof["widget_request"]["turn"]
+        assert not cancelled["artifact"] and cancelled["object"]=="00"*16;proof["cancelled"]=cancelled
+        guest.stop();after_cancel=export_images(guest,work,"objects-cancelled");assert after_cancel==before
+        proof["objects_cancelled"]=after_cancel;proof["installed_cancel_verified"]=True
+        guest.boot(False);guest.authenticate()
+        proof["boot_resources"].append(boot_resources(guest,proof["preparation"]));guest.launch("command",5)
     command_rows(guest,"image a watercolor painting of a red sailboat on a blue lake")
     admitted=wait_image(guest,lambda s:s["id"]>0 and 1<=s["phase"]<=5,"generate-admitted",events,60)
     assert admitted["origin"]==2 and admitted["owner"]!="00"*16 and admitted["session"]!="00"*16 and admitted["steps"]==4
@@ -631,6 +634,8 @@ def exercise(guest,work,proof):
         filename=image["object"]+".bmp"
         assert (export_destination(guest,work,"objects-saved")/filename).read_bytes()==(export_destination(guest,work,"objects-rebooted")/filename).read_bytes()
     proof["objects_rebooted"]=restored;proof["installed_image_persistence"]=True
+    proof["cli_generation_persistence_verified"]=True
+    proof["full_surface_acceptance"]=proof["widget_routing_verified"] and proof["installed_cancel_verified"]
 
 # ------------------------=
 # FUNC: main
@@ -639,6 +644,7 @@ def exercise(guest,work,proof):
 def main():
     assert os.environ.get("INFINITY_BUILD_KIT_ACTIVE")=="1", "Use ./build-kit run python3 tools/image-installed-test.py"
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("--work",type=Path,required=True);parser.add_argument("--prepare-only",action="store_true")
+    parser.add_argument("--phase",choices=("full","cli-persistence"),default="full",help="full includes widget routing and cancellation; cli-persistence verifies only explicit CLI generation, save and reboot")
     parser.add_argument("--full-model",action="store_true",help="Keep verified current Bonsai plus Hermes and SDXL: 32 GiB RAM, 16 GiB appended ESP, 64 GiB sparse private disk")
     parser.add_argument("--bonsai-payload",type=Path,help="Prepared current P3 shard directory, required with --full-model; every byte is verified before boot")
     parser.add_argument("--resume",action="store_true",help="Verify and reuse an existing stopped private disk; preserve the original result and use a new attempt directory")
@@ -661,7 +667,9 @@ def main():
         assert not work.exists();work.mkdir();mode=mode_configuration(args.full_model);evidence=work
     kernel=ROOT/"build/aarch64/installed-kernel-qemu.elf";efi=ROOT/"build/aarch64/BOOTAA64.EFI"
     proof=dict(installed_image_persistence=False,canonical_release_media=False,fresh_install=False,events=[],work=str(work),cpu_count=8,
-        memory_mib=mode["memory_mib"],mode=mode,resumed=args.resume,evidence=str(evidence),journal=str(evidence/"progress.jsonl"))
+        memory_mib=mode["memory_mib"],mode=mode,resumed=args.resume,evidence=str(evidence),journal=str(evidence/"progress.jsonl"),
+        selected_phase=args.phase,widget_routing_verified=False,installed_cancel_verified=False,
+        cli_generation_persistence_verified=False,full_surface_acceptance=False)
     guest=None
     try:
         if args.resume:
@@ -690,6 +698,7 @@ def main():
             proof["cleanup_failure"]=repr(stop_error);raise
         finally:
             (evidence/"result.json").write_text(json.dumps(proof,indent=2)+"\n")
-            print(json.dumps(dict(result=str(evidence/"result.json"),installed_image_persistence=proof["installed_image_persistence"])),flush=True)
+            print(json.dumps(dict(result=str(evidence/"result.json"),selected_phase=proof["selected_phase"],
+                installed_image_persistence=proof["installed_image_persistence"],full_surface_acceptance=proof["full_surface_acceptance"])),flush=True)
 
 if __name__=="__main__":main()
