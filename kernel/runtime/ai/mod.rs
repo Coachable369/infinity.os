@@ -1383,7 +1383,7 @@ impl AiRuntime {
     // ------------------=
     fn submit_chat_from(&mut self, origin: RequestOrigin) -> bool {
         if self.chat.input().iter().all(u8::is_ascii_whitespace) { return false; }
-        if desktop_children::prompt(self.chat.input()).is_some() { return self.submit_child(origin); }
+        if self.routes_to_child() { return self.submit_child(origin); }
         // Native controls do not borrow or cancel a background model lease.
         if self.chat.enabled() && !self.execution.busy() && self.app_owner.is_some() {
             if let Some(command)=control::Command::explicit(self.chat.input())

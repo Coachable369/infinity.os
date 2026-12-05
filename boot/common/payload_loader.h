@@ -103,7 +103,7 @@ static void prepare_payloads(EFI_HANDLE image, EFI_SYSTEM_TABLE *system, Infinit
         fail(system, L"Invalid Ministral model payload\r\n", "Invalid Ministral model payload\n");
     const uint64_t primary_bytes = UINT64_C(2019373888);
     const uint64_t model_bytes = primary_bytes + (second_model ? UINT64_C(2147023008) : 0);
-    const uint64_t work_bytes = UINT64_C(1280) * 1024 * 1024 * (1 + second_model);
+    const uint64_t work_bytes = UINT64_C(1600) * 1024 * 1024 * (1 + second_model);
     uint64_t model = 0, work = 0;
     uint32_t allocation_type = EFI_ALLOCATE_ANY_PAGES;
 #if !defined(INFINITY_AARCH64)

@@ -246,7 +246,8 @@ fn initialize_kernel(info: *const BootInfo) {
         };
         let ready = runtime::ai::with_ai_runtime(|ai| {
             let (hermes, second) = model.split_at(2_019_373_888);
-            let (hermes_arena, second_arena) = arena.split_at_mut(1280 * 1024 * 1024);
+            let first_arena_bytes = if second.is_empty() { arena.len() } else { arena.len() / 2 };
+            let (hermes_arena, second_arena) = arena.split_at_mut(first_arena_bytes);
             let ready = ai.load_hermes(hermes, hermes_arena);
             if second.len() == 2_147_023_008 {
                 ai.load_ministral(second, second_arena);

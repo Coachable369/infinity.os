@@ -339,7 +339,7 @@ impl ConsoleRuntime {
     pub(super) fn submit_decision_widget_input(&mut self) -> bool {
         let mut input = [0u8; ai::chat::CHAT_INPUT_CAPACITY];
         let length = ai::with_ai_runtime(|runtime| {
-            if ai::desktop_children::prompt(runtime.chat.input()).is_some() || !text_request::decision_question(runtime.chat.input()) { return 0; }
+            if runtime.routes_to_child() || !text_request::decision_question(runtime.chat.input()) { return 0; }
             let length = runtime.chat.input().len();
             input[..length].copy_from_slice(runtime.chat.input()); length
         });

@@ -137,6 +137,16 @@ fn verify_pixels(width:usize,height:usize,mut previous_start:usize)->usize {
     let (finished,_)=widget::child_bounds(g.panel,1,2,width,height,scale);
     assert!(running.right()<=g.panel.x && running.bottom()<finished.y);
     assert!(pixels.iter().zip(&steady).enumerate().any(|(i,(a,b))|a!=b && running.contains(Point{x:(i%width)as i32,y:(i/width)as i32})));
+    let bubble=widget::child_bubble(finished,g.panel,width,height,scale);
+    assert!(bubble.x>=0 && bubble.y>=0 && bubble.right()<=width as i32 && bubble.bottom()<=height as i32);
+    let hovered=shown.bubble(1,4,bubble);
+    assert_eq!(hovered.damage(shown),Some(bounds.union(bubble)));
+    assert_eq!(shown.damage(hovered),Some(bounds.union(bubble)));
+    let previous=pixels.clone();
+    display.agent_history_bubble(bubble,b"What is two plus two?",b"Four.",false,scale);
+    assert!(pixels.iter().zip(&previous).enumerate().any(|(i,(a,b))|
+        a!=b && bubble.contains(Point{x:(i%width)as i32,y:(i/width)as i32})));
+    pixels.copy_from_slice(&previous);
     let idle=finished.y as usize*width+finished.x as usize;
     for y in 0..finished.height as usize {assert_eq!(&pixels[idle+y*width..idle+y*width+finished.width as usize],&steady[idle+y*width..idle+y*width+finished.width as usize]);}
     pixels.fill(0x201207);

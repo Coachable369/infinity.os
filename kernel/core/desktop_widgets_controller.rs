@@ -107,7 +107,8 @@ impl ConsoleRuntime {
         let mut state=widgets::current();
         // An idle widget has no hover action. Avoid reconstructing every window's
         // geometry and reading AI state for every mouse packet above a client.
-        if !clicked && !secondary && state.drag.is_none() && state.menu.is_none(){return false;}
+        let motion=!clicked && !secondary && state.drag.is_none() && state.menu.is_none();
+        if motion && !crate::runtime::ai::with_ai_runtime(|ai|ai.children.has_nodes()) {return false;}
         let (width, height) = (
             self.system.framebuffer_width,
             self.system.framebuffer_height,
@@ -243,6 +244,21 @@ impl ConsoleRuntime {
                 )
                 .is_some()
         {
+            if motion && crate::runtime::ai::with_ai_runtime(|ai|ai.children.hover.take().is_some()) {self.redraw();}
+            return false;
+        }
+        if motion {
+            let changed=crate::runtime::ai::with_ai_runtime(|ai| {
+                let items=ai.children.visible();
+                let count=items.iter().flatten().count();
+                let panel=layout.ai_chat_geometry(minimized).panel;
+                let hovered=items.iter().flatten().enumerate().find_map(|(pos,(slot,_))| {
+                    let (icon,_)=crate::ui::ai_widget::child_bounds(panel,pos,count,width,height,scale);
+                    icon.contains(point).then_some(*slot)
+                }).filter(|_|state.shown(1,self.browser_window_state().visible));
+                core::mem::replace(&mut ai.children.hover,hovered)!=hovered
+            });
+            if changed {self.redraw();}
             return false;
         }
         if state.shown(1,self.browser_window_state().visible) && (secondary||clicked) {

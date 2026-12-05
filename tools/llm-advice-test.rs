@@ -231,11 +231,11 @@ fn children(native: bool) {
         ai.bind_chat_owner([1;16]); ai.load_hermes_memory([2;16],None);
         if native {
             let weights=Box::leak(std::fs::read("model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf").unwrap().into_boxed_slice());
-            let arena=Box::leak(vec![0u128;1280*1024*1024/16].into_boxed_slice());
+            let arena=Box::leak(vec![0u128;1600*1024*1024/16].into_boxed_slice());
             let bytes=unsafe{std::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<u8>(),arena.len()*16)};
             assert!(ai.load_hermes(weights,bytes));
         }
-        let tasks=if native {[b"in a new agent return only the integer sum of 1 and 1".as_slice(),b"in a new agent return only the integer sum of 4 and 5"]}else{[b"With an independent worker, open text editor".as_slice(),b"Additionally, open settings"]};
+        let tasks=if native {[b"in a new agent return only the integer sum of 1 and 1".as_slice(),b"in a new agent return only the integer sum of 4 and 5"]}else{[b"With an independent worker, open text editor".as_slice(),b"open settings"]};
         for (i,task) in tasks.iter().enumerate() {
             assert!(ai.chat.paste_input(task));
             assert!(if i==0 {ai.submit_chat()} else {ai.submit_voice_chat()});
@@ -258,6 +258,25 @@ fn children(native: bool) {
         assert_eq!(ai.children.visible()[..2],[Some((0,false)),Some((1,false))]);
         ai.poll_children([1;16],[2;16],true,600_000_000_100);
         assert!(ai.children.visible().iter().all(Option::is_none));
+        if !native {
+            ai.chat.generation_state=runtime::ai::chat::GenerationState::Running;
+            for task in [b"open text editor".as_slice(),b"open settings",b"open browser"] {
+                assert!(ai.chat.paste_input(task));
+                assert!(ai.submit_chat());
+            }
+            assert_eq!(ai.children.visible().iter().flatten().filter(|(_,running)|*running).count(),3);
+            assert!(ai.chat.paste_input(b"open terminal"));
+            assert!(ai.submit_chat());
+            assert_eq!(ai.chat.input(),b"open terminal");
+            assert_eq!(ai.child_history(1).unwrap().0,b"open settings");
+            ai.chat.clear_input();
+            ai.chat.generation_state=runtime::ai::chat::GenerationState::Complete;
+            assert!(ai.chat.paste_input(b"open terminal"));
+            assert!(ai.submit_chat());
+            assert_eq!(ai.children.visible().iter().flatten().filter(|(_,running)|*running).count(),4);
+            ai.poll_children([1;16],[2;16],false,200);
+            assert!(ai.children.visible().iter().all(Option::is_none));
+        }
         if native {
             assert_ne!(concurrent[0],concurrent[1]);
             for (i,task) in tasks.iter().enumerate(){
@@ -269,6 +288,26 @@ fn children(native: bool) {
                 ai.inspect_child(i);
                 let answer=core::str::from_utf8(ai.chat.message(ai.chat.message_count()-1).unwrap().text()).unwrap().trim().trim_end_matches('.').parse::<u8>().unwrap();
                 assert_eq!(answer,concurrent[i]);
+            }
+        }
+        if native {
+            ai.poll_children([1;16],[2;16],true,1_400_000_000_000);
+            let prompts=["Reply with only the number 2.", "Reply with only the number 9.",
+                         "Reply with only the number 4.", "Reply with only the number 6."];
+            for (index, prompt) in prompts.iter().enumerate() {
+                if index==0 {assert!(ai.chat.paste_input(b"in a new agent "));}
+                assert!(ai.chat.paste_input(prompt.as_bytes()));
+                assert!(ai.submit_chat());
+            }
+            assert_eq!(ai.children.visible(),[Some((0,true)),Some((1,true)),Some((2,true)),Some((3,true))]);
+            while ai.children.visible().iter().flatten().any(|(_,running)|*running) {
+                assert!(started.elapsed().as_secs()<300);
+                assert!(ai.poll_children([1;16],[2;16],true,1_400_000_000_001).1.is_none());
+            }
+            for (index, expected) in [2,9,4,6].into_iter().enumerate() {
+                let (input, result)=ai.child_history(index).unwrap();
+                assert_eq!(input,prompts[index].as_bytes());
+                assert_eq!(core::str::from_utf8(result).unwrap().trim().trim_end_matches('.').parse::<u8>(),Ok(expected));
             }
         }
         ai.chat.paste_input(tasks[0]);assert!(ai.submit_voice_chat());

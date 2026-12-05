@@ -23,6 +23,33 @@ impl DisplayDevice {
         }
     }
     // ------------------------=
+    // FUNC: agent_history_bubble
+    // DESC: Shows the request and current or final reply using shared chat typography and the glass popup surface.
+    // ------------------=
+    pub(crate) fn agent_history_bubble(&mut self,bounds:Rect,prompt:&[u8],reply:&[u8],active:bool,scale:usize) {
+        self.app_dropdown_panel(bounds,scale);
+        let saved=self.render_clip;
+        self.intersect_render_clip(bounds.x as usize,bounds.y as usize,bounds.width as usize,bounds.height as usize);
+        let mut row=Rect{x:bounds.x+(12*scale) as i32,y:bounds.y+(8*scale) as i32,
+            width:bounds.width.saturating_sub((24*scale) as u32),height:(20*scale) as u32};
+        for (title,body,limit) in [(b"You".as_slice(),prompt,2),(if active {b"Running".as_slice()}else{b"Inactive".as_slice()},reply,3)] {
+            self.app_label(row,title,(154,199,245),true,scale);
+            row.y+=row.height as i32;
+            let (ends,lines)=self.ai_widget_notice_wrap(body,row.width as usize,scale);
+            let mut start=0;
+            for &end in ends[..lines.min(limit)].iter() {
+                while body.get(start)==Some(&b' ') {start+=1;}
+                self.app_menu_label(row,&body[start..end],(225,237,250),scale);
+                row.y+=row.height as i32;
+                start=end;
+            }
+        }
+        row.y=bounds.bottom()-(27*scale) as i32;
+        self.app_menu_label(row,b"Right-click to inspect",(154,199,245),scale);
+        self.render_clip=saved;
+    }
+
+    // ------------------------=
     // FUNC: ai_widget_notice_wrap
     // DESC: Measures word boundaries with the same native 14px caption face used to paint admission notices.
     // ------------------=

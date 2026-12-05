@@ -11,7 +11,7 @@ use super::{
 use crate::runtime::execution::{ContextHandle, ContextState};
 use core::fmt::Write;
 
-pub const SLOTS: usize = 6;
+pub const SLOTS: usize = 4;
 const RETENTION: u64 = 600_000_000_000;
 #[derive(Clone, Copy)]
 enum SoftwarePlan {
@@ -56,11 +56,12 @@ impl Job {
 }
 pub struct Children {
     jobs: [Job; SLOTS],
-    engines: [Option<(ModelId, Service)>; 4],
+    engines: [Option<(ModelId, Service)>; SLOTS * 2],
     cursor: usize,
     frame: u64,
     next: u64,
     pub menu: Option<usize>,
+    pub hover: Option<usize>,
 }
 impl Children {
     // ------------------------=
@@ -70,12 +71,20 @@ impl Children {
     pub const fn new() -> Self {
         Self {
             jobs: [const { Job::new() }; SLOTS],
-            engines: [const { None }; 4],
+            engines: [const { None }; SLOTS * 2],
             cursor: 0,
             frame: 0,
             next: 1,
             menu: None,
+            hover: None,
         }
+    }
+    // ------------------------=
+    // FUNC: has_nodes
+    // DESC: Fast path for pointer motion while the desktop has no agent icons.
+    // ------------------=
+    pub fn has_nodes(&self) -> bool {
+        self.jobs.iter().any(|job| job.id != 0)
     }
     // ------------------------=
     // FUNC: visible
@@ -120,6 +129,7 @@ impl Children {
             self.jobs[i] = Job::new();
         }
         self.menu = None;
+        self.hover = None;
     }
 }
 // ------------------------=
@@ -171,15 +181,56 @@ pub fn prompt(input: &[u8]) -> Option<&[u8]> {
 }
 impl AiRuntime {
     // ------------------------=
+    // FUNC: foreground_prompt_active
+    // DESC: Identifies a foreground operation that already owns the conversation or application generator.
+    // ------------------=
+    fn foreground_prompt_active(&self) -> bool {
+        self.chat.generation_state == super::chat::GenerationState::Running ||
+        self.execution.busy() || self.app_owner.is_some() || self.intelligence_goal.is_some()
+    }
+
+    // ------------------------=
+    // FUNC: routes_to_child
+    // DESC: Preserves live turns when a second prompt arrives through desktop AI ingress.
+    // ------------------=
+    pub fn routes_to_child(&self) -> bool {
+        self.foreground_prompt_active() || self.children.jobs.iter().any(|job|job.handle.is_some())
+            || prompt(self.chat.input()).is_some()
+    }
+
+    // ------------------------=
+    // FUNC: child_history
+    // DESC: Borrows a node's original request and latest available response for its desktop bubble.
+    // ------------------=
+    pub fn child_history(&self, slot:usize)->Option<(&[u8], &[u8])> {
+        let job=self.children.jobs.get(slot)?;
+        if job.id==0 {return None;}
+        let output=job.engine.and_then(|index|self.children.engines[index].as_ref())
+            .map(|(_,service)|service.output()).filter(|bytes|!bytes.is_empty())
+            .unwrap_or(&job.result[..job.result_len]);
+        Some((&job.prompt[..job.prompt_len],output))
+    }
+
+    // ------------------------=
     // FUNC: submit_child
     // DESC: Admits a background request before foreground busy checks and preserves the foreground turn.
     // ------------------=
     pub(super) fn submit_child(&mut self, origin: RequestOrigin) -> bool {
-        let Some(task) = prompt(self.chat.input()) else {
-            return false;
-        };
+        let task = prompt(self.chat.input()).unwrap_or(self.chat.input());
         if !self.chat.enabled() || self.chat_owner == [0; 16] || self.hermes_session == [0; 16] {
             return false;
+        }
+        let active=self.children.jobs.iter().filter(|job|job.handle.is_some()).count();
+        let child_owns_goal=self.children.jobs.iter().any(|job|matches!(job.software,
+            Some(SoftwarePlan::Executing(id)) if self.intelligence_goal==Some(id)));
+        if active+usize::from(self.foreground_prompt_active() && !child_owns_goal)>=SLOTS {
+            if origin == RequestOrigin::Voice {
+                self.chat.clear_input();
+                self.chat.agent_notice(b"All four agents are running. Try again when one finishes.");
+            } else {
+                self.chat.agent_notice(b"All four agents are running. Your prompt is still in the input field.");
+            }
+            return true;
         }
         let mut payload = [0; 4096];
         let n = task.len();
@@ -225,6 +276,7 @@ impl AiRuntime {
             .jobs
             .iter()
             .position(|j| j.id == 0)
+            .or_else(||self.children.jobs.iter().enumerate().filter(|(_,j)|j.expires.is_some()).min_by_key(|(_,j)|j.expires).map(|(i,_)|i))
             .ok_or(b"The agent rail is full.".as_slice())?;
         let request = self.requests.accept(task, self.chat_owner, origin);
         let route = IntentRouter::route(&mut self.instruction_mapping, &request);
@@ -322,7 +374,10 @@ impl AiRuntime {
             return Err(b"The system could not start an agent process.");
         };
         self.children.next = id.saturating_add(1);
+        if self.children.menu==Some(index) {self.children.menu=None;}
+        if self.children.hover==Some(index) {self.children.hover=None;}
         let job = &mut self.children.jobs[index];
+        *job=Job::new();
         job.id = id;
         job.handle = Some(handle);
         job.engine = engine;
@@ -396,6 +451,7 @@ impl AiRuntime {
         for i in 0..SLOTS {
             if self.children.jobs[i].expires.is_some_and(|end| now >= end) {
                 self.children.jobs[i] = Job::new();
+                if self.children.hover == Some(i) {self.children.hover=None;}
                 if self.children.menu == Some(i) {
                     self.children.menu = None;
                 }

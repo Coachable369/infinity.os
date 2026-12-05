@@ -5436,6 +5436,21 @@ impl super::DisplayDevice {
     }
 
     // ------------------------=
+    // FUNC: hovered_agent
+    // DESC: Paints the hover card over the widget when the screen edge limits the space beside the rail.
+    // ------------------=
+    pub(super) fn hovered_agent(&mut self,panel:crate::ui::geometry::Rect,scale:usize) {
+        crate::runtime::ai::with_ai_runtime(|ai| {
+            let Some(slot)=ai.children.hover.filter(|_|ai.children.menu.is_none()) else {return;};
+            let items=ai.children.visible();
+            let Some((pos,&(_,active)))=items.iter().flatten().enumerate().find(|(_,item)|item.0==slot) else{return;};
+            let (icon,_)=crate::ui::ai_widget::child_bounds(panel,pos,items.iter().flatten().count(),self.width,self.height,scale);
+            if let Some((prompt,reply))=ai.child_history(slot) {
+                self.agent_history_bubble(crate::ui::ai_widget::child_bubble(icon,panel,self.width,self.height,scale),prompt,reply,active,scale);
+            }
+        });
+    }
+    // ------------------------=
     // FUNC: desktop_widgets
     // DESC: Renders the persistent right-side system overview and AI status foreground layer.
     // ------------------=
@@ -5588,6 +5603,7 @@ impl super::DisplayDevice {
         if chat.minimized()
             || self.render_clip.is_some_and(|clip| clip.bottom <= geometry.header.bottom().max(0) as usize)
         {
+            self.hovered_agent(geometry.panel,scale);
             self.ai_widget_status_menu(geometry.status,crate::ui::ai_widget::current_menu(),voice_enabled,can_stop,scale);
             return;
         }
@@ -5640,6 +5656,7 @@ impl super::DisplayDevice {
                 self.ai_widget_advice_notice(geometry.transcript_viewport(scale),
                     crate::runtime::ai::text_request::error_message(notice),scale);
             }
+            self.hovered_agent(geometry.panel,scale);
             self.ai_widget_status_menu(geometry.status,crate::ui::ai_widget::current_menu(),voice_enabled,can_stop,scale);
             return;
         }
@@ -5783,9 +5800,9 @@ impl super::DisplayDevice {
         let composer_text = chat.input();
         self.ai_widget_composer(geometry.composer,composer_text,chat.input_cursor(),
             crate::ui::text_input::caret(3),scale,(accent_r,accent_g,accent_b));
-        let send_ready = !composer_text.is_empty() && chat.selected_model_ready()
-            && chat.generation_state != crate::runtime::ai::chat::GenerationState::Running;
+        let send_ready = !composer_text.is_empty() && chat.selected_model_ready();
         self.ai_widget_send(geometry.send,send_ready,scale);
+        self.hovered_agent(geometry.panel,scale);
         self.ai_widget_status_menu(geometry.status,crate::ui::ai_widget::current_menu(),voice_enabled,can_stop,scale);
     }
 
@@ -7045,8 +7062,19 @@ pub fn system_ui_present(
                     let phase = if crate::console::reduced_motion() { 0 } else {
                         (console.display.frame_started_ns.unwrap_or(0) / 160_000_000 % 12) as u8
                     };
-                    crate::ui::ai_widget::ChildRailFrame::new(panel, &ai.children.visible(), ai.children.menu,
-                        console.display.width, console.display.height, layout.scale(), phase)
+                    let items=ai.children.visible();
+                    let width=console.display.width;
+                    let height=console.display.height;
+                    let scale=layout.scale();
+                    let frame=crate::ui::ai_widget::ChildRailFrame::new(panel,&items,ai.children.menu,width,height,scale,phase);
+                    if let Some(slot)=ai.children.hover.filter(|_|ai.children.menu.is_none()) {
+                        if let Some(pos)=items.iter().flatten().position(|(i,_)|*i==slot) {
+                            let (icon,_)=crate::ui::ai_widget::child_bounds(panel,pos,items.iter().flatten().count(),width,height,scale);
+                            let len=ai.child_history(slot).map_or(0,|(_,reply)|reply.len());
+                            return frame.bubble(slot,len,crate::ui::ai_widget::child_bubble(icon,panel,width,height,scale));
+                        }
+                    }
+                    frame
                 });
                 let rail_damage = rail.damage(core::mem::replace(&mut console.last_child_rail, rail));
                 let metric_damage=crate::ui::widget_keyframes::take(3).then(||widgets.rect(0,console.display.width,console.display.height,layout.scale(),false));

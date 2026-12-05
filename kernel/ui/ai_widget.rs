@@ -242,10 +242,25 @@ pub fn child_bounds(panel:Rect,position:usize,count:usize,width:usize,height:usi
     (icon,menu)
 }
 
+// ------------------------=
+// FUNC: child_bubble
+// DESC: Places a readable chat card beside its node and keeps it inside the desktop.
+// ------------------=
+pub fn child_bubble(icon:Rect,panel:Rect,width:usize,height:usize,scale:usize)->Rect {
+    let w=(300*scale).min(width) as u32;
+    let h=(182*scale).min(height) as u32;
+    let gap=(6*scale) as i32;
+    let left=icon.x-gap-w as i32;
+    let right=icon.right()+gap;
+    let x=if (icon.x<panel.x && left>=0) || right+w as i32>width as i32 {left}else{right};
+    Rect{x:x.clamp(0,width as i32-w as i32),y:icon.y.clamp(0,height as i32-h as i32),width:w,height:h}
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub struct ChildRailFrame {
     bounds: Option<Rect>,
     running: u8,
+    hover: Option<(usize,usize)>,
     menu: Option<usize>,
     phase: u8,
 }
@@ -272,6 +287,16 @@ impl ChildRailFrame {
             }
         }
         frame
+    }
+
+    // ------------------------=
+    // FUNC: bubble
+    // DESC: Invalidates the previous and current hover card on selection, streaming or dismissal.
+    // ------------------=
+    pub fn bubble(mut self,slot:usize,length:usize,rect:Rect)->Self {
+        self.hover=Some((slot,length));
+        self.bounds=Some(self.bounds.map_or(rect,|bounds|bounds.union(rect)));
+        self
     }
 
     // ------------------------=
