@@ -32,9 +32,13 @@ def main():
         raise SystemExit("Use ./build-kit run python3 tools/native-image/handoff-probe.py")
     parser = argparse.ArgumentParser()
     parser.add_argument("--allocator", action="store_true", help="Exercise actual native allocation boundaries and full VAE graph size")
+    parser.add_argument("--queue", action="store_true", help="Exercise actual queued cancellation, deadline, retry cadence and reuse without model inference")
     args = parser.parse_args()
+    if args.allocator and args.queue:
+        parser.error("Choose only one focused fixture")
     target = ROOT / "build/native-image/aarch64"
-    evidence = ROOT / "builds/validation/image-generation" / (("allocator-arm-" if args.allocator else "handoff-arm-") + str(time.time_ns()))
+    prefix = "queue-arm-" if args.queue else ("allocator-arm-" if args.allocator else "handoff-arm-")
+    evidence = ROOT / "builds/validation/image-generation" / (prefix + str(time.time_ns()))
     evidence.mkdir(parents=True)
     native = evidence / "production.o"
     shutil.copyfile(target / "private-native.o", native)
@@ -47,6 +51,8 @@ def main():
     del command[forced - 1:forced + 1]
     if args.allocator:
         command.append("-DIMAGE_ALLOCATOR_TEST")
+    if args.queue:
+        command.append("-DIMAGE_QUEUE_TEST")
     run(command)
     builtins = sorted((ROOT / "build/cargo/aarch64-unknown-none-softfloat/release/deps").glob("libcompiler_builtins-*.rlib"),
                       key=lambda path: path.stat().st_mtime, reverse=True)
@@ -66,7 +72,7 @@ def main():
     if not data or len(data) % 56:
         raise RuntimeError("Incomplete lifecycle receipt: " + str(evidence))
     rows = [struct.unpack_from("<7Q", data, offset) for offset in range(0, len(data), 56)]
-    count = 10 if args.allocator else 8
+    count = 5 if args.queue else (10 if args.allocator else 8)
     if any(row[0] != MAGIC or row[1] in (8, 9) for row in rows) or rows[-1][1:3] != (2, count):
         raise RuntimeError("Native lifecycle failed: " + repr(rows[-1]) + " in " + str(evidence))
     cases = [dict(mode=row[2], stage=row[3], error=row[4], peak_bytes=row[5], decoder_calls=row[6])
@@ -77,7 +83,9 @@ def main():
                   production_object_sha256=hashlib.sha256(native.read_bytes()).hexdigest(),
                   image_generation_verified=False, model_inference=False,
                   full_width_allocator=args.allocator,
-                  production_port_reset=True, latent_and_heap_erasure=True,
+                  queued_cancellation_deadline_cadence=args.queue,
+                  queued_prompt_erasure=args.queue,
+                  production_port_reset=not args.queue, latent_and_heap_erasure=not args.queue,
                   cancellation_and_absolute_deadline_tested=not args.allocator)
     (evidence / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2), flush=True)

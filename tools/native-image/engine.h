@@ -20,6 +20,8 @@ void image_snapshot(struct image_snapshot *);
 int image_cancel(uint64_t);
 int image_release(uint64_t);
 int image_abandon(uint64_t);
+/* BSP only, and only while no worker lease has accepted this id: 0 wait, 1 retry, 2 retired. */
+int image_poll_queued(uint64_t);
 const unsigned char *image_rgb(uint64_t, size_t *);
 int image_diagnostic(uint64_t, struct image_diagnostic *);
 void image_phase(unsigned, unsigned);

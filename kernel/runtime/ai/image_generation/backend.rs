@@ -1,5 +1,5 @@
 //! Native SDXL-Lightning engine boundary. The owning service authorizes requests and persists results.
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 pub const MAX_PROMPT: usize = 4096;
 pub const STEPS: u8 = 4;
 pub const MAX_DIMENSION: u32 = 1024;
@@ -34,6 +34,8 @@ pub struct Request<'a> {
 pub struct Rgb<'a> { pub width: u32, pub height: u32, pub bytes: &'a [u8] }
 
 static API_BORROWED: AtomicBool = AtomicBool::new(false);
+// A nonzero id proves that no worker lease has ever accepted this prepared request.
+static PENDING_ID: AtomicU64 = AtomicU64::new(0);
 struct ApiBorrow;
 impl ApiBorrow {
     // ------------------------=
@@ -67,7 +69,7 @@ unsafe extern "C" {
     fn infinity_image_snapshot(out: *mut RawSnapshot);
     fn infinity_image_cancel(id: u64) -> i32;
     fn infinity_image_release(id: u64) -> i32;
-    fn infinity_image_abandon(id: u64) -> i32;
+    fn infinity_image_poll_queued(id: u64) -> i32;
     fn infinity_image_rgb(id: u64, length: *mut usize) -> *const u8;
 }
 
@@ -138,7 +140,7 @@ pub fn validate(request: Request<'_>) -> Result<(), Error> {
 
 // ------------------------=
 // FUNC: start
-// DESC: Copies one admitted request and rolls it back when the image-only worker cannot accept it.
+// DESC: Copies one admitted request and retains it privately when its dedicated worker is temporarily occupied.
 // ------------------=
 /// BSP/service-owner only. The spawn callback must invoke its entry at most once and return true
 /// only after granting a worker lease which does not borrow reserved speech capacity.
@@ -150,10 +152,8 @@ pub fn start(request: Request<'_>, spawn: impl FnOnce(unsafe fn()) -> bool) -> R
         let code = unsafe { infinity_image_prepare(request.id, request.prompt.as_ptr(), request.prompt.len(),
             request.seed, request.width, request.height, request.deadline_ns) };
         if code != 0 { return Err(error(code as u32)); }
-        if spawn(worker_entry) { Ok(()) } else {
-            unsafe { infinity_image_abandon(request.id); }
-            Err(Error::Busy)
-        }
+        if !spawn(worker_entry) { PENDING_ID.store(request.id, Ordering::Release); }
+        Ok(())
     }
     #[cfg(not(feature = "native-image"))]
     { let _ = spawn; Err(Error::Unavailable) }
@@ -182,6 +182,28 @@ pub fn poll() -> Snapshot {
     Snapshot { id: raw.id, stage, step: raw.step.min(u32::from(STEPS)) as u8,
         total_steps: STEPS, peak_bytes: raw.peak_bytes,
         error: if raw.error == 0 { None } else { Some(error(raw.error)) } }
+}
+
+// ------------------------=
+// FUNC: poll_admission
+// DESC: Settles unleased cancellation or expiry and retries only the image worker at the native bounded cadence.
+// ------------------=
+/// BSP/service-owner only. The service must revalidate authority and cancel revoked requests first.
+/// A successful spawn owns the request even while its worker has not entered the queued engine yet.
+pub fn poll_admission(spawn: impl FnOnce(unsafe fn()) -> bool) -> Snapshot {
+    #[cfg(feature = "native-image")]
+    if let Some(_borrow) = ApiBorrow::take() {
+        let id = PENDING_ID.load(Ordering::Acquire);
+        if id != 0 {
+            let result = unsafe { infinity_image_poll_queued(id) };
+            if result == 2 || (result == 1 && spawn(worker_entry)) {
+                PENDING_ID.store(0, Ordering::Release);
+            }
+        }
+    }
+    #[cfg(not(feature = "native-image"))]
+    let _ = spawn;
+    poll()
 }
 
 // ------------------------=

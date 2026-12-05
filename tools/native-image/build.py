@@ -21,7 +21,7 @@ SOURCES = (
     ("stable-diffusion.cpp", "leejet", SD_COMMIT, "937edd3a29b46bdc78d227635864679cf37970cb4508e58d6e9a719abbe406f8"),
     ("ggml", "ggerganov", GGML_COMMIT, "f3d725d5e0259c1a04f4c6915041ab93666518d7f10dead3b8d6b73c3606bee3"),
 )
-EXPORTS = ("configure", "available", "prepare", "execute", "snapshot", "cancel", "release", "abandon", "rgb", "diagnostic")
+EXPORTS = ("configure", "available", "prepare", "execute", "snapshot", "cancel", "release", "abandon", "poll_queued", "rgb", "diagnostic")
 BLOCKS = {
     "ggml_extend.hpp": "UnaryBlock:GGMLBlock Linear:UnaryBlock Conv2d:UnaryBlock Conv3dnx1x1:UnaryBlock LayerNorm:UnaryBlock GroupNorm:GGMLBlock GroupNorm32:GroupNorm MultiheadAttention:GGMLBlock",
     "common.hpp": "DownSampleBlock:GGMLBlock UpSampleBlock:GGMLBlock ResBlock:GGMLBlock GEGLU:GGMLBlock FeedForward:GGMLBlock CrossAttention:GGMLBlock BasicTransformerBlock:GGMLBlock SpatialTransformer:GGMLBlock AlphaBlender:GGMLBlock VideoResBlock:ResBlock",
@@ -326,9 +326,22 @@ def self_test(source, workspace_only=False, vae_allocation=False):
     run(output / "model-stream-test")
     run("rustc", "--edition=2021", "--test", OWN / "backend-test.rs", "-o", output / "backend-test")
     run(output / "backend-test")
+    queue_test()
     run(LLVM / "clang", "-std=gnu11", "-O2", OWN / "cpu-test.c", "-o", output / "cpu-test")
     run(output / "cpu-test")
     workspace_test(source, common, objects, output)
+
+
+# ------------------------=
+# FUNC: queue_test
+# DESC: Exercises the actual Rust native admission and service authorization against controlled worker and C lifecycle boundaries.
+# ------------------=
+def queue_test():
+    output = WORK / "tests"
+    output.mkdir(parents=True, exist_ok=True)
+    run("rustc", "--edition=2021", "--cfg", 'feature="native-image"',
+        OWN / "queue-test.rs", "-o", output / "queue-test")
+    run(output / "queue-test")
 
 
 # ------------------------=
@@ -456,8 +469,12 @@ def main():
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--workspace-test", action="store_true")
     parser.add_argument("--vae-allocation", action="store_true")
+    parser.add_argument("--queue-test", action="store_true")
     parser.add_argument("--target", choices=("aarch64", "x86_64"), default="aarch64")
     args = parser.parse_args()
+    if args.queue_test:
+        queue_test()
+        return
     source = prepare()
     if args.vae_allocation:
         self_test(source, vae_allocation=True)

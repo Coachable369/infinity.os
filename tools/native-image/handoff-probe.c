@@ -8,6 +8,7 @@
 #define image_cancel infinity_image_cancel
 #define image_release infinity_image_release
 #define image_rgb infinity_image_rgb
+#define image_poll_queued infinity_image_poll_queued
 #include "engine.h"
 
 extern void *native_malloc(size_t) __asm__("infinity_image_private_malloc");
@@ -20,12 +21,15 @@ static uint64_t table[512] __attribute__((aligned(4096)));
 static uint64_t clock_value=1, request_id, phase1_peak;
 static unsigned mode, generated, decoded;
 static unsigned char *previous_allocation;
+static const char *previous_prompt;
 static const unsigned char model[24]={'G','G','U','F'};
 #define ARENA UINT64_C(0x80000000)
 #define ARENA_BYTES UINT64_C(8589934592)
 #define MIB UINT64_C(1048576)
 #define MAGIC UINT64_C(0x494d4748414e4431)
-#ifdef IMAGE_ALLOCATOR_TEST
+#if defined(IMAGE_QUEUE_TEST)
+#define CASE_COUNT 5
+#elif defined(IMAGE_ALLOCATOR_TEST)
 #define CASE_COUNT 10
 #else
 #define CASE_COUNT 8
@@ -124,6 +128,7 @@ static void allocation_case(void) {
 int __wrap_infinity_image_private_image_generate_latent(const char *prompt,uint64_t seed,uint32_t width,
                                                        uint32_t height,float *latent,size_t capacity) {
     ++generated;
+    previous_prompt=prompt;
     require(prompt && prompt[0]=='h' && seed==42 && width==256 && height==256,10);
     require((uintptr_t)latent==ARENA+3*MIB && capacity==MIB,11);
     native_phase(IMAGE_LOADING,0);
@@ -134,7 +139,7 @@ int __wrap_infinity_image_private_image_generate_latent(const char *prompt,uint6
     struct image_snapshot state;image_snapshot(&state);phase1_peak=state.peak_bytes;
     require(phase1_peak>9*MIB,13);
     native_phase(IMAGE_DENOISING,4);
-#ifndef IMAGE_ALLOCATOR_TEST
+#if !defined(IMAGE_ALLOCATOR_TEST) && !defined(IMAGE_QUEUE_TEST)
     if(mode==1)require(image_cancel(request_id),14);
     if(mode==2)clock_value=1000;
     if(mode==3)return IMAGE_MODEL;
@@ -162,7 +167,7 @@ int __wrap_infinity_image_private_image_decode_latent(const float *latent,size_t
     allocation_case();
 #endif
     for(size_t i=0;i<rgb_bytes;i++)rgb[i]=(unsigned char)(i^0x5a);
-#ifndef IMAGE_ALLOCATOR_TEST
+#if !defined(IMAGE_ALLOCATOR_TEST) && !defined(IMAGE_QUEUE_TEST)
     if(mode==4)return IMAGE_ENGINE;
     if(mode==5)require(image_cancel(request_id),25);
     if(mode==6)clock_value=1000;
@@ -210,6 +215,49 @@ static void one_case(unsigned selected) {
     image_snapshot(&state);require(state.stage==IMAGE_IDLE,41);
     record(1,mode,stages[mode],errors[mode],peak,decoded);
 }
+#ifdef IMAGE_QUEUE_TEST
+// ------------------------=
+// FUNC: queued_case
+// DESC: Exercises the production queued settlement at exact cadence/deadline boundaries without requiring a worker for cancellation.
+// ------------------=
+static void queued_case(unsigned selected) {
+    static const unsigned stages[]={IMAGE_READY,IMAGE_CANCELLED,IMAGE_FAILED,IMAGE_CANCELLED,IMAGE_READY};
+    static const unsigned errors[]={IMAGE_OK,IMAGE_OK,IMAGE_DEADLINE,IMAGE_OK,IMAGE_OK};
+    mode=selected;request_id=100+selected;clock_value=1;generated=0;decoded=0;
+    const uint64_t deadline=200000001;
+    require(image_prepare(request_id,"handoff",7,42,256,256,deadline)==IMAGE_OK,70);
+    require(image_prepare(request_id+1,"replacement",11,42,256,256,deadline)==IMAGE_BUSY,71);
+    require(!image_cancel(request_id+1)&&!image_release(request_id+1),72);
+    require(image_poll_queued(request_id+1)==2,73);
+    struct image_snapshot state;image_snapshot(&state);require(state.id==request_id&&state.stage==IMAGE_QUEUED,74);
+    require(image_poll_queued(request_id)==0,75);
+    if(selected==0) {
+        clock_value=50000000;require(image_poll_queued(request_id)==0,76);
+        clock_value=50000001;require(image_poll_queued(request_id)==1,77);
+        require(image_poll_queued(request_id)==0,78);
+        clock_value=100000000;require(image_poll_queued(request_id)==0,79);
+        clock_value=100000001;require(image_poll_queued(request_id)==1,80);
+        image_execute();
+    } else if(selected==4) {
+        clock_value=50000001;require(image_poll_queued(request_id)==1,81);image_execute();
+    } else {
+        if(selected!=2)require(image_cancel(request_id),82);
+        clock_value=selected==1?2:deadline;
+        require(image_poll_queued(request_id)==2,83);
+        image_execute(); // A late direct call cannot execute a terminal request.
+        require(generated==0&&decoded==0,84);
+    }
+    image_snapshot(&state);require(state.id==request_id&&state.stage==stages[selected]&&state.error==errors[selected],85);
+    require(previous_prompt&&zero(previous_prompt,4096)&&previous_prompt[4096]==0,86);
+    require(zero((void *)(ARENA+3*MIB),MIB),87);
+    if(state.peak_bytes>=8*MIB)require(zero((void *)(ARENA+8*MIB),state.peak_bytes-8*MIB),88);
+    if(selected==0||selected==4)require(generated==1&&decoded==1,89);
+    else require(state.peak_bytes==0,90);
+    uint64_t peak=state.peak_bytes;require(image_release(request_id),91);
+    require(zero((void *)ARENA,4*MIB),92);image_snapshot(&state);require(state.id==0&&state.stage==IMAGE_IDLE,93);
+    record(1,mode,stages[mode],errors[mode],peak,decoded);
+}
+#endif
 // ------------------------=
 // FUNC: fault
 // DESC: Records hardware exceptions as failed lifecycle evidence.
@@ -232,7 +280,13 @@ void main(void) {
     uint64_t sctlr;__asm__ volatile("mrs %0,sctlr_el1":"=r"(sctlr));sctlr|=1|(1<<2)|(1<<12);
     __asm__ volatile("msr sctlr_el1,%0\nisb"::"r"(sctlr):"memory");
     require(image_configure(model,sizeof(model),(void *)ARENA,ARENA_BYTES,now)==IMAGE_OK,1);
-    for(unsigned i=0;i<CASE_COUNT;i++)one_case(i);
+    for(unsigned i=0;i<CASE_COUNT;i++) {
+#ifdef IMAGE_QUEUE_TEST
+        queued_case(i);
+#else
+        one_case(i);
+#endif
+    }
     record(2,CASE_COUNT,0,0,0,0);finish();
 }
 // ------------------------=

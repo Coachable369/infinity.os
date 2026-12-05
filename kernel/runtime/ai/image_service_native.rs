@@ -144,7 +144,7 @@ impl Backend for NativeBackend {
     // DESC: Copies actual native diffusion stage and step counters without inferring progress from elapsed time.
     // ------------------=
     fn poll(&mut self)->EngineSnapshot {
-        let value=backend::poll();
+        let value=backend::poll_admission(|entry|unsafe{crate::runtime::ai::qwen::workers::background_image(entry)});
         EngineSnapshot{id:value.id,phase:match value.stage {
             backend::Stage::Idle|backend::Stage::Failed=>EnginePhase::Failed,
             backend::Stage::Queued=>EnginePhase::Queued,backend::Stage::Loading=>EnginePhase::Loading,

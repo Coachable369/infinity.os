@@ -31,7 +31,7 @@ static struct {
     uint64_t (*clock)(void);
     atomic_uint stage, step, error, cancelled, executing;
     atomic_uint_fast64_t id, peak;
-    uint64_t seed, deadline;
+    uint64_t seed, deadline, retry_after;
     uint64_t fault_pc, fault_file;
     uint32_t fault_line, fault_reason;
     atomic_uint width, height;
@@ -122,9 +122,11 @@ int image_prepare(uint64_t id, const void *prompt, size_t size, uint64_t seed,
     if (!id || !prompt || !size || size > 4096 || memchr(prompt, 0, size)) return IMAGE_PROMPT;
     if (width < 256 || height < 256 || width > 1024 || height > 1024 || width % 64 || height % 64)
         return IMAGE_SIZE;
-    if (!deadline || control.clock() >= deadline) return IMAGE_DEADLINE;
+    uint64_t now = control.clock();
+    if (!deadline || now >= deadline) return IMAGE_DEADLINE;
     memcpy(control.prompt, prompt, size); control.prompt[size] = 0;
     control.seed = seed; control.deadline = deadline; control.width = width; control.height = height;
+    control.retry_after = now > UINT64_MAX - UINT64_C(50000000) ? UINT64_MAX : now + UINT64_C(50000000);
     control.output_size = 0; control.heap_used = 0;
     control.fault_pc = 0; control.fault_file = 0;
     control.fault_line = 0; control.fault_reason = 0;
@@ -317,6 +319,27 @@ int image_abandon(uint64_t id) {
     if (atomic_load(&control.id) != id || atomic_load(&control.stage) != IMAGE_QUEUED || atomic_load(&control.executing)) return 0;
     erase(control.prompt, sizeof(control.prompt)); atomic_store(&control.id, 0);
     atomic_store_explicit(&control.stage, IMAGE_IDLE, memory_order_release); return 1;
+}
+
+// ------------------------=
+// FUNC: image_poll_queued
+// DESC: Settles an unleased request without a worker and bounds retries while preserving its original absolute deadline.
+// ------------------=
+int image_poll_queued(uint64_t id) {
+    /* The BSP caller must prove no worker lease was granted, including a mailbox not yet executed. */
+    if (!id || atomic_load(&control.id) != id || atomic_load(&control.stage) != IMAGE_QUEUED
+        || atomic_load(&control.executing)) return 2;
+    uint64_t now = control.clock();
+    unsigned cancelled = atomic_load_explicit(&control.cancelled, memory_order_acquire);
+    if (cancelled || now >= control.deadline) {
+        erase(control.prompt, sizeof(control.prompt));
+        atomic_store(&control.error, cancelled ? IMAGE_OK : IMAGE_DEADLINE);
+        atomic_store_explicit(&control.stage, cancelled ? IMAGE_CANCELLED : IMAGE_FAILED, memory_order_release);
+        return 2;
+    }
+    if (now < control.retry_after) return 0;
+    control.retry_after = now > UINT64_MAX - UINT64_C(50000000) ? UINT64_MAX : now + UINT64_C(50000000);
+    return 1;
 }
 
 // ------------------------=

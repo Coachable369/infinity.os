@@ -76,6 +76,21 @@ Run focused graph-cast, immutable-stream and request-boundary checks with:
 ./build-kit run python3 tools/native-image/build.py --self-test
 ```
 
+A prepared image request remains queued when its dedicated worker is temporarily
+occupied. Only requests with no granted worker lease retry, at most once per
+50 ms. Cancellation and the original absolute deadline settle queued requests
+without a worker; session revocation is checked before retry. This does not
+change speech reservations or the shared worker scheduler.
+
+```
+./build-kit run python3 tools/native-image/build.py --queue-test
+./build-kit run python3 tools/native-image/handoff-probe.py --queue
+```
+
+The first gate exercises the production Rust queue and service authorization
+with controlled native boundaries. The second exercises the actual ARM C port's
+cadence, cancellation, deadline, prompt erasure and reuse without model inference.
+
 The focused prompt gate exercises the real vocabulary, tokenizer and GGML
 allocation shapes, including maximum-length UTF-8 descriptions:
 
