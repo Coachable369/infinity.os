@@ -1563,6 +1563,7 @@ impl AiRuntime {
             0
         } else {
             let Some(length) = self.conversation_prefix(&mut conversation_prefix) else {
+                if self.image_pending.is_some(){self.source_pending=None;}
                 self.image_pending=None;
                 self.inference_request = None;
                 self.chat.generation_state = chat::GenerationState::Failed;
@@ -1599,7 +1600,11 @@ impl AiRuntime {
         #[cfg(target_os="none")]
         let prompt_phase = voice_conversation::WorkPhase::begin(12, origin == RequestOrigin::Voice);
         self.deferred_tool_catalog = route == RequestRoute::Inference(InferenceMode::DesktopTools);
-        let submitted = if route == RequestRoute::Inference(InferenceMode::Conversation) && self.image_pending.is_none() {
+        let submitted = if self.image_pending.is_some() {
+            let (context,task)=augmented.split_at_mut(1792);
+            image_intent::classification_request(input,&context[..augmented_len],task).ok_or(qwen::gguf::Error::Overflow)
+                .and_then(|n|service.submit_decision(&task[..n],&conversation_prefix[..prefix_length],&image_intent::LABELS))
+        } else if route == RequestRoute::Inference(InferenceMode::Conversation) {
             service.submit_recalled(input, &augmented[..profile_len], &augmented[profile_len..augmented_len], None)
         } else {
             service.prime_desktop(&conversation_prefix[..prefix_length], &augmented[..augmented_len])

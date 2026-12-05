@@ -110,6 +110,10 @@ pub struct Service {
     preferences_key: Option<u64>,
     tool_grammar: Option<fn(&[u8], bool) -> bool>,
     decision_grammar: Option<fn(&[u8], bool) -> bool>,
+    #[cfg(not(target_os = "none"))]
+    decision_trace: [(u32,u32);2],
+    #[cfg(not(target_os = "none"))]
+    decision_trace_len: usize,
     turn_start: usize,
     turn_desktop_context: bool,
     personal_context: [u8; 1792],
@@ -136,7 +140,7 @@ pub struct InferenceProgress {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SubmissionKind { Conversation, ApplicationSource, ApplicationContinuation }
+pub enum SubmissionKind { Conversation, ApplicationSource, ApplicationContinuation, Decision }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StopReason { None, EndToken, ContextLimit, OutputLimit, Cancelled }
@@ -156,7 +160,7 @@ impl StopReason {
 // DESC: Reserves a bounded source-rewrite budget plus an end token without changing the conversation context or ordinary chat policy.
 // ------------------=
 pub fn submission_fits(prompt_tokens:usize,kind:SubmissionKind)->bool {
-    let reserve=match kind {SubmissionKind::Conversation=>0,SubmissionKind::ApplicationSource=>1536,
+    let reserve=match kind {SubmissionKind::Conversation|SubmissionKind::Decision=>0,SubmissionKind::ApplicationSource=>1536,
         SubmissionKind::ApplicationContinuation=>256};
     prompt_tokens.checked_add(reserve).is_some_and(|total|total<CONTEXT)
 }
@@ -308,6 +312,10 @@ impl Service {
             preferences_key: None,
             tool_grammar: None,
             decision_grammar: None,
+            #[cfg(not(target_os = "none"))]
+            decision_trace: [(0,0);2],
+            #[cfg(not(target_os = "none"))]
+            decision_trace_len: 0,
             turn_start: 0,
             turn_desktop_context: false,
             personal_context: [0; 1792],
@@ -379,6 +387,30 @@ impl Service {
         self.decision_grammar=Some(grammar);true
     }
     // ------------------------=
+    // FUNC: atomic_labels
+    // DESC: Verifies that each closed decision is exactly one native vocabulary token before an atomic grammar may select it.
+    // ------------------=
+    pub fn atomic_labels(&self,labels:&[&[u8]])->bool {
+        !labels.is_empty() && labels.iter().all(|label| {
+            let Ok(text)=core::str::from_utf8(label) else{return false;};
+            let mut tokens=[0;2];let mut decoded=[0;64];
+            self.tokenizer.encode(text,&mut tokens)==Ok(1)
+                && self.tokenizer.decode(tokens[0],&mut decoded).is_ok_and(|n|&decoded[..n]==*label)
+        })
+    }
+    // ------------------------=
+    // FUNC: submit_decision
+    // DESC: Submits an isolated classification task with a system schema and ordinary assistant start, excluding only conversation response preferences.
+    // ------------------=
+    pub fn submit_decision(&mut self,text:&[u8],schema:&[u8],labels:&[&[u8]])->Result<(),Error> {
+        if !self.hermes || self.busy || self.prompt_count!=0 || !self.atomic_labels(labels) {return Err(Error::Unsupported);}
+        let schema=core::str::from_utf8(schema).map_err(|_|Error::Format)?;
+        let result=self.control(b"<|im_start|>").and_then(|()|self.text("system\n"))
+            .and_then(|()|self.text(schema)).and_then(|()|self.submit_with_kind(text,SubmissionKind::Decision));
+        if result.is_err(){self.clear_conversation();}
+        result
+    }
+    // ------------------------=
     // FUNC: submit_personal
     // DESC: Inserts selected personal facts only when changed; identical facts remain in the retained KV history instead of being prefetched every turn.
     // ------------------=
@@ -445,6 +477,7 @@ impl Service {
     // DESC: Admits a typed inference purpose only when its complete tokenized prompt leaves the required output budget.
     // ------------------=
     pub fn submit_with_kind(&mut self, text: &[u8],kind:SubmissionKind) -> Result<(), Error> {
+        if kind==SubmissionKind::Decision {return self.submit_with_preferences(text,kind,"");}
         #[cfg(target_os = "none")]
         let mut file = [0u8; 1536];
         #[cfg(target_os = "none")]
@@ -470,6 +503,8 @@ impl Service {
             return Err(Error::Unsupported);
         }
         self.decision_grammar=None;
+        #[cfg(not(target_os = "none"))]
+        if kind==SubmissionKind::Decision {self.decision_trace_len=0;self.decision_trace=[(0,0);2];}
         self.completed = false;
         self.stop_reason = StopReason::None;
         let text = core::str::from_utf8(text).map_err(|_| Error::Format)?;
@@ -481,7 +516,7 @@ impl Service {
         let key = preferences.bytes().fold(0xcbf29ce484222325u64, |hash, byte|
             (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
         let changed = self.preferences_key != Some(key);
-        let result = self.append_turn(text, changed.then_some(preferences)).and_then(|()| {
+        let result = self.append_turn(text, (kind!=SubmissionKind::Decision && changed).then_some(preferences)).and_then(|()| {
             if self.prompt_count < self.engine.capacity() && submission_fits(self.prompt_count,kind) {Ok(())} else {Err(Error::Overflow)}
         });
         if let Err(error) = result {
@@ -736,6 +771,18 @@ impl Service {
         (&self.prompt[..self.prompt_count], self.desktop_context)
     }
     // ------------------------=
+    // FUNC: acceptance_decision_trace
+    // DESC: Retains the first unconstrained and grammar-selected token IDs across cleanup for host diagnosis, without changing token selection.
+    // ------------------=
+    #[cfg(not(target_os = "none"))]
+    pub fn acceptance_decision_trace(&self)->&[(u32,u32)] {&self.decision_trace[..self.decision_trace_len]}
+    // ------------------------=
+    // FUNC: acceptance_token_bytes
+    // DESC: Decodes an observed host diagnostic token using the actual loaded vocabulary.
+    // ------------------=
+    #[cfg(not(target_os = "none"))]
+    pub fn acceptance_token_bytes(&self,token:u32,out:&mut [u8])->Result<usize,Error> {self.tokenizer.decode(token,out)}
+    // ------------------------=
     // FUNC: progress_tokens
     // DESC: Reports monotonic token work within this request, including prompt prefill before visible output exists.
     // ------------------=
@@ -775,6 +822,8 @@ impl Service {
         // Ordinary turns constrain only actual tool records. An explicitly
         // admitted decision turn selects among its own complete typed outcomes.
         let decision=self.decision_grammar.is_some();
+        #[cfg(not(target_os = "none"))]
+        let predicted=next;
         if let Some(grammar) = self.decision_grammar.or(self.tool_grammar.filter(|_| self.desktop_context)) {
             let mut candidate = [0u8; 1024];
             let length = self.tokenizer.decode(next, &mut candidate).unwrap_or(0);
@@ -802,6 +851,10 @@ impl Service {
                     }
                 }
             }
+        }
+        #[cfg(not(target_os = "none"))]
+        if decision && self.decision_trace_len<self.decision_trace.len() {
+            self.decision_trace[self.decision_trace_len]=(predicted,next);self.decision_trace_len+=1;
         }
         if (!self.hermes && (next == 248046 || next == 248044))
             || (self.hermes && next == 128039)

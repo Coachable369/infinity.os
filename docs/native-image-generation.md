@@ -6,6 +6,12 @@ questions about image models and source-code changes retain their existing text
 or application route. The model cannot provide an executable command, a file
 destination, credentials or a replacement prompt as authority.
 
+The router receives a dedicated classification task with the user's request
+quoted as data. Its four categories are complete vocabulary tokens, followed
+by an end token. Native code retains the original request and bound source
+identity; the classifier cannot rewrite either. Ordinary conversation resumes
+through Hermes after classification, with its saved conversation restored.
+
 The explicit `image PROMPT` command supplies the same native image operation.
 `image status`, `image cancel` and `image open` address only the caller's current
 job. SSH must retain its authenticated account and session when using these
@@ -36,6 +42,15 @@ its arena until terminal acknowledgement. A cancelled, expired or revoked job
 must never publish an image. Native inference time and peak memory must be
 measured on the target before making performance claims.
 
+When the eligible CPU is temporarily occupied, the prepared request remains
+Queued and retains its original deadline. Polling retries only image-worker
+admission; cancellation or expiry can finish a queued job without starting
+inference. Existing speech and background-worker scheduling remain unchanged.
+
+Admission diagnostics distinguish an unavailable engine, insufficient CPU
+capacity, an existing image job, and an unsuccessful worker lease. They retain
+numeric status and ownership receipts without recording prompt or image data.
+
 ## Ownership and publication
 
 Requests retain exact owner, session, correlation and input bytes. The service
@@ -59,3 +74,16 @@ reassembled bytes with the converted model, and verifies the descriptor and
 attribution. This is artifact parity evidence, separate from installed runtime
 generation. Kernel compilation, routing tests and a host-generated image alone
 do not establish installed-runtime acceptance.
+
+## Current acceptance limits
+
+The December 5 installed ARM run completed the four sampling steps, decoded
+and saved a 1024×1024 BMP, and retained identical owned bytes after a disk-only
+cold boot. The exported image was entirely black. Image-output acceptance
+therefore remains open; lifecycle completion is not usable-image proof.
+
+The quoted-task router improves the verified image, app-edit and browser
+examples, but an ambiguous appearance request such as “Make it blue” can still
+select an OS theme action. Ambiguous-reference routing and installed classifier
+latency remain open. The unaccepted context-preservation experiment is retained
+only in validation evidence, outside production source.

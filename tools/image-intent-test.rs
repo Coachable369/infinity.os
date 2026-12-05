@@ -17,51 +17,138 @@ fn route(ai:&mut AiRuntime,input:&[u8],origin:RequestOrigin) {
     assert_eq!(ai.acceptance_route_request(input,origin),Ok(RequestRoute::Inference(InferenceMode::DesktopTools)));
 }
 // ------------------------=
+// FUNC: envelope_contract
+// DESC: Verifies complete JSON data escaping, UTF-8 fidelity, overflow rejection and unchanged original action bytes across the native broker.
+// ------------------=
+fn envelope_contract() {
+    let input="A café, \"blue\"\\white\n\t".as_bytes();let mut quoted=[0;256];
+    let n=image_intent::quote_data(input,&mut quoted).unwrap();
+    assert_eq!(&quoted[..n],"\"A café, \\\"blue\\\"\\\\white\\u000a\\u0009\"".as_bytes());
+    for byte in (0u8..32).chain([127]) {
+        let n=image_intent::quote_data(&[byte],&mut quoted).unwrap();
+        assert_eq!(&quoted[..n],format!("\"\\u{byte:04x}\"").as_bytes());
+    }
+    assert!(image_intent::quote_data(&[255],&mut quoted).is_none());
+    assert!(image_intent::quote_data(b"\"",&mut [0;3]).is_none());
+    let mut task=[0;1024];let n=image_intent::classification_request(input,b"prior \"data\"",&mut task).unwrap();
+    assert!(image_intent::classification_request(input,b"prior \"data\"",&mut task[..n-1]).is_none());
+    assert!(image_intent::classification_request(&[b'a';4097],b"",&mut [0;8192]).is_none());
+    assert!(image_intent::classification_request(&[b'\n';4096],b"",&mut [0;8192]).is_none());
+    for legacy in [b"OS_IMAGE:generate".as_slice(),b"OS_IMAGE:answer",b"OS_TOOLS",b"OS_SOURCE:update_current"] {
+        assert_eq!(Decision::decode(legacy),None);assert!(!image_intent::grammar(legacy,false));
+    }
+    let mut ai=Box::new(AiRuntime::new());bind(&mut ai,42);
+    assert!(matches!(ai.acceptance_route_request(input,RequestOrigin::DesktopChat),Ok(RequestRoute::Inference(_))));
+    assert!(ai.acceptance_image_intent(b"picture",true));
+    assert_eq!(ai.take_control([42;16],true),Some(Command::ImageGenerate));
+    let receipt=ai.take_image_request().unwrap();assert_eq!(&receipt.request[..receipt.length],input);
+}
+// ------------------------=
+// FUNC: overflow_admission_contract
+// DESC: Exercises the real widget admission path with oversized escaped context and verifies that neither stale source nor image authority survives rejection.
+// ------------------=
+fn overflow_admission_contract() {
+    let mut ai=Box::new(AiRuntime::new());bind(&mut ai,43);
+    ai.set_source_context(Some(crate::runtime::ai::source_intent::Context::new([43;16],[0x51;16],
+        [0x61;16],7,0x1234,crate::ui::app_assistant::editor_compile_intent::SourceLanguage::Python,
+        b"/home/default/documents/calculator.py").unwrap()));
+    ai.chat.agent_notice(&[b'\n';256]);ai.chat.agent_notice(&[b'\n';256]);
+    let input=b"Could you add an image button to this app?";
+    for &byte in input {assert!(ai.chat.push_input(byte));}
+    assert!(!ai.submit_chat());assert_eq!(ai.chat.generation_state,GenerationState::Failed);
+    assert_eq!(ai.chat.input(),input);
+    assert!(!ai.acceptance_image_intent(b"picture",true));
+    assert!(!ai.acceptance_source_intent(b"OS_SOURCE:update_current",true));
+    assert!(ai.take_control([43;16],true).is_none());
+    assert!(ai.take_source_update().is_none());assert!(ai.take_image_request().is_none());
+    assert!(ai.software_execution([43;16]).is_none());
+}
+
+// ------------------------=
+// FUNC: prompt_count
+// DESC: Measures actual first-request tokenization for the installed prompt and bound-app case while verifying exact ordinary-context restoration on cancellation.
+// ------------------=
+fn prompt_count(ai:&mut AiRuntime) {
+    for (source,input) in [(false,b"Please create an image of a small blue glass sphere on a white table.".as_slice()),
+        (true,b"Could you add an image button to this app?".as_slice())] {
+        let owner=if source{49}else{48};bind(ai,owner);ai.prime_desktop_context();
+        let previous=ai.acceptance_native_context().map(|(tokens,desktop)|(tokens.to_vec(),desktop)).unwrap();
+        assert!(!previous.0.is_empty());
+        if source {ai.set_source_context(Some(crate::runtime::ai::source_intent::Context::new([owner;16],[0x51;16],
+            [0x61;16],7,0x1234,crate::ui::app_assistant::editor_compile_intent::SourceLanguage::Python,
+            b"/home/default/documents/calculator.py").unwrap()));}
+        for &byte in input {assert!(ai.chat.push_input(byte));}assert!(ai.submit_chat());
+        let count=ai.qwen_metrics.prefill_tokens;assert!(count>0&&count<365);
+        println!("Image task-envelope token count: source={source}, prompt_tokens={count}");
+        ai.cancel_chat();
+        assert_eq!(ai.acceptance_native_context().map(|(tokens,desktop)|(tokens.to_vec(),desktop)),Some(previous));
+    }
+}
+
+// ------------------------=
+// FUNC: diagnostic
+// DESC: Prints actual model token selection and terminal numeric state for diagnosis without using generated prose as a test oracle.
+// ------------------=
+fn diagnostic(ai:&AiRuntime) {
+    if !std::env::args().any(|arg|arg=="--image-intent-diagnostic"){return;}
+    println!("Image diagnostic: decision={:?}, native_tokens={}, snapshot={:?}",
+        ai.acceptance_image_decision(),ai.qwen_tokens,image_intent::acceptance_diagnostic());
+    for &(predicted,selected) in ai.acceptance_image_token_trace() {
+        let mut raw=[0;128];let mut chosen=[0;128];
+        let n=ai.acceptance_image_token_bytes(predicted,&mut raw).unwrap_or(0);
+        let m=ai.acceptance_image_token_bytes(selected,&mut chosen).unwrap_or(0);
+        println!("Classifier token: predicted={predicted} {:?}, selected={selected} {:?}",
+            String::from_utf8_lossy(&raw[..n]),String::from_utf8_lossy(&chosen[..m]));
+    }
+}
+// ------------------------=
 // FUNC: contract
 // DESC: Verifies closed decisions, exact original bytes, one-shot policy dispatch and lifecycle revocation independently of generated prose.
 // ------------------=
 pub fn contract() {
     diagnostic_contract();
-    for (record,decision) in [(b"OS_IMAGE:generate".as_slice(),Decision::Generate),(b"OS_IMAGE:answer",Decision::Answer),
-        (b"OS_TOOLS",Decision::GeneralTools),(b"OS_SOURCE:update_current",Decision::UpdateCurrent)] {
+    envelope_contract();
+    overflow_admission_contract();
+    for (record,decision) in [(b"picture".as_slice(),Decision::Generate),(b"chat",Decision::Answer),
+        (b"action",Decision::GeneralTools),(b"code",Decision::UpdateCurrent)] {
         assert_eq!(Decision::decode(record),Some(decision));
-        for end in 0..=record.len(){assert!(image_intent::grammar(&record[..end],false));
+        for end in 0..=record.len(){assert_eq!(image_intent::grammar(&record[..end],false),end==record.len());
             assert_eq!(image_intent::grammar(&record[..end],true),end==record.len());}
         for byte in 0..=255 {let mut extra=record.to_vec();extra.push(byte);
             assert!(!image_intent::grammar(&extra,false));assert!(!image_intent::grammar(&extra,true));}
     }
-    for forbidden in [b"OS_TOOLS".as_slice(),b"OS_SOURCE:update_current",b"OS_IMAGE:generate /tmp/out.png",
-        b"OS_IMAGE:generate\nOS_OPEN:browser"] {assert!(!image_intent::advice_grammar(forbidden,true));}
+    for forbidden in [b"action".as_slice(),b"code",b"picture /tmp/out.png",
+        b"picture\nOS_OPEN:browser"] {assert!(!image_intent::advice_grammar(forbidden,true));}
     let mut ai=Box::new(AiRuntime::new());bind(&mut ai,1);
     let input=b"I would love a watercolor of a quiet harbor.";
     route(&mut ai,input,RequestOrigin::DesktopChat);
     assert!(ai.take_image_request().is_none());
-    assert!(!ai.acceptance_image_intent(b"OS_IMAGE:generate",false));
+    assert!(!ai.acceptance_image_intent(b"picture",false));
     assert!(ai.take_control([1;16],true).is_none());
-    assert!(ai.acceptance_image_intent(b"OS_IMAGE:generate",true));
+    assert!(ai.acceptance_image_intent(b"picture",true));
     assert!(ai.take_image_request().is_none());
     assert_eq!(ai.take_control([1;16],true),Some(Command::ImageGenerate));
     let receipt=ai.take_image_request().unwrap();
     assert_eq!(&receipt.request[..receipt.length],input);assert_eq!(receipt.owner,[1;16]);
     assert_eq!(receipt.session,[0x51;16]);assert_eq!(receipt.surface,Surface::Widget);
     assert!(ai.take_image_request().is_none());ai.finish_control(Command::ImageGenerate,true);
-    assert!(!ai.acceptance_image_intent(b"OS_IMAGE:generate",true));
+    assert!(!ai.acceptance_image_intent(b"picture",true));
     for origin in [RequestOrigin::Voice,RequestOrigin::Model,RequestOrigin::Application(2)] {
         bind(&mut ai,2);route(&mut ai,input,origin);
-        assert!(!ai.acceptance_image_intent(b"OS_IMAGE:generate",true));
+        assert!(!ai.acceptance_image_intent(b"picture",true));
         assert!(ai.take_control([2;16],true).is_none());
     }
     for change in 0..4 {
         bind(&mut ai,3);route(&mut ai,input,RequestOrigin::DesktopChat);
         match change {0=>{ai.cancel_chat();},1=>ai.bind_chat_owner([4;16]),
-            2=>ai.load_hermes_memory([0x52;16],None),_=>{assert!(ai.acceptance_image_intent(b"OS_IMAGE:generate",true));
+            2=>ai.load_hermes_memory([0x52;16],None),_=>{assert!(ai.acceptance_image_intent(b"picture",true));
                 assert!(ai.take_control([3;16],false).is_none());}}
-        assert!(!ai.acceptance_image_intent(b"OS_IMAGE:generate",true));assert!(ai.take_image_request().is_none());
+        assert!(!ai.acceptance_image_intent(b"picture",true));assert!(ai.take_image_request().is_none());
     }
     bind(&mut ai,5);assert!(ai.acceptance_image_advice(input));
     assert!(!ai.acceptance_source_intent(b"OS_OPEN:browser",true));
     assert!(ai.take_control([5;16],true).is_none());
-    assert!(ai.acceptance_image_advice(input));assert!(ai.acceptance_image_intent(b"OS_IMAGE:generate",true));
+    assert!(ai.acceptance_image_advice(input));assert!(ai.acceptance_image_intent(b"picture",true));
     assert_eq!(ai.take_control([5;16],true),Some(Command::ImageGenerate));
     assert_eq!(ai.take_image_request().unwrap().surface,Surface::Console);ai.finish_control(Command::ImageGenerate,true);
     let unicode="An ink drawing of a café\nblue roofs".as_bytes();
@@ -75,7 +162,7 @@ pub fn contract() {
     let exclusions=b"Create a landscape, no clouds, no text, no people.";
     assert_eq!(ai.acceptance_route_request(exclusions,RequestOrigin::DesktopChat),
         Ok(RequestRoute::Inference(InferenceMode::Conversation)));
-    assert!(ai.acceptance_image_intent(b"OS_IMAGE:generate",true));
+    assert!(ai.acceptance_image_intent(b"picture",true));
     assert_eq!(ai.take_control([6;16],true),Some(Command::ImageGenerate));
     let image=ai.take_image_request().unwrap();assert_eq!(&image.request[..image.length],exclusions);
     ai.finish_control(Command::ImageGenerate,true);
@@ -100,7 +187,7 @@ fn diagnostic_contract() {
     let input=b"I would love a watercolor of a quiet harbor.";
     route(&mut ai,input,RequestOrigin::DesktopChat);
     ai.qwen_tokens=17;ai.qwen_metrics.prefill_work_ns=101;ai.qwen_metrics.decode_work_ns=29;
-    assert!(ai.acceptance_image_intent(b"OS_IMAGE:generate",true));
+    assert!(ai.acceptance_image_intent(b"picture",true));
     let admitted=image_intent::acceptance_diagnostic();
     assert_eq!((admitted[0],admitted[1]),(0x494e46494d474931,1));
     assert_eq!((admitted[3],admitted[5],admitted[6]),(R::ImageAdmitted as u64,1,1));
@@ -113,7 +200,7 @@ fn diagnostic_contract() {
     assert_eq!(image_intent::acceptance_diagnostic(),admitted);
     ai.finish_control(Command::ImageGenerate,true);
     route(&mut ai,input,RequestOrigin::DesktopChat);ai.qwen_tokens=23;
-    assert!(!ai.acceptance_image_intent(b"OS_IMAGE:generate unexpected",true));
+    assert!(!ai.acceptance_image_intent(b"picture unexpected",true));
     let invalid=image_intent::acceptance_diagnostic();
     assert_eq!((invalid[3],invalid[6],invalid[13]),(R::InvalidDecision as u64,0,23));
     assert!(invalid[4]!=admitted[4]&&invalid[2]>admitted[2]);assert_eq!(invalid[2],invalid[23]);
@@ -136,6 +223,8 @@ fn diagnostic_contract() {
 // DESC: Uses real Hermes decisions for paraphrases, questions, normal conversation and existing-source context; never invokes the image backend or treats reply wording as evidence.
 // ------------------=
 pub fn native(ai:&mut AiRuntime) {
+    assert!(ai.acceptance_image_atomic_labels(),"all categories must be whole native tokens");
+    if std::env::args().any(|arg|arg=="--image-intent-count") {prompt_count(ai);return;}
     let cases:&[(&[u8],Option<Command>,bool)]=&[
         (b"Create an image of a lighthouse at sunset.",Some(Command::ImageGenerate),false),
         (b"I would love a watercolor of a quiet harbor.",Some(Command::ImageGenerate),false),
@@ -149,6 +238,9 @@ pub fn native(ai:&mut AiRuntime) {
         (b"Do not generate an image.",None,false),
         (b"Please paint a night market with no readable text.",Some(Command::ImageGenerate),false),
         (b"Explain how SDXL creates images.",None,false),
+        (b"Please create an image of a small blue glass sphere on a white table.",Some(Command::ImageGenerate),false),
+        (b"Please create an image of a small blue glass sphere on a white table.",Some(Command::ImageGenerate),true),
+        (b"Set the desktop theme to blue.",Some(Command::Setting(crate::runtime::ai::control::setting_command::Request::Primary(0x168cff))),true),
     ];
     let only=std::env::args().find_map(|arg|arg.strip_prefix("--image-intent-case=").map(|n|n.parse::<usize>().unwrap()));
     let selected=std::env::args().find_map(|arg|arg.strip_prefix("--image-intent-cases=")
@@ -170,13 +262,18 @@ pub fn native(ai:&mut AiRuntime) {
             println!("Baseline ordinary Hermes answer: elapsed_ms={}",start.elapsed().as_millis());
             Some(ai.acceptance_native_context().unwrap().0.to_vec())
         }else{None};
-        let console=index>=10;
+        let console=matches!(index,10|11);
         if console {assert!(ai.submit_image_or_advice(owner,input,crate::runtime::ai::text_request::AdviceMode::Answer,None,true).is_ok());}
         else {for byte in *input {assert!(ai.chat.push_input(*byte));}assert!(ai.submit_chat());}
         let started=std::time::Instant::now();let mut command=None;let mut image=None;
         loop {
             ai.poll_qwen();
             if let Some(value)=ai.take_control(owner,true) {
+                if std::env::args().any(|arg|arg=="--image-intent-diagnostic") {
+                    println!("Native route diagnostic: action={value:?}, decision={:?}, native_tokens={}, snapshot={:?}",
+                        ai.acceptance_image_decision(),ai.qwen_tokens,image_intent::acceptance_diagnostic());
+                    diagnostic(ai);
+                }
                 assert_eq!(Some(value),*expected,"case{index}, prefill={}, tokens={}, output={}",ai.qwen_metrics.prefill_tokens,
                     ai.qwen_tokens,String::from_utf8_lossy(ai.acceptance_native_output()));
                 assert!(command.replace(value).is_none());image=ai.take_image_request();
@@ -187,15 +284,24 @@ pub fn native(ai:&mut AiRuntime) {
         }
         for _ in 0..4 {ai.poll_qwen();if let Some(value)=ai.take_control(owner,true){assert_eq!(Some(value),*expected);
             assert!(command.replace(value).is_none());image=ai.take_image_request();}}
+        diagnostic(ai);
         assert_eq!(command,*expected,"case{index}, reply={:?}",ai.chat.message(ai.chat.message_count().saturating_sub(1))
             .map(|message|String::from_utf8_lossy(message.text())));
         assert_eq!(ai.chat.generation_state,GenerationState::Complete,"case{index} must finish its actual response");
         if expected.is_none() {let (decision,answer_tokens)=ai.acceptance_image_decision().unwrap();
-            assert_eq!(decision,Decision::Answer);assert!(answer_tokens>0,"case{index} must generate a real text answer after classification");
+            assert_eq!(decision,Decision::Answer);
+            assert!(answer_tokens>0,"case{index} must generate a real text answer after classification");
             assert!(crate::runtime::ai::text_request::response(&ai.chat).is_some_and(|text|!text.is_empty()));}
         if let Some(previous)=previous {assert!(!previous.is_empty());assert!(ai.acceptance_native_context().unwrap().0.starts_with(&previous),
             "ordinary answer must retain the actual prior Hermes conversation");}
         assert_eq!(image.is_some(),*expected==Some(Command::ImageGenerate));
+        if *expected==Some(Command::SourceUpdateCurrent) {
+            let update=ai.take_source_update().expect("source action must retain its original native ticket");
+            assert_eq!(&update.request[..update.length],*input);assert_eq!(update.context.owner,owner);
+            assert_eq!(update.context.session,[0x51;16]);assert_eq!(update.context.object,[0x61;16]);
+            assert_eq!((update.context.version,update.context.revision),(7,0x1234));
+            assert!(ai.take_source_update().is_none());
+        }
         if let Some(image)=image {assert_eq!(&image.request[..image.length],*input);assert_eq!(image.owner,owner);
             assert_eq!(image.surface,if console{Surface::Console}else{Surface::Widget});}
         assert!(ai.qwen_tokens>0);assert!(ai.take_image_request().is_none());

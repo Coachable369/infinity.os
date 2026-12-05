@@ -617,7 +617,7 @@ def exercise(guest,work,proof):
     proof["boot_resources"]=[boot_resources(guest,proof["preparation"])]
     blocks=guest.qmp("query-block");assert not any(d.get("removable") and d.get("inserted") for d in blocks)
     proof["detached_devices"]=blocks;guest.launch("command",5);events=proof["events"]
-    if proof["selected_phase"]=="full":
+    if proof["selected_phase"] in ("full","widget-routing"):
         widget_job,proof["widget_request"]=submit_widget_image(guest,events)
         proof["widget_routing_verified"]=True
         cancelled=widget_job
@@ -634,6 +634,7 @@ def exercise(guest,work,proof):
         assert not cancelled["artifact"] and cancelled["object"]=="00"*16;proof["cancelled"]=cancelled
         guest.stop();after_cancel=export_images(guest,work,"objects-cancelled");assert after_cancel==before
         proof["objects_cancelled"]=after_cancel;proof["installed_cancel_verified"]=True
+        if proof["selected_phase"]=="widget-routing":return
         guest.boot(False);guest.authenticate()
         proof["boot_resources"].append(boot_resources(guest,proof["preparation"]));guest.launch("command",5)
     admission_gate=image_admission_state(guest);admission_gate["origin"]=2
@@ -675,7 +676,7 @@ def exercise(guest,work,proof):
 def main():
     assert os.environ.get("INFINITY_BUILD_KIT_ACTIVE")=="1", "Use ./build-kit run python3 tools/image-installed-test.py"
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("--work",type=Path,required=True);parser.add_argument("--prepare-only",action="store_true")
-    parser.add_argument("--phase",choices=("full","cli-persistence"),default="full",help="full includes widget routing and cancellation; cli-persistence verifies only explicit CLI generation, save and reboot")
+    parser.add_argument("--phase",choices=("full","cli-persistence","widget-routing"),default="full",help="full runs both gates; cli-persistence verifies explicit CLI generation, save and reboot; widget-routing verifies natural widget admission and cancellation only")
     parser.add_argument("--full-model",action="store_true",help="Keep verified current Bonsai plus Hermes and SDXL: 32 GiB RAM, 16 GiB appended ESP, 64 GiB sparse private disk")
     parser.add_argument("--bonsai-payload",type=Path,help="Prepared current P3 shard directory, required with --full-model; every byte is verified before boot")
     parser.add_argument("--resume",action="store_true",help="Verify and reuse an existing stopped private disk; preserve the original result and use a new attempt directory")
@@ -730,6 +731,7 @@ def main():
         finally:
             (evidence/"result.json").write_text(json.dumps(proof,indent=2)+"\n")
             print(json.dumps(dict(result=str(evidence/"result.json"),selected_phase=proof["selected_phase"],
-                installed_image_persistence=proof["installed_image_persistence"],full_surface_acceptance=proof["full_surface_acceptance"])),flush=True)
+                installed_image_persistence=proof["installed_image_persistence"],widget_routing_verified=proof["widget_routing_verified"],
+                installed_cancel_verified=proof["installed_cancel_verified"],full_surface_acceptance=proof["full_surface_acceptance"])),flush=True)
 
 if __name__=="__main__":main()

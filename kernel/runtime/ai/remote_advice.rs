@@ -101,12 +101,16 @@ impl AiRuntime {
             let end=b"\nEND PREVIOUS RESPONSE. Current request follows.\n";
             image_context[image_context_length..image_context_length+end.len()].copy_from_slice(end);image_context_length+=end.len();
         }}
+        let image_task_length=if image {
+            Some(super::image_intent::classification_request(input,&image_context[..image_context_length],&mut prompt)
+                .ok_or(AdviceError::ContextFull)?)
+        }else{None};
         let service=self.qwen.as_mut().ok_or(AdviceError::Unavailable)?;
         let saved=service.suspend_conversation().ok_or(AdviceError::Busy)?;
         let reuse=existing==Some(index)&&self.remote_advice.sessions[index].model==model;
         if reuse && !image {if let Some(history)=self.remote_advice.sessions[index].history.take(){service.restore_conversation(history);}}
-        let submitted=if image {service.prime_desktop(super::image_intent::ADVICE_GUIDANCE,&image_context[..image_context_length])
-            .and_then(|_|service.submit_personal(input,&image_context[..image_context_length],Some(super::image_intent::ADVICE_GUIDANCE)))}
+        let submitted=if let Some(n)=image_task_length {service.submit_decision(&prompt[..n],super::image_intent::ADVICE_GUIDANCE,
+            &super::image_intent::LABELS[..2])}
             else{service.submit_personal(&prompt[..length],&memory_context[..memory_length],None)};prompt.fill(0);
         if let Err(error)=submitted {
             if reuse && !image {self.remote_advice.sessions[index].history=service.suspend_conversation();}
