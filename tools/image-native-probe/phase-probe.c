@@ -1,10 +1,16 @@
-/* Real VAE reset comparison, using a test-owned latent rather than a text-generated image. */
+/* Real VAE decoder and reset fixtures; their latent is test-owned, not text-generated. */
 #define main unused_full_image_probe_main
 #include "probe.c"
 #undef main
 
 #define REFERENCE_ADDRESS UINT64_C(0x50000000)
+#ifdef IMAGE_DECODER_ONLY
+#define FIXTURE_WIDTH 1024u
+#define FIXTURE_DEADLINE UINT64_C(800000000000)
+#else
 #define FIXTURE_WIDTH 256u
+#define FIXTURE_DEADLINE UINT64_C(300000000000)
+#endif
 #define FIXTURE_BYTES (FIXTURE_WIDTH * FIXTURE_WIDTH * 3u)
 #define LATENT_OFFSET (3u * 1024u * 1024u)
 #define LATENT_CAPACITY (256u * 1024u)
@@ -17,7 +23,7 @@ extern void private_free(void *) __asm__("infinity_image_private_free");
 
 // ------------------------=
 // FUNC: __wrap_infinity_image_private_image_generate_latent
-// DESC: Supplies exact test-owned latent bits and obtains a real direct decode before normal C-port reset.
+// DESC: Supplies exact test-owned latent bits and optionally obtains reference pixels before the normal C-port reset.
 // ------------------=
 int __wrap_infinity_image_private_image_generate_latent(const char *prompt,uint64_t seed,
         uint32_t width,uint32_t height,float *latent,size_t capacity_bytes) {
@@ -34,9 +40,12 @@ int __wrap_infinity_image_private_image_generate_latent(const char *prompt,uint6
     const size_t scratch_bytes=256u*1024u*1024u;
     volatile unsigned char *scratch=private_malloc(scratch_bytes);require(scratch!=NULL,103);
     for(size_t index=0;index<512;index++) {scratch[index]=0xa5;scratch[scratch_bytes-1-index]=0x5a;}
+    int result=IMAGE_OK;
+#ifndef IMAGE_DECODER_ONLY
     uint64_t began=now();
-    int result=native_decode(latent,bytes,width,height,(unsigned char *)REFERENCE_ADDRESS,FIXTURE_BYTES);
+    result=native_decode(latent,bytes,width,height,(unsigned char *)REFERENCE_ADDRESS,FIXTURE_BYTES);
     reference_ns=now()-began;
+#endif
     struct image_snapshot state;image_snapshot(&state);reference_peak=state.peak_bytes;
     require(scratch[0]==0xa5 && scratch[scratch_bytes-1]==0x5a,104);
     private_free((void *)scratch);
@@ -45,7 +54,7 @@ int __wrap_infinity_image_private_image_generate_latent(const char *prompt,uint6
 
 // ------------------------=
 // FUNC: main
-// DESC: Compares real VAE pixels across actual heap/global reset and verifies latent/output/scratch retirement.
+// DESC: Runs real VAE decoding through heap/global reset, optionally compares reference pixels, and verifies private-data retirement.
 // ------------------=
 void main(void) {
     platform_setup();fp_contract();
@@ -53,7 +62,7 @@ void main(void) {
     static const char fixture[]="Native VAE phase-reset fixture";
     current_id=10;last_stage=last_step=99;
     require(image_prepare(current_id,fixture,sizeof(fixture)-1,42,FIXTURE_WIDTH,FIXTURE_WIDTH,
-        now()+UINT64_C(300000000000))==IMAGE_OK,111);
+        now()+FIXTURE_DEADLINE)==IMAGE_OK,111);
     image_execute();
     struct image_snapshot state;image_snapshot(&state);snapshot(2,&state);
     require(wrapper_calls==1,112);
@@ -61,10 +70,11 @@ void main(void) {
     require(state.peak_bytes>=reference_peak && state.peak_bytes<=ARENA_BYTES,114);
     size_t bytes=0;const unsigned char *pixels=image_rgb(current_id,&bytes);
     require(pixels && bytes==FIXTURE_BYTES,115);
-    const unsigned char *reference=(void *)REFERENCE_ADDRESS;
     size_t mismatches=0;unsigned char minimum=255,maximum=0;
     for(size_t index=0;index<bytes;index++) {
-        mismatches+=pixels[index]!=reference[index];
+#ifndef IMAGE_DECODER_ONLY
+        mismatches+=pixels[index]!=((const unsigned char *)REFERENCE_ADDRESS)[index];
+#endif
         if(pixels[index]<minimum)minimum=pixels[index];
         if(pixels[index]>maximum)maximum=pixels[index];
     }

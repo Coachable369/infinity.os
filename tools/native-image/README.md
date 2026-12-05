@@ -61,6 +61,10 @@ The native output is `build/native-image/aarch64/private-native.o`; x86_64 uses
 the same source and its own target directory. Existing immutable freestanding
 newlib and libc++ archives are read as dependencies, never rebuilt or changed by
 this tool. All patched source copies and compiler flags belong to native-image.
+Image-private malloc/realloc copies replace Newlib's legacy 2 GiB request gate
+with a checked `PTRDIFF_MAX` limit. Compile-time assertions require the audited
+64-bit chunk, offset and pointer representation; the unchanged private `_sbrk`
+still enforces the 8 GiB reservation. Shared allocator archives remain unchanged.
 The native graph uses checked concrete/ancestor type tags because the private
 C++ runtime is built without RTTI. Mismatched graph nodes fail the image job.
 ARM-only register adapters preserve the C runtime's floating-point calling
@@ -91,10 +95,20 @@ deadline and terminal erasure using counted inference wrappers:
 
 ```
 ./build-kit run python3 tools/native-image/handoff-probe.py
+./build-kit run python3 tools/native-image/handoff-probe.py --allocator
 ```
 
 That lifecycle fixture performs no model inference. The separate real-weight
 VAE comparison and complete text-to-image run remain required acceptance gates.
+The allocator variant covers requests around 2 GiB, the full VAE graph buffer,
+alignment, free/reuse, realloc and overflow/capacity failures. A real 1024px VAE
+decode can be tested without repeating text conditioning and sampling:
+
+```
+./build-kit image-native-probe --decoder-test
+```
+
+This decoder fixture uses a known latent and is not text-to-image proof.
 
 Host conversion, successful cross-linking and typed service tests are separate
 from actual native SDXL inference acceptance. Memory peak, generated pixels,

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the actual ARM port's two-phase reset and terminal cleanup without model inference."""
+import argparse
 import hashlib
 import json
 import os
@@ -29,8 +30,11 @@ def run(command, **options):
 def main():
     if os.environ.get("INFINITY_BUILD_KIT_ACTIVE") != "1":
         raise SystemExit("Use ./build-kit run python3 tools/native-image/handoff-probe.py")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--allocator", action="store_true", help="Exercise actual native allocation boundaries and full VAE graph size")
+    args = parser.parse_args()
     target = ROOT / "build/native-image/aarch64"
-    evidence = ROOT / "builds/validation/image-generation" / ("handoff-arm-" + str(time.time_ns()))
+    evidence = ROOT / "builds/validation/image-generation" / (("allocator-arm-" if args.allocator else "handoff-arm-") + str(time.time_ns()))
     evidence.mkdir(parents=True)
     native = evidence / "production.o"
     shutil.copyfile(target / "private-native.o", native)
@@ -41,6 +45,8 @@ def main():
     # Public declarations must be renamed by the fixture itself, not the port's forced engine include.
     forced = command.index(str(ROOT / "tools/native-image/engine.h"))
     del command[forced - 1:forced + 1]
+    if args.allocator:
+        command.append("-DIMAGE_ALLOCATOR_TEST")
     run(command)
     builtins = sorted((ROOT / "build/cargo/aarch64-unknown-none-softfloat/release/deps").glob("libcompiler_builtins-*.rlib"),
                       key=lambda path: path.stat().st_mtime, reverse=True)
@@ -55,22 +61,24 @@ def main():
     with (evidence / "qemu.log").open("wb") as log:
         run(["qemu-system-aarch64", "-machine", "virt", "-cpu", "host", "-accel", "hvf", "-m", "10G",
              "-nographic", "-monitor", "none", "-serial", "file:" + str(receipt), "-kernel", executable],
-            stdout=log, stderr=log, timeout=60)
+            stdout=log, stderr=log, timeout=120 if args.allocator else 60)
     data = receipt.read_bytes()
     if not data or len(data) % 56:
         raise RuntimeError("Incomplete lifecycle receipt: " + str(evidence))
     rows = [struct.unpack_from("<7Q", data, offset) for offset in range(0, len(data), 56)]
-    if any(row[0] != MAGIC or row[1] in (8, 9) for row in rows) or rows[-1][1:3] != (2, 8):
+    count = 10 if args.allocator else 8
+    if any(row[0] != MAGIC or row[1] in (8, 9) for row in rows) or rows[-1][1:3] != (2, count):
         raise RuntimeError("Native lifecycle failed: " + repr(rows[-1]) + " in " + str(evidence))
     cases = [dict(mode=row[2], stage=row[3], error=row[4], peak_bytes=row[5], decoder_calls=row[6])
              for row in rows if row[1] == 1]
-    if [case["mode"] for case in cases] != list(range(8)):
+    if [case["mode"] for case in cases] != list(range(count)):
         raise RuntimeError("Missing lifecycle cases")
     result = dict(architecture="aarch64", accelerator="hvf", cases=cases,
                   production_object_sha256=hashlib.sha256(native.read_bytes()).hexdigest(),
                   image_generation_verified=False, model_inference=False,
+                  full_width_allocator=args.allocator,
                   production_port_reset=True, latent_and_heap_erasure=True,
-                  cancellation_and_absolute_deadline_preserved=True)
+                  cancellation_and_absolute_deadline_tested=not args.allocator)
     (evidence / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2), flush=True)
     print(evidence, flush=True)

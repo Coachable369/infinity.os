@@ -11,6 +11,9 @@
 #include "engine.h"
 
 extern void *native_malloc(size_t) __asm__("infinity_image_private_malloc");
+extern void *native_realloc(void *,size_t) __asm__("infinity_image_private_realloc");
+extern void *native_memalign(size_t,size_t) __asm__("infinity_image_private_memalign");
+extern void native_free(void *) __asm__("infinity_image_private_free");
 extern void native_phase(unsigned,unsigned) __asm__("infinity_image_private_image_phase");
 extern void native_fail(int) __asm__("infinity_image_private_image_fail");
 static uint64_t table[512] __attribute__((aligned(4096)));
@@ -22,6 +25,11 @@ static const unsigned char model[24]={'G','G','U','F'};
 #define ARENA_BYTES UINT64_C(8589934592)
 #define MIB UINT64_C(1048576)
 #define MAGIC UINT64_C(0x494d4748414e4431)
+#ifdef IMAGE_ALLOCATOR_TEST
+#define CASE_COUNT 10
+#else
+#define CASE_COUNT 8
+#endif
 
 // ------------------------=
 // FUNC: number
@@ -70,6 +78,45 @@ static int zero(const void *address,size_t bytes) {
     for(size_t i=0;i<bytes/8;i++)if(words[i])return 0;
     return 1;
 }
+#ifdef IMAGE_ALLOCATOR_TEST
+// ------------------------=
+// FUNC: allocation_case
+// DESC: Exercises real native full-width malloc, aligned graph buffers, realloc, reuse and bounded failures.
+// ------------------=
+static void allocation_case(void) {
+    const size_t above=UINT64_C(2147483712), graph=UINT64_C(6979321856);
+    if(mode==4){native_malloc(SIZE_MAX);require(0,50);}
+    if(mode==5){native_malloc(ARENA_BYTES);require(0,51);}
+    if(mode==7){native_realloc(NULL,SIZE_MAX);require(0,52);}
+    if(mode==8){native_malloc(PTRDIFF_MAX);require(0,67);}
+    size_t bytes=mode==0?UINT64_C(2147483584):(mode==2?graph:above);
+    unsigned char *witness=native_malloc(256);
+    require(witness!=NULL,53);
+    for(size_t i=0;i<256;i++)witness[i]=(unsigned char)(i^0x91);
+    unsigned char *large=(mode==2 || mode==6)?native_memalign(64,bytes):native_malloc(bytes);
+    require(large && (uintptr_t)large>=ARENA+8*MIB && (uintptr_t)large+bytes<=ARENA+ARENA_BYTES,54);
+    if(mode==2 || mode==6)require(!((uintptr_t)large&63),55);
+    for(size_t i=0;i<256;i++){large[i]=(unsigned char)(i^0x36);large[bytes-256+i]=(unsigned char)(i^0x63);}
+    require(large[0]==0x36 && large[bytes-1]==(unsigned char)(255^0x63),56);
+    if(mode==3) {
+        large[1024*1024*1024-1]=0xb7;
+        large=native_realloc(large,1024*1024*1024);require(large!=NULL,57);
+        require(large[1024*1024*1024-1]==0xb7,58);
+        large=native_realloc(large,above+128);require(large!=NULL,59);
+        require(large[1024*1024*1024-1]==0xb7,60);
+        for(size_t i=0;i<256;i++)require(large[i]==(unsigned char)(i^0x36),61);
+        bytes=above+128;large[bytes-1]=0x4d;require(large[bytes-1]==0x4d,62);
+    }
+    struct image_snapshot before,after;image_snapshot(&before);
+    require(before.peak_bytes>=bytes+8*MIB && before.peak_bytes<=ARENA_BYTES,63);
+    native_free(large);
+    unsigned char *again=(mode==2 || mode==6)?native_memalign(64,bytes):native_malloc(bytes);
+    require(again!=NULL,64);again[0]=0xc3;again[bytes-1]=0x3c;
+    image_snapshot(&after);require(after.peak_bytes==before.peak_bytes,65);
+    for(size_t i=0;i<256;i++)require(witness[i]==(unsigned char)(i^0x91),66);
+    native_free(again);native_free(witness);
+}
+#endif
 // ------------------------=
 // FUNC: __wrap_infinity_image_private_image_generate_latent
 // DESC: Exercises actual private allocation and cancellation while producing exact test-owned unscaled latent bits.
@@ -87,10 +134,12 @@ int __wrap_infinity_image_private_image_generate_latent(const char *prompt,uint6
     struct image_snapshot state;image_snapshot(&state);phase1_peak=state.peak_bytes;
     require(phase1_peak>9*MIB,13);
     native_phase(IMAGE_DENOISING,4);
+#ifndef IMAGE_ALLOCATOR_TEST
     if(mode==1)require(image_cancel(request_id),14);
     if(mode==2)clock_value=1000;
     if(mode==3)return IMAGE_MODEL;
     if(mode==7)native_fail(IMAGE_ENGINE);
+#endif
     return IMAGE_OK;
 }
 // ------------------------=
@@ -109,10 +158,15 @@ int __wrap_infinity_image_private_image_decode_latent(const float *latent,size_t
     require(state.id==request_id && state.peak_bytes==phase1_peak,24);
     for(size_t i=0;i<128*1024;i++)current[i]=0x6b;
     native_phase(IMAGE_DECODING,4);
+#ifdef IMAGE_ALLOCATOR_TEST
+    allocation_case();
+#endif
     for(size_t i=0;i<rgb_bytes;i++)rgb[i]=(unsigned char)(i^0x5a);
+#ifndef IMAGE_ALLOCATOR_TEST
     if(mode==4)return IMAGE_ENGINE;
     if(mode==5)require(image_cancel(request_id),25);
     if(mode==6)clock_value=1000;
+#endif
     return IMAGE_OK;
 }
 // ------------------------=
@@ -120,28 +174,41 @@ int __wrap_infinity_image_private_image_decode_latent(const float *latent,size_t
 // DESC: Reuses the real production port and verifies terminal output, complete latent/heap erasure and clean retirement.
 // ------------------=
 static void one_case(unsigned selected) {
+#ifdef IMAGE_ALLOCATOR_TEST
+    static const unsigned stages[]={IMAGE_READY,IMAGE_READY,IMAGE_READY,IMAGE_READY,
+        IMAGE_FAILED,IMAGE_FAILED,IMAGE_READY,IMAGE_FAILED,IMAGE_FAILED,IMAGE_READY};
+    static const unsigned errors[]={IMAGE_OK,IMAGE_OK,IMAGE_OK,IMAGE_OK,
+        IMAGE_MEMORY,IMAGE_MEMORY,IMAGE_OK,IMAGE_MEMORY,IMAGE_MEMORY,IMAGE_OK};
+#else
     static const unsigned stages[]={IMAGE_READY,IMAGE_CANCELLED,IMAGE_FAILED,IMAGE_FAILED,
         IMAGE_FAILED,IMAGE_CANCELLED,IMAGE_FAILED,IMAGE_FAILED};
     static const unsigned errors[]={IMAGE_OK,IMAGE_OK,IMAGE_DEADLINE,IMAGE_MODEL,
         IMAGE_ENGINE,IMAGE_OK,IMAGE_DEADLINE,IMAGE_ENGINE};
+#endif
     mode=selected;request_id=selected+1;clock_value=1;generated=0;decoded=0;
     require(image_prepare(request_id,"handoff",7,42,256,256,1000)==IMAGE_OK,30);
     image_execute();
     struct image_snapshot state;image_snapshot(&state);
     require(state.id==request_id && state.stage==stages[mode] && state.error==errors[mode],31);
+#ifdef IMAGE_ALLOCATOR_TEST
+    require(generated==1 && decoded==1,32);
+    require(state.peak_bytes>=phase1_peak && state.peak_bytes<=ARENA_BYTES,33);
+#else
     require(generated==1 && decoded==(mode==0 || (mode>=4 && mode<=6)),32);
     require(state.peak_bytes==phase1_peak && state.peak_bytes<16*MIB,33);
+#endif
     require(zero((void *)(ARENA+3*MIB),MIB),34);
     require(zero((void *)(ARENA+8*MIB),state.peak_bytes-8*MIB),35);
     size_t length=0;const unsigned char *rgb=image_rgb(request_id,&length);
-    if(mode==0) {
+    if(stages[mode]==IMAGE_READY) {
         require(rgb && length==256*256*3,36);
         for(size_t i=0;i<length;i++)require(rgb[i]==(unsigned char)(i^0x5a),37);
     } else require(!rgb && zero((void *)ARENA,4*MIB),38);
     require(image_release(request_id),39);
     require(zero((void *)ARENA,4*MIB),40);
+    uint64_t peak=state.peak_bytes;
     image_snapshot(&state);require(state.stage==IMAGE_IDLE,41);
-    record(1,mode,stages[mode],errors[mode],phase1_peak,decoded);
+    record(1,mode,stages[mode],errors[mode],peak,decoded);
 }
 // ------------------------=
 // FUNC: fault
@@ -165,8 +232,8 @@ void main(void) {
     uint64_t sctlr;__asm__ volatile("mrs %0,sctlr_el1":"=r"(sctlr));sctlr|=1|(1<<2)|(1<<12);
     __asm__ volatile("msr sctlr_el1,%0\nisb"::"r"(sctlr):"memory");
     require(image_configure(model,sizeof(model),(void *)ARENA,ARENA_BYTES,now)==IMAGE_OK,1);
-    for(unsigned i=0;i<8;i++)one_case(i);
-    record(2,8,0,0,0,0);finish();
+    for(unsigned i=0;i<CASE_COUNT;i++)one_case(i);
+    record(2,CASE_COUNT,0,0,0,0);finish();
 }
 // ------------------------=
 // FUNC: _start

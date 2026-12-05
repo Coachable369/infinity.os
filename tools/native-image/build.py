@@ -375,7 +375,25 @@ def native(source, arch):
     cxx = ["-std=c++17", "-nostdinc++", "-fno-exceptions", "-fignore-exceptions", "-fno-rtti",
            "-femulated-tls", "-I" + str(cxx_runtime / "include/c++/v1"),
            "-include", str(OWN / "model-stream.hpp"), "-include", str(OWN / "block-types.hpp")]
-    paths = units(source) + ggml_units(source) + [OWN / "bridge.cpp", OWN / "port.c"]
+    allocator = WORK / "allocator"
+    allocator.mkdir(exist_ok=True)
+    allocator_source = ROOT / "build/newlib-4.6.0.20260123/newlib/libc/stdlib/_mallocr.c"
+    allocator_text = allocator_source.read_text()
+    original_gate = "if (nb > INT_MAX || nb < bytes)"
+    if allocator_text.count(original_gate) != 2:
+        raise RuntimeError("Private allocator request gates differ from the audited Newlib source")
+    (allocator / "_mallocr.c").write_text(allocator_text.replace(original_gate, "if (nb > PTRDIFF_MAX || nb < bytes)"))
+    allocator_units = []
+    for name, define in (("image-malloc.c", "DEFINE_MALLOC"), ("image-realloc.c", "DEFINE_REALLOC")):
+        wrapper = allocator / name
+        wrapper.write_text('#include <stdint.h>\n#include <stddef.h>\n'
+            '_Static_assert(sizeof(size_t)==8 && sizeof(ptrdiff_t)==8 && sizeof(long)==8 && sizeof(void*)==8, '
+            '"Image allocator requires audited 64-bit size and pointer arithmetic");\n'
+            '#define ' + define + '\n#include "_mallocr.c"\n'
+            '_Static_assert(sizeof(INTERNAL_SIZE_T)==8 && sizeof(unsigned _POINTER_INT)==8, '
+            '"Image allocator chunk and pointer representation must remain 64-bit");\n')
+        allocator_units.append(wrapper)
+    paths = units(source) + ggml_units(source) + [OWN / "bridge.cpp", OWN / "port.c"] + allocator_units
     if arch == "aarch64":
         paths.append(OWN / "fp-aarch64.S")
     paths += [ROOT / "sdk/compiler" / name for name in ("pthread.c", "serial_sync.c", "serial_tls.c")]
@@ -385,6 +403,8 @@ def native(source, arch):
         obj = output / f"{index}-{path.name}.o"
         is_cpp = path.suffix == ".cpp"
         flags = ["--target=" + triple] if path.suffix == ".S" else common + (cxx if is_cpp else ["-std=gnu11"])
+        if path in allocator_units:
+            flags += ["-D_LIBC", "-D__SINGLE_THREAD__", "-D__NO_SYSCALLS__", "-D_HAVE_INIT_FINI"]
         if arch == "aarch64" and path.name in ("ggml.c", "ggml-quants.c"):
             # Only RAM-only math units use vector loads and recognized small memory copies.
             # The strict-compiled port checks the executing CPU before entering these units.
@@ -419,7 +439,9 @@ def native(source, arch):
         raise RuntimeError("Unresolved native image dependencies:\n" + "\n".join(unknown))
     (output / "manifest.json").write_text(json.dumps({"architecture": arch, "sd_commit": SD_COMMIT,
         "ggml_commit": GGML_COMMIT, "steps": 4, "sampler": "Euler", "timesteps": [999, 749, 499, 249],
-        "cfg": 0, "threads": 1, "rng": "CPU Philox", "private_object_sha256": digest(final), "unresolved": unresolved.splitlines()}, indent=2) + "\n")
+        "cfg": 0, "threads": 1, "rng": "CPU Philox", "private_object_sha256": digest(final),
+        "allocator_source_sha256": digest(allocator_source), "allocator_request_limit": "PTRDIFF_MAX; arena bounded to boot reservation",
+        "unresolved": unresolved.splitlines()}, indent=2) + "\n")
 
 
 # ------------------------=

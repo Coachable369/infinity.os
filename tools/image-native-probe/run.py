@@ -35,7 +35,7 @@ def receipts(data,complete=False):
 # FUNC: report
 # DESC: Preserves typed failures, measured stage timing and generated pixel data independently of any engine log wording.
 # ------------------=
-def report(data,destination,complete=False,phase_test=False):
+def report(data,destination,complete=False,phase_test=False,decoder_test=False):
     records=receipts(data,complete)
     phases=[]
     failures=[]
@@ -58,12 +58,12 @@ def report(data,destination,complete=False,phase_test=False):
             dimension=256 if phase_test else 1024
             if len(payload)!=dimension*dimension*3 or max(payload)==min(payload):
                 raise RuntimeError("Native image output is absent or uniform")
-            name="vae-reset-fixture.ppm" if phase_test else "image.ppm"
+            name="vae-reset-fixture.ppm" if phase_test else "vae-decoder-fixture.ppm" if decoder_test else "image.ppm"
             (destination/name).write_bytes(f"P6\n{dimension} {dimension}\n255\n".encode()+payload)
     evidence=dict(architecture="aarch64",accelerator="hvf",native_image_verified=False,installed_acceptance=False,phases=phases)
     evidence.update(failures=failures,exceptions=exceptions,diagnostics=diagnostics)
-    if phase_test:
-        evidence.update(native_phase_verified=False,text_generated=False,phase_comparison=phase_comparison)
+    if phase_test or decoder_test:
+        evidence.update(native_phase_verified=False,native_decoder_verified=False,text_generated=False,phase_comparison=phase_comparison)
     evidence["native_float_abi_verified"]=(5,struct.pack("<Q",12)) in records
     if complete and not failures:
         if not records or records[-1]!=(4,struct.pack("<Q",1)) or not any(k==3 for k,_ in records) or not evidence["native_float_abi_verified"]:
@@ -72,6 +72,10 @@ def report(data,destination,complete=False,phase_test=False):
             if not phase_comparison or (phase_comparison["width"],phase_comparison["height"],phase_comparison["bytes"],phase_comparison["mismatches"],phase_comparison["wrapper_calls"])!=(256,256,196608,0,1):
                 raise RuntimeError("Native VAE phase comparison is incomplete")
             evidence["native_phase_verified"]=True
+        elif decoder_test:
+            if not phase_comparison or (phase_comparison["width"],phase_comparison["height"],phase_comparison["bytes"],phase_comparison["reference_ns"],phase_comparison["wrapper_calls"])!=(1024,1024,3145728,0,1):
+                raise RuntimeError("Native full-frame VAE decode is incomplete")
+            evidence["native_decoder_verified"]=True
         else:
             evidence["native_image_verified"]=True
     (destination/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
@@ -84,29 +88,32 @@ def report(data,destination,complete=False,phase_test=False):
 # ------------------=
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--compile-only",action="store_true")
-    parser.add_argument("--phase-test",action="store_true",help="Compare real256px VAE decoding across the production phase reset using a test-owned latent")
+    fixture=parser.add_mutually_exclusive_group()
+    fixture.add_argument("--phase-test",action="store_true",help="Compare real256px VAE decoding across the production phase reset using a test-owned latent")
+    fixture.add_argument("--decoder-test",action="store_true",help="Decode a real 1024px latent fixture through the production reset within an 800-second budget; does not prove text-to-image generation")
     args=parser.parse_args()
     if os.environ.get("INFINITY_BUILD_KIT_ACTIVE")!="1":raise RuntimeError("Use ./build-kit image-native-probe")
-    work=ROOT/"builds/.studio-work"/("image-native-phase-probe" if args.phase_test else "image-native-probe");work.mkdir(parents=True,exist_ok=True)
-    source="phase-probe.c" if args.phase_test else "probe.c"
+    work=ROOT/"builds/.studio-work"/("image-native-phase-probe" if args.phase_test else "image-native-decoder-probe" if args.decoder_test else "image-native-probe");work.mkdir(parents=True,exist_ok=True)
+    source="phase-probe.c" if args.phase_test or args.decoder_test else "probe.c"
+    definitions=["-DIMAGE_DECODER_ONLY=1"] if args.decoder_test else []
     compiler="/opt/homebrew/opt/llvm/bin/clang"
     subprocess.run([compiler,"--target=aarch64-none-elf","-ffreestanding","-fno-builtin","-fno-stack-protector",
-                    "-O2","-DMODEL_BYTES="+str(MODEL.stat().st_size),"-c",str(ROOT/"tools/image-native-probe"/source),
+                    "-O2","-DMODEL_BYTES="+str(MODEL.stat().st_size),*definitions,"-c",str(ROOT/"tools/image-native-probe"/source),
                     "-o",str(work/"probe.o")],cwd=ROOT,check=True)
     builtins=sorted((ROOT/"build/cargo/aarch64-unknown-none-softfloat/release/deps").glob("libcompiler_builtins-*.rlib"),
                     key=lambda path:path.stat().st_mtime,reverse=True)
     if not builtins:raise RuntimeError("Missing production ARM compiler builtins")
     shutil.copyfile(ROOT/"build/native-image/aarch64/private-native.o",work/"private-native.o")
     shutil.copyfile(builtins[0],work/"compiler-builtins.a")
-    wrapping=["--wrap=infinity_image_private_image_generate_latent"] if args.phase_test else []
+    wrapping=["--wrap=infinity_image_private_image_generate_latent"] if args.phase_test or args.decoder_test else []
     subprocess.run(["/opt/homebrew/opt/lld/bin/ld.lld","-nostdlib","--gc-sections",*wrapping,"-T",str(ROOT/"tools/image-native-probe/link.ld"),
                     str(work/"probe.o"),str(work/"private-native.o"),str(work/"compiler-builtins.a"),
                     "-o",str(work/"probe.elf")],cwd=ROOT,check=True)
     if args.compile_only:return
-    destination=ROOT/"builds/validation/image-generation"/(("native-phase-arm-" if args.phase_test else "native-arm-")+str(time.time_ns()));destination.mkdir(parents=True)
+    destination=ROOT/"builds/validation/image-generation"/(("native-phase-arm-" if args.phase_test else "native-decoder-arm-" if args.decoder_test else "native-arm-")+str(time.time_ns()));destination.mkdir(parents=True)
     model_tools=runpy.run_path(str(ROOT/"tools/image-model.py"))
     receipt=model_tools["model_receipt"](MODEL)
-    inputs={"model_sha256":receipt["sha256"],"source_sha256":receipt["source_sha256"],"model_bytes":MODEL.stat().st_size,"phase_test":args.phase_test}
+    inputs={"model_sha256":receipt["sha256"],"source_sha256":receipt["source_sha256"],"model_bytes":MODEL.stat().st_size,"phase_test":args.phase_test,"decoder_test":args.decoder_test}
     for name in ("probe.elf","private-native.o","compiler-builtins.a"):
         inputs[name]=hashlib.sha256((work/name).read_bytes()).hexdigest()
     (destination/"inputs.json").write_text(json.dumps(inputs,indent=2)+"\n")
@@ -129,17 +136,17 @@ def main():
     if copied.hexdigest()!=receipt["sha256"]:raise RuntimeError("Probe model differs from verified conversion")
     with (destination/"qemu.log").open("wb") as log:
         process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=log)
-        deadline=time.monotonic()+(420 if args.phase_test else 1920);last=[]
+        deadline=time.monotonic()+(420 if args.phase_test else 900 if args.decoder_test else 1920);last=[]
         try:
             while process.poll() is None:
                 if time.monotonic()>deadline:raise RuntimeError("Native image probe exceeded its bounded execution time")
                 data=serial.read_bytes() if serial.exists() else b""
-                evidence=report(data,destination,phase_test=args.phase_test)
+                evidence=report(data,destination,phase_test=args.phase_test,decoder_test=args.decoder_test)
                 if evidence["phases"]!=last:
                     last=evidence["phases"];print(json.dumps(last[-1:] or []),flush=True)
                 time.sleep(1)
             if process.returncode:raise RuntimeError("QEMU native image probe failed; see "+str(destination))
-            print(json.dumps(report(serial.read_bytes(),destination,True,args.phase_test)),flush=True)
+            print(json.dumps(report(serial.read_bytes(),destination,True,args.phase_test,args.decoder_test)),flush=True)
         finally:
             if process.poll() is None:process.terminate();process.wait(timeout=15)
     print(destination,flush=True)
