@@ -283,6 +283,19 @@ pub unsafe fn background(task: unsafe fn()) -> bool {
 
 #[path="../image_worker_admission.rs"]
 mod image_admission;
+#[derive(Clone,Copy)]
+pub struct ImageAdmissionStatus {pub ready:usize,pub eligible:usize,pub idle:usize,pub waiting:bool}
+// ------------------------=
+// FUNC: image_admission_status
+// DESC: Observes image eligibility and atomic idle mailboxes on the BSP without reserving workers or changing existing service queues.
+// ------------------=
+pub fn image_admission_status()->ImageAdmissionStatus {
+    let ready=READY.load(Ordering::Acquire);let eligible=image_admission::eligible(ready);let mut idle=0;
+    for (index,slot) in SLOTS.iter().enumerate() {
+        if ready&(1usize<<index)!=0&&slot.state.load(Ordering::Acquire)==0 {idle|=1usize<<index;}
+    }
+    ImageAdmissionStatus{ready,eligible,idle,waiting:unsafe{WAITING_BACKGROUND.is_some()}}
+}
 // ------------------------=
 // FUNC: image_capacity
 // DESC: Reports whether optional image compute has a CPU outside the existing native service cohort.

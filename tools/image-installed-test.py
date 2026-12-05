@@ -447,6 +447,25 @@ def image_state(guest):
         version=first[19],saved_width=first[20],saved_height=first[21],artifact=bool(first[22]))
 
 # ------------------------=
+# FUNC: image_admission_state
+# DESC: Reads the separate typed submit receipt, including observed pre-spawn readiness, without treating admission as completed image work.
+# ------------------=
+def image_admission_state(guest):
+    elf=guest.work.parent/"artifacts/installed-kernel.elf"
+    try:native.base.symbol(elf,"INFINITY_IMAGE_ADMISSION_SNAPSHOT")
+    except AssertionError:return dict(available=False,sequence=0)
+    value=native.read(guest,"INFINITY_IMAGE_ADMISSION_SNAPSHOT",24)
+    assert value==tuple([0]*24) or value[:2]==(0x494d4741444d3031,1)
+    flags=value[12]
+    return dict(available=True,initialized=bool(value[0]),sequence=value[2],correlation=value[3],origin=value[4],outcome=value[5],
+        error=value[6],id=value[7],owner=struct.pack("<2Q",*value[8:10]).hex(),session=struct.pack("<2Q",*value[10:12]).hex(),
+        engine_available=bool(flags&1),processor_capacity=bool(flags&2),background_waiting=bool(flags&4),
+        spawn_invoked=bool(flags&8),spawn_accepted=bool(flags&16),start_invoked=bool(flags&32),
+        ready_mask=value[13],eligible_mask=value[14],idle_mask=value[15],engine_before_id=value[16],engine_before_stage=value[17],
+        engine_after_id=value[18],engine_after_stage=value[19],engine_before_error=value[20],engine_after_error=value[21],
+        timestamp_ns=value[22],raw=list(value))
+
+# ------------------------=
 # FUNC: classifier_diagnostics
 # DESC: Captures existing content-free widget readiness, voice state and native model counters without changing preferences or attributing an unobserved cause.
 # ------------------=
@@ -456,7 +475,7 @@ def classifier_diagnostics(guest):
     diagnostic=dict(widget=dict(sequence=view[2],enabled=view[3],focus=view[4],input_bytes=view[5],cursor=view[6],
         generation=view[9],selected_ready=view[10],voice_enabled=view[11],voice_status=view[12],
         waiting_for_pause=view[13],turn=view[14],app_owner=view[15],menu_open=view[36],selected_model=view[42],
-        minimized=view[43],can_stop=view[44]),widget_raw=list(view),llm_raw=list(advice))
+        minimized=view[43],can_stop=view[44]),widget_raw=list(view),llm_raw=list(advice),image_admission=image_admission_state(guest))
     names=("authorized","origin","mode","admitted_turn","accepted_requests","chat_turn","generation",
         "response_bytes","native_tokens","model","native_ready","control_pending","audit_count","audit_fingerprint",
         "command_turn","delivered_turn","command_terminal","terminal_rows","command_owned","selected_ready")
@@ -489,7 +508,7 @@ def journal(guest,label,state=None,diagnostics=None,**details):
 # FUNC: wait_image
 # DESC: Requires an exact image lifecycle transition within the native deadline while recording observed progress and real attended input.
 # ------------------=
-def wait_image(guest,predicate,label,events,timeout=1800,job=None,expected_turn=None):
+def wait_image(guest,predicate,label,events,timeout=1800,job=None,expected_turn=None,admission_gate=None):
     began=time.monotonic();deadline=began+timeout;activity=0;last=None;next_sample=0;next_heartbeat=0;last_metrics=None
     while time.monotonic()<deadline:
         assert guest.process.poll() is None
@@ -498,11 +517,21 @@ def wait_image(guest,predicate,label,events,timeout=1800,job=None,expected_turn=
         if now>=next_sample or changed:
             diagnostics=classifier_diagnostics(guest);next_sample=now+1
             metrics=(diagnostics["widget"]["turn"],diagnostics["widget"]["generation"],diagnostics["widget"]["voice_status"],
-                diagnostics["widget"]["selected_ready"],diagnostics["llm"]["native_tokens"],diagnostics.get("image_intent"))
+                diagnostics["widget"]["selected_ready"],diagnostics["llm"]["native_tokens"],diagnostics.get("image_intent"),diagnostics["image_admission"])
             if changed or metrics!=last_metrics or now>=next_heartbeat:
                 journal(guest,label,state,diagnostics,elapsed_seconds=now-began,heartbeat=not changed)
                 next_heartbeat=now+10;last_metrics=metrics
             if expected_turn is not None:assert diagnostics["widget"]["turn"]==expected_turn, dict(stage=label,unexpected_turn=diagnostics)
+            admission=diagnostics["image_admission"]
+            if admission_gate is not None and admission_gate["available"] and admission["available"] and admission["initialized"]:
+                matching=(admission["sequence"]==admission_gate["sequence"]+2 and admission["origin"]==admission_gate["origin"]
+                    and admission["correlation"]>0 and admission["owner"]!="00"*16 and admission["session"]!="00"*16)
+                if admission_gate["origin"]==1:
+                    intent=diagnostics["image_intent"]
+                    matching=matching and intent.get("initialized",False) and intent["surface"]==1 and intent["correlation"]==admission["correlation"]
+                if matching and admission["outcome"]==2:
+                    journal(guest,label+"-rejected",state,diagnostics,elapsed_seconds=now-began)
+                    raise AssertionError(dict(stage=label,admission_rejected=admission,diagnostics=diagnostics))
         if predicate(state):
             journal(guest,label+"-complete",state,classifier_diagnostics(guest),elapsed_seconds=time.monotonic()-began)
             return state
@@ -562,13 +591,14 @@ def submit_widget_image(guest,events):
     guest.text(prompt)
     typed=widget.wait(guest,native,lambda s:s[4]==2 and s[5:7]==(len(prompt.encode()),len(prompt.encode())))
     assert typed[14]==empty[14]
+    admission_gate=image_admission_state(guest);admission_gate["origin"]=1
     journal(guest,"widget-before-submit",start,classifier_diagnostics(guest),input_bytes=len(prompt.encode()))
     began=time.monotonic();guest.key("ret")
     submitted=widget.wait(guest,native,lambda s:s[14]>typed[14] and s[5:7]==(0,0))
     turn=submitted[14]
     journal(guest,"widget-turn-admitted",image_state(guest),classifier_diagnostics(guest),turn=turn)
     admitted=wait_image(guest,lambda s:s["id"]>start["id"] and 1<=s["phase"]<=5,
-        "widget-image-admitted",events,180,expected_turn=turn)
+        "widget-image-admitted",events,180,expected_turn=turn,admission_gate=admission_gate)
     current=widget.snapshot(guest,native);advice=native.read(guest,"INFINITY_LLM_ADVICE_SNAPSHOT",24)
     assert current[14]==turn and advice[:2]==(0x494e464c4c4d3031,1) and advice[8]==turn
     assert advice[11]>0 and advice[13]==1, dict(native_classifier_state=list(advice))
@@ -606,8 +636,9 @@ def exercise(guest,work,proof):
         proof["objects_cancelled"]=after_cancel;proof["installed_cancel_verified"]=True
         guest.boot(False);guest.authenticate()
         proof["boot_resources"].append(boot_resources(guest,proof["preparation"]));guest.launch("command",5)
+    admission_gate=image_admission_state(guest);admission_gate["origin"]=2
     command_rows(guest,"image a watercolor painting of a red sailboat on a blue lake")
-    admitted=wait_image(guest,lambda s:s["id"]>0 and 1<=s["phase"]<=5,"generate-admitted",events,60)
+    admitted=wait_image(guest,lambda s:s["id"]>0 and 1<=s["phase"]<=5,"generate-admitted",events,60,admission_gate=admission_gate)
     assert admitted["origin"]==2 and admitted["owner"]!="00"*16 and admitted["session"]!="00"*16 and admitted["steps"]==4
     command_rows(guest,"image status")
     complete=wait_image(guest,lambda s:s["id"]==admitted["id"] and s["phase"]==8,"complete",events,1800,job=admitted["id"])

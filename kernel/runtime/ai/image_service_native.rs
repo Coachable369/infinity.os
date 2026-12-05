@@ -9,10 +9,62 @@ static mut BITMAP:[u8;54+1024*1024*3]=[0;54+1024*1024*3];
 #[used]
 #[no_mangle]
 pub static mut INFINITY_IMAGE_SERVICE_SNAPSHOT:[u64;24]=[0;24];
+#[used]
+#[no_mangle]
+pub static mut INFINITY_IMAGE_ADMISSION_SNAPSHOT:[u64;24]=[0;24];
 pub(super) struct NativeAccess;
-struct NativeBackend;
+struct NativeBackend {
+    start_invoked:bool,spawn_invoked:bool,spawn_accepted:bool,
+    workers:crate::runtime::ai::qwen::workers::ImageAdmissionStatus,
+}
 pub(super) struct NativeStore;
 struct SavePolicy(Actor);
+
+// ------------------------=
+// FUNC: diagnostic_error
+// DESC: Keeps image job and admission receipts on the same explicit stable error ABI.
+// ------------------=
+fn diagnostic_error(error:Option<Error>)->u64 {
+    match error {None=>0,Some(Error::Denied)=>1,Some(Error::Busy)=>2,Some(Error::InvalidPrompt)=>3,
+        Some(Error::Unavailable)=>4,Some(Error::ProcessorCapacity)=>5,Some(Error::Memory)=>6,Some(Error::Model)=>7,
+        Some(Error::Deadline)=>8,Some(Error::Engine)=>9,Some(Error::Storage)=>10,Some(Error::InvalidOutput)=>11,
+        Some(Error::NotFound)=>12,Some(Error::ResultChanged)=>13}
+}
+// ------------------------=
+// FUNC: diagnostic_engine_stage
+// DESC: Encodes observed native engine phases independently of Rust enum layout.
+// ------------------=
+fn diagnostic_engine_stage(stage:backend::Stage)->u64 {
+    match stage {backend::Stage::Idle=>0,backend::Stage::Queued=>1,backend::Stage::Loading=>2,
+        backend::Stage::Encoding=>3,backend::Stage::Denoising=>4,backend::Stage::Decoding=>5,
+        backend::Stage::Ready=>6,backend::Stage::Cancelled=>7,backend::Stage::Failed=>8}
+}
+// ------------------------=
+// FUNC: publish_admission
+// DESC: Retains one content-free BSP submit result and its observed pre-spawn worker state; no rejected attempt becomes an image job.
+// ------------------=
+fn publish_admission(request:Request<'_>,result:Result<u64,Error>,engine:&NativeBackend,before:backend::Snapshot,available:bool) {
+    let after=backend::poll();let mut values=[0u64;24];values[0]=0x494d4741444d3031;values[1]=1;
+    values[3]=request.correlation;values[4]=match request.origin {Origin::Widget=>1,Origin::Console=>2,Origin::Remote=>3};
+    values[5]=if result.is_ok(){1}else{2};values[6]=diagnostic_error(result.err());values[7]=result.unwrap_or(0);
+    values[8]=u64::from_le_bytes(request.actor.owner[..8].try_into().unwrap());values[9]=u64::from_le_bytes(request.actor.owner[8..].try_into().unwrap());
+    values[10]=u64::from_le_bytes(request.actor.session[..8].try_into().unwrap());values[11]=u64::from_le_bytes(request.actor.session[8..].try_into().unwrap());
+    values[12]=u64::from(available)|(u64::from(engine.workers.eligible!=0)<<1)|(u64::from(engine.workers.waiting)<<2)
+        |(u64::from(engine.spawn_invoked)<<3)|(u64::from(engine.spawn_accepted)<<4)|(u64::from(engine.start_invoked)<<5);
+    values[13]=engine.workers.ready as u64;values[14]=engine.workers.eligible as u64;values[15]=engine.workers.idle as u64;
+    values[16]=before.id;values[17]=diagnostic_engine_stage(before.stage);values[18]=after.id;values[19]=diagnostic_engine_stage(after.stage);
+    values[20]=diagnostic_error(before.error.map(engine_error));values[21]=diagnostic_error(after.error.map(engine_error));
+    values[22]=crate::runtime::ai::qwen::workers::clock_ns();
+    unsafe {
+        let target=core::ptr::addr_of_mut!(INFINITY_IMAGE_ADMISSION_SNAPSHOT).cast::<u64>();
+        let sequence=target.add(2).read_volatile().wrapping_add(2)&!1;
+        target.add(2).write_volatile(sequence|1);target.add(23).write_volatile(sequence|1);
+        core::sync::atomic::fence(core::sync::atomic::Ordering::SeqCst);
+        for (index,value) in values.iter().enumerate() {if index!=2&&index!=23 {target.add(index).write_volatile(*value);}}
+        core::sync::atomic::fence(core::sync::atomic::Ordering::Release);
+        target.add(23).write_volatile(sequence);target.add(2).write_volatile(sequence);
+    }
+}
 
 // ------------------------=
 // FUNC: publish_snapshot
@@ -28,10 +80,7 @@ fn publish_snapshot() {
         values[10]=match job.phase {Phase::Queued=>1,Phase::Loading=>2,Phase::Encoding=>3,Phase::Denoising=>4,Phase::Decoding=>5,
             Phase::Saving=>6,Phase::Cancelling=>7,Phase::Complete=>8,Phase::Cancelled=>9,Phase::Failed=>10};
         values[11]=job.step as u64;values[12]=job.total_steps as u64;
-        values[13]=match job.error {None=>0,Some(Error::Denied)=>1,Some(Error::Busy)=>2,Some(Error::InvalidPrompt)=>3,
-            Some(Error::Unavailable)=>4,Some(Error::ProcessorCapacity)=>5,Some(Error::Memory)=>6,Some(Error::Model)=>7,
-            Some(Error::Deadline)=>8,Some(Error::Engine)=>9,Some(Error::Storage)=>10,Some(Error::InvalidOutput)=>11,
-            Some(Error::NotFound)=>12,Some(Error::ResultChanged)=>13};
+        values[13]=diagnostic_error(job.error);
         values[14]=job.width as u64;values[15]=job.height as u64;values[16]=job.peak_bytes;
         if let Some(artifact)=job.artifact {values[17]=u64::from_le_bytes(artifact.object[..8].try_into().unwrap());
             values[18]=u64::from_le_bytes(artifact.object[8..].try_into().unwrap());values[19]=artifact.version as u64;
@@ -67,16 +116,28 @@ fn engine_error(error:backend::Error)->Error {
         backend::Error::OutOfMemory=>Error::Memory,backend::Error::Model=>Error::Model,
         backend::Error::Deadline=>Error::Deadline,backend::Error::Engine=>Error::Engine}
 }
+impl NativeBackend {
+    // ------------------------=
+    // FUNC: new
+    // DESC: Resets image-only attempt observations without retaining state across submit or polling calls.
+    // ------------------=
+    const fn new()->Self {Self{start_invoked:false,spawn_invoked:false,spawn_accepted:false,
+        workers:crate::runtime::ai::qwen::workers::ImageAdmissionStatus{ready:0,eligible:0,idle:0,waiting:false}}}
+}
 impl Backend for NativeBackend {
     // ------------------------=
     // FUNC: start
     // DESC: Starts only the dedicated image worker using its private boot-provisioned model and memory arena.
     // ------------------=
     fn start(&mut self,request:EngineRequest<'_>)->Result<(),Error> {
+        self.start_invoked=true;self.workers=crate::runtime::ai::qwen::workers::image_admission_status();
         if !crate::runtime::ai::qwen::workers::image_capacity(){return Err(Error::ProcessorCapacity);}
         backend::start(backend::Request{id:request.id,prompt:request.prompt,seed:request.seed,
             width:request.width,height:request.height,deadline_ns:request.deadline_ns},
-            |entry|unsafe{crate::runtime::ai::qwen::workers::background_image(entry)}).map_err(engine_error)
+            |entry|{
+                self.spawn_invoked=true;self.workers=crate::runtime::ai::qwen::workers::image_admission_status();
+                self.spawn_accepted=unsafe{crate::runtime::ai::qwen::workers::background_image(entry)};self.spawn_accepted
+            }).map_err(engine_error)
     }
     // ------------------------=
     // FUNC: poll
@@ -161,7 +222,10 @@ impl Store for NativeStore {
 // DESC: Accepts the same typed image intent receipt from widget and command routes, then revalidates authority independently.
 // ------------------=
 pub fn submit(request:Request<'_>)->Result<u64,Error> {
-    let result=unsafe{(&mut *(&raw mut MANAGER)).submit(request,&mut NativeBackend,&NativeAccess)};publish_snapshot();result
+    let mut engine=NativeBackend::new();engine.workers=crate::runtime::ai::qwen::workers::image_admission_status();
+    let before=backend::poll();let available=backend::available();
+    let result=unsafe{(&mut *(&raw mut MANAGER)).submit(request,&mut engine,&NativeAccess)};
+    publish_admission(request,result,&engine,before,available);publish_snapshot();result
 }
 // ------------------------=
 // FUNC: status
@@ -172,10 +236,10 @@ pub fn status(actor:Actor)->Result<Snapshot,Error> {unsafe{(&*(&raw const MANAGE
 // FUNC: cancel
 // DESC: Cancels only the caller's pinned image job without affecting chat, speech or applications.
 // ------------------=
-pub fn cancel(actor:Actor,id:u64)->Result<bool,Error> {let result=unsafe{(&mut *(&raw mut MANAGER)).cancel(actor,id,&mut NativeBackend,&NativeAccess)};publish_snapshot();result}
+pub fn cancel(actor:Actor,id:u64)->Result<bool,Error> {let result=unsafe{(&mut *(&raw mut MANAGER)).cancel(actor,id,&mut NativeBackend::new(),&NativeAccess)};publish_snapshot();result}
 // ------------------------=
 // FUNC: poll
 // DESC: Advances image-only work even after its UI closes so revoked jobs are acknowledged and their arena can be released.
 // ------------------=
-pub fn poll()->bool {let changed=unsafe{(&mut *(&raw mut MANAGER)).poll(&mut NativeBackend,&mut NativeStore,&NativeAccess)};
+pub fn poll()->bool {let changed=unsafe{(&mut *(&raw mut MANAGER)).poll(&mut NativeBackend::new(),&mut NativeStore,&NativeAccess)};
     if changed||unsafe{INFINITY_IMAGE_SERVICE_SNAPSHOT[0]==0}{publish_snapshot();}changed}

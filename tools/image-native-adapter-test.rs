@@ -175,6 +175,32 @@ fn assert_output_routing(actor:Actor) {
     assert_eq!(terminal::inspect(|state|state.count),before+1);
 }
 // ------------------------=
+// FUNC: assert_admission_receipts
+// DESC: Exercises actual rejected submits and typed BSP receipts without starting workers, publishing jobs or interpreting rendered errors.
+// ------------------=
+fn assert_admission_receipts(actor:Actor) {
+    let request=Request{actor,origin:Origin::Console,correlation:41,prompt:b"An image admission fixture",seed:1,width:1024,height:1024,deadline_ns:u64::MAX};
+    let initial=unsafe{core::ptr::addr_of!(adapter::INFINITY_IMAGE_ADMISSION_SNAPSHOT).read_volatile()};
+    let denied_actor=Actor{owner:[9;16],..actor};
+    assert_eq!(adapter::submit(Request{actor:denied_actor,..request}),Err(Error::Denied));
+    let denied=unsafe{core::ptr::addr_of!(adapter::INFINITY_IMAGE_ADMISSION_SNAPSHOT).read_volatile()};
+    assert_eq!(&denied[..2],&[0x494d4741444d3031,1]);assert_eq!(denied[2],initial[2]+2);
+    assert_eq!(denied[2],denied[23]);assert_eq!(denied[2]&1,0);assert_eq!(denied[3],41);
+    assert_eq!(&denied[4..8],&[2,2,1,0]);assert_eq!(denied[12]&56,0);
+    assert_eq!(denied[8],u64::from_le_bytes(denied_actor.owner[..8].try_into().unwrap()));
+    assert_eq!(denied[9],u64::from_le_bytes(denied_actor.owner[8..].try_into().unwrap()));
+    assert_eq!(&denied[13..16],&[0,0,0]);
+    assert_eq!(adapter::submit(Request{correlation:42,..request}),Err(Error::ProcessorCapacity));
+    let capacity=unsafe{core::ptr::addr_of!(adapter::INFINITY_IMAGE_ADMISSION_SNAPSHOT).read_volatile()};
+    assert_eq!(capacity[2],denied[2]+2);assert_eq!(capacity[2],capacity[23]);assert_eq!(capacity[2]&1,0);
+    assert_eq!(capacity[3],42);assert_eq!(&capacity[4..8],&[2,2,5,0]);assert_eq!(capacity[12]&58,32);
+    assert_eq!(&capacity[8..12],&[u64::from_le_bytes(actor.owner[..8].try_into().unwrap()),u64::from_le_bytes(actor.owner[8..].try_into().unwrap()),
+        u64::from_le_bytes(actor.session[..8].try_into().unwrap()),u64::from_le_bytes(actor.session[8..].try_into().unwrap())]);
+    assert_eq!(&capacity[13..16],&[0,0,0]);assert_eq!(adapter::status(actor),Err(Error::NotFound));
+    let job=unsafe{core::ptr::addr_of!(adapter::INFINITY_IMAGE_SERVICE_SNAPSHOT).read_volatile()};
+    assert_eq!(job[3],0);assert_eq!(job[10],0);
+}
+// ------------------------=
 // FUNC: run
 // DESC: Exercises exact session grants, SSH revocation, atomic save failures and cold remount through the production image adapter.
 // ------------------=
@@ -189,6 +215,7 @@ fn run() {
         let remote=r.identity.create_ssh_session(user.id,key,7).unwrap();(user,local,other,remote,key)
     }).unwrap();
     let actor=Actor{owner:user.id.0,session:local.id.0};let access=adapter::NativeAccess;assert!(access.allowed(actor));
+    assert_admission_receipts(actor);
     assert_output_routing(actor);
     assert!(!access.allowed(Actor{owner:[9;16],session:local.id.0}));assert!(!access.allowed(Actor{owner:user.id.0,session:[8;16]}));
     runtime::with_runtime(|r|r.identity.update_ai_chat_preferences(user.id,user.id,false,0).unwrap());assert!(!access.allowed(actor));
