@@ -72,10 +72,20 @@ def fetch(name, owner, commit, checksum):
     destination = cache / f"{name}-{commit}"
     if not destination.exists():
         with tarfile.open(archive) as source:
-            for member in source.getmembers():
+            members = {member.name: member for member in source.getmembers()}
+            for member in members.values():
                 target = (cache / member.name).resolve()
-                if not target.is_relative_to(cache.resolve()) or member.issym() or member.islnk():
-                    raise RuntimeError("Unsafe pinned archive member")
+                if not target.is_relative_to(destination.resolve()) or ".." in Path(member.name).parts:
+                    raise RuntimeError(f"Unsafe pinned archive path: {member.name}")
+                if member.issym():
+                    # GGML's pinned Swift-package headers alias regular headers
+                    # inside this same archive; never admit external or chained links.
+                    linked = (target.parent / member.linkname).resolve()
+                    linked_member = members.get(str(linked.relative_to(cache.resolve()))) if linked.is_relative_to(destination.resolve()) else None
+                    if Path(member.linkname).is_absolute() or linked_member is None or not linked_member.isfile():
+                        raise RuntimeError(f"Unsafe pinned archive link: {member.name}")
+                elif not (member.isfile() or member.isdir()):
+                    raise RuntimeError(f"Unsafe pinned archive type: {member.name}")
             source.extractall(cache, filter="data")
     return destination
 
