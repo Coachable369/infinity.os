@@ -158,7 +158,7 @@ fi
 # payload manifest and target/features; do not recompile every dependency into a
 # disposable staging directory on every packaging attempt.
 RUSTC_BOOTSTRAP=1 CARGO_TARGET_DIR=build/cargo cargo build --release -Z build-std=core --target "$triple" --features "$payload_features"
-/opt/homebrew/opt/lld/bin/ld.lld -nostdlib -static -T "$linker_script" -o ${payload_build}/live/EFI/INFINITY/KERNEL.ELF build/cargo/$triple/release/libinfinity_kernel.a build/$arch/qwen-math.o build/voice-kokoro/$arch/private-native.o build/native-image/$arch/private-native.o "$@"
+/opt/homebrew/opt/lld/bin/ld.lld -nostdlib -static -T "$linker_script" -o ${payload_build}/live/EFI/INFINITY/KERNEL.ELF build/cargo/$triple/release/libinfinity_kernel.a build/$arch/qwen-math.o build/$arch/bonsai-math.o build/voice-kokoro/$arch/private-native.o build/native-image/$arch/private-native.o "$@"
 if test "${INFINITY_SKIP_VALIDATION:-0}" != 1; then
     rustc --edition=2021 -O tools/cursor-install-parity.rs -o build/tools/cursor-install-parity
     python3 tools/voice-kokoro/install-parity.py "$installed_kernel" ${payload_build}/live/EFI/INFINITY/KERNEL.ELF
