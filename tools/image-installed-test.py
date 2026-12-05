@@ -254,13 +254,101 @@ def prepare(work,kernel,efi,mode,bonsai_payload):
         loader_sha256=digest_range(efi,0,efi.stat().st_size),canonical_release_media=False,fresh_install=False)
     (work/"preparation.json").write_text(json.dumps(receipt,indent=2)+"\n");return receipt
 
+# ------------------------=
+# FUNC: member_identity
+# DESC: Hashes one bounded installed EFI member without retaining unexpected file contents or writing to the prepared disk.
+# ------------------=
+def member_identity(source,member,expected_bytes):
+    process=subprocess.Popen(["mtype","-i",source,member],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+    digest=hashlib.sha256();length=0
+    try:
+        while True:
+            data=process.stdout.read(1024**2)
+            if not data:break
+            length+=len(data);assert length<=expected_bytes, dict(oversized_efi_member=member)
+            digest.update(data)
+        assert process.wait()==0 and length==expected_bytes, dict(invalid_efi_member=member)
+    finally:
+        process.stdout.close()
+        if process.poll() is None:process.kill();process.wait()
+    return digest.hexdigest()
+
+# ------------------------=
+# FUNC: resume_preparation
+# DESC: Verifies immutable preparation and the stopped private disk before an explicitly requested kernel-only refresh; preserves all earlier evidence and artifacts.
+# ------------------=
+def resume_preparation(work,evidence,kernel,efi,mode,update_kernel):
+    assert platform.system()=="Darwin" and platform.machine()=="arm64"
+    preparation_path=work/"preparation.json";assert preparation_path.is_file() and not preparation_path.is_symlink()
+    preparation=json.loads(preparation_path.read_text());assert preparation["schema"]==2 and preparation["mode"]==mode
+    assert not preparation["canonical_release_media"] and not preparation["fresh_install"]
+    preparation_hash=digest_range(preparation_path,0,preparation_path.stat().st_size)
+    baseline=BASELINE/"node-1/installed.raw";disk=work/"node-1/installed.raw"
+    assert preparation["baseline"]==str(baseline) and disk.resolve()==disk and not os.path.samefile(baseline,disk)
+    stopped(disk);stopped(baseline)
+    baseline_stat=baseline.stat();assert [baseline_stat.st_ino,baseline_stat.st_size,baseline_stat.st_mtime_ns]==preparation["baseline_stamp"]
+    original=read_gpt(baseline);actual=read_gpt(disk)
+    assert actual["size"]==preparation["disk_bytes"]==mode["disk_bytes"]
+    assert [list(row) for row in actual["ranges"]]==preparation["ranges"]
+    assert actual["entries"][128:]==original["entries"][128:]
+    assert actual["entries"][:32]==original["entries"][:32] and actual["entries"][48:128]==original["entries"][48:128]
+    assert actual["ranges"][0][1]*512==original["size"] and (actual["ranges"][0][2]-actual["ranges"][0][1]+1)*512==mode["esp_bytes"]
+    state_path=work/"resume-state.json"
+    previous=dict(preparation_sha256=preparation_hash,kernel_artifact="artifacts/installed-kernel.elf",
+        kernel_sha256=preparation["kernel_sha256"],loader_sha256=preparation["loader_sha256"],disk_inode=disk.stat().st_ino)
+    if state_path.exists():
+        assert not state_path.is_symlink();previous=json.loads(state_path.read_text())
+        assert previous["preparation_sha256"]==preparation_hash and previous["disk_inode"]==disk.stat().st_ino
+        assert previous["loader_sha256"]==preparation["loader_sha256"]
+    old_kernel=work/previous["kernel_artifact"]
+    assert old_kernel.resolve()==old_kernel and old_kernel.is_relative_to(work) and old_kernel.is_file()
+    assert digest_range(old_kernel,0,old_kernel.stat().st_size)==previous["kernel_sha256"]
+    assert digest_range(efi,0,efi.stat().st_size)==preparation["loader_sha256"], "Changed loader requires a new prepared fixture"
+    needed=old_kernel.stat().st_size+kernel.stat().st_size+SHARD_BYTES+2*GIB
+    assert shutil.disk_usage(work).free>=needed, dict(resume_capacity_bytes=needed)
+    esp=f"{disk}@@{actual['ranges'][0][1]*512}"
+    for member in ("::/EFI/BOOT/BOOTAA64.EFI","::/EFI/InfinityOS/infinity.efi"):
+        assert member_identity(esp,member,efi.stat().st_size)==preparation["loader_sha256"]
+    subprocess.run(["python3",str(ROOT/"tools/update-installed-clone.py"),str(disk),str(old_kernel),"--verify-only"],check=True)
+    bundle=runpy.run_path(str(ROOT/"tools/full-bundle-iso-test.py"));model=runpy.run_path(str(ROOT/"tools/image-model.py"))
+    bundle["verify_model"](esp,*bundle["MODELS"][1])
+    if mode["full_model"]:
+        assert preparation["bonsai_model"]["bytes"]==bundle["MODELS"][0][1] and preparation["bonsai_model"]["sha256"]==bundle["MODELS"][0][2]
+        bundle["verify_model"](esp,*bundle["MODELS"][0]);bundle["verify_model_notices"](esp)
+    else:
+        missing=subprocess.run(["mtype","-i",esp,"::/EFI/INFINITY/PAYLOAD/P3-000.BIN"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        assert missing.returncode!=0
+    image=model["verify_esp"](esp,model["MODEL"])
+    assert image["model_bytes"]==preparation["image_model"]["bytes"] and image["model_sha256"]==preparation["image_model"]["sha256"]
+    current_hash=digest_range(kernel,0,kernel.stat().st_size)
+    assert update_kernel or current_hash==previous["kernel_sha256"], "Use --update-kernel-with-resume for a verified kernel-only refresh"
+    artifacts=evidence/"artifacts";artifacts.mkdir()
+    subprocess.run(["/bin/cp","-c",str(old_kernel),str(artifacts/"previous-kernel.elf")],check=True)
+    next_kernel=artifacts/"installed-kernel.elf"
+    subprocess.run(["/bin/cp","-c",str(kernel),str(next_kernel)],check=True)
+    assert digest_range(next_kernel,0,next_kernel.stat().st_size)==current_hash
+    if current_hash!=previous["kernel_sha256"]:
+        subprocess.run(["python3",str(ROOT/"tools/update-installed-clone.py"),str(disk),str(next_kernel),"--apply"],check=True)
+    subprocess.run(["python3",str(ROOT/"tools/update-installed-clone.py"),str(disk),str(next_kernel),"--verify-only"],check=True)
+    assert read_gpt(disk)["entries"]==actual["entries"];stopped(disk)
+    state=dict(preparation_sha256=preparation_hash,kernel_artifact=str(next_kernel.relative_to(work)),kernel_sha256=current_hash,
+        loader_sha256=preparation["loader_sha256"],disk_inode=disk.stat().st_ino)
+    receipt=dict(previous=previous,current=state,kernel_updated=current_hash!=previous["kernel_sha256"],models_reverified=True,
+        original_preparation=str(preparation_path),original_result=str(work/"result.json"),physical_capacity_bytes=needed)
+    (evidence/"resume.json").write_text(json.dumps(receipt,indent=2)+"\n")
+    temporary=evidence/"resume-state.json";temporary.write_text(json.dumps(state,indent=2)+"\n");os.replace(temporary,state_path)
+    return preparation,receipt
+
 class ImageGuest(native.NativeGuest):
     # ------------------------=
     # FUNC: __init__
     # DESC: Initializes the existing native input/diagnostic guest for this explicitly enlarged private disk.
     # ------------------=
-    def __init__(self,work,mode):
-        self.work=work/"node-1";self.disk=self.work/"installed.raw";assert self.disk.stat().st_size==mode["disk_bytes"]
+    def __init__(self,work,mode,evidence=None):
+        self.evidence=evidence or work;self.fixture=work;self.work=self.evidence/"node-1"
+        if self.evidence!=work:self.work.mkdir()
+        self.disk=work/"node-1/installed.raw";assert self.disk.stat().st_size==mode["disk_bytes"]
+        self.last_diagnostics=None
         self.qa_mode=mode
         self.number=1;self.firmware="/opt/homebrew/share/qemu/edk2-aarch64-code.fd"
         self.arch="aarch64";self.acceleration="hvf";self.apple_gpu=False;self.patched=True
@@ -359,23 +447,74 @@ def image_state(guest):
         version=first[19],saved_width=first[20],saved_height=first[21],artifact=bool(first[22]))
 
 # ------------------------=
+# FUNC: classifier_diagnostics
+# DESC: Captures existing content-free widget readiness, voice state and native model counters without changing preferences or attributing an unobserved cause.
+# ------------------=
+def classifier_diagnostics(guest):
+    view=widget.snapshot(guest,native);advice=native.read(guest,"INFINITY_LLM_ADVICE_SNAPSHOT",24)
+    assert advice[:2]==(0x494e464c4c4d3031,1)
+    diagnostic=dict(widget=dict(sequence=view[2],enabled=view[3],focus=view[4],input_bytes=view[5],cursor=view[6],
+        generation=view[9],selected_ready=view[10],voice_enabled=view[11],voice_status=view[12],
+        waiting_for_pause=view[13],turn=view[14],app_owner=view[15],menu_open=view[36],selected_model=view[42],
+        minimized=view[43],can_stop=view[44]),widget_raw=list(view),llm_raw=list(advice))
+    names=("authorized","origin","mode","admitted_turn","accepted_requests","chat_turn","generation",
+        "response_bytes","native_tokens","model","native_ready","control_pending","audit_count","audit_fingerprint",
+        "command_turn","delivered_turn","command_terminal","terminal_rows","command_owned","selected_ready")
+    diagnostic["llm"]=dict(zip(names,advice[3:23]))
+    elf=guest.work.parent/"artifacts/installed-kernel.elf"
+    try:native.base.symbol(elf,"INFINITY_IMAGE_INTENT_SNAPSHOT")
+    except AssertionError:diagnostic["image_intent"]=dict(available=False)
+    else:
+        intent=native.read(guest,"INFINITY_IMAGE_INTENT_SNAPSHOT",24)
+        assert intent==tuple([0]*24) or intent[:2]==(0x494e46494d474931,1)
+        names=("reason","correlation","surface","decision","prompt_tokens","processed_tokens","generated_tokens",
+            "output_length","stop_reason","poll_error","qwen_tokens","selected_model","active_model","now_ns",
+            "deadline_ns","elapsed_ns","remaining_ns","prefill_work_ns","decode_work_ns","flags")
+        diagnostic["image_intent"]=dict(available=True,initialized=bool(intent[0]),sequence=intent[2],**dict(zip(names,intent[3:23])))
+        diagnostic["image_intent_raw"]=list(intent)
+    guest.last_diagnostics=diagnostic;return diagnostic
+
+# ------------------------=
+# FUNC: journal
+# DESC: Flushes bounded numeric progress into the current attempt so failures and long native stages retain observations before final cleanup.
+# ------------------=
+def journal(guest,label,state=None,diagnostics=None,**details):
+    record=dict(stage=label,monotonic_seconds=time.monotonic(),**details)
+    if state is not None:record["image"]=state
+    if diagnostics is not None:record["diagnostics"]=diagnostics
+    with (guest.evidence/"progress.jsonl").open("a") as stream:
+        stream.write(json.dumps(record)+"\n");stream.flush()
+
+# ------------------------=
 # FUNC: wait_image
 # DESC: Requires an exact image lifecycle transition within the native deadline while recording observed progress and real attended input.
 # ------------------=
-def wait_image(guest,predicate,label,events,timeout=1800,job=None):
-    deadline=time.monotonic()+timeout;activity=0;last=None
+def wait_image(guest,predicate,label,events,timeout=1800,job=None,expected_turn=None):
+    began=time.monotonic();deadline=began+timeout;activity=0;last=None;next_sample=0;next_heartbeat=0;last_metrics=None
     while time.monotonic()<deadline:
         assert guest.process.poll() is None
-        state=image_state(guest)
-        if state!=last:events.append(dict(stage=label,elapsed=time.monotonic(),state=state));last=state
-        if predicate(state):return state
-        if job is not None and state["id"]==job and state["phase"]==10:raise AssertionError(dict(stage=label,failed=state))
-        now=time.monotonic()
+        state=image_state(guest);now=time.monotonic();changed=state!=last
+        if changed:events.append(dict(stage=label,elapsed=now-began,state=state));last=state
+        if now>=next_sample or changed:
+            diagnostics=classifier_diagnostics(guest);next_sample=now+1
+            metrics=(diagnostics["widget"]["turn"],diagnostics["widget"]["generation"],diagnostics["widget"]["voice_status"],
+                diagnostics["widget"]["selected_ready"],diagnostics["llm"]["native_tokens"],diagnostics.get("image_intent"))
+            if changed or metrics!=last_metrics or now>=next_heartbeat:
+                journal(guest,label,state,diagnostics,elapsed_seconds=now-began,heartbeat=not changed)
+                next_heartbeat=now+10;last_metrics=metrics
+            if expected_turn is not None:assert diagnostics["widget"]["turn"]==expected_turn, dict(stage=label,unexpected_turn=diagnostics)
+        if predicate(state):
+            journal(guest,label+"-complete",state,classifier_diagnostics(guest),elapsed_seconds=time.monotonic()-began)
+            return state
+        if job is not None and state["id"]==job and state["phase"]==10:
+            journal(guest,label+"-failed",state,classifier_diagnostics(guest))
+            raise AssertionError(dict(stage=label,failed=state,diagnostics=guest.last_diagnostics))
         if now>=activity:
             desktop=guest.state();assert desktop[4] not in (9,10), "Authenticated attended session was revoked"
             guest.click(guest.width//2+(8 if int(now)//20%2 else -8),24,press=False);activity=now+20
         time.sleep(.2)
-    raise AssertionError(dict(stage=label,timeout=timeout,last=last))
+    journal(guest,label+"-timeout",last,classifier_diagnostics(guest),timeout_seconds=timeout)
+    raise AssertionError(dict(stage=label,timeout=timeout,last=last,diagnostics=guest.last_diagnostics))
 
 # ------------------------=
 # FUNC: command_rows
@@ -396,9 +535,16 @@ def command_rows(guest,command):
 # DESC: Mounts only the stopped private disk through the real read-only ObjectStore exporter.
 # ------------------=
 def export_images(guest,work,label):
-    assert guest.process is None;stopped(guest.disk);destination=work/label
-    result=subprocess.run([str(work/"image-object-export"),"--vm-stopped",str(guest.disk),str(destination)],capture_output=True,text=True,check=True)
+    assert guest.process is None;stopped(guest.disk);destination=export_destination(guest,work,label)
+    result=subprocess.run([str(guest.evidence/"image-object-export"),"--vm-stopped",str(guest.disk),str(destination)],capture_output=True,text=True,check=True)
     return json.loads(result.stdout)
+
+# ------------------------=
+# FUNC: export_destination
+# DESC: Names each attempt's read-only exported evidence uniquely while keeping the exporter within its original private-disk boundary.
+# ------------------=
+def export_destination(guest,work,label):
+    return work/(label if guest.evidence==work else guest.evidence.name+"-"+label)
 
 # ------------------------=
 # FUNC: submit_widget_image
@@ -416,11 +562,13 @@ def submit_widget_image(guest,events):
     guest.text(prompt)
     typed=widget.wait(guest,native,lambda s:s[4]==2 and s[5:7]==(len(prompt.encode()),len(prompt.encode())))
     assert typed[14]==empty[14]
+    journal(guest,"widget-before-submit",start,classifier_diagnostics(guest),input_bytes=len(prompt.encode()))
     began=time.monotonic();guest.key("ret")
     submitted=widget.wait(guest,native,lambda s:s[14]>typed[14] and s[5:7]==(0,0))
     turn=submitted[14]
+    journal(guest,"widget-turn-admitted",image_state(guest),classifier_diagnostics(guest),turn=turn)
     admitted=wait_image(guest,lambda s:s["id"]>start["id"] and 1<=s["phase"]<=5,
-        "widget-image-admitted",events,180)
+        "widget-image-admitted",events,180,expected_turn=turn)
     current=widget.snapshot(guest,native);advice=native.read(guest,"INFINITY_LLM_ADVICE_SNAPSHOT",24)
     assert current[14]==turn and advice[:2]==(0x494e464c4c4d3031,1) and advice[8]==turn
     assert advice[11]>0 and advice[13]==1, dict(native_classifier_state=list(advice))
@@ -481,41 +629,67 @@ def exercise(guest,work,proof):
     guest.stop();restored=export_images(guest,work,"objects-rebooted");assert restored["images"]==saved["images"]
     for image in saved["images"]:
         filename=image["object"]+".bmp"
-        assert (work/"objects-saved"/filename).read_bytes()==(work/"objects-rebooted"/filename).read_bytes()
+        assert (export_destination(guest,work,"objects-saved")/filename).read_bytes()==(export_destination(guest,work,"objects-rebooted")/filename).read_bytes()
     proof["objects_rebooted"]=restored;proof["installed_image_persistence"]=True
 
 # ------------------------=
 # FUNC: main
-# DESC: Prepares and runs only an explicitly named fresh private image QA clone under build-kit, preserving failed evidence and stopping its own guest.
+# DESC: Prepares or safely resumes an explicitly named private image QA clone under build-kit, preserving each attempt's evidence and stopping its own guest.
 # ------------------=
 def main():
     assert os.environ.get("INFINITY_BUILD_KIT_ACTIVE")=="1", "Use ./build-kit run python3 tools/image-installed-test.py"
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("--work",type=Path,required=True);parser.add_argument("--prepare-only",action="store_true")
     parser.add_argument("--full-model",action="store_true",help="Keep verified current Bonsai plus Hermes and SDXL: 32 GiB RAM, 16 GiB appended ESP, 64 GiB sparse private disk")
     parser.add_argument("--bonsai-payload",type=Path,help="Prepared current P3 shard directory, required with --full-model; every byte is verified before boot")
+    parser.add_argument("--resume",action="store_true",help="Verify and reuse an existing stopped private disk; preserve the original result and use a new attempt directory")
+    parser.add_argument("--update-kernel-with-resume",action="store_true",help="After verifying old kernel/loader/model identities, apply only the current QEMU kernel through the bounded update helper")
     args=parser.parse_args()
-    if args.full_model!=bool(args.bonsai_payload):parser.error("--full-model and --bonsai-payload must be provided together")
-    mode=mode_configuration(args.full_model)
-    work=args.work.absolute();assert work.parent==ROOT/"build" and work.name.startswith("image-installed-") and not work.exists()
-    assert work.resolve()==work and not work.is_symlink();work.mkdir()
+    if args.update_kernel_with_resume and not args.resume:parser.error("--update-kernel-with-resume requires --resume")
+    work=args.work.absolute();assert work.parent==ROOT/"build" and work.name.startswith("image-installed-")
+    assert work.resolve()==work and not work.is_symlink()
+    if args.resume:
+        if args.prepare_only or args.bonsai_payload:parser.error("Resume verifies the installed payload; omit --prepare-only and --bonsai-payload")
+        assert work.is_dir() and (work/"preparation.json").is_file() and (work/"result.json").is_file()
+        previous=json.loads((work/"preparation.json").read_text());mode=mode_configuration(previous["mode"]["full_model"])
+        assert previous["mode"]==mode and (not args.full_model or mode["full_model"])
+        attempts=work/"attempts";assert attempts.resolve()==attempts;attempts.mkdir(exist_ok=True)
+        evidence=attempts/f"a-{time.time_ns():x}"
+        assert len(os.fsencode(evidence/"node-1/qmp.sock"))<104, "Private QMP socket exceeds the Darwin path limit"
+        evidence.mkdir()
+    else:
+        if args.full_model!=bool(args.bonsai_payload):parser.error("--full-model and --bonsai-payload must be provided together")
+        assert not work.exists();work.mkdir();mode=mode_configuration(args.full_model);evidence=work
     kernel=ROOT/"build/aarch64/installed-kernel-qemu.elf";efi=ROOT/"build/aarch64/BOOTAA64.EFI"
     proof=dict(installed_image_persistence=False,canonical_release_media=False,fresh_install=False,events=[],work=str(work),cpu_count=8,
-        memory_mib=mode["memory_mib"],mode=mode)
+        memory_mib=mode["memory_mib"],mode=mode,resumed=args.resume,evidence=str(evidence),journal=str(evidence/"progress.jsonl"))
     guest=None
     try:
-        proof["preparation"]=prepare(work,kernel,efi,mode,args.bonsai_payload)
+        if args.resume:
+            proof["preparation"],proof["resume"]=resume_preparation(work,evidence,kernel,efi,mode,args.update_kernel_with_resume)
+            proof["active_kernel_sha256"]=proof["resume"]["current"]["kernel_sha256"]
+        else:
+            proof["preparation"]=prepare(work,kernel,efi,mode,args.bonsai_payload)
+            proof["active_kernel_sha256"]=proof["preparation"]["kernel_sha256"]
         if not args.prepare_only:
-            subprocess.run(["rustc","--edition=2021","-O","-Awarnings",str(ROOT/"tools/image-object-export.rs"),"-o",str(work/"image-object-export")],check=True)
-            guest=ImageGuest(work,mode);exercise(guest,work,proof)
+            subprocess.run(["rustc","--edition=2021","-O","-Awarnings",str(ROOT/"tools/image-object-export.rs"),"-o",str(evidence/"image-object-export")],check=True)
+            guest=ImageGuest(work,mode,evidence);exercise(guest,work,proof)
     except BaseException as error:
         proof["failure"]=repr(error)
         if guest is not None and guest.process is not None and guest.process.poll() is None:
-            try:proof["failure_snapshot"]=image_state(guest);proof["failure_screenshot"]=str(guest.screenshot("image-failure"))
+            try:
+                proof["failure_snapshot"]=image_state(guest);proof["failure_diagnostics"]=classifier_diagnostics(guest)
+                journal(guest,"failure",proof["failure_snapshot"],proof["failure_diagnostics"],failure=repr(error))
+                proof["failure_screenshot"]=str(guest.screenshot("image-failure"))
             except BaseException as capture_error:proof["capture_failure"]=repr(capture_error)
         raise
     finally:
-        if guest is not None:guest.stop()
-        (work/"result.json").write_text(json.dumps(proof,indent=2)+"\n")
-        print(json.dumps(dict(result=str(work/"result.json"),installed_image_persistence=proof["installed_image_persistence"])),flush=True)
+        if guest is not None:proof["last_diagnostics"]=guest.last_diagnostics
+        try:
+            if guest is not None:guest.stop()
+        except BaseException as stop_error:
+            proof["cleanup_failure"]=repr(stop_error);raise
+        finally:
+            (evidence/"result.json").write_text(json.dumps(proof,indent=2)+"\n")
+            print(json.dumps(dict(result=str(evidence/"result.json"),installed_image_persistence=proof["installed_image_persistence"])),flush=True)
 
 if __name__=="__main__":main()

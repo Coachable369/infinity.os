@@ -21,6 +21,7 @@ fn route(ai:&mut AiRuntime,input:&[u8],origin:RequestOrigin) {
 // DESC: Verifies closed decisions, exact original bytes, one-shot policy dispatch and lifecycle revocation independently of generated prose.
 // ------------------=
 pub fn contract() {
+    diagnostic_contract();
     for (record,decision) in [(b"OS_IMAGE:generate".as_slice(),Decision::Generate),(b"OS_IMAGE:answer",Decision::Answer),
         (b"OS_TOOLS",Decision::GeneralTools),(b"OS_SOURCE:update_current",Decision::UpdateCurrent)] {
         assert_eq!(Decision::decode(record),Some(decision));
@@ -80,6 +81,54 @@ pub fn contract() {
     ai.finish_control(Command::ImageGenerate,true);
     assert_eq!(ai.acceptance_route_request(b"What is my favorite color?",RequestOrigin::DesktopChat),
         Ok(RequestRoute::Inference(InferenceMode::Conversation)));
+}
+
+// ------------------------=
+// FUNC: diagnostic_contract
+// DESC: Exercises native request cleanup and terminal outcomes while checking that numeric observations survive ticket consumption and remain seqlock-consistent.
+// ------------------=
+fn diagnostic_contract() {
+    use image_intent::DiagnosticReason as R;
+    assert_eq!(R::blocked(true,true,true),Some(R::Deadline));
+    assert_eq!(R::blocked(false,false,true),Some(R::ChatDisabled));
+    assert_eq!(R::blocked(false,true,false),Some(R::ModelChanged));
+    assert_eq!(R::blocked(false,true,true),None);
+    assert_eq!(R::stopped(false,None),R::Incomplete);
+    assert_eq!(R::stopped(true,None),R::InvalidDecision);
+    assert_eq!(R::stopped(true,Some(Decision::Generate)),R::AdmissionDenied);
+    let mut ai=Box::new(AiRuntime::new());bind(&mut ai,41);
+    let input=b"I would love a watercolor of a quiet harbor.";
+    route(&mut ai,input,RequestOrigin::DesktopChat);
+    ai.qwen_tokens=17;ai.qwen_metrics.prefill_work_ns=101;ai.qwen_metrics.decode_work_ns=29;
+    assert!(ai.acceptance_image_intent(b"OS_IMAGE:generate",true));
+    let admitted=image_intent::acceptance_diagnostic();
+    assert_eq!((admitted[0],admitted[1]),(0x494e46494d474931,1));
+    assert_eq!((admitted[3],admitted[5],admitted[6]),(R::ImageAdmitted as u64,1,1));
+    assert_eq!((admitted[13],admitted[20],admitted[21]),(17,101,29));
+    assert_eq!(admitted[22]&0b11100,0b11100);
+    assert!(admitted[4]>0&&admitted[2]>0);assert_eq!(admitted[2]&1,0);assert_eq!(admitted[2],admitted[23]);
+    assert_eq!(ai.take_control([41;16],true),Some(Command::ImageGenerate));
+    let receipt=ai.take_image_request().unwrap();assert_eq!(admitted[4],receipt.correlation);
+    ai.qwen_tokens=0;ai.qwen_metrics.prefill_work_ns=0;ai.qwen_metrics.decode_work_ns=0;
+    assert_eq!(image_intent::acceptance_diagnostic(),admitted);
+    ai.finish_control(Command::ImageGenerate,true);
+    route(&mut ai,input,RequestOrigin::DesktopChat);ai.qwen_tokens=23;
+    assert!(!ai.acceptance_image_intent(b"OS_IMAGE:generate unexpected",true));
+    let invalid=image_intent::acceptance_diagnostic();
+    assert_eq!((invalid[3],invalid[6],invalid[13]),(R::InvalidDecision as u64,0,23));
+    assert!(invalid[4]!=admitted[4]&&invalid[2]>admitted[2]);assert_eq!(invalid[2],invalid[23]);
+    assert!(ai.take_control([41;16],true).is_none());assert!(ai.take_image_request().is_none());
+    route(&mut ai,input,RequestOrigin::DesktopChat);assert!(!ai.poll_qwen());
+    let missing=image_intent::acceptance_diagnostic();assert_eq!(missing[3],R::MissingService as u64);
+    assert_eq!(missing[22]&(1<<5),0);assert!(ai.take_image_request().is_none());
+    ai.chat.set_enabled(false);assert!(ai.poll_qwen());
+    let disabled=image_intent::acceptance_diagnostic();assert_eq!(disabled[3],R::ChatDisabled as u64);
+    assert_eq!(disabled[4],missing[4]);assert_eq!(disabled[22]&(1<<2),0);
+    assert_eq!(disabled[2],disabled[23]);assert!(ai.take_control([41;16],true).is_none());
+    ai.chat.set_enabled(true);route(&mut ai,input,RequestOrigin::DesktopChat);ai.cancel_chat();
+    let cancelled=image_intent::acceptance_diagnostic();assert_eq!(cancelled[3],R::Cancelled as u64);
+    assert!(cancelled[4]!=disabled[4]);assert_eq!(cancelled[2],cancelled[23]);
+    assert!(ai.take_image_request().is_none());
 }
 
 // ------------------------=

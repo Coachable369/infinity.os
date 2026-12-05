@@ -46,6 +46,64 @@ impl Ticket {
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum Decision {Generate,Answer,GeneralTools,UpdateCurrent}
+
+/// Content-free classifier outcomes; numeric values are the installed diagnostic ABI.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+#[repr(u64)]
+pub enum DiagnosticReason {
+    Running=1, Deadline=2, ModelChanged=3, PollError=4, Incomplete=5,
+    InvalidDecision=6, AdmissionDenied=7, ImageAdmitted=8, ChatDisabled=9,
+    OwnerChanged=10, AnswerStarted=11, ToolsStarted=12, SourceAdmitted=13,
+    MissingService=14, Cancelled=15,
+}
+impl DiagnosticReason {
+    // ------------------------=
+    // FUNC: blocked
+    // DESC: Labels the existing classifier deadline and model gates without adding or changing a gate.
+    // ------------------=
+    pub const fn blocked(expired:bool,enabled:bool,model_matches:bool)->Option<Self> {
+        if expired {Some(Self::Deadline)} else if !enabled {Some(Self::ChatDisabled)}
+        else if !model_matches {Some(Self::ModelChanged)}else{None}
+    }
+    // ------------------------=
+    // FUNC: stopped
+    // DESC: Distinguishes a missing model end token from an invalid completed classifier record.
+    // ------------------=
+    pub const fn stopped(completed:bool,decision:Option<Decision>)->Self {
+        if !completed {Self::Incomplete} else if decision.is_none() {Self::InvalidDecision} else {Self::AdmissionDenied}
+    }
+}
+
+#[used]
+#[no_mangle]
+pub static mut INFINITY_IMAGE_INTENT_SNAPSHOT:[u64;24]=[0;24];
+
+// ------------------------=
+// FUNC: publish_diagnostic
+// DESC: Publishes one serialized UI-thread observation with matching sequence fences and no prompt or generated content.
+// ------------------=
+fn publish_diagnostic(mut values:[u64;24],reason:DiagnosticReason) {
+    values[0]=0x494e46494d474931;values[1]=1;values[3]=reason as u64;
+    unsafe {
+        let target=core::ptr::addr_of_mut!(INFINITY_IMAGE_INTENT_SNAPSHOT).cast::<u64>();
+        let sequence=target.add(2).read_volatile().wrapping_add(2)&!1;
+        target.add(2).write_volatile(sequence|1);target.add(23).write_volatile(sequence|1);
+        core::sync::atomic::fence(core::sync::atomic::Ordering::SeqCst);
+        for (index,value) in values.iter().enumerate() {if index!=2&&index!=23 {target.add(index).write_volatile(*value);}}
+        core::sync::atomic::fence(core::sync::atomic::Ordering::Release);
+        target.add(23).write_volatile(sequence);target.add(2).write_volatile(sequence);
+    }
+}
+
+// ------------------------=
+// FUNC: acceptance_diagnostic
+// DESC: Reads the exact installed diagnostic ABI for serialized host behavioral assertions.
+// ------------------=
+#[cfg(not(target_os="none"))]
+pub fn acceptance_diagnostic()->[u64;24] {
+    unsafe {core::ptr::addr_of!(INFINITY_IMAGE_INTENT_SNAPSHOT).read_volatile()}
+}
+
 impl Decision {
     // ------------------------=
     // FUNC: decode
@@ -76,6 +134,39 @@ pub(super) const ADVICE_GUIDANCE:&[u8]=b"Classify the CURRENT user request. Retu
 
 impl AiRuntime {
     // ------------------------=
+    // FUNC: image_diagnostic
+    // DESC: Captures classifier counters before cancellation or conversation restoration can erase its service state.
+    // ------------------=
+    fn image_diagnostic(&self,decision:Option<Decision>,error:Option<qwen::gguf::Error>)->[u64;24] {
+        let mut values=[0;24];
+        if let Some(ticket)=self.image_pending {
+            values[4]=ticket.request.correlation;
+            values[5]=match ticket.request.surface {Surface::Widget=>1,Surface::Console=>2,Surface::Remote=>3};
+            values[22]|=u64::from(ticket.request.owner==self.chat_owner)<<3;
+            values[22]|=u64::from(ticket.request.session==self.hermes_session)<<4;
+        }
+        values[6]=match decision {None=>0,Some(Decision::Generate)=>1,Some(Decision::Answer)=>2,
+            Some(Decision::GeneralTools)=>3,Some(Decision::UpdateCurrent)=>4};
+        if let Some(service)=self.qwen.as_ref() {
+            let progress=service.progress();
+            values[7]=progress.prompt_tokens as u64;values[8]=progress.processed_tokens as u64;
+            values[9]=progress.generated_tokens as u64;values[10]=progress.output_bytes as u64;
+            values[11]=match service.stop_reason() {qwen::service::StopReason::None=>0,
+                qwen::service::StopReason::EndToken=>1,qwen::service::StopReason::ContextLimit=>2,
+                qwen::service::StopReason::OutputLimit=>3,qwen::service::StopReason::Cancelled=>4};
+            values[22]|=u64::from(service.busy())|u64::from(service.completed())<<1|1<<5;
+        }
+        values[12]=match error {None=>0,Some(qwen::gguf::Error::Truncated)=>1,Some(qwen::gguf::Error::Format)=>2,
+            Some(qwen::gguf::Error::Unsupported)=>3,Some(qwen::gguf::Error::Overflow)=>4,Some(qwen::gguf::Error::Missing)=>5};
+        values[13]=self.qwen_tokens;values[14]=self.chat.selected_model() as u64;values[15]=self.active_native as u64;
+        let now=crate::ui::performance::monotonic_ns();values[16]=now.unwrap_or(0);values[17]=self.chat_deadline_ns.unwrap_or(0);
+        if let Some((now,end))=now.zip(self.chat_deadline_ns) {
+            values[18]=now.saturating_sub(end.saturating_sub(120_000_000_000));values[19]=end.saturating_sub(now);
+        }
+        values[20]=self.qwen_metrics.prefill_work_ns;values[21]=self.qwen_metrics.decode_work_ns;
+        values[22]|=u64::from(self.chat.enabled())<<2;values
+    }
+    // ------------------------=
     // FUNC: take_image_request
     // DESC: Releases one retained prompt only after the ordinary native action broker authorized this exact owner's image command.
     // ------------------=
@@ -88,6 +179,7 @@ impl AiRuntime {
     // DESC: Revokes transient classifier and dispatch tickets on cancellation, replacement or authenticated identity changes.
     // ------------------=
     pub(super) fn clear_image_intent(&mut self) {
+        if self.image_pending.is_some() {publish_diagnostic(self.image_diagnostic(None,None),DiagnosticReason::Cancelled);}
         self.image_pending=None;self.image_request=None;self.image_dispatch_ready=false;
         #[cfg(not(target_os="none"))]
         {self.image_decision_evidence=None;}
@@ -175,12 +267,24 @@ impl AiRuntime {
     // DESC: Applies one completed bounded decision without exposing classifier tokens as a conversational response.
     // ------------------=
     fn complete_image_intent(&mut self,decision:Option<Decision>)->bool {
+        let reason=DiagnosticReason::stopped(self.qwen.as_ref().is_none_or(|service|service.completed()),decision);
+        self.complete_image_intent_observed(decision,self.image_diagnostic(decision,None),reason)
+    }
+    // ------------------------=
+    // FUNC: complete_image_intent_observed
+    // DESC: Retains the pre-cleanup observation while recording the existing admission outcome without changing action authority.
+    // ------------------=
+    fn complete_image_intent_observed(&mut self,decision:Option<Decision>,observed:[u64;24],mut reason:DiagnosticReason)->bool {
         let Some(ticket)=self.image_pending else{return false;};
+        self.qwen_metrics.finish(crate::ui::performance::monotonic_ns());
         #[cfg(not(target_os="none"))]
         {self.image_decision_evidence=decision.map(|value|(value,self.qwen_tokens));}
         if ticket.request.owner!=self.chat_owner || ticket.request.session!=self.hermes_session || !self.chat.enabled(){
+            reason=if ticket.request.owner!=self.chat_owner || ticket.request.session!=self.hermes_session {
+                DiagnosticReason::OwnerChanged
+            }else{DiagnosticReason::ChatDisabled};
             self.clear_image_intent();self.inference_request=None;self.source_pending=None;self.restore_source_conversation();
-            self.chat.generation_state=chat::GenerationState::Cancelled;return true;
+            self.chat.generation_state=chat::GenerationState::Cancelled;publish_diagnostic(observed,reason);return true;
         }
         let accepted=match decision {
             Some(Decision::Generate)=>self.admit_image_proposal(),
@@ -188,7 +292,8 @@ impl AiRuntime {
                 self.image_pending=None;self.restore_source_conversation();self.admit_source_proposal()
             },
             Some(Decision::GeneralTools) if ticket.advice.is_none() && self.inference_request.is_some()=>{
-                self.image_pending=None;self.source_tool_fallback();return self.resume_source_conversation();
+                self.image_pending=None;self.source_tool_fallback();let started=self.resume_source_conversation();
+                publish_diagnostic(observed,if started {DiagnosticReason::ToolsStarted}else{DiagnosticReason::AdmissionDenied});return started;
             },
             Some(Decision::Answer|Decision::GeneralTools)=>{
                 self.image_pending=None;
@@ -204,7 +309,11 @@ impl AiRuntime {
             let message=self.source_rejection.map_or(b"I couldn't resolve that request. Please clarify what you want to create or change.".as_slice(),
                 super::source_intent::Rejection::message);
             self.chat.publish_native_completion(message,true);
+        } else {
+            reason=match decision {Some(Decision::Generate)=>DiagnosticReason::ImageAdmitted,
+                Some(Decision::UpdateCurrent)=>DiagnosticReason::SourceAdmitted,_=>DiagnosticReason::AnswerStarted};
         }
+        publish_diagnostic(observed,reason);
         true
     }
     // ------------------------=
@@ -213,20 +322,31 @@ impl AiRuntime {
     // ------------------=
     pub(super) fn poll_image_intent(&mut self)->Option<bool> {
         self.image_pending?;
-        if self.chat_deadline_ns.zip(crate::ui::performance::monotonic_ns()).is_some_and(|(end,now)|now>=end)
-            || !self.chat.enabled() || self.chat.selected_model()!=self.active_native {
+        let blocked=DiagnosticReason::blocked(
+            self.chat_deadline_ns.zip(crate::ui::performance::monotonic_ns()).is_some_and(|(end,now)|now>=end),
+            self.chat.enabled(),self.chat.selected_model()==self.active_native);
+        if let Some(reason)=blocked {
+            let observed=self.image_diagnostic(None,None);
             if let Some(service)=self.qwen.as_mut(){service.cancel();}
-            return Some(self.complete_image_intent(None));
+            return Some(self.complete_image_intent_observed(None,observed,reason));
         }
-        let Some(service)=self.qwen.as_mut() else{return Some(false);};
-        let mut budget=qwen::pump::PumpBudget::new(crate::ui::performance::monotonic_ns());
-        while service.busy() && budget.next(crate::ui::performance::monotonic_ns()) {
-            let start=crate::ui::performance::monotonic_ns();let result=service.poll();
-            self.qwen_metrics.slice(start,crate::ui::performance::monotonic_ns(),result==Ok(true));
-            if result==Ok(true){self.qwen_tokens+=1;}
-            if result.is_err(){service.cancel();return Some(self.complete_image_intent(None));}
+        let mut failed=None;
+        if let Some(service)=self.qwen.as_mut() {
+            let mut budget=qwen::pump::PumpBudget::new(crate::ui::performance::monotonic_ns());
+            while service.busy() && budget.next(crate::ui::performance::monotonic_ns()) {
+                let start=crate::ui::performance::monotonic_ns();let result=service.poll();
+                self.qwen_metrics.slice(start,crate::ui::performance::monotonic_ns(),result==Ok(true));
+                if result==Ok(true){self.qwen_tokens+=1;}
+                if let Err(error)=result {failed=Some(error);break;}
+            }
+        }else{publish_diagnostic(self.image_diagnostic(None,None),DiagnosticReason::MissingService);return Some(false);}
+        if let Some(error)=failed {
+            let observed=self.image_diagnostic(None,Some(error));
+            if let Some(service)=self.qwen.as_mut(){service.cancel();}
+            return Some(self.complete_image_intent_observed(None,observed,DiagnosticReason::PollError));
         }
-        if service.busy(){return Some(false);}
+        let service=self.qwen.as_ref().unwrap();
+        if service.busy(){publish_diagnostic(self.image_diagnostic(None,None),DiagnosticReason::Running);return Some(false);}
         let decision=service.completed().then(||Decision::decode(service.output())).flatten();
         Some(self.complete_image_intent(decision))
     }
