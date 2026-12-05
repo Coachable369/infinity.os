@@ -43,6 +43,7 @@ def main():
         assert forward == ["infinity-ssh", "tcp", "127.0.0.1", "22222", "", "22"]
         assert int((state / "tpm-version").read_text()) == 200
         assert int((state / "memory").read_text()) == 22480
+        assert int((state / "disk-size-mb").read_text()) == 65536
         assert (state / "--boot1").read_text().strip() == "disk"
         assert (state / "--boot2").read_text().strip() == "dvd"
         assert (vm / "infinityos-4.vdi").is_file()
@@ -107,6 +108,37 @@ def main():
                 if not failure:
                     expected = "facetime-camera-id" if selection == "facetime" else selection
                     assert (state / "camera-attached").read_text().strip() == expected
+
+        # Sparse ISO fixtures exercise real file-length sizing without copying
+        # payloads or allocating multi-gigabyte test artifacts.
+        for gib, override, expected in (
+            (22, None, 65536), (70, None, 79872),
+            (22, "30720", 30720), (22, "16384", None),
+            (22, "30719", None), (22, "0", None),
+            (22, "-1", None), (22, "abc", None),
+            (22, "065536", None), (22, "99999999999999999999", None),
+        ):
+            shutil.rmtree(state)
+            state.mkdir()
+            (state / "vm-state").write_text("old\n")
+            previous_disk = (vm / "infinityos-4.vdi").read_bytes()
+            with iso.open("wb") as media:
+                media.truncate(gib * 1024**3)
+            environment.update(INFINITY_VM_WEBCAM="off", TEST_INITIAL_STATE="running",
+                TEST_STOP_RACE="0", TEST_STOP_FAILURE="0")
+            environment.pop("INFINITY_VM_DISK_SIZE_MB", None)
+            if override is not None:
+                environment["INFINITY_VM_DISK_SIZE_MB"] = override
+            result = subprocess.run(["sh", str(work / "re-provision.sh"), "infinityos-4", str(iso)],
+                env=environment, capture_output=True, timeout=20)
+            assert (result.returncode == 0) == (expected is not None), result.stderr.decode(errors="replace")
+            if expected is not None:
+                assert int((state / "disk-size-mb").read_text()) == expected
+            else:
+                assert not (state / "poweroff-attempted").exists()
+                assert not (state / "unregistered").exists()
+                assert not (state / "disk-size-mb").exists()
+                assert (vm / "infinityos-4.vdi").read_bytes() == previous_disk
 
 if __name__ == "__main__":
     main()

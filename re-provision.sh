@@ -7,7 +7,7 @@ vm_name=${1:-infinityos-4}
 iso_input=$(select_install_iso "$project_root" "${2:-}")
 memory_mb=${INFINITY_VM_MEMORY_MB:-22480}
 cpu_count=${INFINITY_VM_CPU_COUNT:-8}
-disk_size_mb=${INFINITY_VM_DISK_SIZE_MB:-16384}
+disk_size_mb=${INFINITY_VM_DISK_SIZE_MB:-}
 . "$project_root/tools/resolve-vboxmanage.sh"
 vboxmanage=
 trace_root=${INFINITY_VM_TRACE_ROOT:-$project_root/build/vm-logs}
@@ -21,6 +21,27 @@ webcam_device=
 die() {
     printf 'ERROR: %s\n' "$1" >&2
     exit 1
+}
+
+# ------------------------=
+# FUNC: select_disk_capacity
+# DESC: Reserves space for installer payloads and user data before any existing VM is modified.
+# ------------------=
+select_disk_capacity() {
+    # ISO length is a conservative payload bound, including its packaged ESP.
+    # Add 8 GiB for the installed kernel, GPT and writable object storage, and
+    # round up to GiB. Dynamic VDIs allocate host space only as the guest writes.
+    iso_bytes=$(stat -f %z "$iso_path" 2>/dev/null) || iso_bytes=$(stat -c %s "$iso_path")
+    minimum_disk_mb=$(( ((iso_bytes + 1073741823) / 1073741824 + 8) * 1024 ))
+    test "$minimum_disk_mb" -ge 16384 || minimum_disk_mb=16384
+    if test -z "$disk_size_mb"; then
+        disk_size_mb=65536
+        test "$disk_size_mb" -ge "$minimum_disk_mb" || disk_size_mb=$minimum_disk_mb
+    fi
+    case "$disk_size_mb" in
+        ''|*[!0-9]*|0*|??????????*) die "INFINITY_VM_DISK_SIZE_MB must be a positive decimal integer (at most nine digits). No VM was changed." ;;
+    esac
+    test "$disk_size_mb" -ge "$minimum_disk_mb" || die "Disk size ${disk_size_mb} MiB is too small for this installer. Use at least ${minimum_disk_mb} MiB, or unset INFINITY_VM_DISK_SIZE_MB for automatic sizing. No VM was changed."
 }
 
 # ------------------------=
@@ -342,10 +363,12 @@ iso_directory=$(CDPATH= cd -- "$(dirname -- "$iso_input")" && pwd)
 iso_path=$iso_directory/$(basename -- "$iso_input")
 file "$iso_path" | grep -Fq "ISO 9660" || die "Installer media is not an ISO 9660 image: $iso_path"
 file "$iso_path" | grep -Fq "bootable" || die "Installer ISO is not marked bootable: $iso_path"
+select_disk_capacity
 
 printf 'InfinityOS ARM64 VirtualBox reprovisioning\n'
 printf '  VM:  %s\n' "$vm_name"
 printf '  ISO: %s\n' "$iso_path"
+printf '  Disk: %s MiB (media-based provisioning minimum: %s MiB)\n' "$disk_size_mb" "$minimum_disk_mb"
 
 select_webcam
 prepare_trace_log

@@ -104,7 +104,7 @@ case "$command_name" in
             if test "$1" = --medium; then
                 shift
                 if test "$1" = "$TEST_ISO_PATH"; then
-                    cp "$1" "$TEST_STATE_PATH/attached-iso"
+                    ln -f "$1" "$TEST_STATE_PATH/attached-iso"
                 fi
             fi
             shift
@@ -120,11 +120,10 @@ case "$command_name" in
         ;;
     createmedium)
         while test "$#" -gt 0; do
-            if test "$1" = "--filename"; then
-                shift
-                disk_path=$1
-                break
-            fi
+            case "$1" in
+                --filename) shift; disk_path=$1 ;;
+                --size) shift; printf '%s\n' "$1" > "$TEST_STATE_PATH/disk-size-mb" ;;
+            esac
             shift
         done
         test ! -e "$disk_path" || exit 1

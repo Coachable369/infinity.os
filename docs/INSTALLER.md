@@ -1,5 +1,19 @@
 # InfinityOS installer
 
+## VirtualBox re-provisioning capacity
+
+`re-provision.sh` creates a dynamically allocated 64 GiB disk by default. It
+increases that size automatically when the selected ISO length plus an 8 GiB
+kernel/storage reserve exceeds 64 GiB (rounded up to whole GiB). This is a
+conservative provisioning policy, not the installer's exact minimum geometry.
+`INFINITY_VM_DISK_SIZE_MB` can override the size, but undersized or invalid values
+are rejected before stopping or deleting an existing VM. The old 16 GiB default
+cannot hold the December 5 streamed model payload and installed kernel.
+
+Re-running the script deletes and replaces the named VM and disk; it does not
+resize or preserve an existing installation. Updating the script alone does not
+change a running VM. The existing ISO can be reused on a sufficiently large disk.
+
 The UEFI loader scans for a valid ACTIVE generation even when firmware starts an attached ISO first. Installed kernels are read in bounded 1 MiB Block I/O transfers with an explicit 256 MiB ceiling, and successful discovery selects the installed runtime profile. Crypto/node/mesh components and artwork are packaged for x86_64 and AArch64 fresh installs.
 
 ## InfinityUI forward feature parity
