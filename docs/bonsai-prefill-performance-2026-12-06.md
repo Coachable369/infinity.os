@@ -82,3 +82,22 @@ The `--prefill-checks` host harness exercises fast batches on ARM DotProd. On an
 unsupported ISA it instead verifies that batch admission leaves the sequence
 unchanged and the existing single-token path reproduces every expected logit.
 No x86 installed performance claim is made.
+
+## Combined installed measurement
+
+The same 564-token calculator prompt in the authenticated, disk-only private
+QEMU/HVF fixture reached its first token in **162.267–162.486 seconds**, down
+from **211.337–211.552 seconds**. This is approximately **49 seconds / 23.21%
+less waiting**. Decode throughput was 2.463 tokens/second over 60 seconds,
+essentially unchanged from 2.449. Initial generation remains excessively slow.
+
+The real editor displayed live draft changes while its committed document
+remained untouched. Editing cancelled generation, cleared progress, preserved
+the edit and did not trigger compilation. Authentication remained valid.
+The fixture used eight CPUs and 32 GiB; the user's VirtualBox VM was not changed.
+This does not establish fresh-install acceptance or completed application quality.
+
+- Result: `builds/validation/bonsai-installed/prefill-opt/result.json`.
+- Manifest: `builds/manifests/20261206T184021320797Z-37252.json`.
+- Combined kernel receipt:
+  `builds/validation/desktop-repaint-dec06/ai-prefill-inputs/receipt.json`.
