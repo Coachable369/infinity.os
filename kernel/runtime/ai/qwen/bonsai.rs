@@ -488,9 +488,9 @@ impl<'a, 'b> Engine<'a, 'b> {
 
     // ------------------------=
     // FUNC: acceptance_phase
-    // DESC: Exposes only the current numeric inference phase for host-side wall-clock profiling without changing target scheduling.
+    // DESC: Exposes the numeric inference phase to host and explicit native acceptance probes without changing release scheduling.
     // ------------------=
-    #[cfg(not(target_os = "none"))]
+    #[cfg(any(not(target_os = "none"), bonsai_native_probe))]
     pub fn acceptance_phase(&self) -> usize { self.phase as usize }
 
     // ------------------------=
@@ -498,7 +498,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // DESC: Runs at most eight matrix/state rows, 32 attention positions, or one fixed-width vector phase.
     // ------------------=
     fn step_inner(&mut self) -> Result<Progress, Error> {
-        let b = self.block;
+        let b = &self.block;
         let signs = self.weights.signs;
         match self.phase {
             Phase::Embed => {
@@ -673,23 +673,12 @@ impl<'a, 'b> Engine<'a, 'b> {
                         (&*self.state0, &mut *self.state1)
                     };
                     let end = (self.cursor + 128).min(CONV);
-                    for c in self.cursor..end {
-                        let at = base + c * 3;
-                        let past = if self.position == 0 {
-                            [0.0; 3]
-                        } else {
-                            [old[at], old[at + 1], old[at + 2]]
-                        };
-                        let mut sum = 0.0;
-                        for j in 0..3 {
-                            sum += past[j] * math::scalar(conv, c * 4 + j);
-                        }
-                        sum += self.q[c] * math::scalar(conv, c * 4 + 3);
-                        self.conv[c] = math::silu(sum);
-                        new[at] = past[1];
-                        new[at + 1] = past[2];
-                        new[at + 2] = self.q[c];
-                    }
+                    math::convolution(
+                        &old[base..base + CONV * 3],
+                        &mut new[base..base + CONV * 3],
+                        &self.q[..CONV], self.conv, conv,
+                        self.cursor, end, self.position == 0,
+                    );
                     math::finite(&self.conv[self.cursor..end])?;
                     self.cursor = end;
                     if end == CONV {
@@ -859,9 +848,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                 }
             }
             Phase::Post => {
-                for i in 0..WIDTH {
-                    self.x[i] += self.projected[i];
-                }
+                math::residual(self.x, self.projected);
                 math::finite(self.x)?;
                 math::rms(self.x, self.normalized, b.post);
                 math::finite(self.normalized)?;
@@ -931,9 +918,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                 }
             }
             Phase::Residual => {
-                for i in 0..WIDTH {
-                    self.x[i] += self.projected[i];
-                }
+                math::residual(self.x, self.projected);
                 math::finite(self.x)?;
                 self.layer += 1;
                 if self.layer == 64 {
@@ -1119,6 +1104,11 @@ fn project(
             }
         }
         math::finite(&output[*cursor..end])?;
+        *cursor = end;
+        return Ok(end == output.len());
+    }
+    if t.kind == 30 {
+        math::bf16_rows(t, transformed, *cursor, &mut output[*cursor..end])?;
         *cursor = end;
         return Ok(end == output.len());
     }

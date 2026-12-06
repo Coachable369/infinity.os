@@ -1,0 +1,16 @@
+[package]
+name = "bonsai-native-probe"
+version = "0.1.0"
+edition = "2021"
+[lib]
+path = "probe.rs"
+crate-type = ["staticlib"]
+[workspace]
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = true
+codegen-units = 1
+[dependencies]
+libm = { version = "=0.2.16", default-features = false }
+sha2 = { version = "0.11.0", default-features = false }

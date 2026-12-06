@@ -121,23 +121,55 @@ void infinity_bonsai_dot(const float *a, const float *b, size_t count, float *ou
 // FUNC: infinity_bonsai_delta_rows
 // DESC: Writes at most eight transposed GDN state rows with F32 products and bounded F64 sums, leaving committed state untouched.
 // ------------------=
-void infinity_bonsai_delta_rows(const float *old, float *next, const float *q, const float *k,
-    const float *v, float *output, const float *decay, const float *beta,
+void infinity_bonsai_delta_rows(const float *restrict old, float *restrict next,
+    const float *restrict q, const float *restrict k, const float *restrict v,
+    float *restrict output, const float *restrict decay, const float *restrict beta,
     size_t width, size_t first, int zero) {
     uint64_t saved = bonsai_fp_enter();
     float scale = 1.0f / bonsai_sqrt((float)width);
     size_t end = first + 8 < width ? first + 8 : width;
     for (size_t j = first; j < end; ++j) {
         float *row = next + j * width;
-        for (size_t i = 0; i < width; ++i)
+        double prediction_lanes[4] = { -0.0, -0.0, -0.0, -0.0 };
+        size_t i = 0;
+        for (; i + 4 <= width; i += 4) {
+            for (size_t lane = 0; lane < 4; ++lane) {
+                size_t n = i + lane;
+                float state = zero ? 0.0f : old[j * width + n] * *decay;
+                row[n] = state;
+                float product = state * k[n];
+                prediction_lanes[lane] += (double)product;
+            }
+        }
+        double prediction_sum = (prediction_lanes[0] + prediction_lanes[1])
+                              + (prediction_lanes[2] + prediction_lanes[3]);
+        for (; i < width; ++i) {
             row[i] = zero ? 0.0f : old[j * width + i] * *decay;
-        float prediction = bonsai_dot_ordered(row, k, width);
-        float delta = (v[j] - prediction) * *beta;
-        for (size_t i = 0; i < width; ++i) {
+            float product = row[i] * k[i];
+            prediction_sum += (double)product;
+        }
+        float delta = (v[j] - (float)prediction_sum) * *beta;
+        double output_lanes[4] = { -0.0, -0.0, -0.0, -0.0 };
+        i = 0;
+        for (; i + 4 <= width; i += 4) {
+            for (size_t lane = 0; lane < 4; ++lane) {
+                size_t n = i + lane;
+                float product = delta * k[n];
+                float state = row[n] + product;
+                row[n] = state;
+                float weighted = state * q[n];
+                output_lanes[lane] += (double)weighted;
+            }
+        }
+        double output_sum = (output_lanes[0] + output_lanes[1])
+                          + (output_lanes[2] + output_lanes[3]);
+        for (; i < width; ++i) {
             float product = delta * k[i];
             row[i] += product;
+            float weighted = row[i] * q[i];
+            output_sum += (double)weighted;
         }
-        output[j] = bonsai_dot_ordered(row, q, width) * scale;
+        output[j] = (float)output_sum * scale;
     }
     bonsai_fp_leave(saved);
 }
@@ -336,6 +368,35 @@ void infinity_bonsai_gate(const float *gate, const float *up, float *output, siz
 }
 
 // ------------------------=
+// FUNC: infinity_bonsai_convolution
+// DESC: Advances at most 128 causal convolution channels and applies native SiLU without soft-float scalar operations.
+// ------------------=
+void infinity_bonsai_convolution(const float *old, float *next, const float *input,
+    float *output, const uint8_t *weights, size_t first, size_t count, int zero) {
+    uint64_t saved = bonsai_fp_enter();
+    float exponents[128], maximum = 0.0f, ignored_sum;
+    for (size_t n = 0; n < count; ++n) {
+        size_t c = first + n, at = c * 3;
+        float p0 = zero ? 0.0f : old[at];
+        float p1 = zero ? 0.0f : old[at + 1];
+        float p2 = zero ? 0.0f : old[at + 2];
+        float sum = 0.0f;
+        sum += p0 * bonsai_float(bonsai_le32(weights + (c * 4) * 4));
+        sum += p1 * bonsai_float(bonsai_le32(weights + (c * 4 + 1) * 4));
+        sum += p2 * bonsai_float(bonsai_le32(weights + (c * 4 + 2) * 4));
+        sum += input[c] * bonsai_float(bonsai_le32(weights + (c * 4 + 3) * 4));
+        output[c] = sum; exponents[n] = -sum;
+        next[at] = p1; next[at + 1] = p2; next[at + 2] = input[c];
+    }
+    infinity_attention_softmax(exponents, &maximum, count, &ignored_sum);
+    for (size_t n = 0; n < count; ++n) {
+        float reciprocal = 1.0f / (1.0f + exponents[n]);
+        output[first + n] *= reciprocal;
+    }
+    bonsai_fp_leave(saved);
+}
+
+// ------------------------=
 // FUNC: bonsai_half
 // DESC: Decodes PQ2 half scales locally for the portable hardware-FP packed-dot baseline.
 // ------------------=
@@ -369,6 +430,46 @@ void infinity_bonsai_pq2_q8_portable(const uint8_t *data, const int8_t *input, c
             total += scale * (float)sum;
         }
         output[row] = total;
+    }
+    bonsai_fp_leave(saved);
+}
+
+// ------------------------=
+// FUNC: infinity_bonsai_residual
+// DESC: Adds a bounded residual vector using hardware F32 and the original rounding order.
+// ------------------=
+void infinity_bonsai_residual(float *restrict target, const float *restrict source, size_t count) {
+    uint64_t saved = bonsai_fp_enter();
+    for (size_t i = 0; i < count; ++i) target[i] += source[i];
+    bonsai_fp_leave(saved);
+}
+
+// ------------------------=
+// FUNC: infinity_bonsai_bf16_rows
+// DESC: Fuses BF16 reads with ordered F32-product/F64-lane dot products for at most eight gate rows.
+// ------------------=
+void infinity_bonsai_bf16_rows(const uint8_t *restrict weights, const float *restrict input, float *restrict output,
+    size_t width, size_t count) {
+    uint64_t saved = bonsai_fp_enter();
+    for (size_t row = 0; row < count; ++row) {
+        const uint8_t *bytes = weights + row * width * 2;
+        double lanes[4] = { -0.0, -0.0, -0.0, -0.0 };
+        size_t i = 0;
+        for (; i + 4 <= width; i += 4) {
+            for (size_t lane = 0; lane < 4; ++lane) {
+                size_t n = i + lane;
+                uint32_t bits = (uint32_t)bytes[n * 2] << 16 | (uint32_t)bytes[n * 2 + 1] << 24;
+                float product = bonsai_float(bits) * input[n];
+                lanes[lane] += (double)product;
+            }
+        }
+        double sum = (lanes[0] + lanes[1]) + (lanes[2] + lanes[3]);
+        for (; i < width; ++i) {
+            uint32_t bits = (uint32_t)bytes[i * 2] << 16 | (uint32_t)bytes[i * 2 + 1] << 24;
+            float product = bonsai_float(bits) * input[i];
+            sum += (double)product;
+        }
+        output[row] = (float)sum;
     }
     bonsai_fp_leave(saved);
 }

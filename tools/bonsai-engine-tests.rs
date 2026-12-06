@@ -321,3 +321,100 @@ fn packed_q8_matches_expanded_weights_and_worker_cache_reuse() {
         assert_eq!(cache[simd::CACHE_FLOATS + 1], 999.0);
     }
 }
+
+// ------------------------=
+// FUNC: convolution_preserves_state_and_scalar_equations
+// DESC: Checks every channel against scalar convolution/SiLU, unaligned weights, zero-state isolation and exact slice write bounds.
+// ------------------=
+#[test]
+fn convolution_preserves_state_and_scalar_equations() {
+    let count=257;
+    let old:Vec<f32>=(0..count*3).map(|i|((i*13%79)as f32-39.0)/11.0).collect();
+    let input:Vec<f32>=(0..count).map(|i|((i*17%61)as f32-30.0)/7.0).collect();
+    let weights:Vec<f32>=(0..count*4).map(|i|((i*19%47)as f32-23.0)/19.0).collect();
+    let mut bytes=vec![0x55];bytes.extend(weights.iter().flat_map(|f|f.to_le_bytes()));
+    let tensor=Tensor{name:b"conv",kind:0,rank:2,dimensions:[4,count,0,0],data:&bytes[1..]};
+    for zero in [false,true] {
+        let source=if zero{vec![f32::NAN;count*3]}else{old.clone()};
+        let mut next=vec![999.0;count*3];let mut output=vec![999.0;count];
+        math::convolution(&source,&mut next,&input,&mut output,tensor,5,133,zero);
+        for c in 0..count {
+            if !(5..133).contains(&c){assert_eq!(output[c],999.0);assert_eq!(&next[c*3..c*3+3],&[999.0;3]);continue;}
+            let past=if zero{[0.0;3]}else{[old[c*3],old[c*3+1],old[c*3+2]]};
+            let mut sum=0.0;for j in 0..3{sum+=past[j]*weights[c*4+j];}sum+=input[c]*weights[c*4+3];
+            close(output[c],math::silu(sum)as f64,0.000002);
+            assert_eq!(&next[c*3..c*3+3],&[past[1],past[2],input[c]]);
+        }
+    }
+}
+
+// ------------------------=
+// FUNC: residual_matches_scalar_and_preserves_slice_boundaries
+// DESC: Verifies exact F32 sums across the native maximum width and untouched neighboring elements.
+// ------------------=
+#[test]
+fn residual_matches_scalar_and_preserves_slice_boundaries() {
+    let mut target: Vec<f32> = (0..5122).map(|i| (i as f32 - 2000.0) / 17.0).collect();
+    let source: Vec<f32> = (0..5120).map(|i| (i as f32 - 3000.0) / 13.0).collect();
+    let mut expected = target.clone();
+    for i in 0..5120 { expected[i + 1] += source[i]; }
+    math::residual(&mut target[1..5121], &source);
+    assert_eq!(target, expected);
+    math::residual(&mut [], &[]);
+}
+
+// ------------------------=
+// FUNC: bf16_projection_matches_ordered_dots_and_bounds
+// DESC: Exercises unaligned BF16 data, tail widths, row offsets, exact ordered sums and invalid geometry rejection.
+// ------------------=
+#[test]
+fn bf16_projection_matches_ordered_dots_and_bounds() {
+    for width in [1, 7, 128, 5120] {
+        let rows = 9;
+        let mut bytes = vec![0u8; 1 + width * rows * 2];
+        for i in 0..width * rows {
+            let word = (((i as f32 - 3072.0) / 100.0).to_bits() >> 16) as u16;
+            bytes[1+i*2..3+i*2].copy_from_slice(&word.to_le_bytes());
+        }
+        let tensor = Tensor { name: b"bf16", kind: 30, rank: 2, dimensions: [width,rows,1,1], data: &bytes[1..] };
+        let input: Vec<f32> = (0..width).map(|i| (i as f32 - 129.0) / 37.0).collect();
+        let mut output = [12345.0; 10];
+        math::bf16_rows(tensor, &input, 1, &mut output[1..9]).unwrap();
+        for row in 1..9 {
+            let weights: Vec<f32> = (0..width).map(|i| {
+                let at = 1 + (row * width + i)*2;
+                f32::from_bits((u16::from_le_bytes([bytes[at],bytes[at+1]]) as u32)<<16)
+            }).collect();
+            assert_eq!(output[row].to_bits(), math::dot(&weights,&input).to_bits());
+        }
+        assert_eq!((output[0],output[9]),(12345.0,12345.0));
+        assert_eq!(math::bf16_rows(tensor,&input,9,&mut output[..1]),Err(Error::Format));
+    }
+}
+
+// ------------------------=
+// FUNC: delta_tail_preserves_ordered_products
+// DESC: Checks partial recurrence rows and four-lane accumulation tails against unfused ordered dot operations.
+// ------------------=
+#[test]
+fn delta_tail_preserves_ordered_products() {
+    for width in [1, 7, 127, 128] {
+        let old: Vec<f32> = (0..width*width).map(|i| (i as f32 - 250.0) / 29.0).collect();
+        let q: Vec<f32> = (0..width).map(|i| (i as f32 - 35.0) / 41.0).collect();
+        let k: Vec<f32> = (0..width).map(|i| (i as f32 - 80.0) / 37.0).collect();
+        let v: Vec<f32> = (0..width).map(|i| (i as f32 - 99.0) / 53.0).collect();
+        let mut expected = old.clone(); let mut wanted = vec![0.0; width];
+        for row in 0..width {
+            let state = &mut expected[row*width..(row+1)*width];
+            for x in state.iter_mut() { *x *= 0.75; }
+            let delta = (v[row] - math::dot(state,&k)) * 0.375;
+            for i in 0..width { state[i] += delta * k[i]; }
+            wanted[row] = math::dot(state,&q) * (1.0 / (width as f32).sqrt());
+        }
+        let mut actual = vec![0.0; width*width]; let mut output = vec![0.0; width];
+        for first in (0..width).step_by(8) {
+            math::delta_rows(&old,&mut actual,&q,&k,&v,&mut output,0.75,0.375,first,false);
+        }
+        assert_eq!(actual,expected); assert_eq!(output,wanted);
+    }
+}

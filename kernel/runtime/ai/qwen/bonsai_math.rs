@@ -6,6 +6,26 @@ pub(super) mod scalar_oracle;
 
 extern "C" {
     // ------------------------=
+    // FUNC: infinity_bonsai_bf16_rows
+    // DESC: Reads BF16 gate weights directly into ordered native dot products.
+    // ------------------=
+    fn infinity_bonsai_bf16_rows(weights: *const u8, input: *const f32, output: *mut f32,
+        width: usize, count: usize);
+
+    // ------------------------=
+    // FUNC: infinity_bonsai_residual
+    // DESC: Adds bounded residual vectors through a pointer-only hardware-FP ABI.
+    // ------------------=
+    fn infinity_bonsai_residual(target: *mut f32, source: *const f32, count: usize);
+
+    // ------------------------=
+    // FUNC: infinity_bonsai_convolution
+    // DESC: Performs bounded convolution/state updates and SiLU with hardware floating point.
+    // ------------------=
+    fn infinity_bonsai_convolution(old:*const f32,next:*mut f32,input:*const f32,output:*mut f32,
+        weights:*const u8,first:usize,count:usize,zero:i32);
+
+    // ------------------------=
     // FUNC: infinity_bonsai_dot
     // DESC: Computes F32 products and ordered F64 accumulation in native hardware.
     // ------------------=
@@ -396,4 +416,46 @@ pub(super) fn values(values: &[f32], scores: &[f32], stride: usize, output: &mut
             output.as_mut_ptr(),
         );
     }
+}
+
+// ------------------------=
+// FUNC: convolution
+// DESC: Validates the current channel slice and keeps committed and staged recurrent banks disjoint through the synchronous native call.
+// ------------------=
+pub(super) fn convolution(old:&[f32],next:&mut[f32],input:&[f32],output:&mut[f32],
+    weights:Tensor<'_>,first:usize,end:usize,zero:bool) {
+    assert!(first<end&&end<=input.len()&&end-first<=128&&input.len()<=10240);
+    assert!(old.len()>=input.len()*3&&next.len()>=input.len()*3&&output.len()==input.len());
+    assert!(weights.kind==0&&weights.data.len()>=input.len()*16);
+    // SAFETY: validated slices own complete channels and separate mutable state/output storage.
+    unsafe{infinity_bonsai_convolution(old.as_ptr(),next.as_mut_ptr(),input.as_ptr(),output.as_mut_ptr(),
+        weights.data.as_ptr(),first,end-first,i32::from(zero));}
+}
+
+// ------------------------=
+// FUNC: residual
+// DESC: Preserves scalar F32 residual addition while avoiding soft-float on the native ARM target.
+// ------------------=
+pub(super) fn residual(target: &mut [f32], source: &[f32]) {
+    assert!(target.len() == source.len() && target.len() <= 5120);
+    // SAFETY: matching slices bound both pointers; mutable target cannot alias source.
+    unsafe { infinity_bonsai_residual(target.as_mut_ptr(), source.as_ptr(), target.len()); }
+}
+
+// ------------------------=
+// FUNC: bf16_rows
+// DESC: Validates the bounded BF16 gate projection before bypassing temporary row dequantization.
+// ------------------=
+pub(super) fn bf16_rows(t: Tensor<'_>, input: &[f32], first: usize, output: &mut [f32]) -> Result<(), Error> {
+    let width = input.len();
+    if t.kind != 30 || t.rank != 2 || width == 0 || width > 5120 || t.dimensions != [width, t.dimensions[1], 1, 1]
+        || output.len() > 8 || first > t.dimensions[1]
+        || output.len() > t.dimensions[1] - first
+        || t.data.len() != width.checked_mul(t.dimensions[1]).and_then(|n| n.checked_mul(2)).ok_or(Error::Overflow)? {
+        return Err(Error::Format);
+    }
+    // SAFETY: checked matrix geometry bounds all rows; the output is exclusively borrowed.
+    unsafe { infinity_bonsai_bf16_rows(t.data.as_ptr().add(first * width * 2), input.as_ptr(),
+        output.as_mut_ptr(), width, output.len()); }
+    finite(output)
 }
