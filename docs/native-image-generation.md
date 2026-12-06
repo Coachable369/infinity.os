@@ -101,8 +101,9 @@ watercolor from the exact same latent. Native latent capture and RGB conversion
 now reject nonfinite tensors rather than publishing black pixels as success.
 The host's eight-thread corrected decode took 48.610 seconds, comparable to the
 original decoder. This is a correctness fix, not a demonstrated image speedup.
-The production image engine still uses one independent worker; safe parallel
-execution and installed image latency remain open. Host reference tools are
+At that checkpoint the production image engine used one independent worker.
+The December 6 image-only joining adapter now uses up to eight eligible CPUs while
+excluding the six existing service APs; installed image latency remains open. Host reference tools are
 diagnostic executables and are never linked into or required by InfinityOS.
 
 The production freestanding ARM decoder also decoded that saved latent into a
@@ -117,3 +118,7 @@ examples, but an ambiguous appearance request such as “Make it blue” can sti
 select an OS theme action. Ambiguous-reference routing and installed classifier
 latency remain open. The unaccepted context-preservation experiment is retained
 only in validation evidence, outside production source.
+
+## Interactive output size (December 6, 2026)
+
+Desktop image agents and Console image commands default to 512x512. For full resolution, say “Create an image of a cat riding a horse at full resolution” or run `image --size 1024 a cat riding a horse`. `--size 512` explicitly selects the default. Both sizes use the same local SDXL four-step engine and save to Documents; 1024x1024 requires more time and working memory. Direct ImageKit/service requests keep their explicitly supplied dimensions.

@@ -106,6 +106,7 @@ def main():
         if len(latent)!=262144 or not all(math.isfinite(value[0]) for value in struct.iter_unpack("<f",latent)):
             parser.error("--latent requires exactly 65536 finite float32 values")
     if os.environ.get("INFINITY_BUILD_KIT_ACTIVE")!="1":raise RuntimeError("Use ./build-kit image-native-probe")
+    subprocess.run(["python3",str(ROOT/"tools/native-image/build.py"),"--target","aarch64"],cwd=ROOT,check=True)
     work=ROOT/"builds/.studio-work"/("image-native-phase-probe" if args.phase_test else "image-native-decoder-probe" if args.decoder_test else "image-native-probe");work.mkdir(parents=True,exist_ok=True)
     source="phase-probe.c" if args.phase_test or args.decoder_test else "probe.c"
     definitions=["-DIMAGE_DECODER_ONLY=1"] if args.decoder_test else [f"-DIMAGE_PROBE_SIZE={args.size}"]

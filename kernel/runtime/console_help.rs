@@ -37,7 +37,7 @@ pub static COMMANDS: &[Entry] = &[
     entry!(b"voice status",b"voice status",b"Inspect voice pipeline state without starting capture."),
     entry!(b"ai ask",b"ai ask PROMPT | llm ask PROMPT",b"Ask the local model. New-image requests may start the authorized image service; other requests return advice without executing OS actions."),
     entry!(b"llm",b"llm PROMPT | llm ask PROMPT | llm decide QUESTION | llm response | llm cancel | llm new | llm help",b"Local model prompts and replies. Only a new-image request can create an owned image; ordinary advice grants no OS action authority."),
-    entry!(b"image",b"image PROMPT | image generate PROMPT",b"Generate a local 1024-pixel image and save it to your Documents folder. Uses the same owned service as AI widget image requests."),
+    entry!(b"image",b"image [--size 512|1024] PROMPT | image generate PROMPT",b"Generate a local 512-pixel image by default; --size 1024 selects full resolution. Save it to your Documents folder. Uses the same owned service as AI widget image requests."),
     entry!(b"image status",b"image status",b"Show this session's actual model stage, sampling steps, or committed image path."),
     entry!(b"image cancel",b"image cancel",b"Cancel this session's image job. Late output is discarded; other AI, voice and applications continue."),
     entry!(b"image open",b"image open",b"Open this session's committed image through the authorized read-only Preview. SSH shows file metadata."),

@@ -16,12 +16,22 @@
 - Production launcher/dock render review at 1672x1000 and 2560x1440: `builds/validation/dec06-desktop/launcher-{1672,2560}.png`. Existing kit assets retained; panel clears the dock and extends 100 pixels per side. Manifest `builds/manifests/20261206T070104529473Z-6230.json`. Installed visual fidelity remains unverified.
 - First four-worker native ARM SDXL run: `builds/validation/image-generation/native-arm-1796539844603541000/`, manifest `20261206T065044055331Z-5721.json`. Actual 1024x1024 RGB output inspected. Generation approximately 417 seconds; four denoising steps and full VAE unchanged. Float ABI, cancellation, deadline, erasure and output release passed. This is freestanding native execution under hardware-accelerated QEMU, not an installed desktop test.
 
+## Default image size
+
+The user selected faster 512x512 output by default. Authorized image requests now share that default across widget agents and Console dispatch. `image --size 1024 PROMPT` and a natural request ending in `at full resolution` select 1024x1024; invalid CLI sizes are rejected. Existing explicit-size service API requests retain their size. CLI help documents both choices. Default/explicit-size parsing, subject preservation and invalid-size rejection passed with the existing behavioral contracts in `builds/manifests/20261206T071641119983Z-7574.json`.
+
+The four-worker 512x512 native run took 93.94 seconds using the same cat/horse prompt and seed, with genuine nonuniform RGB output and cleanup passing. Visual review found that this output omitted the requested cat, so subject fidelity is not accepted. This is about 16.8x faster than the old single-worker 1024x1024 run, **including the user-approved reduction in output dimensions**. It is not a 16.8x same-resolution kernel improvement. Evidence: `builds/validation/image-generation/native-arm-1796541265518368000/`; manifest `20261206T071425309802Z-7519.json`.
+
+The final subject-only prompt also produced a human rider rather than a cat (generation 93.79 seconds after submission; `native-arm-1796542004300322000`, manifest `20261206T072637358421Z-7921.json`). Faster 512 output is implemented at the user's request, but reliable cat/horse subject fidelity remains an explicit failure. The earlier 1024 outputs did depict a cat riding a horse. Final size-selection and explicit-intent checks passed in `20261206T072840282884Z-8067.json`.
+
+A bounded 512-pixel size-conditioning experiment did not improve the direct instruction prompt and was removed from release source. The native probe now rebuilds its engine dependency before copying it, preventing a source edit from being tested against a stale object. Failed and stale experimental outputs remain in validation evidence only.
+
 ## Open acceptance
 
-The requested tenfold image speedup is not established. The exact-prompt/seed comparison completed: 1,576.97 seconds single-worker versus 412.08 seconds with four workers, a 3.83x speedup. Same 1024x1024 resolution, four steps and full VAE. Final native engine evidence: `builds/validation/image-generation/native-arm-1796540523670965000/`, manifest `20261206T070203161718Z-6291.json`; valid image, no exceptions, cleanup passed. VM mouse interaction, agent status/completion with Documents persistence, and animation frame pacing require installed-runtime verification. No x86 runtime result is claimed.
+A tenfold same-resolution image speedup is not established. The exact-prompt/seed comparison completed: 1,576.97 seconds single-worker versus 412.08 seconds with four workers, a 3.83x speedup. Same 1024x1024 resolution, four steps and full VAE. Final native engine evidence: `builds/validation/image-generation/native-arm-1796540523670965000/`, manifest `20261206T070203161718Z-6291.json`; valid image, no exceptions, cleanup passed. VM mouse interaction, agent status/completion with Documents persistence, and animation frame pacing require installed-runtime verification. No x86 runtime result is claimed.
 
 The original infinityos-4 disk is preserved. The VM was shut down with prior authorization for the memory-intensive benchmark. Existing Studio documents and unrelated speech-label edits remain uncommitted and excluded from this change.
 
 ## Delivery
 
-Updated ISO packaging is pending; the prior ARM ISO does not include this implementation.
+The first ARM packaging run was deliberately stopped to include the user-selected 512x512 default (manifest `20261206T071109350610Z-7016.json`, interrupted). Replacement packaging is pending; the prior ARM ISO does not include this implementation.

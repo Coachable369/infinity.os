@@ -39,7 +39,7 @@ pub fn explicit(input: &[u8]) -> bool {
     // and software verbs still go through the normal intent router.
     for _ in 0..4 {
         let modifiers: &[&[u8]] = &[b"realistic ", b"photorealistic ", b"3d ", b"2d ", b"ai ",
-            b"digital ", b"cinematic ", b"watercolor ", b"colour ", b"color ", b"beautiful "];
+            b"full-resolution ", b"full resolution ", b"high-resolution ", b"high resolution ", b"digital ", b"cinematic ", b"watercolor ", b"colour ", b"color ", b"beautiful "];
         if let Some(prefix) = modifiers.iter().find(|prefix| text.starts_with(prefix)) { text = &text[prefix.len()..]; }
         else { break; }
     }
@@ -61,7 +61,8 @@ mod tests {
     // ------------------=
     #[test]
     fn direct_requests_preserve_intent_boundaries() {
-        for input in ["Create an image of a cat riding a horse", "Could you please generate a picture of Mars?",
+        for input in ["Create an image of a cat riding a horse", "Create a full resolution image of a cat",
+            "Generate a high-resolution image of a horse", "Could you please generate a picture of Mars?",
             "I'd like you to make me a photo of a lake", "I want an illustration of a forest",
             "DRAW a sunset", "Please paint a cobalt landscape", "Render a portrait of a robot",
             "Design a wallpaper for my desktop", "  Create\n an\timage of snow", "Sketch a cat",
