@@ -208,6 +208,22 @@ def exercise(guest, proof, preview_path, preview_only):
         proof["stages"].append(observe(guest, "desktop-pointer", 24))
         proof["desktop_screenshot"] = str(guest.screenshot("desktop-pointer"))
     if preview_path:
+        import zlib
+
+        # ------------------------=
+        # FUNC: navigator_state
+        # DESC: Waits for a coherent native Navigator transition without pausing the guest.
+        # ------------------=
+        def navigator_state(predicate):
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                value = native.read(guest, "INFINITY_NAVIGATOR_DIAGNOSTIC_SNAPSHOT", 64)
+                assert value[:2] == (0x494e464e41563131, 1)
+                if predicate(value):
+                    return value
+                time.sleep(.2)
+            raise AssertionError(("Navigator transition timed out", value))
+
         # This private fixture's production screenshot places the Infinity
         # launcher at (221,720). The inherited 54%-dock helper targets Files.
         assert (guest.width, guest.height) == (1024, 768)
@@ -216,6 +232,33 @@ def exercise(guest, proof, preview_path, preview_only):
         guest.text("command")
         guest.key("ret")
         guest.wait(lambda s: s[4] == 5 and s[71] > 0, "Command Window opened", timeout=30)
+        parent = str(Path(preview_path).parent)
+        guest.text("navigator " + parent)
+        guest.key("ret")
+        state = navigator_state(lambda s: s[3] and s[14] == zlib.crc32(parent.encode()))
+        x, y, width, height = state[4:8]
+        scale = state[8]
+        # Shared files.main.list is right/top anchored at width-100,85 with
+        # size42x28. files.main.contents is left/top anchored at216,118.
+        # These are the packaged fixture's authored native screen bindings.
+        native.adaptive_click(guest, x + width - 79 * scale, y + 99 * scale)
+        state = navigator_state(lambda s: s[21] == 0)
+        assert state[22] == 0, "Expected newly navigated list at its origin"
+        visible_rows = max(0, (height - 208 * scale) // (34 * scale))
+        for row in range(2, min(state[15] + 2, visible_rows)):
+            native.adaptive_click(guest, x + 271 * scale,
+                                  y + (166 + row * 34) * scale, button="right")
+            state = navigator_state(lambda s: s[17] and s[16] == row)
+            if state[27] == zlib.crc32(preview_path.encode()):
+                break
+            guest.key("esc")
+            navigator_state(lambda s: not s[17])
+        else:
+            raise AssertionError("Saved Preview object was not in the bounded visible list")
+        assert any(state[28:30]), "Preview must target an actual stored object"
+        preview_object = list(state[28:30])
+        context_bounds = list(state[23:27])
+        context_path = guest.screenshot("preview-native-context")
         # The existing native preview default is centered at 800x560 at this
         # fixture's scale. The inset glass-side strip avoids title text, content,
         # cursor motion at mid-screen, and the command caret behind the sheet.
@@ -223,13 +266,18 @@ def exercise(guest, proof, preview_path, preview_only):
         h = min(560, guest.height - 48)
         roi = ((guest.width - w) // 2 + 8, (guest.height - h) // 2 + 85, 8, 100)
         before_path, before = pixels(guest, "before-preview", roi)
-        guest.command("preview " + preview_path)
+        # ContextAction::Preview is the second object action, using the real
+        # clamped menu geometry (6px inset and28px rows), not the CLI resolver.
+        mx, my, mw, mh = context_bounds
+        native.adaptive_click(guest, mx + 70 * scale, my + 48 * scale)
+        navigator_state(lambda s: not s[17])
         time.sleep(1)
         opened_path, opened = pixels(guest, "preview-opened", roi)
         assert opened != before, "Preview must change actual overlay pixels"
         proof["stages"].append(observe(guest, "preview-idle", 0))
         after_path, after = pixels(guest, "preview-after-idle", roi)
         proof["preview"] = {"path": preview_path, "roi": list(roi),
+            "object_id_words": preview_object, "native_context_screenshot": str(context_path),
             "before_screenshot": str(before_path), "opened_screenshot": str(opened_path),
             "after_idle_screenshot": str(after_path),
             "changed_channel_bytes": sum(a != b for a, b in zip(opened, after)),

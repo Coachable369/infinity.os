@@ -93,8 +93,12 @@ def main():
     assert platform.system() == "Darwin" and platform.machine() == "arm64"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("baseline", "current"))
+    parser.add_argument("--label", help="New current-input evidence directory; preserved captures are never overwritten")
     args = parser.parse_args()
-    destination = WORK / (args.mode + "-inputs")
+    label = args.label or args.mode + "-inputs"
+    assert args.label is None or args.mode == "current"
+    assert label and len(label) <= 24 and all(c.isalnum() or c in "-_" for c in label)
+    destination = WORK / label
     assert not destination.exists(), "Preserved inputs must not be overwritten"
     if args.mode == "current":
         assert (WORK / "baseline-inputs/receipt.json").is_file(), "Preserve baseline before rebuilding"

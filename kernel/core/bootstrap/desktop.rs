@@ -86,9 +86,10 @@ impl DisplayDevice {
 // DESC: Schedules a bounded header repaint on the UI thread while generation is visible.
 // ------------------=
 pub fn thinking_animation_tick(visible: bool) -> bool {
-    let mut active = visible && crate::runtime::ai::with_ai_runtime(|ai|
+    let generating = visible && crate::runtime::ai::with_ai_runtime(|ai|
         ai.chat.enabled() && !ai.chat.minimized()
         && ai.chat.generation_state == crate::runtime::ai::chat::GenerationState::Running);
+    let mut active = generating;
     #[cfg(target_os="none")]
     { active |= visible && matches!(crate::runtime::ai::voice_conversation::state().0,
         crate::runtime::ai::voice_conversation::State::Listening
@@ -104,8 +105,9 @@ pub fn thinking_animation_tick(visible: bool) -> bool {
             crate::ui::ai_widget::update_meter(crate::drivers::audio::take_meter_peak());
             if !active { crate::ui::ai_widget::clear_meter(); }
         }
-        THINKING_HEADER_DIRTY |= changed;
-        changed
+        let repaint = animation.update_visuals(changed, generating, crate::ui::ai_widget::meter());
+        THINKING_HEADER_DIRTY |= repaint;
+        repaint
     }
 }
 

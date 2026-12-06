@@ -28,12 +28,25 @@ frames cannot lose that hint. The following ordinary scene uses normal blur.
 Input events, service cadence, audio, artwork and saved appearance preferences
 are unchanged.
 
+Installed observation exposed a second cause: the AI indicator's unchanged,
+zero-input Starting/Listening state still requested thirty paints per second.
+Sampling now remains on its existing clock, while a separate visual-state
+decision requests paint only for actual activity or lifecycle transitions.
+Loading orbits, generation, meter activity/decay and one final glow cleanup
+retain their damage. Deferred legitimate damage survives silent sampling ticks.
+The existing voice poll still publishes phase/status transitions independently.
+
 ## Verification
 
 - `./build-kit run sh tools/desktop-repaint-test.sh`: nine input-batching checks,
   production overlay pixels with default 88% opacity/4-pixel blur and no blur,
   one-shot damage, underlying changes, movement, dismissal and cache ownership.
   Manifest: `builds/manifests/20261206T090223144711Z-18935.json`.
+- The final focused pass also includes six animation checks, including 120
+  unchanged zero-meter sampling ticks with no repaint request, activity/decay,
+  loading/generation and deferred cleanup. All fifteen state tests and the
+  production glass/cache pixel contracts passed.
+  Manifest: `builds/manifests/20261206T094353189548Z-24129.json`.
 - Across 120 unchanged overlay publications, no additional damage or paint work
   is submitted. Across 120 independent widget revisions, the production retained
   application surface paints once while still compositing the current backdrop.
@@ -48,7 +61,48 @@ are unchanged.
   native object matches the preserved baseline. Concurrent Bonsai native changes
   are recorded separately in the input receipt; desktop observations do not run inference.
 
-Installed pointer timing, remaining application blur behavior, and installer
-delivery remain pending. Host pixel checks are not evidence of VirtualBox frame
-rate or installed latency. Private observations use a cloned disk and retain its
-existing loader; they do not prove a fresh installation or new firmware behavior.
+## Installed observations
+
+Manifest `builds/manifests/20261206T093201139217Z-22471.json` contains the initial
+updated and baseline Preview runs. Both authenticate without ISO media and
+deliver all 24 Preview pointer movements. The updated glass retains blurred
+Navigator content; the baseline has already accumulated to an opaque appearance
+by the first capture. Both subsequent six-second captures remain stable across
+the full 800x560 Preview rectangle. The saved BMP is an old black fixture, not an
+image-generation acceptance sample.
+
+That initial comparison did not establish a performance gain: the updated
+Preview still presented 182 frames in six seconds (median 28.27 ms) versus 187
+(16.14 ms) before, because correct blur reconstruction exposed the cost of the
+unchanged AI indicator frames. The visual-activity followup above addresses that
+observed remaining work. The final installed recheck passed after a successful
+ARM compile (`20261206T094434392132Z-24288`).
+
+Final installed manifest: `builds/manifests/20261206T094717288094Z-24598.json`.
+Results and captures: `builds/validation/desktop-repaint-dec06/after-settled/`.
+
+| Preview scene measurement | Original baseline | Final updated renderer |
+| --- | ---: | ---: |
+| Completed idle frames in six seconds | 187 | 6 |
+| Idle frame median / p95 | 16.14 / 24.01 ms | 0.499 / 1.005 ms |
+| Pointer frame median / p95 | 25.63 / 29.23 ms | 0.113 / 0.497 ms |
+| Observed pointer transitions | 24 of 24 | 24 of 24 |
+
+The full 800x560 Preview rectangle has zero changed channel bytes between the
+final opened and idle captures. Visual review confirms the same restored glass
+substrate, with the AI header still displaying Preparing. The six remaining
+idle frames service the ordinary clock updates. These are rendering durations,
+not end-to-end mouse latency. Final ISO packaging is pending.
+
+Initial bare desktop frame medians were effectively unchanged (0.49 ms idle,
+0.039 ms pointer). Host submission-to-observation intervals include QMP transport
+and polling and do not establish native mouse latency. Earlier setup failures
+were preserved separately; the final helper selects the saved object through
+typed Navigator state and its native Preview action. The old direct `preview`
+command is missing from the command registry and is not used as acceptance.
+
+Host pixel checks are not evidence of VirtualBox frame rate or installed latency.
+Private observations use a cloned disk and retain its existing loader; they do
+not prove a fresh installation or new firmware behavior. Generic partial blur
+optimization across arbitrary overlapping application layers remains outside
+this change; correctness requires reconstructing intersecting Preview glass.
