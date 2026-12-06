@@ -97,7 +97,17 @@ of fast generation or installed-session file visibility.
 
 ## Packaging and outstanding work
 
-Updated ARM packaging is in progress. Until its completion receipt is recorded,
-the previous canonical ISO must not be presented as containing these changes.
-Full release parity, x86 installed acceptance, real-camera verification and
-end-to-end concurrent generation remain open.
+Incremental ARM packaging passed using `./build-kit package-aarch64 --build-only`.
+
+- Code commit: `843de28b` (with implementation commit `2ecaedeb`); pushed to `mainline`.
+- ISO: `/opt/codebase/infinity.os/builds/InfinityOS-aarch64.iso`.
+- Size: 23,555,622,912 bytes (21.938 GiB).
+- Manifest: `builds/manifests/20261206T015823485830Z-94608.json`.
+- Log: `builds/desktop-ai-arm-final.log`.
+- Both installed and live ARM kernels were rebuilt. Packaging skipped release tests and checksums; this is not a clean/full release or installed-system acceptance claim.
+- Existing authored Studio changes were preserved in the workspace and packaged, but left uncommitted as requested. The frozen audio assets and unrelated code edits were not changed by this work.
+
+Full release parity, an updated x86 ISO, installed guest interaction and image
+persistence, real-camera verification, exact dock-reference fidelity, and the
+requested tenfold Bonsai improvement remain open. The powered-off VM retains its
+existing disk; booting it without installing the new ISO will run the old system.
