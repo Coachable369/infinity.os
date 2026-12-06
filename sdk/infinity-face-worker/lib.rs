@@ -80,8 +80,8 @@ fn retry_login(c:&p::Control,e:&mut Enrollment,code:u32,attempt:usize)->bool {
         213=>E::LowContrast,214=>E::Blurred,216=>E::WrongPose,222=>E::UnusableLandmarks,
         _=>return false,
     };
-    if c.command!=p::LOGIN || !clock().is_ok_and(|now|e.retry_login_capture(error,attempt,now)) {return false;}
-    report(c,p::REJECTED,code,Some(e.state()));
+    if !matches!(c.command,p::LOGIN|p::VERIFY) || !clock().is_ok_and(|now|e.retry_login_capture(error,attempt,now)) {return false;}
+    report(c,if c.command==p::VERIFY {p::VERIFY_RETRY}else{p::REJECTED},code,Some(e.state()));
     true
 }
 struct Arena {used:usize}
@@ -188,7 +188,7 @@ unsafe fn work()->Result<(),u32> {
             let n=(data.len()-offset).min(4096);
             if call(p::TEMPLATE_READ,[initial.command_id,offset as u64,data.as_mut_ptr().add(offset) as u64,n as u64,0,0])!=n as i64 {return Err(113);}
         }
-        enrollment=Some(Enrollment::from_verified(binding(&initial),data,Policy{cosine:0.6,min_laplacian_variance:100},clock()?).map_err(|_|113u32)?);
+        enrollment=Some(Enrollment::from_verified(binding(&initial),data,infinity_face_core::SFACE_POLICY,clock()?).map_err(|_|113u32)?);
         for byte in data {core::ptr::write_volatile(byte,0);}
     }
     loop {
@@ -225,7 +225,7 @@ unsafe fn work()->Result<(),u32> {
         preview_paused=false;
         if c.command==p::BEGIN {
             let name=core::str::from_utf8(&c.name[..c.name_len as usize]).map_err(|_|107u32)?;
-            enrollment=Some(Enrollment::new(binding(&c),name,Policy {cosine:0.6,min_laplacian_variance:100},clock()?).map_err(|_|107u32)?);
+            enrollment=Some(Enrollment::new(binding(&c),name,infinity_face_core::SFACE_POLICY,clock()?).map_err(|_|107u32)?);
             report(&c,p::READY,0,enrollment.as_ref().map(Enrollment::state));continue;
         }
         let Some(e)=enrollment.as_mut() else {report(&c,p::FAILED,108,None);continue;};
@@ -237,7 +237,7 @@ unsafe fn work()->Result<(),u32> {
         if c.command==p::VERIFY {
             if let Err(error)=e.begin_verification(binding(&c),clock()?) {report(&c,p::FAILED,200+error as u32,Some(e.state()));continue;}
         }
-        let frames=if c.command==p::LOGIN {6}else if let State::Verifying(n)=e.state() {3u8.saturating_sub(n)}else{1};
+        let frames=if matches!(c.command,p::LOGIN|p::VERIFY) {6}else if let State::Verifying(n)=e.state() {3u8.saturating_sub(n)}else{1};
         for attempt in 0..frames {
             report(&c,p::PROCESSING,0,Some(e.state()));
             let (length,sequence,captured)=match capture::photo(c.command_id,encoded,&mut stream,c.command==p::LOGIN) {
@@ -281,7 +281,7 @@ unsafe fn work()->Result<(),u32> {
                     }
                     report(&c,match state {State::ReadyToVerify=>p::REVIEW,State::Verified=>p::PASSED,State::Verifying(_)=>p::VERIFYING,_=>p::READY},0,Some(state));
                     if state==State::Verified {break;}
-                    if c.command==p::LOGIN && attempt+1==frames {
+                    if matches!(c.command,p::LOGIN|p::VERIFY) && attempt+1==frames {
                         report(&c,p::FAILED,221,Some(state));break;
                     }
                 },

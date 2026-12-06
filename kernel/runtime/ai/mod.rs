@@ -557,7 +557,7 @@ impl AiRuntime {
         let mut route = IntentRouter::route(&mut self.instruction_mapping, &request);
         // Specialist selections are entry points to the existing authorized
         // services, never aliases for the small canned conversation model.
-        if origin == RequestOrigin::DesktopChat && matches!(route, RequestRoute::Inference(_))
+        if matches!(origin,RequestOrigin::DesktopChat|RequestOrigin::Voice) && matches!(route, RequestRoute::Inference(_))
             && image_request::explicit(input) {
             let image = image_intent::AdmittedRequest::explicit(request.owner, self.hermes_session,
                 request.correlation_id, image_intent::Surface::Widget, input)

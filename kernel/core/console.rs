@@ -15148,8 +15148,15 @@ fn poll_native_ai_inner() {
         let (changed, action)=crate::runtime::ai::with_ai_runtime(|ai|
             ai.poll_children(runtime.current_user.0,runtime.current_session.0,desktop_allowed,now));
         if let Some((slot,id,command))=action {
-            let outcome=runtime.dispatch_ai_control(command);
-            crate::runtime::ai::with_ai_runtime(|ai|ai.child_action_result(slot,id,command,outcome,now));
+            if command==crate::runtime::ai::control::Command::ImageGenerate {
+                let request=crate::runtime::ai::with_ai_runtime(|ai|ai.take_child_image(slot,id));
+                let outcome=request.ok_or(crate::runtime::ai::image_service::Error::Denied)
+                    .and_then(|request|runtime.submit_admitted_image_result(request));
+                crate::runtime::ai::with_ai_runtime(|ai|ai.child_image_result(slot,id,outcome,now));
+            } else {
+                let outcome=runtime.dispatch_ai_control(command);
+                crate::runtime::ai::with_ai_runtime(|ai|ai.child_action_result(slot,id,command,outcome,now));
+            }
         }
         if changed||action.is_some(){runtime.redraw();}
     } }
@@ -15472,7 +15479,8 @@ pub fn ui_animation_tick(defer_decoration: bool) -> bool {
         crate::ui::drop_compass::publish(compass);
         if compass_changed {runtime.redraw();}
         let pin_changed=crate::ui::desktop_polish::advance_pin(crate::ui::performance::monotonic_ns().unwrap_or(0)/1_000_000);
-        let effects_changed=runtime.advance_desktop_effects() || drag_changed || pin_changed;
+        let dock_changed=crate::ui::desktop_polish::advance_dock(crate::ui::performance::monotonic_ns().unwrap_or(0)/1_000_000,runtime.spatial.state.reduced_motion);
+        let effects_changed=runtime.advance_desktop_effects() || drag_changed || pin_changed || dock_changed;
         let mut widget_changed=false;
         #[cfg(any(target_arch="x86_64",target_arch="aarch64"))]
         if runtime.mode==ConsoleMode::Desktop && !defer_decoration {

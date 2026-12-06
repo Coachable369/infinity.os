@@ -35,6 +35,10 @@ pub enum Error {
 /// adapter. They are not published false-accept or security guarantees.
 #[derive(Clone, Copy)]
 pub struct Policy { pub cosine: f32, pub min_laplacian_variance: u32 }
+/// Pinned SFace adapter calibration from OpenCV Zoo's reference matcher (cosine).
+/// Retains quality checks and three independent frames matching every enrolled view.
+/// This reference operating point is not a claimed device-specific false-accept rate.
+pub const SFACE_POLICY:Policy=Policy{cosine:0.363,min_laplacian_variance:100};
 
 /// Binding is generated and checked by the trusted orchestrator, never a website
 /// or arbitrary app. A separate capture lease is required for verification.

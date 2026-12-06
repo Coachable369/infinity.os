@@ -73,9 +73,47 @@ pub fn bound_scene(role:u8) -> Option<u8> {
 // DESC: Resolves visible dock bindings in authored stacking order, sharing image bounds with native painting.
 // ------------------=
 pub fn dock_hit(point: Point, width: usize, height: usize) -> Option<usize> {
-    let scene = dock_scene()?;
-    let t = template()?;
-    dock_hit_in(t,scene,point,width,height)
+    let (slots,count)=super::app_launcher::shortcuts::current().slots();
+    slots[..count].iter().copied().find(|&slot|dock_item_bounds(slot,width,height).is_some_and(|r|r.contains(point)))
+}
+
+// ------------------------=
+// FUNC: dock_frame
+// DESC: Expands the authored dock by twenty percent, retaining its center and bottom with bounded room for added apps.
+// ------------------=
+pub fn dock_frame(width:usize,height:usize)->Rect {
+    let scale=if width>=2560 && height>=1440 {2}else{1};
+    let base=dock_scene().and_then(|scene|element(scene,72)).map(|e|scale_template_rect(e.frame,width,height));
+    let (x,y,w,h)=base.map(|r|(r.left,r.top,r.width,r.height))
+        .unwrap_or((width*23/100,height.saturating_sub(82*scale),width*54/100,72*scale));
+    let (_,count)=super::app_launcher::shortcuts::current().slots();
+    let nw=(w*6/5*count/8).min(width.saturating_sub(24*scale));
+    // Keep the reference silhouette on wide screens rather than flattening the glass.
+    let nh=(h*6/5).max(w*6/5*11/100).min(height/5);
+    Rect{x:(x+w/2).saturating_sub(nw/2).min(width.saturating_sub(nw)) as i32,
+        y:(y+h).saturating_sub(nh).min(height.saturating_sub(nh)) as i32,width:nw as u32,height:nh as u32}
+}
+// ------------------------=
+// FUNC: dock_item_bounds
+// DESC: Shares compact unanimated icon centers with hit testing, drops and the production painter.
+// ------------------=
+pub fn dock_item_bounds(slot:usize,width:usize,height:usize)->Option<Rect> {
+    let (slots,count)=super::app_launcher::shortcuts::current().slots();
+    let index=slots[..count].iter().position(|&s|s==slot)?;
+    let panel=dock_frame(width,height);
+    let cell=panel.width as usize/count;
+    let size=(panel.height as usize*46/72).min(cell*72/100).max(1);
+    Some(Rect{x:panel.x+(cell*index+(cell-size)/2) as i32,
+        y:panel.y+(panel.height as usize-size) as i32/2,width:size as u32,height:size as u32})
+}
+// ------------------------=
+// FUNC: dock_drop
+// DESC: Distinguishes replacement on an icon from addition in gaps or the bounded end margins.
+// ------------------=
+pub fn dock_drop(point:Point,width:usize,height:usize)->Option<Option<usize>> {
+    if let Some(slot)=dock_hit(point,width,height) {return (slot!=0 && slot!=7).then_some(Some(slot));}
+    let p=dock_frame(width,height);
+    Rect{x:p.x-16,y:p.y,width:p.width+32,height:p.height}.contains(point).then_some(None)
 }
 
 // ------------------------=
@@ -83,6 +121,7 @@ pub fn dock_hit(point: Point, width: usize, height: usize) -> Option<usize> {
 // DESC: Includes all visible authored layers in damage restoration when a user moves dock items outside their original panel.
 // ------------------=
 pub fn scene_bounds(scene:u8,width:usize,height:usize)->Rect {
+    if Some(scene)==dock_scene() {return dock_frame(width,height);}
     let Some(t)=template() else{return Rect::default();};
     scene_bounds_in(t,scene,width,height)
 }
@@ -112,6 +151,10 @@ pub fn dock_hit_in(t: InstallerTemplate<'_>, scene:u8, point:Point, width:usize,
 // DESC: Shares authored geometry between painting and hit targets, excluding hidden and transparent controls.
 // ------------------=
 pub fn bounds(scene:u8,role:u8,width:usize,height:usize)->Option<Rect> {
+    if Some(scene)==dock_scene() {
+        if role==72 {return Some(dock_frame(width,height));}
+        if (73..=80).contains(&role) {return dock_item_bounds((role-73) as usize,width,height);}
+    }
     let e=element(scene,role)?;
     if e.hidden||e.opacity==0{return None;}
     Some(if scene == 2 { overview_layer(e,width,height,None) } else { mapped(e,width,height,None) })

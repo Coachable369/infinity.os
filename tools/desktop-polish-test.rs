@@ -1,4 +1,12 @@
 #![allow(dead_code)]
+#[path="../kernel/ui/app_launcher.rs"] pub mod app_launcher;
+#[path="../kernel/ui/window.rs"] pub mod window;
+#[path="../kernel/ui/trusted.rs"] mod trusted;
+#[path="../kernel/ui/app_assistant.rs"] mod app_assistant;
+#[path="../kernel/ui/widget_keyframes.rs"] pub mod widget_keyframes;
+#[path="../kernel/ui/text_editor.rs"] mod text_editor;
+#[path="../kernel/ui/text_input.rs"] pub mod text_input;
+mod ui {pub use crate::{app_launcher,geometry,window,widget_keyframes,text_input};}
 #[path="../kernel/ui/desktop_template.rs"] mod desktop_template;
 #[path="../kernel/ui/installer_template.rs"] mod installer_template;
 #[path="../kernel/ui/installer_layout.rs"] mod installer_layout;
@@ -7,7 +15,7 @@
 #[path = "../kernel/ui/desktop_polish.rs"]
 mod desktop_polish;
 #[path = "../kernel/ui/geometry.rs"]
-mod geometry;
+pub mod geometry;
 
 // ------------------------=
 // FUNC: normalized
@@ -34,61 +42,15 @@ fn exposes_exactly_ten_polishes() {
 #[test]
 fn hover_targets_respect_shell_geometry_and_gutters() {
     let (width, height) = (1920usize, 1080usize);
-    assert_eq!(
-        desktop_polish::target(width, height, normalized(40, width), normalized(18, height)),
-        desktop_polish::HoverTarget::Brand
-    );
-    assert_eq!(
-        desktop_polish::target(
-            width,
-            height,
-            normalized(width*400/1000, width),
-            normalized(18, height)
-        ),
-        desktop_polish::HoverTarget::Help
-    );
-    let status_left = width*714/1000;
-    assert_eq!(
-        desktop_polish::target(
-            width,
-            height,
-            normalized(status_left + 16, width),
-            normalized(18, height),
-        ),
-        desktop_polish::HoverTarget::Status(0)
-    );
-    assert_eq!(
-        desktop_polish::target(
-            width,
-            height,
-            normalized(width - 54, width),
-            normalized(18, height)
-        ),
-        desktop_polish::HoverTarget::Clock
-    );
-    let dock_width = width * 54 / 100;
-    let dock_left = (width - dock_width) / 2;
-    let gap = dock_width / desktop_polish::DOCK_ITEMS;
-    let dock_top = height - 82;
-    let first_icon_left = dock_left + gap / 2;
-    assert_eq!(
-        desktop_polish::target(
-            width,
-            height,
-            normalized(first_icon_left + 20, width),
-            normalized(dock_top + 24, height),
-        ),
-        desktop_polish::HoverTarget::Dock(0)
-    );
-    assert_eq!(
-        desktop_polish::target(
-            width,
-            height,
-            normalized(first_icon_left + 75, width),
-            normalized(dock_top + 24, height),
-        ),
-        desktop_polish::HoverTarget::None
-    );
+    for (role,target) in [(49,desktop_polish::HoverTarget::Brand),(50,desktop_polish::HoverTarget::Help),(53,desktop_polish::HoverTarget::Status(0)),(52,desktop_polish::HoverTarget::Clock)] {
+        let region=desktop_template::bounds(1,role,width,height).unwrap();
+        assert_eq!(desktop_polish::target(width,height,normalized((region.x+region.width as i32/2) as usize,width),normalized((region.y+region.height as i32/2) as usize,height)),target);
+    }
+    let first=desktop_template::dock_item_bounds(0,width,height).unwrap();
+    let second=desktop_template::dock_item_bounds(1,width,height).unwrap();
+    let middle=first.y+first.height as i32/2;
+    assert_eq!(desktop_polish::target(width,height,normalized((first.x+first.width as i32/2) as usize,width),normalized(middle as usize,height)),desktop_polish::HoverTarget::Dock(0));
+    assert_eq!(desktop_polish::target(width,height,normalized(((first.right()+second.x)/2) as usize,width),normalized(middle as usize,height)),desktop_polish::HoverTarget::None);
 }
 
 // ------------------------=

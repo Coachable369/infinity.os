@@ -1,4 +1,12 @@
 #![allow(dead_code)]
+#[path="../kernel/ui/app_launcher.rs"] pub mod app_launcher;
+#[path="../kernel/ui/window.rs"] pub mod window;
+#[path="../kernel/ui/trusted.rs"] mod trusted;
+#[path="../kernel/ui/app_assistant.rs"] mod app_assistant;
+#[path="../kernel/ui/widget_keyframes.rs"] pub mod widget_keyframes;
+#[path="../kernel/ui/text_editor.rs"] mod text_editor;
+#[path="../kernel/ui/text_input.rs"] pub mod text_input;
+mod ui {pub use crate::{app_launcher,geometry,window,widget_keyframes,text_input};}
 #[path="../kernel/ui/desktop_template.rs"] mod desktop_template;
 #[path="../kernel/ui/installer_template.rs"] mod installer_template;
 #[path="../kernel/ui/installer_layout.rs"] mod installer_layout;
@@ -6,7 +14,7 @@
 #[path = "../kernel/ui/desktop_widgets.rs"]
 mod desktop_widgets;
 #[path = "../kernel/ui/geometry.rs"]
-mod geometry;
+pub mod geometry;
 use desktop_widgets::State;
 use geometry::Point;
 // ------------------------=

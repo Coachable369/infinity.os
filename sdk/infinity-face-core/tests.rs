@@ -247,3 +247,22 @@ fn interrupted_verification_requires_three_new_matches() {
     assert_eq!(e.observe(&frame,2000),Err(Error::MultipleFaces));
     assert_eq!(e.state(),State::Verifying(0));
 }
+
+// ------------------------=
+// FUNC: sface_calibration_requires_all_views_and_three_fresh_matches
+// DESC: Exercises the reference SFace operating point without bypassing leases, all-view matching, consecutive frames or mismatch exhaustion.
+// ------------------=
+#[test]
+fn sface_calibration_requires_all_views_and_three_fresh_matches() {
+    assert_eq!(SFACE_POLICY.cosine,0.363);
+    let mut e=Enrollment::new(binding(1),"Reference policy",SFACE_POLICY,0).unwrap();collect(&mut e);
+    e.begin_verification(binding(2),1500).unwrap();let crop=pixels();let mut v=vector(1);v[0]=0.5;v[1]=0.8660254;
+    for i in 0..3 {
+        let now=2000+i*500;
+        assert_eq!(e.observe(&observation(2,4+i,now,Pose::Front,&crop,&v),now),Ok(if i==2 {State::Verified}else{State::Verifying(i as u8+1)}));
+    }
+    let mut rejected=Enrollment::new(binding(1),"Negative",SFACE_POLICY,0).unwrap();collect(&mut rejected);rejected.begin_verification(binding(2),1500).unwrap();
+    let different=vector(1);
+    for i in 0..3 {let now=2000+i*500;assert_eq!(rejected.observe(&observation(2,4+i,now,Pose::Front,&crop,&different),now),Err(if i==2 {Error::AttemptsExhausted}else{Error::NoMatch}));}
+    assert_eq!(rejected.state(),State::Failed);
+}

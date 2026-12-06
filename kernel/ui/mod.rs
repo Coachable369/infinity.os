@@ -173,3 +173,5 @@ pub mod command_terminal_paint;
 pub mod terminal_vt;
 
 pub mod weather_forecast;
+
+pub mod dock_material;

@@ -198,6 +198,9 @@ impl DisplayDevice {
             crate::ui::desktop_template::template()
         } else {InstallerTemplate::parse_desktop(bytes).ok()};
         let Some(template)=template else{return false;};
+        if Some(scene)==crate::ui::desktop_template::dock_scene() && template.elements(scene).is_some_and(|mut es|es.any(|e|e.role==72)) {
+            self.native_dock(self.ui_scale(),false);return true;
+        }
         let Some(count)=template.element_count(scene) else{return false;};
         for i in 0..count {
             let Some(mut e)=template.layer_at(scene,i) else{return false;};

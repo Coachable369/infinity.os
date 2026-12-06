@@ -65,6 +65,60 @@ pub fn pin_light(slot:usize)->usize {
     if slot==PIN_SLOT.load(Ordering::Relaxed) {PIN_LIGHT.load(Ordering::Relaxed)} else {0}
 }
 
+static mut MOTION: DockMotion = DockMotion::new();
+#[derive(Clone,Copy)]
+pub struct DockMotion { from:[u16;16], levels:[u16;16], target:Option<usize>, start:u64, reduced:bool }
+impl DockMotion {
+    // ------------------------=
+    // FUNC: new
+    // DESC: Starts the dock at its steady reference size with no queued animation.
+    // ------------------=
+    pub const fn new()->Self {Self{from:[0;16],levels:[0;16],target:None,start:0,reduced:false}}
+    // ------------------------=
+    // FUNC: advance
+    // DESC: Smoothly retargets magnification from current pixels and stops requesting damage at rest.
+    // ------------------=
+    pub fn advance(&mut self,target:Option<usize>,now:u64,reduced:bool,slots:&[usize])->bool {
+        let old=self.levels;
+        if reduced {self.from=[0;16];self.levels=[0;16];self.target=target;self.reduced=true;self.start=now;return old!=self.levels;}
+        if self.target!=target || self.reduced!=reduced {self.from=self.levels;self.start=now;self.target=target;self.reduced=reduced;}
+        let t=now.saturating_sub(self.start).min(180) as i64;
+        let ease=t*t*(540-2*t)*65536/(180*180*180);
+        let active=target.and_then(|s|slots.iter().position(|&i|i==s));
+        for slot in 0..16 {
+            let distance=active.zip(slots.iter().position(|&i|i==slot)).map(|(a,b)|a.abs_diff(b));
+            let end=if reduced {0}else{match distance {Some(0)=>256,Some(1)=>102,_=>0}};
+            self.levels[slot]=(i64::from(self.from[slot])+(end-i64::from(self.from[slot]))*ease/65536) as u16;
+        }
+        old!=self.levels
+    }
+    // ------------------------=
+    // FUNC: rect
+    // DESC: Enlarges the icon around its center and lifts it within the dock without changing its input target.
+    // ------------------=
+    pub fn rect(&self,slot:usize,r:Rect)->Rect {
+        let level=u32::from(*self.levels.get(slot).unwrap_or(&0));
+        let grow=r.width*level/1024;let lift=r.height*level*6/(256*55);
+        Rect{x:r.x-grow as i32/2,y:r.y-grow as i32/2-lift as i32,width:r.width+grow,height:r.height+grow}
+    }
+}
+// ------------------------=
+// FUNC: advance_dock
+// DESC: Samples only dock hover state on the existing UI frame clock, respecting reduced motion.
+// ------------------=
+pub fn advance_dock(now:u64,reduced:bool)->bool {
+    let target=match current(){HoverTarget::Dock(i)=>Some(i),_=>None};
+    let (slots,n)=super::app_launcher::shortcuts::current().slots();
+    let changed=unsafe {(&mut *(&raw mut MOTION)).advance(target,now,reduced,&slots[..n])};
+    if changed {DOCK_DIRTY.store(true,Ordering::Relaxed);}
+    changed
+}
+// ------------------------=
+// FUNC: dock_icon_rect
+// DESC: Reads the UI-thread-owned dock keyframe for the native painter.
+// ------------------=
+pub fn dock_icon_rect(slot:usize,r:Rect)->Rect {unsafe {(&*(&raw const MOTION)).rect(slot,r)}}
+
 // ------------------------=
 // FUNC: take_dock_damage
 // DESC: Repaints the app bar and its caption on hover transitions and pin changes.
@@ -107,7 +161,7 @@ const fn decode(value: usize) -> HoverTarget {
         HELP => HoverTarget::Help,
         CLOCK => HoverTarget::Clock,
         value if value >= STATUS_BASE && value < CLOCK => HoverTarget::Status(value - STATUS_BASE),
-        value if value >= DOCK_BASE && value < DOCK_BASE + DOCK_ITEMS => {
+        value if value >= DOCK_BASE && value < DOCK_BASE + super::app_launcher::shortcuts::DOCK_CAPACITY => {
             HoverTarget::Dock(value - DOCK_BASE)
         }
         _ => HoverTarget::None,
@@ -119,11 +173,6 @@ const fn decode(value: usize) -> HoverTarget {
 // DESC: Resolves only shell-chrome hover regions, leaving empty gutters and application content untouched.
 // ------------------=
 pub fn target(width: usize, height: usize, normalized_x: i32, normalized_y: i32) -> HoverTarget {
-    let scale = if width >= 2560 && height >= 1440 {
-        2
-    } else {
-        1
-    };
     let point = Point {
         x: width as i32 * normalized_x.clamp(0, 1000) / 1000,
         y: height as i32 * normalized_y.clamp(0, 1000) / 1000,
@@ -132,29 +181,7 @@ pub fn target(width: usize, height: usize, normalized_x: i32, normalized_y: i32)
         return match role {49=>HoverTarget::Brand,50=>HoverTarget::Help,52=>HoverTarget::Clock,
             53..=59=>HoverTarget::Status(usize::from(role-53)),_=>HoverTarget::None};
     }
-    if super::desktop_template::dock_scene().is_some() {
-        return super::desktop_template::dock_hit(point,width,height)
-            .map(HoverTarget::Dock).unwrap_or(HoverTarget::None);
-    }
-    let dock_width = width * 54 / 100;
-    let dock_height = 72 * scale;
-    let dock_left = width.saturating_sub(dock_width) / 2;
-    let dock_top = height.saturating_sub(dock_height + 10 * scale);
-    let gap = dock_width / DOCK_ITEMS;
-    let icon_size = 46 * scale;
-    for index in 0..DOCK_ITEMS {
-        let icon_left = dock_left + gap / 2 + index * gap;
-        if (Rect {
-            x: icon_left.saturating_sub(5 * scale) as i32,
-            y: (dock_top + 4 * scale) as i32,
-            width: icon_size.saturating_add(10 * scale) as u32,
-            height: icon_size.saturating_add(16 * scale) as u32,
-        })
-        .contains(point)
-        {
-            return HoverTarget::Dock(index);
-        }
-    }
+    if let Some(index)=super::desktop_template::dock_hit(point,width,height) {return HoverTarget::Dock(index);}
     HoverTarget::None
 }
 

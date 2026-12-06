@@ -20,6 +20,10 @@ enum SoftwarePlan {
 }
 struct Job {
     software: Option<SoftwarePlan>,
+    image_request: Option<super::image_intent::AdmittedRequest>,
+    image_authorized: bool,
+    image_deadline: Option<u64>,
+    image_job: Option<(super::image_service::Actor,u64)>,
     id: u64,
     handle: Option<ContextHandle>,
     engine: Option<usize>,
@@ -40,6 +44,10 @@ impl Job {
     const fn new() -> Self {
         Self {
             software: None,
+            image_request: None,
+            image_authorized: false,
+            image_deadline: None,
+            image_job: None,
             id: 0,
             handle: None,
             engine: None,
@@ -109,6 +117,9 @@ impl Children {
     // ------------------=
     fn release(&mut self, index: usize) {
         let job = &mut self.jobs[index];
+        if let Some((actor,id))=job.image_job.take() {let _=super::image_service::cancel(actor,id);}
+        if let Some(request)=job.image_request.as_mut() {request.request.fill(0);}
+        job.image_request=None;job.image_authorized=false;
         if let Some(e) = job.engine.take() {
             if let Some((_, engine)) = &mut self.engines[e] {
                 engine.clear_conversation();
@@ -297,12 +308,16 @@ impl AiRuntime {
             .split(|b| !b.is_ascii_alphabetic())
             .any(|word| names.iter().any(|name| word.eq_ignore_ascii_case(name)));
         let authority = InferenceRequest::admit(&request, route).filter(|_| scoped);
-        let command = if let RequestRoute::Control(command) = route {
+        let image = matches!(route,RequestRoute::Inference(_)) && super::image_request::explicit(task);
+        let command = if image {Some(Command::ImageGenerate)} else if let RequestRoute::Control(command) = route {
             Some(command)
         } else {
             None
         };
-        let model = self.chat.selected_model();
+        let image_request=if image {Some(super::image_intent::AdmittedRequest::explicit(self.chat_owner,
+            self.hermes_session,request.correlation_id,super::image_intent::Surface::Widget,task)
+            .map_err(|_|b"The image request has no valid session.".as_slice())?)} else {None};
+        let model = self.chat.communication_model();
         let mut unclear_name = None;
         let create = crate::ui::app_assistant::editor_compile_intent::create_application(task);
         let engine = if !create && command.is_none() {
@@ -380,6 +395,7 @@ impl AiRuntime {
         job.authority = authority;
         job.prompt[..task.len()].copy_from_slice(task);
         job.prompt_len = task.len();
+        job.image_request=image_request;
         if create {
             job.software = Some(SoftwarePlan::Queued(origin));
         } else if let Some(command) = command {
@@ -474,6 +490,29 @@ impl AiRuntime {
                 return (true, None);
             }
         }
+        if (job.image_request.is_some() || job.image_job.is_some()) && job.image_deadline.is_none() {
+            job.image_deadline=Some(now.saturating_add(1_800_000_000_000));
+        }
+        if job.image_deadline.is_some_and(|end|now>=end) {
+            self.finish_child(i,false,Some(b"The image request reached its deadline. Please retry."),now);return (true,None);
+        }
+        if let Some((actor,id))=job.image_job {
+            match super::image_service::status(actor) {
+                Ok(snapshot) if snapshot.id==id => {
+                    let mut message=[0;256];
+                    let length=crate::ui::image_generation::message(crate::ui::image_generation::View{
+                        actor,job:Some(snapshot),error:None,visible:true},&mut message);
+                    if snapshot.phase.active() {
+                        let changed=job.result[..job.result_len]!=message[..length];
+                        job.result[..length].copy_from_slice(&message[..length]);job.result_len=length;
+                        return (changed,None);
+                    }
+                    self.finish_child(i,snapshot.phase==super::image_service::Phase::Complete,Some(&message[..length]),now);
+                }
+                _=>self.finish_child(i,false,Some(b"The image job is no longer available."),now),
+            }
+            return (true,None);
+        }
         match job.software {
             Some(SoftwarePlan::Queued(origin)) => {
                 if self.intelligence_goal.is_none() && self.app_owner.is_none()
@@ -503,6 +542,8 @@ impl AiRuntime {
             return (true, None);
         }
         if job.broker.pending() {
+            if job.image_request.is_some() && super::image_service::status(super::image_service::Actor{owner,session})
+                .is_ok_and(|snapshot|snapshot.phase.active()) {return (changed,None);}
             let policy = PolicyContext {
                 requester: owner,
                 owner: self.chat_owner,
@@ -510,7 +551,10 @@ impl AiRuntime {
                 desktop_allowed: allowed,
             };
             match job.broker.take(policy) {
-                Ok(Some(action)) => return (changed, Some((i, job.id, action.command))),
+                Ok(Some(action)) => {
+                    job.image_authorized=action.command==Command::ImageGenerate && job.image_request.is_some();
+                    return (changed, Some((i, job.id, action.command)));
+                }
                 _ => {
                     self.finish_child(i, false, Some(b"The action was denied."), now);
                     return (true, None);
@@ -626,6 +670,29 @@ impl AiRuntime {
         true
     }
 
+    // ------------------------=
+    // FUNC: take_child_image
+    // DESC: Transfers one original image request only after this child's broker authorized it for the current session.
+    // ------------------=
+    pub fn take_child_image(&mut self,slot:usize,id:u64)->Option<super::image_intent::AdmittedRequest> {
+        let job=self.children.jobs.get_mut(slot)?;
+        if job.id!=id || job.handle.is_none() || !job.image_authorized {return None;}
+        job.image_authorized=false;
+        let request=job.image_request.take()?;
+        (request.owner==self.chat_owner && request.session==self.hermes_session && self.chat.enabled()).then_some(request)
+    }
+    // ------------------------=
+    // FUNC: child_image_result
+    // DESC: Tracks the actual image job through durable completion, with cancellation owned by its child process.
+    // ------------------=
+    pub fn child_image_result(&mut self,slot:usize,id:u64,result:Result<u64,super::image_service::Error>,now:u64) {
+        let Some(job)=self.children.jobs.get_mut(slot).filter(|job|job.id==id&&job.handle.is_some()) else{return;};
+        let _=job.broker.finish(Command::ImageGenerate,result.is_ok());
+        match result {
+            Ok(image)=>job.image_job=Some((super::image_service::Actor{owner:self.chat_owner,session:self.hermes_session},image)),
+            Err(error)=>self.finish_child(slot,false,Some(crate::ui::image_generation::error_text(error)),now),
+        }
+    }
     // ------------------------=
     // FUNC: child_action_result
     // DESC: Associates the actual desktop dispatch outcome with its original still-live child.

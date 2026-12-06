@@ -25,6 +25,8 @@ pub const FAILED:u32=6;
 pub const CANCELLED:u32=7;
 pub const REJECTED:u32=8;
 pub const PREVIEW_PAUSED:u32=9;
+/// Bounded setup-only quality retry; terminal rejection remains distinct.
+pub const VERIFY_RETRY:u32=10;
 
 #[repr(C)]
 #[derive(Clone,Copy)]

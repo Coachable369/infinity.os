@@ -5,8 +5,12 @@ project_root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 vm_name=${1:-infinityos-4}
 . "$project_root/tools/select-install-iso.sh"
 iso_input=$(select_install_iso "$project_root" "${2:-}")
-memory_mb=${INFINITY_VM_MEMORY_MB:-22480}
-cpu_count=${INFINITY_VM_CPU_COUNT:-8}
+# Hermes, Bonsai and SDXL plus their separate workspaces reserve 23.1 GiB.
+# Leave room for the kernel, browser, native services and user applications.
+memory_mb=${INFINITY_VM_MEMORY_MB:-28672}
+# Keep the six accepted speech APs and ARM timer/BSP reservations intact,
+# while leaving processors for native image generation and coding.
+cpu_count=${INFINITY_VM_CPU_COUNT:-12}
 disk_size_mb=${INFINITY_VM_DISK_SIZE_MB:-}
 . "$project_root/tools/resolve-vboxmanage.sh"
 vboxmanage=

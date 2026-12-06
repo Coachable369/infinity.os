@@ -129,12 +129,15 @@ void fault(void) {
 #ifndef IMAGE_PROBE_SIZE
 #define IMAGE_PROBE_SIZE 1024
 #endif
+#ifndef IMAGE_PROBE_PROMPT
+#define IMAGE_PROBE_PROMPT "A lighthouse on a rocky coast at sunset, watercolor painting"
+#endif
 // ------------------------=
 // FUNC: prepare
 // DESC: Starts one real bounded image invocation after its preceding job has been retired.
 // ------------------=
 static void prepare(uint64_t id,uint64_t duration) {
-    static const char prompt[]="A lighthouse on a rocky coast at sunset, watercolor painting";
+    static const char prompt[]=IMAGE_PROBE_PROMPT;
     current_id=id;last_stage=99;last_step=99;
     require(image_prepare(id,prompt,sizeof(prompt)-1,42,IMAGE_PROBE_SIZE,IMAGE_PROBE_SIZE,now()+duration)==IMAGE_OK,10+id);
 }

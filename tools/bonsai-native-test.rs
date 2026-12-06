@@ -115,6 +115,18 @@ fn main() {
         assert_eq!(engine.acceptance_position(),(2,2));
         println!("Interrupted recurrent state, resumed generation and rewind replay passed.");
     }
+    if let Some(count)=option("--decode-count") {
+        let count=count.parse::<usize>().unwrap();assert!((1..=64).contains(&count));
+        let start=std::time::Instant::now();let mut timings=Vec::new();
+        for _ in 0..count {
+            let token_start=std::time::Instant::now();engine.begin(last).unwrap();
+            loop {match engine.step().unwrap() {
+                qwen::transformer::Progress::Working=>(),qwen::transformer::Progress::Token(value)=>{last=value;break;},other=>panic!("unexpected {other:?}"),
+            };assert!(start.elapsed().as_secs()<180);}
+            timings.push(token_start.elapsed().as_secs_f64());
+        }
+        println!("decode_tokens={count} decode_seconds={} tokens_per_second={} token_seconds={timings:?}",start.elapsed().as_secs_f64(),count as f64/start.elapsed().as_secs_f64());
+    }
     println!("Native forward completed in {:?}, argmax={last}; host evidence only.",began.elapsed());
 }
 

@@ -35,7 +35,14 @@ impl ConsoleRuntime {
             }
             return true;
         }
-        if !right_clicked || self.mode!=ConsoleMode::Desktop || !self.workplace_authorized(false) {return false;}
+        if !right_clicked || !matches!(self.mode,ConsoleMode::Desktop|ConsoleMode::AppLauncher|ConsoleMode::Settings) || !self.workplace_authorized(false) {return false;}
+        if let Some(slot)=crate::ui::desktop_template::dock_hit(p,self.system.framebuffer_width,self.system.framebuffer_height).filter(|&s|s!=0 && s!=7) {
+            menu=Menu::new();menu.open=true;menu.target=Target::Dock(slot);
+            menu.place(p.x,p.y,self.system.framebuffer_width,self.system.framebuffer_height,
+                SystemLayout::new(self.system.framebuffer_width,self.system.framebuffer_height).scale());
+            clipboard_menu::publish(menu);return true;
+        }
+        if self.mode!=ConsoleMode::Desktop {return false;}
         let target=if self.desktop_app==DesktopAppKind::TextEditor && self.editor_dialog==EditorDialog::None
             && self.editor_layout().body.contains(p) {Some(Target::Editor)} else {None};
         let target=target.or_else(||{
@@ -127,6 +134,11 @@ impl ConsoleRuntime {
         use clipboard_menu::Target;
         let mut menu=clipboard_menu::current();clipboard_menu::close();
         if !self.workplace_authorized(false) {return;}
+        if let Target::Dock(slot)=menu.target {
+            let mut state=crate::ui::app_launcher::shortcuts::current();
+            if row==0 && state.remove(slot) {crate::ui::app_launcher::shortcuts::publish(state);self.save_app_shortcuts();self.redraw();}
+            return;
+        }
         if menu.target == Target::Trash { self.open_personal_trash(row); return; }
         if row==6 {
             if menu.target==Target::Editor {self.clipboard_menu_key(ConsoleKey::Shortcut(b'C'));}
@@ -153,7 +165,7 @@ impl ConsoleRuntime {
                     if view.address_selected {browser_controller::search_text(self,&view.edit[..view.edit_length]);}
                 },
                 Target::Browser=>browser_controller::search_selection(self),
-                Target::Trash=>{},
+                Target::Trash|Target::Dock(_)=>{},
                 Target::Navigator=>{
                     if let Some(state)=crate::runtime::with_runtime(|r|r.file_navigator).flatten().filter(|n|n.editor_selected) {
                         browser_controller::search_text(self,state.editor_text.as_bytes());
@@ -164,7 +176,7 @@ impl ConsoleRuntime {
         }
         let Some(&key)=b"cxva".get(row) else{return;};
         match menu.target {
-            Target::Trash=>{},
+            Target::Trash|Target::Dock(_)=>{},
             Target::Editor=>{self.input_editor_tools(ConsoleKey::Shortcut(key));},
             Target::Navigator=>{self.input_file_navigator(ConsoleKey::Shortcut(key));},
             #[cfg(feature="native-browser")]

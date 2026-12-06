@@ -5,13 +5,15 @@ use crate::ui::geometry::Point;
 impl ConsoleRuntime {
     // ------------------------=
     // FUNC: pin_at_pointer
-    // DESC: Commits a launcher drop on one of the six customizable application slots.
+    // DESC: Replaces an icon or adds an app in a dock gap through the authenticated persistent layout.
     // ------------------=
     pub(super) fn pin_at_pointer(&mut self, entry:launcher::VisibleEntry) -> bool {
-        let crate::ui::desktop_polish::HoverTarget::Dock(slot) = crate::ui::desktop_polish::target(
-            self.system.framebuffer_width,self.system.framebuffer_height,self.pointer_x,self.pointer_y) else {return false;};
+        if self.current_session.is_zero() || self.current_user.is_zero() {return false;}
+        let point=Point{x:self.system.framebuffer_width as i32*self.pointer_x/1000,y:self.system.framebuffer_height as i32*self.pointer_y/1000};
+        let Some(target)=crate::ui::desktop_template::dock_drop(point,self.system.framebuffer_width,self.system.framebuffer_height) else{return false;};
         let mut state=shortcuts::current();
-        if !state.pin(slot,entry) {return false;}
+        let slot=if let Some(slot)=target {if !state.pin(slot,entry) {return false;} slot}
+            else {let Some(slot)=state.append(entry) else {state.drag=None;shortcuts::publish(state);shortcuts::cancel_launcher_drag();self.output.write_line(b"The dock is full. Replace or remove an icon first.");self.redraw();return true;};slot};
         state.drag=None;
         shortcuts::publish(state);
         shortcuts::cancel_launcher_drag();

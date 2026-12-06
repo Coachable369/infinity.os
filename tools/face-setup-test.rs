@@ -364,3 +364,23 @@ fn timeout_diagnostics_distinguish_preparation_analysis_and_session() {
     let mut setup=start();
     assert_eq!(setup.tick(240_100),Err(Error::Expired));assert_eq!(setup.stage(),Stage::Failed(111));
 }
+
+// ------------------------=
+// FUNC: setup_quality_retry_retains_pending_command
+// DESC: Distinguishes an automatic quality retry from a terminal rejection and never accepts early verification success.
+// ------------------=
+#[test]
+fn setup_quality_retry_retains_pending_command(){
+    let mut setup=start();
+    for n in 0..3 {let now=110+n*10;setup.capture(now).unwrap();deliver_photo(&mut setup,now+1,42);
+        setup.accept(p::Report::new(setup.control().command_id,if n==2{p::REVIEW}else{p::READY},0,n as u32+1,0),now+2).unwrap();}
+    setup.verify(150).unwrap();let id=setup.control().command_id;
+    setup.accept(p::Report::new(id,p::VERIFYING,0,3,1),151).unwrap();
+    setup.accept(p::Report::new(id,p::VERIFY_RETRY,214,3,0),152).unwrap();
+    assert!(setup.pending());assert_eq!(setup.stage(),Stage::Verifying(0));
+    assert_eq!(setup.accept(p::Report::new(id,p::VERIFY_RETRY,218,3,0),153),Err(Error::Protocol));
+    assert_eq!(setup.accept(p::Report::new(id,p::PASSED,0,3,3),154),Err(Error::Protocol));
+    setup.accept(p::Report::new(id,p::VERIFYING,0,3,1),155).unwrap();
+    setup.accept(p::Report::new(id,p::REJECTED,218,3,1),156).unwrap();
+    assert!(!setup.pending());assert_eq!(setup.stage(),Stage::Review);assert!(setup.enrollment().is_none());
+}

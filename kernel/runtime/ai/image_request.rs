@@ -18,7 +18,7 @@ pub fn explicit(input: &[u8]) -> bool {
     let mut text = normalized[..length].trim_ascii();
     for _ in 0..3 {
         let prefixes: &[&[u8]] = &[b"please ", b"can you ", b"could you ", b"would you ",
-            b"will you ", b"i want you to ", b"i need you to ", b"i'd like you to ", b"i would like you to "];
+            b"will you ", b"i would like to ", b"i'd like to ", b"i want you to ", b"i need you to ", b"i'd like you to ", b"i would like you to "];
         if let Some(prefix) = prefixes.iter().find(|p| text.starts_with(p)) { text = &text[prefix.len()..]; }
         else { break; }
     }
@@ -43,7 +43,7 @@ pub fn explicit(input: &[u8]) -> bool {
         if let Some(prefix) = modifiers.iter().find(|prefix| text.starts_with(prefix)) { text = &text[prefix.len()..]; }
         else { break; }
     }
-    let nouns: &[&[u8]] = &[b"image", b"picture", b"photo", b"photograph", b"illustration",
+    let nouns: &[&[u8]] = &[b"images", b"pictures", b"photos", b"illustrations", b"drawings", b"image", b"picture", b"photo", b"photograph", b"illustration",
         b"artwork", b"portrait", b"wallpaper", b"logo", b"painting", b"drawing", b"sketch"];
     nouns.iter().any(|noun| {
         if !text.starts_with(noun) || !text.get(noun.len()).is_some_and(|b| matches!(b, b' ' | b':')) { return false; }
@@ -65,7 +65,7 @@ mod tests {
             "I'd like you to make me a photo of a lake", "I want an illustration of a forest",
             "DRAW a sunset", "Please paint a cobalt landscape", "Render a portrait of a robot",
             "Design a wallpaper for my desktop", "  Create\n an\timage of snow", "Sketch a cat",
-            "Produce a photorealistic image of a horse", "Generate a cinematic 3D illustration of a city",
+            "Produce a photorealistic image of a horse", "I would like to generate an image of a cat riding a horse", "Generate some images of a lake", "Generate a cinematic 3D illustration of a city",
             "I'd love a digital picture of a forest", "Please illustrate a cat riding a horse"] {
             assert!(super::explicit(input.as_bytes()), "{input}");
         }

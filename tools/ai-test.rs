@@ -12,6 +12,8 @@ mod measured_speech_chunk;
 mod source_intent_tests;
 #[path = "image-intent-test.rs"]
 mod image_intent_tests;
+#[path = "ai-concurrency-test.rs"]
+mod ai_concurrency_tests;
 
 // ------------------------=
 // FUNC: output_text
@@ -829,6 +831,7 @@ fn desktop_chat() {
 // DESC: Runs the Milestone 6 host acceptance suite.
 // ------------------=
 fn main() {
+    if std::env::args().any(|arg|arg=="--concurrent-ingress-contract") {ai_concurrency_tests::contract();return;}
     if std::env::args().any(|arg|arg=="--widget-model-contract") {desktop_chat();return;}
     if std::env::args().any(|arg|arg=="--image-intent-contract"){image_intent_tests::contract();return;}
     if std::env::args().any(|arg|arg=="--image-intent-native"){app_native();return;}

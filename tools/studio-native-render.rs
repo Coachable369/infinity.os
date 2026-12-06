@@ -633,7 +633,7 @@ pub(crate) fn run()->Result<(),String> {
             _=>return Err(format!("Unknown native preview option {option}")),
         }
     }
-    if width==0 || height==0 || width>3840 || height>2160 || focus>2 {return Err("Preview viewport or focus exceeds native bounds".into());}
+    if width==0 || height==0 || width>3840 || height>2160 || focus>if kind==5 && screen==4 {16}else{2} {return Err("Preview viewport or focus exceeds native bounds".into());}
     if state.percent>100 || state.zone>11 || !(2..=4).contains(&state.date_focus) || state.date_part>4
         || state.expanded.is_some_and(|index|index>127) || state.scroll>10000 || state.control>255 || state.wave_level>1000
         || state.login_voice_stage>7 || state.login_voice_level>32767 || state.face_stage>4 {
@@ -677,6 +677,13 @@ pub(crate) fn run()->Result<(),String> {
     let background_data=read_bounded(&background,&root,128*1024*1024)?;
     if crate::ui::bitmap::RuntimeBitmap::parse(&background_data).is_none() {return Err("Invalid native preview background".into());}
     ASSETS.set(PreviewAssets{values,precision,background:background_data.clone(),template:bytes.clone()}).map_err(|_|"Preview process already initialized")?;
+    if kind==5 && screen==4 && focus<16 {
+        if let Some(r)=crate::ui::desktop_template::dock_item_bounds(focus,width,height) {
+            crate::ui::desktop_polish::publish(width,height,(r.x+r.width as i32/2)*1000/width as i32,(r.y+r.height as i32/2)*1000/height as i32);
+            crate::ui::desktop_polish::advance_dock(0,state.login_reduced);
+            crate::ui::desktop_polish::advance_dock(phase.unwrap_or(180),state.login_reduced);
+        }
+    }
     let rgba=if kind==13 {if screen>=12 || height!=48{return Err("Invalid application header".into())}render_application_title(width,height,screen)} else if kind==12 && screen==1 {render_carousel(width,height)} else if kind==12 {render_world_card(width,height,None)} else if kind==11 {if screen>3{return Err("Invalid world".into())} render_world_card(width,height,Some(screen as usize)) } else if kind==10 { render_file_preview(width,height,screen==1) } else if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_page(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };
     let output=output.ok_or("Missing output path")?;
     let parent=output.parent().ok_or("Output requires a parent directory")?.canonicalize().map_err(|error|error.to_string())?;

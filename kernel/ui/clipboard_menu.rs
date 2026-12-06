@@ -1,7 +1,7 @@
 //! Session-local native text context menu and clipboard viewer geometry.
 use crate::ui::geometry::{Point,Rect};
 #[derive(Clone,Copy,PartialEq,Eq)]
-pub enum Target {Editor,Browser,Address,Navigator,Trash}
+pub enum Target {Editor,Browser,Address,Navigator,Trash,Dock(usize)}
 pub const LABELS:[&[u8];7]=[b"Copy",b"Cut",b"Paste",b"Select all",b"See Clipboard",b"Search with Google",b"Remember selection"];
 #[derive(Clone,Copy)]
 pub struct Menu {
@@ -18,7 +18,7 @@ impl Menu {
     // DESC: Keeps pointer, keyboard and painted rows in agreement for each menu.
     // ------------------=
     pub fn labels(&self) -> &'static [&'static [u8]] {
-        if self.target == Target::Trash { &[b"Open Trash", b"Restore an item...", b"Empty Trash..."] } else { &LABELS }
+        if matches!(self.target,Target::Dock(_)) { &[b"Remove from Dock"] } else if self.target == Target::Trash { &[b"Open Trash", b"Restore an item...", b"Empty Trash..."] } else { &LABELS }
     }
     // ------------------------=
     // FUNC: new

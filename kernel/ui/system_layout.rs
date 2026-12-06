@@ -651,7 +651,6 @@ impl SystemLayout {
         let overview_top = self.height * 7 / 100;
         let overview_height = (330 * self.scale).min(self.height * 30 / 100);
         let ai_top = overview_top + overview_height + 20 * self.scale;
-        let dock_width = self.width * 54 / 100;
         let dock_height = 72 * self.scale;
         let dock_top = self.height.saturating_sub(dock_height + 10 * self.scale);
         let ai_height = dock_top.saturating_sub(ai_top + 20 * self.scale);
@@ -662,13 +661,7 @@ impl SystemLayout {
                 widget_width,
                 ai_top + ai_height - overview_top,
             ),
-            dock: crate::ui::desktop_template::dock_scene().map(|scene|
-                crate::ui::desktop_template::scene_bounds(scene,self.width,self.height)).unwrap_or(rect(
-                self.width.saturating_sub(dock_width) / 2,
-                dock_top,
-                dock_width,
-                dock_height,
-            )),
+            dock: crate::ui::desktop_template::dock_frame(self.width,self.height),
         }
     }
 
@@ -1331,21 +1324,7 @@ impl SystemLayout {
             return Some(DesktopTarget::HomeContent);
         }
 
-        if crate::ui::desktop_template::dock_scene().is_some() {
-            return crate::ui::desktop_template::dock_hit(point,self.width,self.height).map(DesktopTarget::Dock);
-        }
-        let dock_width = self.width * 54 / 100;
-        let dock_height = 72 * self.scale;
-        let dock_left = self.width.saturating_sub(dock_width) / 2;
-        let dock_top = self.height.saturating_sub(dock_height + 10 * self.scale);
-        if rect(dock_left, dock_top, dock_width, dock_height).contains(point) {
-            let icon_gap = dock_width / super::app_launcher::DESKTOP_DOCK_ENTRIES.len();
-            let relative = point.x.saturating_sub(dock_left as i32) as usize;
-            return Some(DesktopTarget::Dock(
-                (relative / icon_gap).min(super::app_launcher::DESKTOP_DOCK_ENTRIES.len() - 1),
-            ));
-        }
-        None
+        crate::ui::desktop_template::dock_hit(point,self.width,self.height).map(DesktopTarget::Dock)
     }
 
     // ------------------------=
@@ -1559,14 +1538,7 @@ impl SystemLayout {
         visible_apps: usize,
     ) -> AppLauncherTarget {
         let point = self.point(normalized_x, normalized_y);
-        let dock_width = self.width * 54 / 100;
-        let dock_height = 72 * self.scale;
-        let dock_left = self.width.saturating_sub(dock_width) / 2;
-        let dock_top = self.height.saturating_sub(dock_height + 10 * self.scale);
-        let icon_gap = dock_width / super::app_launcher::DESKTOP_DOCK_ENTRIES.len();
-        let dock_toggle = if crate::ui::desktop_template::dock_scene().is_some() {
-            crate::ui::desktop_template::dock_hit(point,self.width,self.height)==Some(0)
-        } else { rect(dock_left, dock_top, icon_gap, dock_height).contains(point) };
+        let dock_toggle=crate::ui::desktop_template::dock_hit(point,self.width,self.height)==Some(0);
         if dock_toggle {
             return AppLauncherTarget::DockToggle;
         }

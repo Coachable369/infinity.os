@@ -107,7 +107,7 @@ impl Setup {
         if self.stage!=Stage::Review {return Err(Error::WrongStage);}
         self.rejection=None;
         self.control.lease=self.control.lease.checked_add(1).ok_or(Error::Invalid)?;
-        self.stage=Stage::Verifying(0);self.erase_preview();self.issue(wire::VERIFY,now)
+        self.stage=Stage::Verifying(0);self.login_retries=0;self.erase_preview();self.issue(wire::VERIFY,now)
     }
     // ------------------------=
     // FUNC: issue
@@ -131,6 +131,13 @@ impl Setup {
             if self.pending || self.stage!=Stage::Photos(report.photos as u8)
                 || report.comparisons!=0 || report.error!=105 {return Err(Error::Protocol);}
             self.rejection=Some(report.error);self.erase_preview();return Ok(());
+        }
+        if report.phase==wire::VERIFY_RETRY {
+            if self.control.command!=wire::VERIFY || !matches!(self.stage,Stage::Verifying(_))
+                || report.photos!=3 || report.comparisons!=0 || self.login_retries>=5
+                || !matches!(report.error,204..=208|210..=214|216|222) {return Err(Error::Protocol);}
+            self.login_retries+=1;self.stage=Stage::Verifying(0);self.rejection=Some(report.error);
+            return Ok(());
         }
         if report.phase==wire::REJECTED {
             if self.control.command==wire::LOGIN && matches!(self.stage,Stage::Verifying(_))

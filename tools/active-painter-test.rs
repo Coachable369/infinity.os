@@ -9,6 +9,7 @@
 mod runtime { pub use super::{font_faces,font_preferences,font,face_setup};
     pub mod ai {
         pub use crate::image_service;
+        pub mod chat { pub const BONSAI_MODEL_ID:u64=0x4149_1006; pub const HERMES_MODEL_ID:u64=0x4149_1005; }
         pub struct PreviewRuntime;
         pub struct PreviewPlan(pub &'static [u8]);
         impl PreviewPlan {
@@ -19,6 +20,17 @@ mod runtime { pub use super::{font_faces,font_preferences,font,face_setup};
             pub fn bytes(&self) -> &[u8] { self.0 }
         }
         impl PreviewRuntime {
+            // ------------------------=
+            // FUNC: app_turn_owner
+            // DESC: Offline rendering owns no generation lease.
+            // ------------------=
+            pub fn app_turn_owner(&self)->Option<usize>{None}
+            // ------------------------=
+            // FUNC: app_generation_model
+            // DESC: Offline rendering has no active model computation.
+            // ------------------=
+            pub fn app_generation_model(&self)->Option<u64>{None}
+
             // ------------------------=
             // FUNC: editor_plan
             // DESC: Studio previews have no authenticated live generation goal.
@@ -71,6 +83,8 @@ mod personalization_view;
 #[path="../kernel/core/bootstrap/app_style.rs"] mod app_style;
 #[path="../kernel/core/bootstrap/panel_view.rs"] mod panel_view;
 #[path="../kernel/core/bootstrap/ai_widget_view.rs"] mod ai_widget_view;
+#[path="../kernel/core/bootstrap/dock_view.rs"] mod dock_view;
+#[path="dock-frost-test.rs"] mod dock_frost_test;
 #[path="../kernel/core/bootstrap/image_generation_view.rs"] mod image_generation_view;
 #[path="image-generation-render-test.rs"] mod image_generation_render_test;
 #[path="ai-widget-tests.rs"] mod ai_widget_tests;
@@ -120,6 +134,7 @@ use std::time::Instant;
 // ------------------=
 #[cfg(studio_native_preview)]
 fn main() {
+    if std::env::args().any(|a|a=="--dock-contract") {dock_frost_test::contract();return;}
     if let Err(error)=studio_native_render::run() {
         eprintln!("{error}");std::process::exit(1);
     }

@@ -61,6 +61,7 @@ fn face_guidance(state:&crate::runtime::face_setup::Setup)->(&'static [u8],&'sta
 fn face_notice(state:&crate::runtime::face_setup::Setup,error:bool,camera_available:bool)->&'static [u8] {
     let note:&[u8]=if error {b"Unable to start. A supported camera, valid account password and a face name are required."}
         else if let Some(code)=state.rejection().or_else(||if let Stage::Failed(code)=state.stage(){Some(code)}else{None}) {match code {
+            204..=208|210..=214|216|222 if matches!(state.stage(),Stage::Verifying(_)) && state.pending()=>b"Adjust lighting, face the camera and hold still. Checking another fresh frame automatically.",
             104=>b"Camera disconnected or could not deliver a complete frame. Check the VM camera attachment.",
             105 if matches!(state.stage(),Stage::Photos(_))=>b"No fresh camera frame arrived in time. Accepted views are kept. Check the camera attachment, then capture this view again.",
             105=>b"No fresh camera frame arrived in time. Check the camera attachment and retry.",

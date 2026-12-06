@@ -94,7 +94,9 @@ def main():
     fixture=parser.add_mutually_exclusive_group()
     fixture.add_argument("--phase-test",action="store_true",help="Compare real256px VAE decoding across the production phase reset using a test-owned latent")
     fixture.add_argument("--decoder-test",action="store_true",help="Decode a real 1024px latent fixture through the production reset within an 800-second budget; does not prove text-to-image generation")
+    parser.add_argument("--prompt",default="A lighthouse on a rocky coast at sunset, watercolor painting",help="Exact bounded prompt supplied to the native image engine")
     args=parser.parse_args()
+    if not args.prompt.strip() or len(args.prompt.encode())>1024 or "\0" in args.prompt:parser.error("--prompt must contain 1 to 1024 UTF-8 bytes without NUL")
     if args.latent:
         args.latent=args.latent.resolve()
         if not args.decoder_test or not args.latent.is_relative_to(ROOT):
@@ -106,6 +108,7 @@ def main():
     work=ROOT/"builds/.studio-work"/("image-native-phase-probe" if args.phase_test else "image-native-decoder-probe" if args.decoder_test else "image-native-probe");work.mkdir(parents=True,exist_ok=True)
     source="phase-probe.c" if args.phase_test or args.decoder_test else "probe.c"
     definitions=["-DIMAGE_DECODER_ONLY=1"] if args.decoder_test else [f"-DIMAGE_PROBE_SIZE={args.size}"]
+    if not args.phase_test and not args.decoder_test:definitions.append("-DIMAGE_PROBE_PROMPT="+json.dumps(args.prompt))
     if args.latent:definitions.append("-DIMAGE_LATENT_FILE=1")
     compiler="/opt/homebrew/opt/llvm/bin/clang"
     subprocess.run([compiler,"--target=aarch64-none-elf","-ffreestanding","-fno-builtin","-fno-stack-protector",
@@ -124,7 +127,7 @@ def main():
     destination=ROOT/"builds/validation/image-generation"/(("native-phase-arm-" if args.phase_test else "native-decoder-arm-" if args.decoder_test else "native-arm-")+str(time.time_ns()));destination.mkdir(parents=True)
     model_tools=runpy.run_path(str(ROOT/"tools/image-model.py"))
     receipt=model_tools["model_receipt"](MODEL)
-    inputs={"model_sha256":receipt["sha256"],"source_sha256":receipt["source_sha256"],"model_bytes":MODEL.stat().st_size,"phase_test":args.phase_test,"decoder_test":args.decoder_test}
+    inputs={"model_sha256":receipt["sha256"],"source_sha256":receipt["source_sha256"],"model_bytes":MODEL.stat().st_size,"phase_test":args.phase_test,"decoder_test":args.decoder_test,"prompt":args.prompt if not (args.phase_test or args.decoder_test) else None}
     if args.latent:inputs["latent_sha256"]=hashlib.sha256(latent).hexdigest()
     for name in ("probe.elf","private-native.o","compiler-builtins.a"):
         inputs[name]=hashlib.sha256((work/name).read_bytes()).hexdigest()

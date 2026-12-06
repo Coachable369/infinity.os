@@ -2,7 +2,8 @@
 use super::{LAUNCHER_APPS, LAUNCHER_NO_ITEM};
 
 const OLD_BYTES: usize = 9 + 5 * LAUNCHER_APPS.len();
-pub const STATE_BYTES: usize = OLD_BYTES + 6 * 17;
+pub const DOCK_CAPACITY: usize = 16;
+pub const STATE_BYTES: usize = OLD_BYTES + (DOCK_CAPACITY-1) * 17;
 const LEGACY_STATE_BYTES: usize = 84;
 const PATH_PREFIX: &[u8] = b"/home/default/.launcher-layout-";
 // ------------------------=
@@ -20,7 +21,7 @@ pub fn user_path(user: [u8; 16]) -> [u8; PATH_PREFIX.len() + 32] {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct State {
-    pub pins: [[u8;17];6],
+    pub pins: [[u8;17];DOCK_CAPACITY-1],
     pub positions: [[u16; 2]; LAUNCHER_APPS.len()],
     pub drag: Option<(usize, i32, i32, bool)>,
     pub pointer: [i32; 2],
@@ -31,6 +32,7 @@ impl State {
     // DESC: Replaces one app slot, retaining a stable catalog identity across logins.
     // ------------------=
     pub fn pin(&mut self, slot: usize, entry: super::VisibleEntry) -> bool {
+        if slot==7 {return false;}
         let Some(pin) = slot.checked_sub(1).and_then(|i|self.pins.get_mut(i)) else {return false;};
         let mut key = [0;17];
         if let super::LauncherAction::Generated(id) = entry.action {
@@ -58,6 +60,43 @@ impl State {
     }
 
     // ------------------------=
+    // FUNC: visible
+    // DESC: Keeps default apps until explicitly removed and reserves stable launcher and Trash identities.
+    // ------------------=
+    pub fn visible(&self, slot:usize)->bool {
+        slot==0 || slot==7 || self.pins.get(slot.wrapping_sub(1)).is_some_and(|pin|
+            pin[0]!=3 && (slot<7 || pin[0]==1 || pin[0]==2))
+    }
+    // ------------------------=
+    // FUNC: remove
+    // DESC: Removes a shortcut without deleting its application or restoring the default underneath it.
+    // ------------------=
+    pub fn remove(&mut self,slot:usize)->bool {
+        if slot==0 || slot==7 || !self.visible(slot) {return false;}
+        let Some(pin)=self.pins.get_mut(slot-1) else{return false;};
+        *pin=[0;17];pin[0]=3;true
+    }
+    // ------------------------=
+    // FUNC: append
+    // DESC: Fills a removed or additional slot with a stable launcher identity, bounded by dock capacity.
+    // ------------------=
+    pub fn append(&mut self,entry:super::VisibleEntry)->Option<usize> {
+        let slot=(1..DOCK_CAPACITY).find(|&slot|slot!=7 && !self.visible(slot))?;
+        self.pin(slot,entry).then_some(slot)
+    }
+    // ------------------------=
+    // FUNC: slots
+    // DESC: Produces compact visual ordering while keeping the launcher first and Trash last.
+    // ------------------=
+    pub fn slots(&self)->([usize;DOCK_CAPACITY],usize) {
+        let mut slots=[0;DOCK_CAPACITY];let mut n=0;
+        for slot in (0..DOCK_CAPACITY).filter(|&i|i!=7).chain(core::iter::once(7)) {
+            if self.visible(slot) {slots[n]=slot;n+=1;}
+        }
+        (slots,n)
+    }
+
+    // ------------------------=
     // FUNC: stationary_positions
     // DESC: Omits the captured shortcut while its single moving presentation is visible.
     // ------------------=
@@ -74,7 +113,7 @@ impl State {
     // ------------------=
     pub const fn new() -> Self {
         Self {
-            pins: [[0;17];6],
+            pins: [[0;17];DOCK_CAPACITY-1],
             positions: [[0; 2]; LAUNCHER_APPS.len()],
             drag: None,
             pointer: [0; 2],
@@ -127,7 +166,7 @@ impl State {
     // ------------------=
     pub fn encode(self, order: [u8; LAUNCHER_APPS.len()]) -> [u8; STATE_BYTES] {
         let mut out = [0; STATE_BYTES];
-        out[..4].copy_from_slice(b"IAP3");
+        out[..4].copy_from_slice(b"IAP4");
         out[4..4 + LAUNCHER_APPS.len()].copy_from_slice(&order);
         let positions_at = 4 + LAUNCHER_APPS.len() + 1;
         for (i, p) in self.positions.iter().enumerate() {
@@ -153,17 +192,18 @@ impl State {
         let legacy = bytes.len() == LEGACY_STATE_BYTES && &bytes[..4] == b"IAP1";
         // IAP2 contains five bytes per registered app and nine bytes of framing.
         // New entries append to the permutation without moving saved shortcuts.
-        let with_pins = (94+102..=STATE_BYTES).contains(&bytes.len()) && (bytes.len()-111)%5==0 && bytes.starts_with(b"IAP3");
+        let expanded = bytes.len()==STATE_BYTES && bytes.starts_with(b"IAP4");
+        let with_pins = (94+102..=OLD_BYTES+102).contains(&bytes.len()) && (bytes.len()-111)%5==0 && bytes.starts_with(b"IAP3");
         let current = (94..=OLD_BYTES).contains(&bytes.len()) && (bytes.len()-9)%5==0;
         let current = current && bytes.get(..4) == Some(b"IAP2");
         let checksum_at = bytes.len().checked_sub(4)?;
-        if (!legacy && !current && !with_pins)
+        if (!legacy && !current && !with_pins && !expanded)
             || checksum(&bytes[..checksum_at])
                 != u32::from_le_bytes(bytes[checksum_at..].try_into().ok()?)
         {
             return None;
         }
-        let stored_count = if with_pins { (bytes.len()-111)/5 } else if legacy { 15 } else { (bytes.len() - 9) / 5 };
+        let stored_count = if expanded {LAUNCHER_APPS.len()} else if with_pins { (bytes.len()-111)/5 } else if legacy { 15 } else { (bytes.len() - 9) / 5 };
         if stored_count > LAUNCHER_APPS.len() {
             return None;
         }
@@ -193,11 +233,11 @@ impl State {
                 return None;
             }
         }
-        if with_pins {
-            for (i,pin) in state.pins.iter_mut().enumerate() {
+        if with_pins || expanded {
+            for (i,pin) in state.pins.iter_mut().take(if expanded {DOCK_CAPACITY-1}else{6}).enumerate() {
                 let start = 5 + stored_count*5 + 17*i;
                 pin.copy_from_slice(&bytes[start..start+17]);
-                if pin[0]>2 || pin[0]==1 && pin[1] as usize>=LAUNCHER_APPS.len(){return None;}
+                if pin[0]>if expanded {3}else{2} || pin[0]==1 && pin[1] as usize>=LAUNCHER_APPS.len(){return None;}
             }
         }
         Some((state, order))

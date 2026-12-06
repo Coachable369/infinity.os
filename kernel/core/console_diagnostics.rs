@@ -127,7 +127,7 @@ fn publish_workplace(console:&ConsoleRuntime,generation:u64) {
     data[5]=ttl as u64;data[6]=read as u64;data[7]=write as u64;
     if console.workplace_authorized(false) {data[12..20].copy_from_slice(&console.workplace_result);}
     let menu=super::clipboard_menu::current();
-    data[20]=menu.open as u64;data[21]=menu.viewer as u64;data[22]=menu.target as u64;data[23]=menu.row as u64;
+    data[20]=menu.open as u64;data[21]=menu.viewer as u64;data[22]=match menu.target {super::clipboard_menu::Target::Editor=>0,super::clipboard_menu::Target::Browser=>1,super::clipboard_menu::Target::Address=>2,super::clipboard_menu::Target::Navigator=>3,super::clipboard_menu::Target::Trash=>4,super::clipboard_menu::Target::Dock(_)=>5};data[23]=menu.row as u64;
     data[24..28].copy_from_slice(&[menu.rect.x as u64,menu.rect.y as u64,menu.rect.width as u64,menu.rect.height as u64]);
     data[28]=menu.length as u64;data[29]=menu.page as u64;data[30]=crate::ui::cursor::busy() as u64;
     unsafe {
