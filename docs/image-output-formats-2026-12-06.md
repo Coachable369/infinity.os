@@ -14,4 +14,4 @@ A native allocation-free PNG encoder writes standard 24-bit RGB, stored DEFLATE 
 
 ## Delivery and limits
 
-ARM packaging pending. This evidence verifies encoding, preview decoding and production storage through host harnesses, not an installed-VM end-to-end generation run. User reports that image generation now works well; this change only adds output-format selection. Unrelated Studio documents and audio label edits remain outside the scoped commit.
+Incremental ARM packaging passed: `builds/InfinityOS-aarch64.iso`, 23,555,622,912 bytes (21.938 GiB), source `24518107`. Manifest: `builds/manifests/20261206T083834722964Z-12591.json`. Both installed and live kernels compiled through `./build-kit package-aarch64 --build-only`; packaging tests/checksums were skipped. No x86 or installed-VM format acceptance is claimed. This evidence verifies encoding, preview decoding and production storage through host harnesses, not an installed-VM end-to-end generation run. User reports that image generation now works well; this change only adds output-format selection. Unrelated Studio documents and audio label edits remain outside the scoped commit.
