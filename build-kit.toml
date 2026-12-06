@@ -414,3 +414,7 @@ clean = false
 [profiles.desktop-image-interaction-tests]
 command = ["sh", "tools/desktop-image-interaction-test.sh"]
 clean = false
+
+[profiles.image-format-tests]
+command = ["sh", "-ec", "mkdir -p builds/.studio-work/image-tests; rustc --edition=2021 --test -Awarnings tools/image-options-test.rs -o builds/.studio-work/image-tests/options; builds/.studio-work/image-tests/options; rustc --edition=2021 --test -O tools/image-encoding-test.rs -o builds/.studio-work/image-tests/encoding; builds/.studio-work/image-tests/encoding"]
+clean = false

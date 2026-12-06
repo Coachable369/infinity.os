@@ -68,7 +68,7 @@ numeric status and ownership receipts without recording prompt or image data.
 Requests retain exact owner, session, correlation and input bytes. The service
 revalidates the user's AI grant, active session and Personal Space write
 capability at admission, polling and publication. The complete RGB result is
-encoded as a BMP in the requesting user's local Documents folder
+encoded as a PNG by default (or explicit BMP) in the requesting user's local Documents folder
 (`/home/<user-home>/documents/`) and committed with its namespace and MIME metadata through
 the native atomic download transaction. Only a successful commit is Complete.
 Results never overwrite existing files. Opening reuses authorized file preview.
@@ -122,3 +122,9 @@ only in validation evidence, outside production source.
 ## Interactive output size (December 6, 2026)
 
 Desktop image agents and Console image commands default to 512x512. For full resolution, say “Create an image of a cat riding a horse at full resolution” or run `image --size 1024 a cat riding a horse`. `--size 512` explicitly selects the default. Both sizes use the same local SDXL four-step engine and save to Documents; 1024x1024 requires more time and working memory. Direct ImageKit/service requests keep their explicitly supplied dimensions.
+
+## Output formats (December 6, 2026)
+
+PNG is the default for new widget, worker-agent and Console images. Use `image --format bmp PROMPT` or end an image request with `as BMP` to select BMP. Explicit `--format png` / `as PNG` is also supported, and format and size options can be combined. Existing images are unchanged. JPEG/WebP export is not implemented.
+
+The allocation-free PNG writer emits 8-bit RGB with standard stored DEFLATE blocks, Adler-32 and PNG chunk CRCs. It preserves every generated pixel and adds no compressor dependency or inference step. This initial implementation favors bounded CPU cost and interoperability, not file-size compression; PNG files are roughly the same size as BMP. The same native store transaction owns publication, correct extension/MIME metadata, failure handling and Documents location on both architectures.

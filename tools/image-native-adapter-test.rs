@@ -141,18 +141,18 @@ fn assert_artifact(artifact:Artifact,owner:[u8;16]) {
 }
 // ------------------------=
 // FUNC: assert_full_artifact
-// DESC: Verifies the complete production-size BMP bytes, immutable version and owned MIME relationship through the real store.
+// DESC: Verifies the complete production-size PNG/BMP bytes, immutable version and owned MIME relationship through the real store.
 // ------------------=
-fn assert_full_artifact(artifact:Artifact,owner:[u8;16],expected:&[u8]) {
+fn assert_full_artifact(artifact:Artifact,owner:[u8;16],expected:&[u8],format:Format) {
     assert_documents_location(artifact,owner);
-    assert_eq!(expected.len(),3_145_782);
+    assert!(artifact.path().ends_with(format.extension()));
     storage::with_store(|store|{let id=store.resolve(artifact.path()).unwrap();assert_eq!(id.0,artifact.object);
-        let metadata=store.metadata(id).unwrap();assert_eq!((metadata.owner.0,metadata.current_version,metadata.logical_size),(owner,artifact.version,3_145_782));
+        let metadata=store.metadata(id).unwrap();assert_eq!((metadata.owner.0,metadata.current_version,metadata.logical_size),(owner,artifact.version,expected.len() as u32));
         assert!(metadata.kind==ObjectType::Blob&&metadata.space==Space::Personal);
         let mut actual=vec![0;expected.len()];assert_eq!(store.read(id,Some(artifact.version),&mut actual),Ok(expected.len()));assert_eq!(actual,expected);
         let mime=store.relationship_nth(id,0).unwrap();assert!(mime.kind==object::RelationshipType::References);
         let metadata=store.metadata(mime.target.id).unwrap();assert_eq!(metadata.owner.0,owner);assert!(metadata.kind==ObjectType::Metadata);
-        let mut bytes=[0;16];let n=store.read(mime.target.id,None,&mut bytes).unwrap();assert_eq!(&bytes[..n],b"image/bmp");});
+        let mut bytes=[0;16];let n=store.read(mime.target.id,None,&mut bytes).unwrap();assert_eq!(&bytes[..n],format.mime());});
 }
 // ------------------------=
 // FUNC: assert_output_routing
@@ -179,7 +179,7 @@ fn assert_output_routing(actor:Actor) {
 // DESC: Exercises actual rejected submits and typed BSP receipts without starting workers, publishing jobs or interpreting rendered errors.
 // ------------------=
 fn assert_admission_receipts(actor:Actor) {
-    let request=Request{actor,origin:Origin::Console,correlation:41,prompt:b"An image admission fixture",seed:1,width:1024,height:1024,deadline_ns:u64::MAX};
+    let request=Request{format:Format::Bmp,actor,origin:Origin::Console,correlation:41,prompt:b"An image admission fixture",seed:1,width:1024,height:1024,deadline_ns:u64::MAX};
     let initial=unsafe{core::ptr::addr_of!(adapter::INFINITY_IMAGE_ADMISSION_SNAPSHOT).read_volatile()};
     let denied_actor=Actor{owner:[9;16],..actor};
     assert_eq!(adapter::submit(Request{actor:denied_actor,..request}),Err(Error::Denied));
@@ -190,13 +190,15 @@ fn assert_admission_receipts(actor:Actor) {
     assert_eq!(denied[8],u64::from_le_bytes(denied_actor.owner[..8].try_into().unwrap()));
     assert_eq!(denied[9],u64::from_le_bytes(denied_actor.owner[8..].try_into().unwrap()));
     assert_eq!(&denied[13..16],&[0,0,0]);
-    assert_eq!(adapter::submit(Request{correlation:42,..request}),Err(Error::ProcessorCapacity));
-    let capacity=unsafe{core::ptr::addr_of!(adapter::INFINITY_IMAGE_ADMISSION_SNAPSHOT).read_volatile()};
-    assert_eq!(capacity[2],denied[2]+2);assert_eq!(capacity[2],capacity[23]);assert_eq!(capacity[2]&1,0);
-    assert_eq!(capacity[3],42);assert_eq!(&capacity[4..8],&[2,2,5,0]);assert_eq!(capacity[12]&58,32);
-    assert_eq!(&capacity[8..12],&[u64::from_le_bytes(actor.owner[..8].try_into().unwrap()),u64::from_le_bytes(actor.owner[8..].try_into().unwrap()),
+    // This host fixture has no native image engine; availability fails before CPU admission.
+    assert!(!runtime::ai::image_generation::backend::available());
+    assert_eq!(adapter::submit(Request{correlation:42,..request}),Err(Error::Unavailable));
+    let unavailable=unsafe{core::ptr::addr_of!(adapter::INFINITY_IMAGE_ADMISSION_SNAPSHOT).read_volatile()};
+    assert_eq!(unavailable[2],denied[2]+2);assert_eq!(unavailable[2],unavailable[23]);assert_eq!(unavailable[2]&1,0);
+    assert_eq!(unavailable[3],42);assert_eq!(&unavailable[4..8],&[2,2,4,0]);assert_eq!(unavailable[12]&59,0);
+    assert_eq!(&unavailable[8..12],&[u64::from_le_bytes(actor.owner[..8].try_into().unwrap()),u64::from_le_bytes(actor.owner[8..].try_into().unwrap()),
         u64::from_le_bytes(actor.session[..8].try_into().unwrap()),u64::from_le_bytes(actor.session[8..].try_into().unwrap())]);
-    assert_eq!(&capacity[13..16],&[0,0,0]);assert_eq!(adapter::status(actor),Err(Error::NotFound));
+    assert_eq!(&unavailable[13..16],&[0,0,0]);assert_eq!(adapter::status(actor),Err(Error::NotFound));
     let job=unsafe{core::ptr::addr_of!(adapter::INFINITY_IMAGE_SERVICE_SNAPSHOT).read_volatile()};
     assert_eq!(job[3],0);assert_eq!(job[10],0);
 }
@@ -224,7 +226,7 @@ fn run() {
     runtime::with_runtime(|r|r.identity.manage_ssh_key_durable(local.id,user.id,key,true,8,|_|Ok(())).unwrap());assert!(!access.allowed(remote_actor));
     let disk=Disk(Rc::new(RefCell::new(Sectors::default())));let store=ObjectStore::format(disk.clone(),0,SECTORS,[0x51;16]).unwrap();STORE.with(|s|*s.borrow_mut()=Some(store));
     let directory=storage::provision_user_home(actor.owner).unwrap().child(b"documents").unwrap();let before=count_objects();
-    let request=Request{actor,origin:Origin::Widget,correlation:10,prompt:b"A red pixel fixture",seed:1,width:2,height:2,deadline_ns:u64::MAX};
+    let request=Request{format:Format::Bmp,actor,origin:Origin::Widget,correlation:10,prompt:b"A red pixel fixture",seed:1,width:2,height:2,deadline_ns:u64::MAX};
     let mut manager=Manager::new();let mut engine=Engine{id:0,phase:EnginePhase::Queued,releases:0};let mut store=adapter::NativeStore;
     let id=manager.submit(request,&mut engine,&access).unwrap();
     assert_eq!(manager.status(Actor{owner:actor.owner,session:other.id.0},&access),Err(Error::NotFound));
@@ -235,7 +237,11 @@ fn run() {
     let full_rgb:Vec<u8>=(0..1024*1024*3).map(|index|((index*17+index/3072)%251)as u8).collect();
     let mut expected=vec![0;3_145_782];assert_eq!(encode_bmp(Image{width:1024,height:1024,bytes:&full_rgb},&mut expected),Ok(expected.len()));
     let full=store.save(Snapshot{width:1024,height:1024,id:completed.id+100,..completed},Image{width:1024,height:1024,bytes:&full_rgb}).unwrap();
-    assert_eq!((full.width,full.height),(1024,1024));assert_full_artifact(full,actor.owner,&expected);
+    assert_eq!((full.width,full.height),(1024,1024));assert_full_artifact(full,actor.owner,&expected,Format::Bmp);
+    let mut png_bytes=vec![0;encoding::MAX_ENCODED_BYTES];
+    let png_length=Format::Png.encode(Image{width:1024,height:1024,bytes:&full_rgb},&mut png_bytes).unwrap();png_bytes.truncate(png_length);
+    let png=store.save(Snapshot{format:Format::Png,width:1024,height:1024,id:completed.id+101,..completed},Image{width:1024,height:1024,bytes:&full_rgb}).unwrap();
+    assert_full_artifact(png,actor.owner,&png_bytes,Format::Png);
     let second_actor=runtime::with_runtime(|r|{
         let user=r.identity.create_user(b"second-artist",b"Second Artist",9).unwrap();
         r.identity.create_password(user.id,b"second password",10).unwrap();
@@ -246,7 +252,8 @@ fn run() {
         Image{width:2,height:2,bytes:&[255,0,0,0,255,0,0,0,255,255,255,255]}).unwrap();
     assert_ne!(second.object,artifact.object);assert_ne!(second.path(),artifact.path());
     assert_artifact(second,second_actor.owner);
-    STORE.with(|s|*s.borrow_mut()=Some(ObjectStore::mount(disk.clone(),0).unwrap()));assert_full_artifact(full,actor.owner,&expected);assert_artifact(artifact,actor.owner);assert_artifact(second,second_actor.owner);
+    STORE.with(|s|*s.borrow_mut()=Some(ObjectStore::mount(disk.clone(),0).unwrap()));assert_full_artifact(full,actor.owner,&expected,Format::Bmp);assert_artifact(artifact,actor.owner);assert_artifact(second,second_actor.owner);
+    assert_full_artifact(png,actor.owner,&png_bytes,Format::Png);
     let baseline=disk.0.borrow().data.clone();let committed_count=count_objects();
     for fail_after in [0,1,10] {
         let failure_disk=Disk(Rc::new(RefCell::new(Sectors{data:baseline.clone(),writes:0,fail_after:None})));

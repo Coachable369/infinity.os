@@ -5,7 +5,7 @@ use crate::runtime::identity::{StableId,SESSION_PERSONAL_WRITE,SESSION_AI_USE};
 use crate::storage::object::{ObjectCapabilityPolicy,ObjectOperation,ObjectRef,ObjectId,Space,ObjectType};
 
 static mut MANAGER:Manager=Manager::new();
-static mut BITMAP:[u8;54+1024*1024*3]=[0;54+1024*1024*3];
+static mut BITMAP:[u8;encoding::MAX_ENCODED_BYTES]=[0;encoding::MAX_ENCODED_BYTES];
 #[used]
 #[no_mangle]
 pub static mut INFINITY_IMAGE_SERVICE_SNAPSHOT:[u64;24]=[0;24];
@@ -185,7 +185,7 @@ impl ObjectCapabilityPolicy for SavePolicy {
 impl Store for NativeStore {
     // ------------------------=
     // FUNC: save
-    // DESC: Writes an owned BMP and MIME metadata to the user's Documents folder atomically without overwriting an existing image.
+    // DESC: Writes an owned lossless image and MIME metadata to the user's Documents folder atomically without overwriting an existing image.
     // ------------------=
     fn save(&mut self,job:Snapshot,image:Image<'_>)->Result<Artifact,Error> {
         if !NativeAccess.allowed(job.actor){return Err(Error::Denied);}
@@ -195,16 +195,17 @@ impl Store for NativeStore {
         if parent.owner.0!=job.actor.owner||parent.space!=Space::Personal||parent.kind!=ObjectType::NamespaceNode{return Err(Error::Denied);}
         let (width,height)=(image.width,image.height);
         let bitmap=unsafe{&mut *(&raw mut BITMAP)};
-        let length=encode_bmp(image,bitmap)?;
+        let length=job.format.encode(image,bitmap)?;
         let nonce=crate::runtime::ai::qwen::workers::clock_ns() as u32;
         let result=(||{
             for attempt in 0..16u32 {
                 let value=nonce.wrapping_add(job.id as u32).wrapping_add(attempt);
-                let mut name=*b"image-0000000.bmp";
+                let mut name=*b"image-0000000.png";
+                name[14..17].copy_from_slice(job.format.extension());
                 for index in 0..7 {name[6+index]=b"0123456789abcdef"[((value>>(24-index*4))&15) as usize];}
                 let path=directory.child(&name).ok_or(Error::Storage)?;
                 let request=crate::storage::object::DownloadCreateRequest{name:&name,content:&bitmap[..length],
-                    path:path.as_bytes(),media_type:b"image/bmp",owner:ObjectId(job.actor.owner)};
+                    path:path.as_bytes(),media_type:job.format.mime(),owner:ObjectId(job.actor.owner)};
                 match crate::storage::object_save_download(request,&SavePolicy(job.actor)) {
                     Ok(reference)=>return Ok(Artifact{path:path.bytes,path_len:path.len,object:reference.id.0,
                         version:1,width,height}),

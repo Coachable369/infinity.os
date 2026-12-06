@@ -8,7 +8,7 @@ use crate::ui::{image_generation as image,geometry::{Rect,Point}};
 // ------------------=
 fn job(phase:Phase)->Snapshot {
     let path=b"/home/Everyday/documents/image-0000001.bmp";let mut bytes=[0;96];bytes[..path.len()].copy_from_slice(path);
-    Snapshot{id:1,correlation:2,actor:Actor{owner:[1;16],session:[2;16]},origin:Origin::Widget,phase,
+    Snapshot{format:crate::image_service::Format::Bmp,id:1,correlation:2,actor:Actor{owner:[1;16],session:[2;16]},origin:Origin::Widget,phase,
         step:2,total_steps:4,peak_bytes:0,width:1024,height:1024,
         artifact:(phase==Phase::Complete).then_some(Artifact{path:bytes,path_len:path.len(),object:[3;16],version:1,width:1024,height:1024}),
         error:(phase==Phase::Failed).then_some(Error::Storage)}

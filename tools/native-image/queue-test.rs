@@ -191,7 +191,7 @@ impl service::Store for Store {
 fn revoked_session_precedes_retry() {
     reset();let actor=service::Actor{owner:[1;16],session:[2;16]};let access=Access(Cell::new(true));
     let mut manager=service::Manager::new();let mut bridge=Bridge{attempts:0};
-    manager.submit(service::Request{actor,origin:service::Origin::Console,correlation:8,prompt:b"private mountain",seed:42,
+    manager.submit(service::Request{format:service::Format::Png,actor,origin:service::Origin::Console,correlation:8,prompt:b"private mountain",seed:42,
         width:256,height:256,deadline_ns:9_000_000_000},&mut bridge,&access).unwrap();
     NATIVE.lock().unwrap().retry=true;access.0.set(false);
     assert!(manager.poll(&mut bridge,&mut Store,&access));assert_eq!(bridge.attempts,1);

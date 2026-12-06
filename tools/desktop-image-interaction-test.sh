@@ -5,7 +5,7 @@ make build/behavior-tests/libinfinity_browser_core.rlib
 cc -std=c11 -Wall -Wextra -Werror -c tools/pointer-edges-test.c -o build/behavior-tests/pointer-edges.o
 rustc --edition=2021 -O tools/pointer-edges-test.rs -C link-arg=build/behavior-tests/pointer-edges.o -o build/behavior-tests/pointer-edges-test
 build/behavior-tests/pointer-edges-test
-rustc --edition=2021 --test kernel/runtime/ai/image_generation/options.rs -o build/behavior-tests/image-options-test
+rustc --edition=2021 --test tools/image-options-test.rs -o build/behavior-tests/image-options-test
 build/behavior-tests/image-options-test
 rustc --edition=2021 --test kernel/runtime/ai/image_request.rs -o build/behavior-tests/image-request-test
 build/behavior-tests/image-request-test

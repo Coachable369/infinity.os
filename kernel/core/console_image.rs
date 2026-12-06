@@ -37,8 +37,9 @@ impl ConsoleRuntime {
             else if let Some(rest)=input.strip_prefix(b"image ").or_else(||input.strip_prefix(b"ai image ")) {rest.trim_ascii()}
             else {return false;};
         if rest==b"help" {
-            self.output.write_line(b"image PROMPT       Generate a local 512x512 image in Documents.");
+            self.output.write_line(b"image PROMPT       Generate a local 512x512 PNG in Documents.");
             self.output.write_line(b"image --size 1024 PROMPT  Generate a full-resolution image.");
+            self.output.write_line(b"image --format bmp PROMPT  Save BMP instead of PNG.");
             self.output.write_line(b"image status       Show actual progress or the saved image path.");
             self.output.write_line(b"image cancel       Cancel this session's current image.");
             self.output.write_line(b"image open         Open this session's saved image in Preview.");
@@ -120,7 +121,7 @@ impl ConsoleRuntime {
             Ok(value)=>value,Err(())=>{self.image_error(service::Error::InvalidPrompt,widget);request.request.fill(0);return Err(service::Error::InvalidPrompt);},
         };
         let actor=self.image_actor();let now=crate::runtime::ai::qwen::workers::clock_ns();
-        let result=service::submit(service::Request{actor,origin:match request.surface {
+        let result=service::submit(service::Request{format:options.format,actor,origin:match request.surface {
             Surface::Widget=>service::Origin::Widget,Surface::Console=>service::Origin::Console,Surface::Remote=>service::Origin::Remote,Surface::Agent=>service::Origin::Agent},
             correlation:request.correlation,prompt:options.prompt,seed:now^request.correlation,
             width:options.size,height:options.size,deadline_ns:now.saturating_add(1_800_000_000_000)});

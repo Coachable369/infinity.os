@@ -1,4 +1,7 @@
 //! Session-owned image jobs; native execution and atomic persistence are separate, typed boundaries.
+#[path="image_encoding.rs"]
+pub mod encoding;
+pub use encoding::Format;
 pub const PROMPT_BYTES: usize = 4096;
 pub const PATH_BYTES: usize = 96;
 
@@ -29,11 +32,11 @@ impl Artifact {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Snapshot {
     pub id:u64,pub correlation:u64,pub actor:Actor,pub origin:Origin,pub phase:Phase,
-    pub step:u8,pub total_steps:u8,pub peak_bytes:u64,pub width:u32,pub height:u32,
+    pub step:u8,pub total_steps:u8,pub peak_bytes:u64,pub width:u32,pub height:u32,pub format:Format,
     pub artifact:Option<Artifact>,pub error:Option<Error>,
 }
 #[derive(Clone, Copy)]
-pub struct Request<'a> {pub actor:Actor,pub origin:Origin,pub correlation:u64,pub prompt:&'a[u8],pub seed:u64,pub width:u32,pub height:u32,pub deadline_ns:u64}
+pub struct Request<'a> {pub format:Format,pub actor:Actor,pub origin:Origin,pub correlation:u64,pub prompt:&'a[u8],pub seed:u64,pub width:u32,pub height:u32,pub deadline_ns:u64}
 #[derive(Clone, Copy)]
 pub struct EngineRequest<'a> {pub id:u64,pub prompt:&'a[u8],pub seed:u64,pub width:u32,pub height:u32,pub deadline_ns:u64}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -106,7 +109,7 @@ impl Manager {
         let id=self.next_id;self.next_id=self.next_id.checked_add(1).ok_or(Error::Unavailable)?;
         backend.start(EngineRequest{id,prompt:request.prompt,seed:request.seed,width:request.width,height:request.height,deadline_ns:request.deadline_ns})?;
         self.current=Some(Snapshot{id,correlation:request.correlation,actor:request.actor,origin:request.origin,
-            phase:Phase::Queued,step:0,total_steps:4,peak_bytes:0,width:request.width,height:request.height,artifact:None,error:None});
+            format:request.format,phase:Phase::Queued,step:0,total_steps:4,peak_bytes:0,width:request.width,height:request.height,artifact:None,error:None});
         Ok(id)
     }
     // ------------------------=

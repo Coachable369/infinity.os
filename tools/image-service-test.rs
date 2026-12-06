@@ -82,7 +82,7 @@ impl Store for Files {
 // FUNC: request
 // DESC: Constructs one explicitly owned request while keeping fixture size within actual engine bounds.
 // ------------------=
-fn request(prompt:&[u8])->Request<'_> {Request{actor:ACTOR,origin:Origin::Widget,correlation:88,prompt,seed:9,width:256,height:256,deadline_ns:1000}}
+fn request(prompt:&[u8])->Request<'_> {Request{format:Format::Bmp,actor:ACTOR,origin:Origin::Widget,correlation:88,prompt,seed:9,width:256,height:256,deadline_ns:1000}}
 // ------------------------=
 // FUNC: fixture
 // DESC: Creates independent deterministic boundaries for each policy test.
