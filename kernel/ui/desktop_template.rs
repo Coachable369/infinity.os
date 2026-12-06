@@ -94,6 +94,23 @@ pub fn dock_frame(width:usize,height:usize)->Rect {
         y:(y+h).saturating_sub(nh).min(height.saturating_sub(nh)) as i32,width:nw as u32,height:nh as u32}
 }
 // ------------------------=
+// FUNC: launcher_panel
+// DESC: Anchors the launcher above the actual dock with room for hover lift and 100 framebuffer pixels of width on each side.
+// ------------------=
+pub fn launcher_panel(width:usize,height:usize)->Rect {
+    let layout=super::system_layout::SystemLayout::new(width,height);let scale=layout.scale();
+    let dock=dock_frame(width,height);let margin=16*scale;
+    let w=(dock.width as usize+200).min(width.saturating_sub(2*margin));
+    let top=layout.top_bar_height()+margin;
+    let bottom=(dock.y.max(0) as usize).saturating_sub(24*scale+dock.height as usize/4).max(top);
+    let authored=bound_scene(81).and_then(|scene|element(scene,81)).map(|e|scale_template_rect(e.frame,width,height).height)
+        .unwrap_or(height*72/100);
+    let h=authored.min(bottom.saturating_sub(top));
+    Rect{x:(dock.x.max(0) as usize+dock.width as usize/2).saturating_sub(w/2).min(width.saturating_sub(w+margin)) as i32,
+        y:bottom.saturating_sub(h) as i32,width:w as u32,height:h as u32}
+}
+
+// ------------------------=
 // FUNC: dock_item_bounds
 // DESC: Shares compact unanimated icon centers with hit testing, drops and the production painter.
 // ------------------=
@@ -167,8 +184,20 @@ pub fn bounds(scene:u8,role:u8,width:usize,height:usize)->Option<Rect> {
 // ------------------=
 pub fn mapped(e:InstallerTemplateElement<'_>,width:usize,height:usize,translation:Option<(i32,i32)>)->Rect {
     let r=scale_template_rect(e.frame,width,height);
+    let mut r=Rect{x:r.left as i32,y:r.top as i32,width:r.width as u32,height:r.height as u32};
+    if (81..=86).contains(&e.role) {
+        if let Some(base)=bound_scene(81).and_then(|scene|element(scene,81)) {
+            let from=scale_template_rect(base.frame,width,height);let to=launcher_panel(width,height);
+            if from.width>0 && from.height>0 {
+                r=Rect{x:to.x+((r.x-from.left as i32) as i64*i64::from(to.width)/from.width as i64) as i32,
+                    y:to.y+((r.y-from.top as i32) as i64*i64::from(to.height)/from.height as i64) as i32,
+                    width:(u64::from(r.width)*u64::from(to.width)/from.width as u64) as u32,
+                    height:if e.role==82 {r.height}else{(u64::from(r.height)*u64::from(to.height)/from.height as u64) as u32}};
+            }
+        }
+    }
     let (dx,dy)=translation.unwrap_or((0,0));
-    Rect{x:(r.left as i32).saturating_add(dx),y:(r.top as i32).saturating_add(dy),width:r.width as u32,height:r.height as u32}
+    Rect{x:r.x.saturating_add(dx),y:r.y.saturating_add(dy),..r}
 }
 
 // ------------------------=

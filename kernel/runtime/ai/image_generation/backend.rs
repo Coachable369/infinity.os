@@ -76,6 +76,7 @@ struct RawSnapshot { id: u64, peak_bytes: u64, stage: u32, step: u32, error: u32
 unsafe extern "C" {
     fn infinity_image_configure(model: *const u8, model_bytes: usize, arena: *mut u8,
         arena_bytes: usize, clock: extern "C" fn() -> u64) -> i32;
+    fn infinity_image_parallel_configure(callback:unsafe extern "C" fn(unsafe extern "C" fn(*mut core::ffi::c_void),*mut core::ffi::c_void)->usize);
     fn infinity_image_available() -> i32;
     fn infinity_image_prepare(id: u64, prompt: *const u8, prompt_bytes: usize, seed: u64,
         width: u32, height: u32, deadline_ns: u64) -> i32;
@@ -103,8 +104,10 @@ fn error(code: u32) -> Error {
 // ------------------=
 /// Safety: Both resources must be boot-reserved and disjoint from every other engine and allocation;
 /// the clock callback must be monotonic, worker-safe and free of service or UI locks.
+/// The parallel callback must join all invocations before returning and never retain their context.
 pub unsafe fn configure(model: &'static [u8], arena: &'static mut [u8],
-    clock: extern "C" fn() -> u64) -> Result<(), Error> {
+    clock: extern "C" fn() -> u64,
+    parallel:unsafe extern "C" fn(unsafe extern "C" fn(*mut core::ffi::c_void),*mut core::ffi::c_void)->usize) -> Result<(), Error> {
     if model.len() < 24 || &model[..4] != b"GGUF" { return Err(Error::Model); }
     if arena.len() < MIN_ARENA_BYTES || arena.as_ptr() as usize & 4095 != 0 {
         return Err(Error::OutOfMemory);
@@ -116,11 +119,12 @@ pub unsafe fn configure(model: &'static [u8], arena: &'static mut [u8],
     if model_start < arena_end && arena_start < model_end { return Err(Error::OutOfMemory); }
     #[cfg(feature = "native-image")]
     {
+        unsafe {infinity_image_parallel_configure(parallel);}
         let code = unsafe { infinity_image_configure(model.as_ptr(), model.len(), arena.as_mut_ptr(), arena.len(), clock) };
         if code == 0 { Ok(()) } else { Err(error(code as u32)) }
     }
     #[cfg(not(feature = "native-image"))]
-    { let _ = clock; Err(Error::Unavailable) }
+    { let _ = (clock,parallel); Err(Error::Unavailable) }
 }
 
 // ------------------------=

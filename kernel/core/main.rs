@@ -296,7 +296,7 @@ fn initialize_image_model(info:&BootInfo) {
         runtime::ai::image_generation::backend::configure(
             core::slice::from_raw_parts(info.image_model_address as *const u8,info.image_model_bytes as usize),
             core::slice::from_raw_parts_mut(info.image_work_address as *mut u8,info.image_work_bytes as usize),
-            image_clock_ns).is_ok()
+            image_clock_ns,runtime::ai::qwen::workers::infinity_image_parallel).is_ok()
     };
     output_text(if ready {b"[AI] SDXL-Lightning image model resources ready\n"}
         else {b"[AI] SDXL-Lightning image model unavailable\n"});

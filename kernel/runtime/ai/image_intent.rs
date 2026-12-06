@@ -4,7 +4,7 @@ use super::{AiRuntime, chat, control, kit, qwen, text_request};
 
 pub const PROMPT_BYTES:usize=4096;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum Surface {Widget,Console,Remote}
+pub enum Surface {Widget,Console,Remote,Agent}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum Error {Denied,InvalidInput,Busy}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -171,7 +171,7 @@ impl AiRuntime {
         let mut values=[0;24];
         if let Some(ticket)=self.image_pending {
             values[4]=ticket.request.correlation;
-            values[5]=match ticket.request.surface {Surface::Widget=>1,Surface::Console=>2,Surface::Remote=>3};
+            values[5]=match ticket.request.surface {Surface::Widget=>1,Surface::Console=>2,Surface::Remote=>3,Surface::Agent=>4};
             values[22]|=u64::from(ticket.request.owner==self.chat_owner)<<3;
             values[22]|=u64::from(ticket.request.session==self.hermes_session)<<4;
         }
@@ -243,6 +243,14 @@ impl AiRuntime {
         let ticket=self.image_pending.take();self.source_pending=None;self.inference_request=None;
         self.restore_source_conversation();
         let Some(ticket)=ticket else{return false;};
+        if ticket.request.surface==Surface::Widget {
+            return match self.start_image_child(ticket.request,kit::RequestOrigin::DesktopChat) {
+                Ok(id)=>{let mut bytes=[0;160];let mut message=super::ProgressMessage{bytes:&mut bytes,length:0};
+                    use core::fmt::Write;let _=write!(message,"Image agent {} started. You can continue chatting.",id);
+                    let n=message.length;self.chat.publish_native_completion(&bytes[..n],true);true},
+                Err(reason)=>{self.chat.publish_native_completion(reason,true);false},
+            };
+        }
         self.stage_image(ticket.request,kit::RequestOrigin::DesktopChat).is_ok()
     }
     // ------------------------=
@@ -439,8 +447,9 @@ impl AiRuntime {
     #[cfg(not(target_os="none"))]
     pub fn acceptance_image_intent(&mut self,output:&[u8],completed:bool)->bool {
         if !completed || self.image_pending.is_none(){return false;}
+        let before=self.children.visible().into_iter().flatten().filter(|(_,active)|*active).count();
         self.complete_image_intent(Decision::decode(output));
-        self.image_request.is_some()
+        self.image_request.is_some() || self.children.visible().into_iter().flatten().filter(|(_,active)|*active).count()>before
     }
     // ------------------------=
     // FUNC: acceptance_image_decision

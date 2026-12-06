@@ -45,7 +45,7 @@ fn diagnostic_engine_stage(stage:backend::Stage)->u64 {
 // ------------------=
 fn publish_admission(request:Request<'_>,result:Result<u64,Error>,engine:&NativeBackend,before:backend::Snapshot,available:bool) {
     let after=backend::poll();let mut values=[0u64;24];values[0]=0x494d4741444d3031;values[1]=1;
-    values[3]=request.correlation;values[4]=match request.origin {Origin::Widget=>1,Origin::Console=>2,Origin::Remote=>3};
+    values[3]=request.correlation;values[4]=match request.origin {Origin::Widget=>1,Origin::Console=>2,Origin::Remote=>3,Origin::Agent=>4};
     values[5]=if result.is_ok(){1}else{2};values[6]=diagnostic_error(result.err());values[7]=result.unwrap_or(0);
     values[8]=u64::from_le_bytes(request.actor.owner[..8].try_into().unwrap());values[9]=u64::from_le_bytes(request.actor.owner[8..].try_into().unwrap());
     values[10]=u64::from_le_bytes(request.actor.session[..8].try_into().unwrap());values[11]=u64::from_le_bytes(request.actor.session[8..].try_into().unwrap());
@@ -76,7 +76,7 @@ fn publish_snapshot() {
         values[3]=job.id;values[4]=job.correlation;
         values[5]=u64::from_le_bytes(job.actor.owner[..8].try_into().unwrap());values[6]=u64::from_le_bytes(job.actor.owner[8..].try_into().unwrap());
         values[7]=u64::from_le_bytes(job.actor.session[..8].try_into().unwrap());values[8]=u64::from_le_bytes(job.actor.session[8..].try_into().unwrap());
-        values[9]=match job.origin {Origin::Widget=>1,Origin::Console=>2,Origin::Remote=>3};
+        values[9]=match job.origin {Origin::Widget=>1,Origin::Console=>2,Origin::Remote=>3,Origin::Agent=>4};
         values[10]=match job.phase {Phase::Queued=>1,Phase::Loading=>2,Phase::Encoding=>3,Phase::Denoising=>4,Phase::Decoding=>5,
             Phase::Saving=>6,Phase::Cancelling=>7,Phase::Complete=>8,Phase::Cancelled=>9,Phase::Failed=>10};
         values[11]=job.step as u64;values[12]=job.total_steps as u64;

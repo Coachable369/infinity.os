@@ -464,7 +464,7 @@ $(BUILD)/speaker/x86_64/speaker-worker.elf: $(NATIVE_SPEAKER_SOURCES) $(NATIVE_F
 	CLANG="$(CLANG)" LLD="$(LD_LLD)" sh tools/build-speaker-worker.sh x86_64
 $(BUILD)/aarch64/installed-kernel.stamp $(BUILD)/aarch64/kernel.stamp: $(BUILD)/speaker/aarch64/speaker-worker.elf
 $(BUILD)/x86_64/installed-kernel.o $(BUILD)/x86_64/kernel.o: $(BUILD)/speaker/x86_64/speaker-worker.elf
-$(BUILD)/aarch64/loader.obj $(BUILD)/x86_64/loader.obj: boot/common/uefi_camera.h
+$(BUILD)/aarch64/loader.obj $(BUILD)/x86_64/loader.obj: boot/common/uefi_camera.h boot/common/pointer_edges.h
 NATIVE_PYTHON_SOURCES := runtime/install/System/infinity_app_design.py runtime/install/System/infinity_app_scene.py tools/native-python/uikit-dashboard.py $(wildcard assets/ui-design-kit/default/fabric-workspace/*.svg) tools/build-style-collection.py assets/ui-design-kit/default/modern-buttons-v1.rgba assets/ui-design-kit/default/modern-frames-v1.rgba tools/native-python/uikit-artwork.py tools/native-python/uikit-artwork.rs kernel/ui/panel_recipe.rs kernel/ui/kit_tokens.rs assets/ui-design-kit/default/uikit-tokens.bin assets/ui-design-kit/default/uikit-styles.bin assets/ui-design-kit/default/explicit-glass-styles-v2.rgba assets/ui-design-kit/default/eclipse-precision-v1.rgba tools/native-python/media_build.py tools/native-python/build.py tools/native-python/bundled_packages.py tools/native-python/dependencies.py tools/native-python/tcl_sources.py tools/native-python/tcl_build.py tools/native-python/tk_build.py tools/native-python/ffi_build.py tools/native-python/module_inventory.py tools/native-python/extension.c tools/native-python/library.c tools/native-python/ffi-library.c $(shell find sdk/python sdk/compiler -type f)
 
 builds/toolchains/aarch64/python.elf: $(NATIVE_PYTHON_SOURCES)
@@ -517,6 +517,16 @@ $(BUILD)/voice-kokoro/aarch64/private-native.o: tools/voice_target.py $(wildcard
 
 $(BUILD)/voice-kokoro/x86_64/private-native.o: tools/voice_target.py $(wildcard tools/voice-kokoro/*.py tools/voice-kokoro/*.c tools/voice-kokoro/*.cpp tools/voice-kokoro/*.h tools/voice-kokoro/*.ld tools/voice-kokoro/*.txt) $(wildcard tools/voice-whisper/*.py tools/voice-whisper/*.cpp) $(wildcard tools/voice-native-runtime/*.py) $(wildcard sdk/compiler/*.c sdk/compiler/*.h sdk/compiler/*.patch)
 	python3 tools/voice-kokoro/build.py --target x86_64 --build-only
+
+NATIVE_IMAGE_SOURCES := $(wildcard tools/native-image/*.py tools/native-image/*.c tools/native-image/*.cpp tools/native-image/*.h tools/native-image/*.hpp tools/native-image/*.ld) sdk/compiler/target.h $(wildcard sdk/compiler/include/*.h)
+$(BUILD)/native-image/aarch64/private-native.o: $(NATIVE_IMAGE_SOURCES) $(BUILD)/voice-kokoro/aarch64/private-native.o
+	python3 tools/native-image/build.py --target aarch64
+
+$(BUILD)/native-image/x86_64/private-native.o: $(NATIVE_IMAGE_SOURCES) $(BUILD)/voice-kokoro/x86_64/private-native.o
+	python3 tools/native-image/build.py --target x86_64
+
+$(BUILD)/aarch64/kernel.elf $(BUILD)/aarch64/installed-kernel.elf $(BUILD)/aarch64/kernel-qemu.elf: $(BUILD)/native-image/aarch64/private-native.o
+$(BUILD)/x86_64/kernel.elf $(BUILD)/x86_64/installed-kernel.elf: $(BUILD)/native-image/x86_64/private-native.o
 
 $(BUILD)/x86_64/qwen-math.o: kernel/runtime/ai/qwen/cpu_math.c
 	@mkdir -p $(@D)

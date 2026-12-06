@@ -3,7 +3,7 @@ pub const PROMPT_BYTES: usize = 4096;
 pub const PATH_BYTES: usize = 96;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Origin { Widget, Console, Remote }
+pub enum Origin { Widget, Console, Remote, Agent }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error { Denied, Busy, InvalidPrompt, Unavailable, ProcessorCapacity, Memory, Model, Deadline, Engine, Storage, InvalidOutput, NotFound, ResultChanged }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

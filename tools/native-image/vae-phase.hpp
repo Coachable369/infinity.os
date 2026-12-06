@@ -7,7 +7,7 @@ struct ImageVaePhase : StableDiffusionGGML {
     // DESC: Owns only the production full VAE and selects the existing untiled XL normalization path.
     // ------------------=
     ImageVaePhase() {
-        n_threads = 1;
+        n_threads = 8;
         version = VERSION_XL;
         scale_factor = 0.13025f;
         vae_decode_only = true;

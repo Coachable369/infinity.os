@@ -1,4 +1,5 @@
 pub mod pointer;
+pub mod pointer_edges;
 pub(crate) mod desktop_shortcuts;
 pub(crate) mod modifiers;
 mod buffer;

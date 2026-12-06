@@ -206,7 +206,7 @@ impl AiRuntime {
     // ------------------=
     pub fn routes_to_child(&self) -> bool {
         self.foreground_prompt_active() || self.children.jobs.iter().any(|job|job.handle.is_some())
-            || prompt(self.chat.input()).is_some()
+            || prompt(self.chat.input()).is_some() || super::image_request::explicit(self.chat.input())
     }
 
     // ------------------------=
@@ -279,6 +279,23 @@ impl AiRuntime {
     // DESC: Binds a process record and isolated inference engine or an authorized native action.
     // ------------------=
     fn start_child(&mut self, task: &[u8], origin: RequestOrigin) -> Result<u64, &'static [u8]> {
+        self.start_child_request(task,origin,None)
+    }
+    // ------------------------=
+    // FUNC: start_image_child
+    // DESC: Moves an already classified image request into the existing isolated agent lifecycle without reinterpreting its prompt.
+    // ------------------=
+    pub(super) fn start_image_child(&mut self,request:super::image_intent::AdmittedRequest,origin:RequestOrigin)->Result<u64,&'static[u8]> {
+        if request.owner!=self.chat_owner || request.session!=self.hermes_session || !self.chat.enabled() {
+            return Err(b"The image request belongs to an unavailable session.");
+        }
+        self.start_child_request(&request.request[..request.length],origin,Some(request))
+    }
+    // ------------------------=
+    // FUNC: start_child_request
+    // DESC: Admits one bounded child using native routing or an existing identity-bound image classification.
+    // ------------------=
+    fn start_child_request(&mut self, task: &[u8], origin: RequestOrigin,image_receipt:Option<super::image_intent::AdmittedRequest>) -> Result<u64, &'static [u8]> {
         if task.is_empty() {
             return Err(b"Include a task after 'in a new agent'.");
         }
@@ -308,13 +325,13 @@ impl AiRuntime {
             .split(|b| !b.is_ascii_alphabetic())
             .any(|word| names.iter().any(|name| word.eq_ignore_ascii_case(name)));
         let authority = InferenceRequest::admit(&request, route).filter(|_| scoped);
-        let image = matches!(route,RequestRoute::Inference(_)) && super::image_request::explicit(task);
+        let image = image_receipt.is_some() || matches!(route,RequestRoute::Inference(_)) && super::image_request::explicit(task);
         let command = if image {Some(Command::ImageGenerate)} else if let RequestRoute::Control(command) = route {
             Some(command)
         } else {
             None
         };
-        let image_request=if image {Some(super::image_intent::AdmittedRequest::explicit(self.chat_owner,
+        let image_request=if image_receipt.is_some() {image_receipt} else if image {Some(super::image_intent::AdmittedRequest::explicit(self.chat_owner,
             self.hermes_session,request.correlation_id,super::image_intent::Surface::Widget,task)
             .map_err(|_|b"The image request has no valid session.".as_slice())?)} else {None};
         let model = self.chat.communication_model();
@@ -678,7 +695,8 @@ impl AiRuntime {
         let job=self.children.jobs.get_mut(slot)?;
         if job.id!=id || job.handle.is_none() || !job.image_authorized {return None;}
         job.image_authorized=false;
-        let request=job.image_request.take()?;
+        let mut request=job.image_request.take()?;
+        request.surface=super::image_intent::Surface::Agent;
         (request.owner==self.chat_owner && request.session==self.hermes_session && self.chat.enabled()).then_some(request)
     }
     // ------------------------=

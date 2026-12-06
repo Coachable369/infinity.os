@@ -56,6 +56,14 @@ pub fn contract(){
     assert!(motion.rect(4,r).width>motion.rect(3,r).width);
     assert!(motion.advance(Some(4),1300,true,&slots[..n]));assert_eq!(motion.rect(4,r),r);
     motion.advance(None,1300,false,&slots[..n]);assert_eq!(motion.rect(3,r),r);
+    for (w,h) in [(1000,1000),(1672,1000),(2560,1440),(3840,2160)] {
+        let dock=desktop_template::dock_frame(w,h);let launcher=crate::ui::system_layout::SystemLayout::new(w,h).app_launcher_geometry();
+        assert!(launcher.panel.bottom()<dock.y);
+        assert_eq!(launcher.panel.width,dock.width+200);
+        assert!(launcher.search.x>=launcher.panel.x && launcher.search.right()<=launcher.panel.right());
+        assert!(launcher.grid_viewport.bottom()<=launcher.panel.bottom());
+    }
+    glass_cache_contract();
     magnified_icon_contract();
     borderless_coverage_contract();
     paint_damage_contract();
@@ -135,4 +143,19 @@ fn magnified_icon_contract() {
     let p=crate::ui::bitmap::RuntimeBitmapPlacement{destination_left:0,destination_top:0,destination_width:3,destination_height:1,source_left:0,source_top:0,source_width:2,source_height:1};
     assert_eq!(bitmap.magnified_rgba(p,0,0),[255,0,0,255]);
     assert_eq!(bitmap.magnified_rgba(p,1,0),[255,0,0,128]);assert_eq!(bitmap.magnified_rgba(p,2,0),[0;4]);
+}
+
+// ------------------------=
+// FUNC: glass_cache_contract
+// DESC: Verifies exact backdrop and material invalidation, including geometry changes and invalid extents.
+// ------------------=
+fn glass_cache_contract() {
+    static mut CACHE:crate::ui::dock_material::SurfaceCache=crate::ui::dock_material::SurfaceCache::new();
+    let cache=unsafe{&mut *(&raw mut CACHE)};let key=[1,1,2,2,80,16,1,0];
+    let input=vec![17u32;16];let mut pixels=input.clone();assert!(!cache.restore(&mut pixels,4,key));
+    for i in [5,6,9,10] {pixels[i]=42;}cache.retain(&pixels,4,key);pixels.copy_from_slice(&input);
+    assert!(cache.restore(&mut pixels,4,key));assert_eq!(pixels[5],42);
+    pixels.copy_from_slice(&input);pixels[5]=18;assert!(!cache.restore(&mut pixels,4,key));
+    pixels.copy_from_slice(&input);let mut changed=key;changed[4]=79;assert!(!cache.restore(&mut pixels,4,changed));
+    cache.retain(&pixels,4,changed);assert!(!cache.restore(&mut pixels,1,key));cache.retain(&pixels,1,key);
 }

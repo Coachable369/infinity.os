@@ -410,3 +410,7 @@ clean = false
 domain = "studio"
 command = ["sh", "-ec", "out=builds/.studio-work/desktop-agent; mkdir -p $out; rustc --edition=2021 --crate-name infinity_browser_core --crate-type rlib -C opt-level=z sdk/infinity-browser-core/lib.rs -o $out/libinfinity_browser_core.rlib; rustc --edition=2021 -O -Awarnings --extern infinity_browser_core=$out/libinfinity_browser_core.rlib tools/active-painter-test.rs -o $out/painter; $out/painter --ai-widget-only"]
 clean = false
+
+[profiles.desktop-image-interaction-tests]
+command = ["sh", "tools/desktop-image-interaction-test.sh"]
+clean = false

@@ -13,6 +13,10 @@ enum image_error { IMAGE_OK, IMAGE_UNAVAILABLE, IMAGE_BUSY, IMAGE_PROMPT,
 struct image_snapshot { uint64_t id, peak_bytes; uint32_t stage, step, error, width, height; };
 struct image_diagnostic { uint64_t id, pc, file_hash; uint32_t line, reason; };
 int image_configure(const void *, size_t, void *, size_t, uint64_t (*)(void));
+typedef size_t (*image_parallel_fn)(void (*)(void *),void *);
+void image_parallel_configure(image_parallel_fn);
+void image_parallel_run(void (*)(void *,unsigned),void *,unsigned);
+void image_parallel_escape(int);
 int image_available(void);
 int image_prepare(uint64_t, const void *, size_t, uint64_t, uint32_t, uint32_t, uint64_t);
 void image_execute(void);

@@ -89,6 +89,7 @@ def report(data,destination,complete=False,phase_test=False,decoder_test=False,s
 # ------------------=
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--compile-only",action="store_true")
+    parser.add_argument("--threads",type=int,choices=range(1,9),default=1)
     parser.add_argument("--size",type=int,choices=(256,512,1024),default=1024,help="Diagnostic text-to-image resolution; does not change production defaults")
     parser.add_argument("--latent",type=Path,help="Repository-local finite 1024px latent for decoder-only native verification")
     fixture=parser.add_mutually_exclusive_group()
@@ -109,6 +110,7 @@ def main():
     source="phase-probe.c" if args.phase_test or args.decoder_test else "probe.c"
     definitions=["-DIMAGE_DECODER_ONLY=1"] if args.decoder_test else [f"-DIMAGE_PROBE_SIZE={args.size}"]
     if not args.phase_test and not args.decoder_test:definitions.append("-DIMAGE_PROBE_PROMPT="+json.dumps(args.prompt,ensure_ascii=False))
+    definitions.append(f"-DIMAGE_PROBE_THREADS={args.threads}")
     if args.latent:definitions.append("-DIMAGE_LATENT_FILE=1")
     compiler="/opt/homebrew/opt/llvm/bin/clang"
     subprocess.run([compiler,"--target=aarch64-none-elf","-ffreestanding","-fno-builtin","-fno-stack-protector",
@@ -127,14 +129,14 @@ def main():
     destination=ROOT/"builds/validation/image-generation"/(("native-phase-arm-" if args.phase_test else "native-decoder-arm-" if args.decoder_test else "native-arm-")+str(time.time_ns()));destination.mkdir(parents=True)
     model_tools=runpy.run_path(str(ROOT/"tools/image-model.py"))
     receipt=model_tools["model_receipt"](MODEL)
-    inputs={"model_sha256":receipt["sha256"],"source_sha256":receipt["source_sha256"],"model_bytes":MODEL.stat().st_size,"phase_test":args.phase_test,"decoder_test":args.decoder_test,"prompt":args.prompt if not (args.phase_test or args.decoder_test) else None}
+    inputs={"compute_threads":args.threads,"model_sha256":receipt["sha256"],"source_sha256":receipt["source_sha256"],"model_bytes":MODEL.stat().st_size,"phase_test":args.phase_test,"decoder_test":args.decoder_test,"prompt":args.prompt if not (args.phase_test or args.decoder_test) else None}
     if args.latent:inputs["latent_sha256"]=hashlib.sha256(latent).hexdigest()
     for name in ("probe.elf","private-native.o","compiler-builtins.a"):
         inputs[name]=hashlib.sha256((work/name).read_bytes()).hexdigest()
     (destination/"inputs.json").write_text(json.dumps(inputs,indent=2)+"\n")
     serial=destination/"receipt.bin"
     command=["qemu-system-aarch64","-machine","virt","-cpu","host","-accel","hvf","-m","16G",
-             "-nographic","-monitor","none","-serial","file:"+str(serial),"-kernel",str(work/"probe.elf")]
+             "-smp",str(args.threads),"-nographic","-monitor","none","-serial","file:"+str(serial),"-kernel",str(work/"probe.elf")]
     if args.latent:
         fixture_path=work/"latent.bin";fixture_path.write_bytes(latent)
         command.extend(["-device",f"loader,file={fixture_path},addr=0x50000000,force-raw=on"])

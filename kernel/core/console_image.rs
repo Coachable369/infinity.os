@@ -117,17 +117,17 @@ impl ConsoleRuntime {
             || request.length>request.request.len() {self.image_error(service::Error::Denied,widget);request.request.fill(0);return Err(service::Error::Denied);}
         let actor=self.image_actor();let now=crate::runtime::ai::qwen::workers::clock_ns();
         let result=service::submit(service::Request{actor,origin:match request.surface {
-            Surface::Widget=>service::Origin::Widget,Surface::Console=>service::Origin::Console,Surface::Remote=>service::Origin::Remote},
+            Surface::Widget=>service::Origin::Widget,Surface::Console=>service::Origin::Console,Surface::Remote=>service::Origin::Remote,Surface::Agent=>service::Origin::Agent},
             correlation:request.correlation,prompt:&request.request[..request.length],seed:now^request.correlation,
             width:1024,height:1024,deadline_ns:now.saturating_add(1_800_000_000_000)});
         request.request.fill(0);
         match result {
             Ok(id)=>{
-                if request.surface!=Surface::Remote {
+                if matches!(request.surface,Surface::Widget|Surface::Console) {
                     unsafe{DELIVERY=Some(Delivery{actor,id,terminal,last:None,done:false});}
                     if widget {image::publish(View{actor,job:service::status(actor).ok(),error:None,visible:true});}
                 }
-                if !widget {self.output.write_number(b"Image job: ",id);self.output.write_line(b"SDXL-Lightning 4-step. Use image status or image cancel.");}
+                if request.surface==Surface::Console {self.output.write_number(b"Image job: ",id);self.output.write_line(b"SDXL-Lightning 4-step. Use image status or image cancel.");}
                 Ok(id)
             },
             Err(error)=>{self.image_error(error,widget);Err(error)},

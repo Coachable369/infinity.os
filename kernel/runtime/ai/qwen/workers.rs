@@ -308,7 +308,8 @@ pub fn image_capacity()->bool {
 // DESC: Admits one image-only task on a spare AP without entering or modifying the existing background queue.
 // ------------------=
 /// Safety: BSP-only; callback owns separate buffers, honors cancellation and a
-/// deadline, and never calls firmware, UI, matrix queues or helper borrowing.
+/// deadline, and never calls firmware, UI or matrix queues. It may join
+/// image-only helpers through infinity_image_parallel.
 pub unsafe fn background_image(task:unsafe fn())->bool {
     if WAITING_BACKGROUND.is_some() {return false;}
     let candidates=image_admission::eligible(READY.load(Ordering::Acquire));
@@ -326,6 +327,60 @@ pub unsafe fn background_image(task:unsafe fn())->bool {
         return true;
     }
     false
+}
+
+// ------------------------=
+// FUNC: infinity_image_parallel
+// DESC: Joins bounded image math callbacks on idle image-eligible APs without borrowing the reserved speech cohort or using BSP queues.
+// ------------------=
+/// Safety: image owner only; callbacks write disjoint outputs, return without
+/// allocation or nested dispatch, and retain context until every helper joins.
+pub unsafe extern "C" fn infinity_image_parallel(
+    task: unsafe extern "C" fn(*mut core::ffi::c_void),
+    context: *mut core::ffi::c_void,
+) -> usize {
+    let job = PureJob {
+        task,
+        context,
+        remaining: AtomicUsize::new(0),
+    };
+    let ready = image_admission::eligible(READY.load(Ordering::Acquire));
+    let helper_limit=7;
+    let mut helpers = 0;
+    for (index, slot) in SLOTS.iter().enumerate() {
+        if helpers == helper_limit {
+            break;
+        }
+        if ready & (1 << index) == 0
+            || slot
+                .state
+                .compare_exchange(0, RESERVED, Ordering::AcqRel, Ordering::Acquire)
+                .is_err()
+        {
+            continue;
+        }
+        (*slot.job.get()).pure = &job;
+        job.remaining.fetch_add(1, Ordering::Relaxed);
+        helpers += 1;
+        slot.state.store(PURE_MATH, Ordering::Release);
+        #[cfg(not(target_os = "none"))]
+        wake_host(index);
+    }
+    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    if helpers != 0 {
+        core::arch::asm!("sev", options(nomem, nostack));
+    }
+    task(context);
+    // Never abandon a callback that can still access the caller's stack or
+    // tensor buffers, including after cancellation. Callbacks do not wait for
+    // one another, so an accepted cohort cannot deadlock at a graph barrier.
+    while job.remaining.load(Ordering::Acquire) != 0 {
+        #[cfg(not(target_os = "none"))]
+        std::thread::yield_now();
+        #[cfg(target_os = "none")]
+        core::hint::spin_loop();
+    }
+    helpers
 }
 
 // ------------------------=
@@ -938,6 +993,39 @@ mod tests {
         BACKGROUND_RELEASE.store(true,Ordering::Release);
         await_condition(||SLOTS.iter().take(7).all(|slot|slot.state.load(Ordering::Acquire)==0));
         finish_fixture_workers(threads);
+    }
+    // ------------------------=
+    // FUNC: image_fixture_owner
+    // DESC: Exercises the image-only adapter from a real leased AP with a bounded atomic work fixture.
+    // ------------------=
+    unsafe fn image_fixture_owner() {
+        let context=PURE_CONTEXT.load(Ordering::Acquire);
+        let helpers=infinity_image_parallel(pure_fixture_work,context.cast());
+        (*context).helpers.store(helpers,Ordering::Relaxed);(*context).done.store(true,Ordering::Release);
+    }
+    // ------------------------=
+    // FUNC: image_helpers_are_isolated_and_joined
+    // DESC: Proves image tasks exclude all six speech APs, execute disjoint work once, and join cancelled helpers before reuse.
+    // ------------------=
+    #[test]
+    fn image_helpers_are_isolated_and_joined() {
+        let _lock=TEST_LOCK.lock().unwrap();let threads=start_fixture_workers(9);
+        for cancel in [false,true] {
+            let mut fixture=Box::new(PureFixture::new(false));
+            PURE_CONTEXT.store(&mut *fixture,Ordering::Release);
+            assert!(unsafe{background_image(image_fixture_owner)});
+            await_condition(||fixture.active.load(Ordering::Acquire)==3);
+            assert!(SLOTS[..6].iter().all(|slot|slot.state.load(Ordering::Acquire)==0));
+            QUEUED_BACKGROUND_RAN.store(false,Ordering::Release);
+            assert!(unsafe{background_speech(queued_background)});
+            await_condition(||QUEUED_BACKGROUND_RAN.load(Ordering::Acquire));
+            if cancel {fixture.cancel.store(true,Ordering::Release);}else{fixture.released.store(true,Ordering::Release);}
+            await_condition(||fixture.done.load(Ordering::Acquire));
+            assert_eq!(fixture.active.load(Ordering::Acquire),0);assert_eq!(fixture.helpers.load(Ordering::Acquire),2);
+            assert!(fixture.visits.iter().all(|value|value.load(Ordering::Acquire)==usize::from(!cancel)));
+            await_condition(||SLOTS.iter().take(9).all(|slot|slot.state.load(Ordering::Acquire)==0));
+        }
+        PURE_CONTEXT.store(core::ptr::null_mut(),Ordering::Release);finish_fixture_workers(threads);
     }
     // ------------------------=
     // FUNC: speech_reserves_helpers_only_for_its_active_lease

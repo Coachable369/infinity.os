@@ -8959,7 +8959,7 @@ impl ConsoleRuntime {
         if clicked || right_clicked {
             let mut dismissed=false;
             crate::ui::desktop_effects::mutate(|effects| dismissed=effects.dismiss_peek());
-            if dismissed {self.advance_desktop_effects();self.redraw();if !right_clicked{return;}}
+            if dismissed {self.advance_desktop_effects();self.redraw();}
         }
         if self.clipboard_menu_pointer(clicked,right_clicked) {self.redraw();return;}
         if let Some((id,bounds))=self.assistant_owner().filter(|(id,_)|*id==crate::ui::app_assistant::NATIVE_OWNER) {

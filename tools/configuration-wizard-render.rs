@@ -481,6 +481,7 @@ pub(super) fn render_draft(bytes:&[u8],kind:u8,screen:u8,width:usize,height:usiz
         }
         if launcher_scene {
             target.paint_app_launcher(target.ui_scale(),b"",0);
+            target.native_dock(target.ui_scale(),false);
         }
     } else if kind==4 {
         crate::ui::login_waves::publish(crate::ui::login_waves::Frame { time_ms:state.wave_time, level:state.wave_level });

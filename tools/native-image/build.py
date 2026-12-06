@@ -21,7 +21,7 @@ SOURCES = (
     ("stable-diffusion.cpp", "leejet", SD_COMMIT, "937edd3a29b46bdc78d227635864679cf37970cb4508e58d6e9a719abbe406f8"),
     ("ggml", "ggerganov", GGML_COMMIT, "f3d725d5e0259c1a04f4c6915041ab93666518d7f10dead3b8d6b73c3606bee3"),
 )
-EXPORTS = ("configure", "available", "prepare", "execute", "snapshot", "cancel", "release", "abandon", "poll_queued", "rgb", "diagnostic")
+EXPORTS = ("configure", "available", "prepare", "execute", "snapshot", "cancel", "release", "abandon", "poll_queued", "rgb", "diagnostic", "parallel_configure")
 BLOCKS = {
     "ggml_extend.hpp": "UnaryBlock:GGMLBlock Linear:UnaryBlock Conv2d:UnaryBlock Conv3dnx1x1:UnaryBlock LayerNorm:UnaryBlock GroupNorm:GGMLBlock GroupNorm32:GroupNorm MultiheadAttention:GGMLBlock",
     "common.hpp": "DownSampleBlock:GGMLBlock UpSampleBlock:GGMLBlock ResBlock:GGMLBlock GEGLU:GGMLBlock FeedForward:GGMLBlock CrossAttention:GGMLBlock BasicTransformerBlock:GGMLBlock SpatialTransformer:GGMLBlock AlphaBlender:GGMLBlock VideoResBlock:ResBlock",
@@ -243,6 +243,11 @@ def prepare():
     replace(utility, "int32_t get_num_physical_cores() {", "int32_t get_num_physical_cores() {\n#ifdef IMAGE_NATIVE\n    return 1;\n#else")
     replace(utility, "    return n_threads > 0 ? (n_threads <= 4 ? n_threads : n_threads / 2) : 4;\n}",
         "    return n_threads > 0 ? (n_threads <= 4 ? n_threads : n_threads / 2) : 4;\n#endif\n}")
+    graph=destination / "ggml/src/ggml.c"
+    replace(graph,"enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cplan * cplan) {",
+        '#ifdef IMAGE_NATIVE\n#include "graph.hpp"\n#endif\n'
+        "enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cplan * cplan) {\n"
+        "#ifdef IMAGE_NATIVE\n    return image_graph_compute(cgraph,cplan);\n#endif")
     stamp.write_text(signature)
     return destination
 
@@ -441,7 +446,7 @@ def native(source, arch):
             '_Static_assert(sizeof(INTERNAL_SIZE_T)==8 && sizeof(unsigned _POINTER_INT)==8, '
             '"Image allocator chunk and pointer representation must remain 64-bit");\n')
         allocator_units.append(wrapper)
-    paths = units(source) + ggml_units(source) + [OWN / "bridge.cpp", OWN / "port.c"] + allocator_units
+    paths = units(source) + ggml_units(source) + [OWN / "bridge.cpp", OWN / "port.c", OWN / "parallel.c"] + allocator_units
     if arch == "aarch64":
         paths.append(OWN / "fp-aarch64.S")
     paths += [ROOT / "sdk/compiler" / name for name in ("pthread.c", "serial_sync.c", "serial_tls.c")]
@@ -487,7 +492,7 @@ def native(source, arch):
         raise RuntimeError("Unresolved native image dependencies:\n" + "\n".join(unknown))
     (output / "manifest.json").write_text(json.dumps({"architecture": arch, "sd_commit": SD_COMMIT,
         "ggml_commit": GGML_COMMIT, "steps": 4, "sampler": "Euler", "timesteps": [999, 749, 499, 249],
-        "cfg": 0, "threads": 1, "rng": "CPU Philox", "private_object_sha256": digest(final),
+        "cfg": 0, "graph_tasks": 8, "workers": "bounded idle image-eligible native APs", "rng": "CPU Philox", "private_object_sha256": digest(final),
         "allocator_source_sha256": digest(allocator_source), "allocator_request_limit": "PTRDIFF_MAX; arena bounded to boot reservation",
         "unresolved": unresolved.splitlines()}, indent=2) + "\n")
 

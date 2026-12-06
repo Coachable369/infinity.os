@@ -113,6 +113,7 @@ struct EFI_USB_IO_PROTOCOL {
     void *port_reset;
 };
 
+#include "pointer_edges.h"
 #define INFINITY_POINTER_PROTOCOLS 8u
 typedef struct {
     void *check_event;
@@ -137,6 +138,7 @@ typedef struct {
     uint32_t reserved3;
     EFI_BLOCK_IO_PROTOCOL *blocks[INFINITY_POINTER_PROTOCOLS];
     void *camera_exchange;
+    InfinityPointerEdges mouse_edges;
 } InfinityFirmwarePointers;
 
 typedef EFI_STATUS (EFIAPI *EFI_ALLOCATE_PAGES)(uint32_t, uint32_t, size_t, uint64_t *);
@@ -1279,6 +1281,7 @@ static EFI_STATUS EFIAPI usb_mouse_report(void *data, size_t length, void *conte
     if (!set || status != 0 || !data || length < 3) return EFI_SUCCESS;
     size_t count = length < sizeof(set->usb_mouse_report) ? length : sizeof(set->usb_mouse_report);
     const uint8_t *bytes = (const uint8_t *)data;
+    infinity_pointer_edge(&set->mouse_edges,bytes[0]);
     for (size_t index = 0; index < count; ++index) set->usb_mouse_report[index] = bytes[index];
     set->usb_mouse_length = (uint32_t)count;
     set->usb_mouse_sequence++;
@@ -1298,6 +1301,7 @@ static InfinityFirmwarePointers *gather_firmware_pointers(EFI_SYSTEM_TABLE *syst
     set->check_event = system->boot_services->unused_07_15[5];
     infinity_camera_system = system;
     set->reserved3 = 0x43414d31u;
+    set->reserved2 = INFINITY_POINTER_EDGE_MAGIC;
     set->camera_exchange = (void *)infinity_camera_exchange;
 
     /* UEFI is permitted to connect only the boot path. Connect controllers

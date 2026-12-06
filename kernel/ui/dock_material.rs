@@ -332,3 +332,45 @@ pub fn frost_highlight(x:usize,y:usize,width:usize,height:usize,radius:usize)->(
     let coverage=u32::from(rounded_coverage(x,y,width,height,radius));
     (((106*a+156*b)/total) as u8,180,((255*a+220*b)/total) as u8,(total*coverage/255) as u8)
 }
+
+/// Bounded retained glass; source pixels are compared exactly so changing windows,
+/// wallpaper, material and display geometry can never reuse stale transparency.
+pub struct SurfaceCache {
+    source:[u32;1_048_576],painted:[u32;1_048_576],key:[usize;8],valid:bool,
+}
+impl SurfaceCache {
+    // ------------------------=
+    // FUNC: new
+    // DESC: Reserves bounded cache storage without heap allocation or per-frame allocation.
+    // ------------------=
+    pub const fn new()->Self {Self{source:[0;1_048_576],painted:[0;1_048_576],key:[0;8],valid:false}}
+    // ------------------------=
+    // FUNC: restore
+    // DESC: Restores identical glass only when every source pixel and rendering parameter matches, capturing fresh input on a miss.
+    // ------------------=
+    pub fn restore(&mut self,frame:&mut[u32],stride:usize,key:[usize;8])->bool {
+        let [x,y,w,h,_,_,_,_]=key;
+        if w==0 || h==0 || w.checked_mul(h).is_none_or(|n|n>self.source.len())
+            || x+w>stride || (y+h).checked_mul(stride).is_none_or(|n|n>frame.len()) {self.valid=false;return false;}
+        let hit=self.valid && self.key==key && (0..h).all(|row|
+            frame[(y+row)*stride+x..(y+row)*stride+x+w]==self.source[row*w..(row+1)*w]);
+        if hit {
+            for row in 0..h {frame[(y+row)*stride+x..(y+row)*stride+x+w].copy_from_slice(&self.painted[row*w..(row+1)*w]);}
+        } else {
+            for row in 0..h {self.source[row*w..(row+1)*w].copy_from_slice(&frame[(y+row)*stride+x..(y+row)*stride+x+w]);}
+            self.key=key;self.valid=false;
+        }
+        hit
+    }
+    // ------------------------=
+    // FUNC: retain
+    // DESC: Records only the completed glass before icons or tooltips are drawn.
+    // ------------------=
+    pub fn retain(&mut self,frame:&[u32],stride:usize,key:[usize;8]) {
+        let [x,y,w,h,_,_,_,_]=key;
+        if self.key!=key || w==0 || h==0 || w.checked_mul(h).is_none_or(|n|n>self.painted.len())
+            || x+w>stride || (y+h).checked_mul(stride).is_none_or(|n|n>frame.len()) {return;}
+        for row in 0..h {self.painted[row*w..(row+1)*w].copy_from_slice(&frame[(y+row)*stride+x..(y+row)*stride+x+w]);}
+        self.valid=true;
+    }
+}

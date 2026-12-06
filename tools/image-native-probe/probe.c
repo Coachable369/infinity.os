@@ -1,6 +1,7 @@
 /* Actual freestanding SDXL engine proof. Not installed desktop acceptance. */
 #include <stdint.h>
 #include <stddef.h>
+#define image_parallel_configure infinity_image_parallel_configure
 #define image_configure infinity_image_configure
 #define image_available infinity_image_available
 #define image_prepare infinity_image_prepare
@@ -170,6 +171,9 @@ static void platform_setup(void) {
     __asm__ volatile("msr sctlr_el1,%0\nisb"::"r"(sctlr):"memory");
     __asm__ volatile("mrs %0,cntfrq_el0":"=r"(frequency));started=ticks();
 }
+
+#include "parallel.h"
+
 // ------------------------=
 // FUNC: main
 // DESC: Exercises native queue rollback, in-engine cancellation, deadline recovery and real four-step RGB generation.
@@ -177,6 +181,7 @@ static void platform_setup(void) {
 void main(void) {
     platform_setup();
     fp_contract();
+    image_probe_workers();
     require(!image_available(),1);
     require(image_configure((void *)MODEL_ADDRESS,MODEL_BYTES,(void *)ARENA_ADDRESS,ARENA_BYTES,clock_ns)==IMAGE_OK,2);
     require(image_available(),3);

@@ -1332,26 +1332,9 @@ impl SystemLayout {
     // DESC: Derives the adaptive launcher panel, search, grid, and category geometry above the live dock.
     // ------------------=
     pub fn app_launcher_geometry(self) -> AppLauncherGeometry {
-        let top_bar = self.top_bar_height();
-        let dock_top = self.height.saturating_sub(82 * self.scale);
-        let panel_width = (self.width * 688 / 1000)
-            .min(self.width.saturating_sub(32 * self.scale))
-            .max(1);
-        let available_height = dock_top.saturating_sub(top_bar + 24 * self.scale).max(1);
-        let height_percent = if self.height.saturating_mul(4) >= self.width.saturating_mul(3) {
-            84
-        } else {
-            72
-        };
-        let panel_height = (self.height * height_percent / 100)
-            .min(available_height)
-            .max(1);
-        let panel_left = self.width.saturating_sub(panel_width) / 2;
-        let final_panel_top = dock_top
-            .saturating_sub(14 * self.scale)
-            .saturating_sub(panel_height);
-        let panel_top = final_panel_top;
-        let panel = rect(panel_left, panel_top, panel_width, panel_height);
+        let panel=crate::ui::desktop_template::launcher_panel(self.width,self.height);
+        let panel_left=panel.x.max(0) as usize;let panel_top=panel.y.max(0) as usize;
+        let panel_width=panel.width as usize;let panel_height=panel.height as usize;
         let search_width = panel_width * 62 / 100;
         let search_height = (50 * self.scale)
             .min(panel_height / 10)

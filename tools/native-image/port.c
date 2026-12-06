@@ -177,6 +177,7 @@ __attribute__((noinline)) int image_result(int result) {
 // DESC: Stops only this single-thread image invocation; its worker owns reset and erasure before terminal publication.
 // ------------------=
 void image_fail(int code) {
+    image_parallel_escape(code);
     atomic_store(&control.error, (unsigned)code);
     if (control.armed) longjmp(control.escape, 1);
     // No engine operation is permitted outside an armed worker invocation.

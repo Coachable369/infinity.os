@@ -58,7 +58,7 @@ extern "C" int image_generate_latent(const char *prompt, uint64_t seed, uint32_t
     image_phase(IMAGE_LOADING, 0);
     // The private port exposes this one immutable, verified boot resource only.
     sd_ctx_t *context = new_sd_ctx("/sdxl-lightning.gguf", "", "", "", "", "", "",
-        true, true, true, 1, SD_TYPE_Q4_0, CUDA_RNG, DISCRETE, true, true, true);
+        true, true, true, 8, SD_TYPE_Q4_0, CUDA_RNG, DISCRETE, true, true, true);
     if (!context) return image_result(IMAGE_MODEL);
     if (!image_model_kind(context)) { free_sd_ctx(context); return image_result(IMAGE_MODEL); }
     image_check();

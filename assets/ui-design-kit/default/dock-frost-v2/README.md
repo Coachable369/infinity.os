@@ -45,3 +45,13 @@ three reference strips. Check silhouette, frost density, spacing, actual icons,
 no border, smooth bounded motion and no trails. Test add, replace, remove, reload,
 filtered/generated app identities, capacity and drag cancellation separately.
 Generated art is the design target, not evidence that native pixels match it.
+
+## Launcher clearance and repaint retention — December 6
+
+The launcher uses the actual dock bounds. Its width extends 100 framebuffer
+pixels past each side, clamped to a 16 logical pixel screen margin. Its bottom
+clears the dock by 24 logical pixels plus one quarter of dock height, allowing
+hover lift without overlap. Reflow authored launcher search/grid regions through
+the same transform used for hit testing; retain existing artwork and materials.
+Cache only unchanged glass, with exact backdrop and material invalidation. Keep
+icons and hover movement independent; never cache moving content into the glass.

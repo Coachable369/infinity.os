@@ -40,8 +40,20 @@ fn envelope_contract() {
     let mut ai=Box::new(AiRuntime::new());bind(&mut ai,42);
     assert!(matches!(ai.acceptance_route_request(input,RequestOrigin::DesktopChat),Ok(RequestRoute::Inference(_))));
     assert!(ai.acceptance_image_intent(b"picture",true));
-    assert_eq!(ai.take_control([42;16],true),Some(Command::ImageGenerate));
-    let receipt=ai.take_image_request().unwrap();assert_eq!(&receipt.request[..receipt.length],input);
+    let receipt=take_agent_image(&mut ai,[42;16]);assert_eq!(&receipt.request[..receipt.length],input);
+}
+// ------------------------=
+// FUNC: take_agent_image
+// DESC: Executes the real child authorization broker and consumes its exact image receipt, then releases the test job.
+// ------------------=
+fn take_agent_image(ai:&mut AiRuntime,owner:[u8;16])->AdmittedRequest {
+    assert!(ai.take_control(owner,true).is_none());
+    let (_,action)=ai.poll_children(owner,[0x51;16],true,1);
+    let (slot,id,command)=action.expect("authorized image agent");assert_eq!(command,Command::ImageGenerate);
+    let receipt=ai.take_child_image(slot,id).unwrap();
+    assert_eq!(receipt.surface,Surface::Agent);
+    ai.child_image_result(slot,id,Err(crate::runtime::ai::image_service::Error::Memory),2);
+    receipt
 }
 // ------------------------=
 // FUNC: overflow_admission_contract
@@ -69,7 +81,7 @@ fn overflow_admission_contract() {
 // DESC: Measures actual first-request tokenization for the installed prompt and bound-app case while verifying exact ordinary-context restoration on cancellation.
 // ------------------=
 fn prompt_count(ai:&mut AiRuntime) {
-    for (source,input) in [(false,b"Please create an image of a small blue glass sphere on a white table.".as_slice()),
+    for (source,input) in [(false,b"I would love a watercolor of a small blue glass sphere on a white table.".as_slice()),
         (true,b"Could you add an image button to this app?".as_slice())] {
         let owner=if source{49}else{48};bind(ai,owner);ai.prime_desktop_context();
         let previous=ai.acceptance_native_context().map(|(tokens,desktop)|(tokens.to_vec(),desktop)).unwrap();
@@ -128,10 +140,9 @@ pub fn contract() {
     assert!(ai.take_control([1;16],true).is_none());
     assert!(ai.acceptance_image_intent(b"picture",true));
     assert!(ai.take_image_request().is_none());
-    assert_eq!(ai.take_control([1;16],true),Some(Command::ImageGenerate));
-    let receipt=ai.take_image_request().unwrap();
+    let receipt=take_agent_image(&mut ai,[1;16]);
     assert_eq!(&receipt.request[..receipt.length],input);assert_eq!(receipt.owner,[1;16]);
-    assert_eq!(receipt.session,[0x51;16]);assert_eq!(receipt.surface,Surface::Widget);
+    assert_eq!(receipt.session,[0x51;16]);assert_eq!(receipt.surface,Surface::Agent);
     assert!(ai.take_image_request().is_none());ai.finish_control(Command::ImageGenerate,true);
     assert!(!ai.acceptance_image_intent(b"picture",true));
     for origin in [RequestOrigin::Voice,RequestOrigin::Model,RequestOrigin::Application(2)] {
@@ -143,7 +154,7 @@ pub fn contract() {
         bind(&mut ai,3);route(&mut ai,input,RequestOrigin::DesktopChat);
         match change {0=>{ai.cancel_chat();},1=>ai.bind_chat_owner([4;16]),
             2=>ai.load_hermes_memory([0x52;16],None),_=>{assert!(ai.acceptance_image_intent(b"picture",true));
-                assert!(ai.take_control([3;16],false).is_none());}}
+                assert!(ai.poll_children([3;16],[0x51;16],false,1).1.is_none());}}
         assert!(!ai.acceptance_image_intent(b"picture",true));assert!(ai.take_image_request().is_none());
     }
     bind(&mut ai,5);assert!(ai.acceptance_image_advice(input));
@@ -164,8 +175,7 @@ pub fn contract() {
     assert_eq!(ai.acceptance_route_request(exclusions,RequestOrigin::DesktopChat),
         Ok(RequestRoute::Inference(InferenceMode::Conversation)));
     assert!(ai.acceptance_image_intent(b"picture",true));
-    assert_eq!(ai.take_control([6;16],true),Some(Command::ImageGenerate));
-    let image=ai.take_image_request().unwrap();assert_eq!(&image.request[..image.length],exclusions);
+    let image=take_agent_image(&mut ai,[6;16]);assert_eq!(&image.request[..image.length],exclusions);
     ai.finish_control(Command::ImageGenerate,true);
     assert_eq!(ai.acceptance_route_request(b"What is my favorite color?",RequestOrigin::DesktopChat),
         Ok(RequestRoute::Inference(InferenceMode::Conversation)));
@@ -183,11 +193,10 @@ fn explicit_widget_models() {
         for &byte in input {assert!(ai.chat.push_input(byte));}
         assert!(ai.submit_chat());
         assert!(ai.take_image_request().is_none());
-        assert_eq!(ai.take_control([44;16],true),Some(Command::ImageGenerate));
-        let image=ai.take_image_request().unwrap();
+        let image=take_agent_image(&mut ai,[44;16]);
         assert_eq!(image.owner,[44;16]);assert_eq!(image.session,[0x51;16]);
         assert_eq!(&image.request[..image.length],input);
-        assert_eq!(ai.chat.generation_state,GenerationState::Running);
+        assert_ne!(ai.chat.generation_state,GenerationState::Running);
     }
     let mut ai=Box::new(AiRuntime::new());bind(&mut ai,45);
     ai.chat.select_model_index(2);
@@ -230,8 +239,7 @@ fn diagnostic_contract() {
     assert_eq!((admitted[13],admitted[20],admitted[21]),(17,101,29));
     assert_eq!(admitted[22]&0b11100,0b11100);
     assert!(admitted[4]>0&&admitted[2]>0);assert_eq!(admitted[2]&1,0);assert_eq!(admitted[2],admitted[23]);
-    assert_eq!(ai.take_control([41;16],true),Some(Command::ImageGenerate));
-    let receipt=ai.take_image_request().unwrap();assert_eq!(admitted[4],receipt.correlation);
+    let receipt=take_agent_image(&mut ai,[41;16]);assert_eq!(admitted[4],receipt.correlation);
     ai.qwen_tokens=0;ai.qwen_metrics.prefill_work_ns=0;ai.qwen_metrics.decode_work_ns=0;
     assert_eq!(image_intent::acceptance_diagnostic(),admitted);
     ai.finish_control(Command::ImageGenerate,true);
@@ -320,10 +328,15 @@ pub fn native(ai:&mut AiRuntime) {
         }
         for _ in 0..4 {ai.poll_qwen();if let Some(value)=ai.take_control(owner,true){assert_eq!(Some(value),*expected);
             assert!(command.replace(value).is_none());image=ai.take_image_request();}}
+        if !console && *expected==Some(Command::ImageGenerate) {
+            image=Some(take_agent_image(ai,owner));assert!(command.replace(Command::ImageGenerate).is_none());
+        }
         diagnostic(ai);
         assert_eq!(command,*expected,"case{index}, reply={:?}",ai.chat.message(ai.chat.message_count().saturating_sub(1))
             .map(|message|String::from_utf8_lossy(message.text())));
-        assert_eq!(ai.chat.generation_state,GenerationState::Complete,"case{index} must finish its actual response");
+        if !console && *expected==Some(Command::ImageGenerate) {
+            assert_ne!(ai.chat.generation_state,GenerationState::Running,"image agent must release foreground chat");
+        } else {assert_eq!(ai.chat.generation_state,GenerationState::Complete,"case{index} must finish its actual response");}
         if expected.is_none() {let (decision,answer_tokens)=ai.acceptance_image_decision().unwrap();
             assert_eq!(decision,Decision::Answer);
             assert!(answer_tokens>0,"case{index} must generate a real text answer after classification");
@@ -339,8 +352,9 @@ pub fn native(ai:&mut AiRuntime) {
             assert!(ai.take_source_update().is_none());
         }
         if let Some(image)=image {assert_eq!(&image.request[..image.length],*input);assert_eq!(image.owner,owner);
-            assert_eq!(image.surface,if console{Surface::Console}else{Surface::Widget});}
-        assert!(ai.qwen_tokens>0);assert!(ai.take_image_request().is_none());
+            assert_eq!(image.surface,if console{Surface::Console}else{Surface::Agent});}
+        if console || !crate::runtime::ai::image_request::explicit(input) {assert!(ai.qwen_tokens>0);}
+        assert!(ai.take_image_request().is_none());
         println!("PASS image semantic case {index}: action={command:?}, elapsed_ms={}, prefill={}",started.elapsed().as_millis(),ai.qwen_metrics.prefill_tokens);
         ai.cancel_chat();
     }

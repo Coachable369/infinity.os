@@ -465,6 +465,7 @@ fn poll_devices() {
 // DESC: Implements the poll async usb mouse operation.
 // ------------------=
 fn poll_async_usb_mouse(pointers: &mut FirmwarePointers) {
+    let queued=pointers.reserved2==super::pointer_edges::MAGIC;
     let sequence = unsafe { core::ptr::read_volatile(&raw const pointers.usb_mouse_sequence) };
     if sequence == unsafe { USB_MOUSE_SEQUENCE } {
         let idle = unsafe { USB_MOUSE_ASYNC_IDLE }.saturating_add(1);
@@ -492,6 +493,7 @@ fn poll_async_usb_mouse(pointers: &mut FirmwarePointers) {
             }
             unsafe { (*(&raw mut POINTER_BUTTONS)).clear_asynchronous_usb() };
         }
+        if queued {drain_async_button_edges(pointers);}
         return;
     }
     unsafe {
@@ -517,13 +519,30 @@ fn poll_async_usb_mouse(pointers: &mut FirmwarePointers) {
             (USE_ABSOLUTE_MOVEMENT && ABSOLUTE_UPDATED_THIS_POLL) || RELATIVE_UPDATED_THIS_POLL
         };
         if let Some(mut event) = pointer::decode_usb_boot_mouse(&report[..length]) {
-            event.buttons = asynchronous_usb_buttons(event.buttons);
+            event.buttons = if queued {unsafe{(*(&raw const POINTER_BUTTONS)).combined()}}else{asynchronous_usb_buttons(event.buttons)};
             if firmware_motion {
                 event.delta_x = 0;
                 event.delta_y = 0;
             }
             dispatch_pointer(event);
         }
+    }
+    if queued {drain_async_button_edges(pointers);}
+}
+
+// ------------------------=
+// FUNC: drain_async_button_edges
+// DESC: Dispatches preserved clicks after current pointer motion, retaining the older firmware prefix ABI.
+// ------------------=
+fn drain_async_button_edges(pointers:&mut FirmwarePointers) {
+    // The optional queue follows the existing camera pointer. Keep the
+    // older prefix size intact so both handoff versions remain readable.
+    let queue=unsafe{(pointers as *mut FirmwarePointers).cast::<u8>()
+        .add(core::mem::size_of::<FirmwarePointers>()+core::mem::size_of::<usize>())
+        .cast::<super::pointer_edges::Queue>()};
+    for _ in 0..65 {
+        let Some(buttons)= (unsafe{super::pointer_edges::Queue::pop(queue)}) else{break;};
+        dispatch_pointer(PointerEvent{delta_x:0,delta_y:0,wheel_x:0,wheel_y:0,buttons:asynchronous_usb_buttons(buttons)});
     }
 }
 

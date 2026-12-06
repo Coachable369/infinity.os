@@ -2,6 +2,7 @@
 use super::*;
 use crate::ui::{desktop_template as layout,desktop_polish as polish,app_launcher::{self,shortcuts},geometry::Rect};
 static mut FROST:crate::ui::dock_material::Backdrop=crate::ui::dock_material::Backdrop::new();
+static mut GLASS:crate::ui::dock_material::SurfaceCache=crate::ui::dock_material::SurfaceCache::new();
 impl DisplayDevice {
     // ------------------------=
     // FUNC: native_dock
@@ -14,14 +15,22 @@ impl DisplayDevice {
             let (opacity,blur)=self.active_background_effects();
             let material=crate::ui::dock_material::Material{primary:0x092a60,accent:0,opacity:opacity.min(82),blur:blur.max(16),scale,bgr:self.format!=0};
             let style=crate::ui::panel_recipe::SurfaceStyle{material:0,corners:2,radius:((h*32/100)/scale.max(1)).clamp(18,48) as u8,fill:None,border:None};
-            unsafe {(&mut *(&raw mut FROST)).paint_styled_with_edge_opacity(
-                core::slice::from_raw_parts_mut(self.buffer,self.stride*self.height),self.stride,(x,y,w,h),
-                (clip.left,clip.top,clip.right,clip.bottom),material,0,style);}
-            for py in clip.top..clip.bottom {for px in clip.left..clip.right {
-                let (r,g,b,a)=crate::ui::dock_material::frost_highlight(px-x,py-y,w,h,usize::from(style.radius)*scale);
-                let a=(u16::from(a)*u16::from(material.opacity)/82) as u8;
-                if a>0 {self.blend_color_unchecked(px,py,r,g,b,a);}
-            }}
+            let key=[x,y,w,h,material.opacity as usize,material.blur as usize,scale,self.format as usize];
+            let full=clip.left==x&&clip.top==y&&clip.right==x+w&&clip.bottom==y+h;
+            let cached=full && unsafe {(&mut *(&raw mut GLASS)).restore(
+                core::slice::from_raw_parts_mut(self.buffer,self.stride*self.height),self.stride,key)};
+            if !cached {
+                unsafe {(&mut *(&raw mut FROST)).paint_styled_with_edge_opacity(
+                    core::slice::from_raw_parts_mut(self.buffer,self.stride*self.height),self.stride,(x,y,w,h),
+                    (clip.left,clip.top,clip.right,clip.bottom),material,0,style);}
+                for py in clip.top..clip.bottom {for px in clip.left..clip.right {
+                    let (r,g,b,a)=crate::ui::dock_material::frost_highlight(px-x,py-y,w,h,usize::from(style.radius)*scale);
+                    let a=(u16::from(a)*u16::from(material.opacity)/82) as u8;
+                    if a>0 {self.blend_color_unchecked(px,py,r,g,b,a);}
+                }}
+                if full {unsafe {(&mut *(&raw mut GLASS)).retain(
+                    core::slice::from_raw_parts(self.buffer,self.stride*self.height),self.stride,key);}}
+            }
             self.mark_dirty_rect(clip.left,clip.top,clip.right-clip.left,clip.bottom-clip.top);
         }
         let state=shortcuts::current();let (slots,n)=state.slots();

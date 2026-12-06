@@ -22,6 +22,22 @@ pub fn contract() {
         ai.finish_control(Command::FileNavigator,true);
         ai.cancel_chat();
     }
+    for voice in [false,true] {
+        let mut ai=Box::new(AiRuntime::new());let owner=[61;16];let session=[62;16];
+        ai.bind_chat_owner(owner);ai.load_hermes_memory(session,None);
+        for &byte in b"Create an image of a cat riding a horse" {assert!(ai.chat.push_input(byte));}
+        assert!(ai.routes_to_child());
+        assert!(if voice {ai.submit_voice_chat()}else{ai.submit_chat()});
+        assert!(ai.take_image_request().is_none());
+        let (_,action)=ai.poll_children(owner,session,true,1);let (slot,id,command)=action.unwrap();
+        assert_eq!(command,Command::ImageGenerate);
+        let ticket=ai.take_child_image(slot,id).unwrap();assert_eq!(ticket.surface,crate::runtime::ai::image_intent::Surface::Agent);
+        ai.child_image_result(slot,id,Err(Error::Memory),2);
+        assert!(!ai.children.visible()[0].unwrap().1);
+        for &byte in b"open file navigator" {assert!(ai.chat.push_input(byte));}
+        assert!(ai.submit_chat());assert_eq!(ai.take_control(owner,true),Some(Command::FileNavigator));
+        ai.finish_control(Command::FileNavigator,true);
+    }
     for selected in [4,5] {
         let mut ai=Box::new(AiRuntime::new());
         let owner=[61;16];let session=[62;16];
