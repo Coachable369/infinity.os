@@ -7,7 +7,8 @@ typedef struct {
     uint8_t header[80];
     uint8_t *model;
     unsigned allocations, releases, reads, fail_allocate, fail_read;
-    uint8_t absent;
+    uint8_t absent,fragmented;
+    uint64_t free_ranges[2];
 } Fixture;
 // ------------------------=
 // FUNC: put64
@@ -45,7 +46,12 @@ static uint64_t read_fixture(void *context,uint64_t offset,size_t length,void *o
 static uint64_t allocate_fixture(void *context,uint64_t length) {
     Fixture *f=context;++f->allocations;
     if(f->allocations==f->fail_allocate) return 0;
-    if(f->allocations==1) {assert(length==1048576);f->model=malloc(length);assert(f->model);return (uintptr_t)f->model;}
+    if(f->fragmented) {
+        unsigned region=0;while(region<2 && f->free_ranges[region]<length) ++region;
+        if(region==2) return 0;
+        f->free_ranges[region]-=length;
+    }
+    if(f->allocations==2) {assert(length==1048576);f->model=malloc(length);assert(f->model);return (uintptr_t)f->model;}
     assert(length==(UINT64_C(8)<<30));return UINT64_C(0x4000000000);
 }
 // ------------------------=
@@ -74,6 +80,10 @@ int main(void) {
     assert(r.status==1 && r.model_bytes==1048576 && r.work_bytes==(UINT64_C(8)<<30));
     assert(r.model_address==(uintptr_t)f.model && f.model[4000]==0x5a && f.allocations==2 && f.releases==0);
     free(f.model);
+    /* One 8GiB region and a separate 2MiB region can host both resources.
+       Allocating the small model in the first region would destroy that fit. */
+    f=fixture();f.fragmented=1;f.free_ranges[0]=UINT64_C(8)<<30;f.free_ranges[1]=UINT64_C(2)<<20;
+    r=load(&f);assert(r.status==1 && f.free_ranges[0]==0 && f.free_ranges[1]==1048576);free(f.model);
     f=fixture();f.absent=1;r=load(&f);assert(r.status==0 && f.allocations==0);
     f=fixture();f.header[0]='X';r=load(&f);assert(r.status==2 && f.allocations==0);
     f=fixture();put64(f.header+16,UINT64_MAX);r=load(&f);assert(r.status==2 && f.allocations==0);

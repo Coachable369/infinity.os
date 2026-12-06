@@ -8,6 +8,20 @@ pub const MIN_ARENA_BYTES: usize = 8 * 1024 * 1024 * 1024;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error { Unavailable, Busy, InvalidPrompt, InvalidSize, OutOfMemory, Model, Deadline, Engine }
 
+static BOOT_STATUS:AtomicU64=AtomicU64::new(0);
+// ------------------------=
+// FUNC: record_boot_status
+// DESC: Retains the optional image loader's typed result without borrowing any speech resources.
+// ------------------=
+pub fn record_boot_status(status:u64) {BOOT_STATUS.store(status,Ordering::Release);}
+// ------------------------=
+// FUNC: unavailable_error
+// DESC: Distinguishes missing payload, malformed payload and failed reserved-memory allocation.
+// ------------------=
+pub fn unavailable_error()->Error {match BOOT_STATUS.load(Ordering::Acquire) {
+    3=>Error::OutOfMemory,2|4=>Error::Model,_=>Error::Unavailable,
+}}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stage { Idle, Queued, Loading, Encoding, Denoising, Decoding, Ready, Cancelled, Failed }
 

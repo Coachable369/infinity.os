@@ -562,7 +562,7 @@ impl AiRuntime {
             let image = image_intent::AdmittedRequest::explicit(request.owner, self.hermes_session,
                 request.correlation_id, image_intent::Surface::Widget, input)
                 .map_err(|_| b"Image request is invalid or the session is unavailable.".as_slice())?;
-            self.stage_image(image).map_err(|_| b"Image generation is busy or unavailable.".as_slice())?;
+            self.stage_image(image,origin).map_err(|_| b"Image generation is busy or unavailable.".as_slice())?;
             return Ok(RequestRoute::Control(control::Command::ImageGenerate));
         }
         if matches!(route,RequestRoute::Inference(_))
@@ -685,6 +685,12 @@ impl AiRuntime {
     pub fn pending_control_origin(&self) -> Option<RequestOrigin> {
         self.execution.pending_origin()
     }
+
+    // ------------------------=
+    // FUNC: active_control_origin
+    // DESC: Retains native dispatch provenance after the broker consumes its pending command.
+    // ------------------=
+    pub fn active_control_origin(&self)->Option<RequestOrigin> {self.execution.active_origin()}
 
     // ------------------------=
     // FUNC: acceptance_native_output

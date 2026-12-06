@@ -130,6 +130,7 @@ impl Backend for NativeBackend {
     // DESC: Starts only the dedicated image worker using its private boot-provisioned model and memory arena.
     // ------------------=
     fn start(&mut self,request:EngineRequest<'_>)->Result<(),Error> {
+        if !backend::available(){return Err(engine_error(backend::unavailable_error()));}
         self.start_invoked=true;self.workers=crate::runtime::ai::qwen::workers::image_admission_status();
         if !crate::runtime::ai::qwen::workers::image_capacity(){return Err(Error::ProcessorCapacity);}
         backend::start(backend::Request{id:request.id,prompt:request.prompt,seed:request.seed,

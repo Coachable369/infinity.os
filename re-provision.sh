@@ -7,7 +7,7 @@ vm_name=${1:-infinityos-4}
 iso_input=$(select_install_iso "$project_root" "${2:-}")
 # Hermes, Bonsai and SDXL plus their separate workspaces reserve 23.1 GiB.
 # Leave room for the kernel, browser, native services and user applications.
-memory_mb=${INFINITY_VM_MEMORY_MB:-28672}
+memory_mb=${INFINITY_VM_MEMORY_MB:-30720}
 # Keep the six accepted speech APs and ARM timer/BSP reservations intact,
 # while leaving processors for native image generation and coding.
 cpu_count=${INFINITY_VM_CPU_COUNT:-12}

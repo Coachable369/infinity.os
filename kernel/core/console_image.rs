@@ -7,6 +7,7 @@ use crate::ui::image_generation::{self as image,Action,View};
 #[derive(Clone,Copy)]
 struct Delivery {actor:service::Actor,id:u64,terminal:bool,last:Option<service::Snapshot>,done:bool}
 static mut DELIVERY:Option<Delivery>=None;
+static mut FAILED_VOICE_TURN:Option<(service::Actor,u64)>=None;
 static mut PENDING_ROUTE:Option<routing::Route>=None;
 
 impl ConsoleRuntime {
@@ -86,7 +87,11 @@ impl ConsoleRuntime {
     // ------------------=
     pub(super) fn dispatch_image_generation(&mut self)->bool {
         let Some(request)=crate::runtime::ai::with_ai_runtime(|ai|ai.take_image_request()) else{return false;};
-        self.submit_admitted_image(request)
+        let voice_turn=crate::runtime::ai::with_ai_runtime(|ai|
+            (ai.active_control_origin()==Some(crate::runtime::ai::kit::RequestOrigin::Voice),ai.chat.turn_id()));
+        let result=self.submit_admitted_image(request);
+        unsafe{FAILED_VOICE_TURN=if !result && voice_turn.0 {Some((self.image_actor(),voice_turn.1))}else{None};}
+        result
     }
     // ------------------------=
     // FUNC: submit_admitted_image
@@ -194,6 +199,7 @@ impl ConsoleRuntime {
         if view.actor!=self.image_actor()||!allowed {image::clear();}
         unsafe{if !allowed||DELIVERY.is_some_and(|delivery|delivery.actor!=self.image_actor()){DELIVERY=None;}}
         unsafe{if !allowed||PENDING_ROUTE.is_some_and(|route|route.actor!=self.image_actor()){PENDING_ROUTE=None;}}
+        unsafe{if !allowed||FAILED_VOICE_TURN.is_some_and(|(actor,_)|actor!=self.image_actor()){FAILED_VOICE_TURN=None;}}
         image::set_focus(self.ai_chat_focus as u8);
     }
     // ------------------------=
@@ -215,7 +221,15 @@ impl ConsoleRuntime {
     fn image_result_action(&mut self,action:Action) {
         let view=image::current();if !view.visible||view.actor!=self.image_actor(){return;}
         match action {
-            Action::Dismiss=>{image::publish(View{visible:false,..view});self.ai_chat_focus=2;},
+            Action::Dismiss=>{
+                image::publish(View{visible:false,..view});self.ai_chat_focus=2;
+                if let Some((actor,turn))=unsafe{(&mut *(&raw mut FAILED_VOICE_TURN)).take()} {
+                    if view.error.is_some() && actor==self.image_actor() {
+                        crate::runtime::ai::voice_conversation::recover_dismissed_image_failure(
+                            crate::runtime::execution::SecurityIdentity(actor.session),turn);
+                    }
+                }
+            },
             Action::Cancel=>if let Some(job)=view.job {if let Err(error)=service::cancel(self.image_actor(),job.id){self.image_error(error,true);}},
             Action::Open=>if let Some(artifact)=view.artifact(){self.open_image_result(artifact,true);},
         }

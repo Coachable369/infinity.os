@@ -216,3 +216,13 @@ pub fn navigation_hit(point:Point,width:usize,height:usize)->Option<u8> {
     t.elements(1)?.filter(|e|!e.hidden&&e.opacity>0&&(49..=59).contains(&e.role)&&e.role!=Role::DesktopPrivacy as u8
             &&mapped(*e,width,height,None).contains(point)).max_by_key(|e|(e.z_index,e.id)).map(|e|e.role)
 }
+
+// ------------------------=
+// FUNC: dock_damage_bounds
+// DESC: Covers the real enlarged dock, maximum icon lift and tooltip across every hover keyframe.
+// ------------------=
+pub fn dock_damage_bounds(width:usize,height:usize,scale:usize)->Rect {
+    let panel=dock_frame(width,height);let margin=panel.height+40*scale as u32;
+    let top=(panel.y-margin as i32).max(0);
+    Rect{x:0,y:top,width:width as u32,height:(panel.bottom().min(height as i32)-top).max(0) as u32}
+}

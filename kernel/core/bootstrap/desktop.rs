@@ -6889,9 +6889,7 @@ pub fn system_ui_present(
                         right:rect.right().max(0) as usize,bottom:rect.bottom().max(0) as usize});}
                 }
                 let dock_damage=crate::ui::desktop_polish::take_dock_damage().then(|| {
-                    let dock=crate::ui::desktop_template::dock_scene().and_then(|s|crate::ui::desktop_template::bounds(s,72,console.display.width,console.display.height)).unwrap_or(layout.desktop_foreground_geometry().dock);
-                    let margin=40*layout.scale() as u32;
-                    crate::ui::geometry::Rect{x:0,y:(dock.y-margin as i32).max(0),width:console.display.width as u32,height:dock.height+margin}
+                    crate::ui::desktop_template::dock_damage_bounds(console.display.width,console.display.height,layout.scale())
                 });
                 let widgets=crate::ui::desktop_widgets::current();
                 let rail = crate::runtime::ai::with_ai_runtime(|ai| {

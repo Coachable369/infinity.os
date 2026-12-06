@@ -67,28 +67,35 @@ pub fn pin_light(slot:usize)->usize {
 
 static mut MOTION: DockMotion = DockMotion::new();
 #[derive(Clone,Copy)]
-pub struct DockMotion { from:[u16;16], levels:[u16;16], target:Option<usize>, start:u64, reduced:bool }
+pub struct DockMotion { levels:[i64;16], velocity:[i64;16], last:Option<u64> }
 impl DockMotion {
     // ------------------------=
     // FUNC: new
     // DESC: Starts the dock at its steady reference size with no queued animation.
     // ------------------=
-    pub const fn new()->Self {Self{from:[0;16],levels:[0;16],target:None,start:0,reduced:false}}
+    pub const fn new()->Self {Self{levels:[0;16],velocity:[0;16],last:None}}
     // ------------------------=
     // FUNC: advance
-    // DESC: Smoothly retargets magnification from current pixels and stops requesting damage at rest.
+    // DESC: Preserves velocity across retargeting with bounded fixed-point spring steps and stops at rest.
     // ------------------=
     pub fn advance(&mut self,target:Option<usize>,now:u64,reduced:bool,slots:&[usize])->bool {
         let old=self.levels;
-        if reduced {self.from=[0;16];self.levels=[0;16];self.target=target;self.reduced=true;self.start=now;return old!=self.levels;}
-        if self.target!=target || self.reduced!=reduced {self.from=self.levels;self.start=now;self.target=target;self.reduced=reduced;}
-        let t=now.saturating_sub(self.start).min(180) as i64;
-        let ease=t*t*(540-2*t)*65536/(180*180*180);
+        let elapsed=self.last.map_or(0,|last|now.saturating_sub(last).min(128));self.last=Some(now);
+        if reduced {self.levels=[0;16];self.velocity=[0;16];return old!=self.levels;}
         let active=target.and_then(|s|slots.iter().position(|&i|i==s));
         for slot in 0..16 {
             let distance=active.zip(slots.iter().position(|&i|i==slot)).map(|(a,b)|a.abs_diff(b));
-            let end=if reduced {0}else{match distance {Some(0)=>256,Some(1)=>102,_=>0}};
-            self.levels[slot]=(i64::from(self.from[slot])+(end-i64::from(self.from[slot]))*ease/65536) as u16;
+            let end=match distance {Some(0)=>614i64,Some(1)=>64,_=>0}*65536;
+            let mut remaining=elapsed;
+            while remaining>0 {
+                let step=remaining.min(8) as i64;remaining-=step as u64;
+                let acceleration=576*(end-self.levels[slot])-48*self.velocity[slot];
+                self.velocity[slot]+=acceleration*step/1000;
+                self.levels[slot]+=self.velocity[slot]*step/1000;
+            }
+            if (end-self.levels[slot]).abs()<65536/8 && self.velocity[slot].abs()<65536 {
+                self.levels[slot]=end;self.velocity[slot]=0;
+            }
         }
         old!=self.levels
     }
@@ -97,8 +104,8 @@ impl DockMotion {
     // DESC: Enlarges the icon around its center and lifts it within the dock without changing its input target.
     // ------------------=
     pub fn rect(&self,slot:usize,r:Rect)->Rect {
-        let level=u32::from(*self.levels.get(slot).unwrap_or(&0));
-        let grow=r.width*level/1024;let grow_y=r.height*level/1024;let lift=r.height*level*6/(256*55);
+        let level=((*self.levels.get(slot).unwrap_or(&0)).max(0)/65536) as u32;
+        let grow=r.width*level/1024;let grow_y=r.height*level/1024;let lift=r.height*level*14/(614*55);
         Rect{x:r.x-grow as i32/2,y:r.y-grow_y as i32/2-lift as i32,width:r.width+grow,height:r.height+grow_y}
     }
 }

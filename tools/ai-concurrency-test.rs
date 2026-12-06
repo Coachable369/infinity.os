@@ -12,6 +12,14 @@ pub fn contract() {
         ai.chat.select_model_index(5);
         assert_eq!(ai.acceptance_route_request(b"Generate an image of a cat riding a horse",origin).unwrap(),crate::runtime::ai::kit::RequestRoute::Control(Command::ImageGenerate));
         assert!(ai.take_image_request().is_none());
+        assert_eq!(ai.pending_control_origin(),Some(origin));
+        assert_eq!(ai.take_control([61;16],true),Some(Command::ImageGenerate));
+        assert_eq!(ai.active_control_origin(),Some(origin));
+        assert!(ai.take_image_request().is_some());ai.finish_control(Command::ImageGenerate,false);
+        assert_eq!(ai.chat.generation_state,chat::GenerationState::Complete);
+        for &byte in b"open file navigator" {assert!(ai.chat.push_input(byte));}
+        assert!(ai.submit_voice_chat());assert_eq!(ai.take_control([61;16],true),Some(Command::FileNavigator));
+        ai.finish_control(Command::FileNavigator,true);
         ai.cancel_chat();
     }
     for selected in [4,5] {

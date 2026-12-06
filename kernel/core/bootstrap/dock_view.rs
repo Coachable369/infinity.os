@@ -34,8 +34,10 @@ impl DisplayDevice {
             if let Some(entry)=pin {
                 self.launcher_icon((r.x+r.width as i32/2).max(0) as usize,(r.y+r.height as i32/2).max(0) as usize,entry.icon_role,r.width as usize);
             } else if let Some((e,t))=layout::dock_scene().and_then(|s|layout::element(s,73+slot as u8)).zip(layout::template()) {
-                self.template_element_in_rect(e,t.asset(e.image_asset),None,crate::ui::installer_layout::InstallerRect{
-                    left:r.x.max(0) as usize,top:r.y.max(0) as usize,width:r.width as usize,height:r.height as usize});
+                let rect=crate::ui::installer_layout::InstallerRect{left:r.x.max(0) as usize,top:r.y.max(0) as usize,width:r.width as usize,height:r.height as usize};
+                if e.kind==2 {self.template_image_sampling(e.image_asset,t.asset(e.image_asset),rect,e.crop,
+                    (255u16*e.opacity as u16/100) as u8,match e.image_fit {1=>false,2=>true,_=>crate::ui::installer_template::template_image_uses_aspect_fill(e.role)},true);}
+                else {self.template_element_in_rect(e,t.asset(e.image_asset),None,rect);}
             } else if let Some(entry)=app_launcher::DESKTOP_DOCK_ENTRIES.get(slot) {
                 let role=[25usize,2,26,28,23,27,17,10,19,57].get(entry.icon_kind).copied().unwrap_or(25);
                 self.launcher_icon((r.x+r.width as i32/2).max(0) as usize,(r.y+r.height as i32/2).max(0) as usize,role,r.width as usize);

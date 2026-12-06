@@ -1125,6 +1125,21 @@ unsafe fn recover_reply() {
 }
 
 // ------------------------=
+// FUNC: recover_dismissed_image_failure
+// DESC: Restarts existing continuous listening only for the dismissed failed image turn, preserving newer prompts and independent jobs.
+// ------------------=
+pub fn recover_dismissed_image_failure(owner:SecurityIdentity,turn:u64)->bool {
+    unsafe {
+        if owner!=OWNER || CHAT_TURN!=turn || !CONTINUOUS || !active_owner(owner)
+            || !matches!(STATE,State::Listening|State::Thinking|State::Speaking)
+            || PENDING_PROMPT_LENGTH!=0 || duplex::pending() || duplex::capturing()
+            || !super::with_ai_runtime(|ai|ai.chat.turn_id()==turn
+                && ai.chat.generation_state==GenerationState::Complete && ai.chat.input().is_empty()) {return false;}
+        recover_reply();true
+    }
+}
+
+// ------------------------=
 // FUNC: resume_background_listening
 // DESC: Gives a continuous microphone back to the user when a completed acknowledgment is waiting behind independently owned workflow narration.
 // ------------------=

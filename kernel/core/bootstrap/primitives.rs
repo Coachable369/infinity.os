@@ -2063,6 +2063,25 @@ impl super::DisplayDevice {
         opacity: u8,
         aspect_fill: bool,
     ) {
+        self.paint_bitmap_template_rect_sampling(bitmap,left,top,width,height,crop,opacity,aspect_fill,false);
+    }
+
+    // ------------------------=
+    // FUNC: paint_bitmap_template_rect_sampling
+    // DESC: Uses opt-in smooth magnification for dock icons while retaining every other template image sampler.
+    // ------------------=
+    pub(super) fn paint_bitmap_template_rect_sampling(
+        &mut self,
+        bitmap: &[u8],
+        left: usize,
+        top: usize,
+        width: usize,
+        height: usize,
+        crop: [u8; 4],
+        opacity: u8,
+        aspect_fill: bool,
+        magnify: bool,
+    ) {
         let Some(bitmap) = crate::ui::bitmap::RuntimeBitmap::parse(bitmap) else {
             return;
         };
@@ -2085,7 +2104,7 @@ impl super::DisplayDevice {
         let end_y = clip.bottom.min(self.height).saturating_sub(draw_top).min(placement.destination_height);
         for y in start_y..end_y {
             for x in start_x..end_x {
-                let [red, green, blue, source_alpha] = bitmap.filtered_rgba(placement, x, y);
+                let [red, green, blue, source_alpha] = if magnify {bitmap.magnified_rgba(placement,x,y)}else{bitmap.filtered_rgba(placement, x, y)};
                 let alpha = (source_alpha as u16 * opacity as u16 / 255) as u8;
                 self.blend_color_unchecked(
                     draw_left + x,

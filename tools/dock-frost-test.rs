@@ -42,12 +42,22 @@ pub fn contract(){
     assert_eq!(desktop_template::dock_drop(geometry::Point{x:panel.x-5,y:panel.y+20},1672,1000),Some(None));
     let r=desktop_template::dock_item_bounds(3,1672,1000).unwrap();
     let mut motion=desktop_polish::DockMotion::new();assert!(!motion.advance(Some(3),0,false,&slots[..n]));
-    assert!(motion.advance(Some(3),90,false,&slots[..n]));let middle=motion.rect(3,r);assert!(middle.width>r.width);
-    assert!(motion.advance(Some(3),180,false,&slots[..n]));let peak=motion.rect(3,r);assert!(peak.width>middle.width);assert!(peak.y<r.y);
-    assert!(!motion.advance(Some(3),500,false,&slots[..n]));
-    assert!(motion.advance(Some(3),500,true,&slots[..n]));assert_eq!(motion.rect(3,r),r);
-    motion.advance(None,500,false,&slots[..n]);motion.advance(None,680,false,&slots[..n]);assert_eq!(motion.rect(3,r),r);
-    motion.advance(Some(3),700,true,&slots[..n]);motion.advance(Some(3),880,true,&slots[..n]);assert_eq!(motion.rect(3,r),r);
+    let mut previous=r.width;
+    for now in (16..=640).step_by(16) {
+        motion.advance(Some(3),now,false,&slots[..n]);let current=motion.rect(3,r);
+        assert!(current.width>=previous && current.width-previous<=(r.width+9)/10,"frame={now} base={} previous={previous} current={}",r.width,current.width);previous=current.width;
+    }
+    let peak=motion.rect(3,r);assert!(peak.width>=r.width*159/100 && peak.y<r.y);
+    let neighbor=motion.rect(2,r);assert!(peak.width*100>=neighbor.width*149);
+    assert!(!motion.advance(Some(3),656,false,&slots[..n]));
+    // Retargeting at the same timestamp preserves exact position, then drains continuously.
+    motion.advance(Some(4),656,false,&slots[..n]);assert_eq!(motion.rect(3,r),peak);
+    for now in (672..=1296).step_by(16) {motion.advance(Some(4),now,false,&slots[..n]);}
+    assert!(motion.rect(4,r).width>motion.rect(3,r).width);
+    assert!(motion.advance(Some(4),1300,true,&slots[..n]));assert_eq!(motion.rect(4,r),r);
+    motion.advance(None,1300,false,&slots[..n]);assert_eq!(motion.rect(3,r),r);
+    magnified_icon_contract();
+    borderless_coverage_contract();
     paint_damage_contract();
     println!("Dock persistence, capacity, input geometry, magnification, reduced motion and clean repaint passed.");
 }
@@ -60,21 +70,31 @@ fn paint_damage_contract() {
     let (width,height)=(1672,1000);
     let backdrop:Vec<u32>=(0..width*height).map(|i|0xff000000 | ((i/width%64) as u32)<<16 | ((i%width%80) as u32)<<8 | 48).collect();
     let panel=desktop_template::dock_frame(width,height);
-    let damage=crate::Region{left:0,top:(panel.y-40).max(0) as usize,right:width,bottom:panel.bottom().min(height as i32) as usize};
+    let bounds=desktop_template::dock_damage_bounds(width,height,1);
+    let damage=crate::Region{left:bounds.x as usize,top:bounds.y as usize,right:bounds.right() as usize,bottom:bounds.bottom() as usize};
     desktop_polish::publish(width,height,500,500);desktop_polish::advance_dock(1000,true);
     let mut rest=backdrop.clone();paint(&mut rest,width,height,None);
     assert_ne!(rest,backdrop);
     assert_eq!(rest[panel.y as usize*width+panel.x as usize],backdrop[panel.y as usize*width+panel.x as usize]);
     let icon=desktop_template::dock_item_bounds(3,width,height).unwrap();
     desktop_polish::publish(width,height,(icon.x+icon.width as i32/2)*1000/width as i32,(icon.y+icon.height as i32/2)*1000/height as i32);
-    desktop_polish::advance_dock(1000,false);desktop_polish::advance_dock(1180,false);
+    for now in (1000..=1640).step_by(16) {desktop_polish::advance_dock(now,false);}
     let mut expected=backdrop.clone();paint(&mut expected,width,height,None);assert_ne!(expected,rest);
     let mut partial=rest.clone();
     for y in damage.top..damage.bottom {partial[y*width..(y+1)*width].copy_from_slice(&backdrop[y*width..(y+1)*width]);}
     paint(&mut partial,width,height,Some(damage));assert_eq!(partial,expected);
-    desktop_polish::publish(width,height,500,500);desktop_polish::advance_dock(1180,false);desktop_polish::advance_dock(1360,false);
+    desktop_polish::publish(width,height,500,500);for now in (1640..=2280).step_by(16) {desktop_polish::advance_dock(now,false);}
     for y in damage.top..damage.bottom {partial[y*width..(y+1)*width].copy_from_slice(&backdrop[y*width..(y+1)*width]);}
     paint(&mut partial,width,height,Some(damage));assert_eq!(partial,rest);
+    // Measure actual production paint work over a 60Hz trajectory, not synthetic easing alone.
+    desktop_polish::publish(width,height,(icon.x+icon.width as i32/2)*1000/width as i32,(icon.y+icon.height as i32/2)*1000/height as i32);
+    let mut costs=Vec::new();
+    for now in (2300..3260).step_by(16) {
+        let started=std::time::Instant::now();desktop_polish::advance_dock(now,false);
+        for y in damage.top..damage.bottom {partial[y*width..(y+1)*width].copy_from_slice(&backdrop[y*width..(y+1)*width]);}
+        paint(&mut partial,width,height,Some(damage));costs.push(started.elapsed().as_micros());
+    }
+    costs.sort_unstable();println!("Dock native repaint host microseconds: median={} p95={} max={}",costs[30],costs[56],costs[59]);
 }
 // ------------------------=
 // FUNC: paint
@@ -84,4 +104,35 @@ fn paint(pixels:&mut [u32],width:usize,height:usize,clip:Option<crate::Region>) 
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,render_clip:clip,
         fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
     display.native_dock(1,false);
+}
+
+// ------------------------=
+// FUNC: borderless_coverage_contract
+// DESC: Verifies the fast rounded coverage equals the full approved panel recipe at every pixel of representative dock sizes.
+// ------------------=
+fn borderless_coverage_contract() {
+    use crate::ui::panel_recipe::{self,Surface,Material,SurfaceStyle};
+    for (w,h,radius,scale) in [(648,86,27,1),(1084,119,38,1),(1720,188,30,2)] {
+        let style=SurfaceStyle{material:0,corners:2,radius,fill:None,border:None};
+        let material=Material{fill:(16,27,58),edge:(0,0,0),opacity:255,edge_opacity:0,focus:0,pressed:false,scale};
+        for y in 0..h {for x in 0..w {
+            assert_eq!(panel_recipe::rounded_shape(x,y,w,h,usize::from(radius)*scale).0,
+                panel_recipe::pixel_styled(Surface::Panel,w,h,x,y,material,style).3);
+        }}
+    }
+}
+
+// ------------------------=
+// FUNC: magnified_icon_contract
+// DESC: Verifies interpolated alpha keeps opaque color at transparent edges and preserves exact end pixels.
+// ------------------=
+fn magnified_icon_contract() {
+    let mut bytes=[0u8;62];bytes[..2].copy_from_slice(b"BM");bytes[10..14].copy_from_slice(&54u32.to_le_bytes());
+    bytes[14..18].copy_from_slice(&40u32.to_le_bytes());bytes[18..22].copy_from_slice(&2i32.to_le_bytes());
+    bytes[22..26].copy_from_slice(&1i32.to_le_bytes());bytes[26..28].copy_from_slice(&1u16.to_le_bytes());
+    bytes[28..30].copy_from_slice(&32u16.to_le_bytes());bytes[54..].copy_from_slice(&[0,0,255,255,255,0,0,0]);
+    let bitmap=crate::ui::bitmap::RuntimeBitmap::parse_authored_bgra(&bytes).unwrap();
+    let p=crate::ui::bitmap::RuntimeBitmapPlacement{destination_left:0,destination_top:0,destination_width:3,destination_height:1,source_left:0,source_top:0,source_width:2,source_height:1};
+    assert_eq!(bitmap.magnified_rgba(p,0,0),[255,0,0,255]);
+    assert_eq!(bitmap.magnified_rgba(p,1,0),[255,0,0,128]);assert_eq!(bitmap.magnified_rgba(p,2,0),[0;4]);
 }

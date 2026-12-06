@@ -681,7 +681,7 @@ pub(crate) fn run()->Result<(),String> {
         if let Some(r)=crate::ui::desktop_template::dock_item_bounds(focus,width,height) {
             crate::ui::desktop_polish::publish(width,height,(r.x+r.width as i32/2)*1000/width as i32,(r.y+r.height as i32/2)*1000/height as i32);
             crate::ui::desktop_polish::advance_dock(0,state.login_reduced);
-            crate::ui::desktop_polish::advance_dock(phase.unwrap_or(180),state.login_reduced);
+            for now in (16..=phase.unwrap_or(640)).step_by(16) {crate::ui::desktop_polish::advance_dock(now,state.login_reduced);}
         }
     }
     let rgba=if kind==13 {if screen>=12 || height!=48{return Err("Invalid application header".into())}render_application_title(width,height,screen)} else if kind==12 && screen==1 {render_carousel(width,height)} else if kind==12 {render_world_card(width,height,None)} else if kind==11 {if screen>3{return Err("Invalid world".into())} render_world_card(width,height,Some(screen as usize)) } else if kind==10 { render_file_preview(width,height,screen==1) } else if kind==6 { render_editor(width,height,screen) } else if kind==7 { render_tasks(width,height,screen) } else if kind==9 { render_browser_page(width,height,screen) } else if kind==8 { render_terminal(width,height,screen) } else { crate::configuration_wizard_render::render_draft(&bytes,kind,screen,width,height,&background_data,focus,pressed,phase,state)? };

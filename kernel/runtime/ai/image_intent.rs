@@ -223,16 +223,16 @@ impl AiRuntime {
         if self.execution.busy() || self.image_pending.is_some(){return Err(Error::Busy);}
         let envelope=self.requests.accept(input,owner,kit::RequestOrigin::DesktopChat);
         let request=AdmittedRequest::explicit(owner,session,envelope.correlation_id,surface,input)?;
-        self.stage_image(request)?;Ok(envelope.correlation_id)
+        self.stage_image(request,kit::RequestOrigin::DesktopChat)?;Ok(envelope.correlation_id)
     }
     // ------------------------=
     // FUNC: stage_image
     // DESC: Stages immutable request provenance without starting inference, writing files or inventing a success result.
     // ------------------=
-    pub(super) fn stage_image(&mut self,request:AdmittedRequest)->Result<(),Error> {
+    pub(super) fn stage_image(&mut self,request:AdmittedRequest,origin:kit::RequestOrigin)->Result<(),Error> {
         if request.owner!=self.chat_owner || request.session!=self.hermes_session {return Err(Error::Denied);}
         self.execution.stage(kit::ExecutionRequest{command:control::Command::ImageGenerate,owner:request.owner,
-            origin:kit::RequestOrigin::DesktopChat,correlation_id:request.correlation}).map_err(|_|Error::Busy)?;
+            origin,correlation_id:request.correlation}).map_err(|_|Error::Busy)?;
         self.image_request=Some(request);self.image_dispatch_ready=false;Ok(())
     }
     // ------------------------=
@@ -243,7 +243,7 @@ impl AiRuntime {
         let ticket=self.image_pending.take();self.source_pending=None;self.inference_request=None;
         self.restore_source_conversation();
         let Some(ticket)=ticket else{return false;};
-        self.stage_image(ticket.request).is_ok()
+        self.stage_image(ticket.request,kit::RequestOrigin::DesktopChat).is_ok()
     }
     // ------------------------=
     // FUNC: image_intent_prefix

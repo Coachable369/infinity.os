@@ -114,7 +114,7 @@ pub const fn error_brief(error:Error)->&'static[u8] {match error {
     Error::InvalidPrompt=>b"Describe the image in 1 to 4096 UTF-8 bytes.",
     Error::Unavailable=>b"Image model or reserved memory unavailable.",
     Error::ProcessorCapacity=>b"Needs 8 CPUs; 9 on ARM VirtualBox. Add CPUs and restart.",
-    Error::Memory=>b"This image exceeded its memory budget.",
+    Error::Memory=>b"Image memory unavailable. Increase RAM and restart.",
     Error::Model=>b"Image model unavailable. Check its installed package.",
     Error::Deadline=>b"Image generation timed out. Try a new request.",
     Error::Engine=>b"Image engine stopped. Nothing saved; try again.",

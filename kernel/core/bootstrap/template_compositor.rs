@@ -1010,6 +1010,23 @@ impl DisplayDevice {
         opacity: u8,
         aspect_fill: bool,
     ) {
+        self.template_image_sampling(name,packaged,rect,crop,opacity,aspect_fill,false);
+    }
+
+    // ------------------------=
+    // FUNC: template_image_sampling
+    // DESC: Resolves the existing authored image and opts into dock-only smooth magnification.
+    // ------------------=
+    pub(crate) fn template_image_sampling(
+        &mut self,
+        name: &[u8],
+        packaged: Option<&[u8]>,
+        rect: crate::ui::installer_layout::InstallerRect,
+        crop: [u8; 4],
+        opacity: u8,
+        aspect_fill: bool,
+        magnify: bool,
+    ) {
         #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
         {
             #[cfg(studio_native_preview)]
@@ -1039,7 +1056,7 @@ impl DisplayDevice {
                 &[]
             };
             if !bitmap.is_empty() {
-                self.paint_bitmap_template_rect(
+                self.paint_bitmap_template_rect_sampling(
                     bitmap,
                     rect.left,
                     rect.top,
@@ -1048,6 +1065,7 @@ impl DisplayDevice {
                     crop,
                     opacity,
                     aspect_fill,
+                    magnify,
                 );
             }
         }

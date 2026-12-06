@@ -206,10 +206,12 @@ impl Backdrop {
             let on_rim=dx.min(dy).min(width-1-dx).min(height-1-dy)<rim;
             // Only the bounded authored rim needs atlas sampling; interior frost
             // keeps the existing fixed-grid blur and optical-density fast path.
-            let coverage=if on_rim {
+            let coverage=if on_rim && edge_opacity==0 && style.material==0 && style.corners==2 && style.radius>0 {
+                panel_recipe::rounded_shape(dx,dy,width,height,usize::from(style.radius)*material.scale.max(1)).0
+            }else if on_rim {
                 panel_recipe::pixel_styled(panel_recipe::Surface::Panel,width,height,dx,dy,panel,style).3
             }else{255};
-            let edge=if on_rim {
+            let edge=if on_rim && edge_opacity!=0 {
                 panel_recipe::pixel_styled(panel_recipe::Surface::Panel,width,height,dx,dy,
                     panel_recipe::Material{opacity:0,edge_opacity,..panel},style)
             }else{(0,0,0,0)};

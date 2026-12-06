@@ -849,6 +849,7 @@ fn toggles_restart_after_drain_without_reopening_after_revocation(){
     empty_capture_and_calibration_contention_tests(owner);
     startup_ambient_recovery_tests(owner);
     duplex_and_followup_tests(owner);
+    dismissed_image_failure_tests(owner);
 }
 
 // ------------------------=
@@ -2455,4 +2456,27 @@ fn typed_history_reset_preserves_active_audio(){
     for state in [State::Recognizing,State::Submitting,State::Thinking,State::Speaking,State::Stopping]{
         for output in [OutputState::Idle,OutputState::Failed,OutputState::Cancelled,OutputState::Complete]{assert!(!text_reset_policy::allows(state,output));}
     }
+}
+
+// ------------------------=
+// FUNC: dismissed_image_failure_tests
+// DESC: Recovers the exact failed image acknowledgment and accepts the next wake without cancelling independent application work.
+// ------------------=
+fn dismissed_image_failure_tests(owner:runtime::execution::SecurityIdentity) {
+    use conversation::State;
+    assert!(conversation::start(owner));recognize_voice(b"Infinity create an image of a cat riding a horse");
+    let turns=TURNS.load(Ordering::SeqCst);let turn=with_ai_runtime(|ai|ai.chat.turn_id());let cancelled=CANCEL_CALLS.load(Ordering::SeqCst);
+    BACKGROUND_GOAL.store(true,Ordering::SeqCst);APP_GENERATING.store(true,Ordering::SeqCst);
+    assert!(!conversation::recover_dismissed_image_failure(runtime::execution::SecurityIdentity([9;16]),turn));
+    assert!(!conversation::recover_dismissed_image_failure(owner,turn+1));
+    *COMPOSER.lock().unwrap()=b"new draft".to_vec();assert!(!conversation::recover_dismissed_image_failure(owner,turn));
+    COMPOSER.lock().unwrap().clear();
+    assert!(conversation::recover_dismissed_image_failure(owner,turn));
+    for _ in 0..4 {conversation::poll();}
+    assert_eq!(conversation::state().0,State::Listening);
+    assert_eq!(CANCEL_CALLS.load(Ordering::SeqCst),cancelled);
+    assert!(BACKGROUND_GOAL.load(Ordering::SeqCst));assert!(APP_GENERATING.load(Ordering::SeqCst));
+    APP_GENERATING.store(false,Ordering::SeqCst);
+    recognize_voice(b"Infinity open file navigator");assert_eq!(TURNS.load(Ordering::SeqCst),turns+1);
+    conversation::stop(owner);conversation::poll();BACKGROUND_GOAL.store(false,Ordering::SeqCst);
 }

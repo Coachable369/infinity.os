@@ -18,10 +18,18 @@ maximum opacity 82% and at least 16px blur. Broad internal highlights use
 with maximum alpha 56/255 and 60/255 respectively; no outline is drawn. The wide infinity mark gets 160%
 icon-box width for matching optical weight; its existing kit artwork is unchanged.
 
-Hover enlarges the target to 125% of its new baseline and its immediate neighbors
-to 110%, with six-pixel target lift, over 180 ms smoothstep. Transitions start from
-the currently displayed size. Reduced motion disables scale and lift and uses a
-small static light below the target. Settled states do not request redraws.
+## Revised hover motion — December 5 evening
+
+The existing artwork, frost and resting geometry remain the visual reference.
+The user's motion correction supersedes the subtle hover scale in the reference
+board: target scale is 160%, immediate neighbors 106.25%, all other icons 100%.
+Lift the target by 14 logical pixels at a 55px baseline. Use a critically damped
+spring (24 radians/second) retaining position and velocity when focus changes;
+never restart a zero-velocity easing curve at each crossed icon. Integrate at
+bounded 8ms steps, with subpixel fixed-point state, on the existing display clock.
+Reduced motion immediately restores baseline geometry. Damage includes the
+actual enlarged dock, the tallest hovered icon, and its tooltip. The pointer
+hit targets remain stable. Settled states stop requesting redraws.
 
 Drop over an icon to replace it. Drop in the dock's gaps or just beside either end
 to add an application. Up to 16 items including the fixed launcher and Trash.

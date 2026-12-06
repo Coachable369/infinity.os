@@ -286,6 +286,7 @@ extern "C" fn image_clock_ns()->u64 {runtime::ai::qwen::workers::clock_ns()}
 // DESC: Registers only the loader's independent optional SDXL resources without changing any text or speech model.
 // ------------------=
 fn initialize_image_model(info:&BootInfo) {
+    runtime::ai::image_generation::backend::record_boot_status(info.image_model_status);
     if info.image_model_status!=1 || info.image_model_address==0 || info.image_work_address==0
         || info.image_model_bytes<1024*1024 || info.image_model_bytes>8*1024*1024*1024
         || info.image_work_bytes!=8*1024*1024*1024 {return;}

@@ -190,6 +190,26 @@ impl<'a> RuntimeBitmap<'a> {
     }
 
     // ------------------------=
+    // FUNC: magnified_rgba
+    // DESC: Bilinearly magnifies dock artwork with premultiplied alpha, preserving the existing reduction filter.
+    // ------------------=
+    pub fn magnified_rgba(self,p:RuntimeBitmapPlacement,x:usize,y:usize)->[u8;4] {
+        if p.source_width==0 || p.source_height==0 || p.destination_width==0 || p.destination_height==0 {return [0;4];}
+        if p.destination_width<=p.source_width && p.destination_height<=p.source_height {return self.filtered_rgba(p,x,y);}
+        let fx=x.min(p.destination_width-1)*(p.source_width-1)*256/p.destination_width.saturating_sub(1).max(1);
+        let fy=y.min(p.destination_height-1)*(p.source_height-1)*256/p.destination_height.saturating_sub(1).max(1);
+        let mut sum=[0u64;4];
+        for (dy,wy) in [(0,256-fy%256),(1,fy%256)] {for (dx,wx) in [(0,256-fx%256),(1,fx%256)] {
+            if let Some([r,g,b,a])=self.rgba(p.source_left+(fx/256+dx).min(p.source_width-1),p.source_top+(fy/256+dy).min(p.source_height-1)) {
+                let weight=(wx*wy) as u64;let alpha=u64::from(a)*weight;
+                sum[0]+=u64::from(r)*alpha;sum[1]+=u64::from(g)*alpha;sum[2]+=u64::from(b)*alpha;sum[3]+=alpha;
+            }
+        }}
+        if sum[3]==0 {return [0;4];}
+        [(sum[0]/sum[3]) as u8,(sum[1]/sum[3]) as u8,(sum[2]/sum[3]) as u8,((sum[3]+32768)/65536) as u8]
+    }
+
+    // ------------------------=
     // FUNC: filtered_rgba
     // DESC: Samples a bounded destination footprint in premultiplied alpha so reduced artwork retains smooth edges without dark fringes.
     // ------------------=

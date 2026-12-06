@@ -41,10 +41,12 @@ static inline void infinity_image_load(InfinityImageRead read, InfinityImageAllo
     uint8_t prefix[4];
     if(read(context,4096,4,prefix) || prefix[0]!='G' || prefix[1]!='G'
         || prefix[2]!='U' || prefix[3]!='F') {out->status=2;return;}
-    uint64_t model=allocate(context,length);
-    if(!model) {out->status=3;return;}
+    /* Reserve the largest contiguous range first. Smaller firmware/model
+       allocations must not split the only range that can hold the workspace. */
     uint64_t arena=allocate(context,work);
-    if(!arena) {release(context,model,length);out->status=3;return;}
+    if(!arena) {out->status=3;return;}
+    uint64_t model=allocate(context,length);
+    if(!model) {release(context,arena,work);out->status=3;return;}
     for(uint64_t offset=0;offset<length;) {
         size_t count=(size_t)((length-offset)>1048576?1048576:(length-offset));
         if(read(context,4096+offset,count,(void *)(uintptr_t)(model+offset))) {
