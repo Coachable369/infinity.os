@@ -88,6 +88,59 @@ void infinity_swiglu(float *gate, const float *up, size_t count) {
     attention_fp_leave(saved);
 }
 // ------------------------=
+// FUNC: infinity_transformer_residual
+// DESC: Adds one bounded residual vector with unchanged binary32 rounding through a pointer-only ABI.
+// ------------------=
+void infinity_transformer_residual(float *values, const float *residual, size_t count) {
+    uint64_t saved = attention_fp_enter();
+    for (size_t i = 0; i < count; ++i) values[i] += residual[i];
+    attention_fp_leave(saved);
+}
+// ------------------------=
+// FUNC: transformer_sqrt
+// DESC: Evaluates the correctly rounded hardware square root without requiring a hosted errno implementation.
+// ------------------=
+static float transformer_sqrt(float value) {
+    float result;
+#if defined(__aarch64__)
+    __asm__("fsqrt %s0, %s1" : "=w"(result) : "w"(value));
+#elif defined(__x86_64__) || defined(__i386__)
+    __asm__("sqrtss %1, %0" : "=x"(result) : "x"(value));
+#else
+#error "Native transformer math requires an ARM or x86 adapter"
+#endif
+    return result;
+}
+// ------------------------=
+// FUNC: infinity_transformer_rms
+// DESC: Applies the existing serial RMS reduction and weight multiplication order using hardware FP.
+// ------------------=
+void infinity_transformer_rms(const float *input, float *weights_output,
+                              size_t count, const float *epsilon) {
+    uint64_t saved = attention_fp_enter();
+    float sum = -0.0f;
+    for (size_t i = 0; i < count; ++i) sum += input[i] * input[i];
+    float scale = 1.0f / transformer_sqrt(sum / (float)count + *epsilon);
+    for (size_t i = 0; i < count; ++i) weights_output[i] *= input[i] * scale;
+    attention_fp_leave(saved);
+}
+// ------------------------=
+// FUNC: infinity_transformer_rope
+// DESC: Rotates adjacent Q/K pairs using the original separate products and per-position angle table.
+// ------------------=
+void infinity_transformer_rope(float *values, size_t count, const float *rotary) {
+    uint64_t saved = attention_fp_enter();
+    for (size_t head = 0; head < count; head += 128) {
+        for (size_t i = 0; i < 64; ++i) {
+            float a = values[head + 2*i], b = values[head + 2*i + 1];
+            float s = rotary[2*i], c = rotary[2*i + 1];
+            values[head + 2*i] = a*c - b*s;
+            values[head + 2*i + 1] = a*s + b*c;
+        }
+    }
+    attention_fp_leave(saved);
+}
+// ------------------------=
 // FUNC: infinity_attention_scores
 // DESC: Computes initialized causal key dots with hardware FP and the original reduction order; pointer-only ABI.
 // ------------------=
@@ -96,7 +149,34 @@ void infinity_attention_scores(const float *query, const float *keys,
                                float *maximum) {
     uint64_t saved = attention_fp_enter();
     float max = -__builtin_inff();
-    for (size_t time = 0; time < count; ++time) {
+    size_t time = 0;
+#if defined(__aarch64__)
+    // Independent positions occupy the SIMD lanes. Every position still adds
+    // its 128 products in their original order, without a horizontal reduction.
+    for (; time + 4 <= count; time += 4) {
+        float32x4_t dots = vdupq_n_f32(-0.0f);
+        for (size_t i = 0; i < 128; i += 4) {
+            float32x4_t a = vld1q_f32(keys + time * stride + i);
+            float32x4_t b = vld1q_f32(keys + (time + 1) * stride + i);
+            float32x4_t c = vld1q_f32(keys + (time + 2) * stride + i);
+            float32x4_t d = vld1q_f32(keys + (time + 3) * stride + i);
+            float32x4_t ab0 = vzip1q_f32(a,b), ab1 = vzip2q_f32(a,b);
+            float32x4_t cd0 = vzip1q_f32(c,d), cd1 = vzip2q_f32(c,d);
+            float32x4_t k0 = vcombine_f32(vget_low_f32(ab0),vget_low_f32(cd0));
+            float32x4_t k1 = vcombine_f32(vget_high_f32(ab0),vget_high_f32(cd0));
+            float32x4_t k2 = vcombine_f32(vget_low_f32(ab1),vget_low_f32(cd1));
+            float32x4_t k3 = vcombine_f32(vget_high_f32(ab1),vget_high_f32(cd1));
+            dots = vaddq_f32(dots,vmulq_n_f32(k0,query[i]));
+            dots = vaddq_f32(dots,vmulq_n_f32(k1,query[i+1]));
+            dots = vaddq_f32(dots,vmulq_n_f32(k2,query[i+2]));
+            dots = vaddq_f32(dots,vmulq_n_f32(k3,query[i+3]));
+        }
+        vst1q_f32(scores + time,vmulq_n_f32(dots,0.08838834764831845f));
+        for (size_t lane = 0; lane < 4; ++lane)
+            if (scores[time+lane] > max) max = scores[time+lane];
+    }
+#endif
+    for (; time < count; ++time) {
         float dot = -0.0f;
         for (size_t i = 0; i < 128; ++i) dot += query[i] * keys[time * stride + i];
         float score = dot * 0.08838834764831845f;

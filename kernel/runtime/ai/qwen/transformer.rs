@@ -13,6 +13,25 @@ pub const VOCAB: usize = 131072;
 pub const KV_FLOATS: usize = LAYERS * CONTEXT * KV_WIDTH * 2;
 pub const WORK_FLOATS: usize = WIDTH * 4 + KV_WIDTH * 2 + HIDDEN * 3 + CONTEXT + VOCAB;
 
+#[cfg(target_arch = "aarch64")]
+extern "C" {
+    // ------------------------=
+    // FUNC: infinity_transformer_rms
+    // DESC: Normalizes a validated tensor through the pointer-only native FP boundary.
+    // ------------------=
+    fn infinity_transformer_rms(input: *const f32, output: *mut f32, count: usize, epsilon: *const f32);
+    // ------------------------=
+    // FUNC: infinity_transformer_residual
+    // DESC: Adds equally sized residual tensors without a floating-point calling convention.
+    // ------------------=
+    fn infinity_transformer_residual(values: *mut f32, residual: *const f32, count: usize);
+    // ------------------------=
+    // FUNC: infinity_transformer_rope
+    // DESC: Rotates complete validated heads using a contiguous sine/cosine table.
+    // ------------------=
+    fn infinity_transformer_rope(values: *mut f32, count: usize, rotary: *const f32);
+}
+
 #[derive(Clone, Copy)]
 struct Layer<'a> {
     norm: Tensor<'a>,
@@ -197,7 +216,8 @@ pub struct Engine<'a, 'b> {
     cancelled: bool,
     active: bool,
     predict: bool,
-    rotary: [(f32, f32); 64],
+    rotary: [[f32; 2]; 64],
+    rotary_frequencies: [f32; 64],
     pub profile: super::metrics::Profile,
 }
 impl Drop for Engine<'_, '_> {
@@ -235,6 +255,14 @@ impl<'a, 'b> Engine<'a, 'b> {
         let (row, tail) = tail.split_at_mut(HIDDEN);
         let (scores, tail) = tail.split_at_mut(CONTEXT);
         let (logits, _) = tail.split_at_mut(weights.vocabulary);
+        let mut rotary_frequencies = [0.0; 64];
+        for (i, frequency) in rotary_frequencies.iter_mut().enumerate() {
+            *frequency = if weights.hermes {
+                hermes::rotary_frequency(i)
+            } else {
+                rotary_frequency(i, weights.ministral)
+            };
+        }
         Ok(Self {
             weights,
             capacity,
@@ -257,7 +285,8 @@ impl<'a, 'b> Engine<'a, 'b> {
             cancelled: false,
             active: false,
             predict: true,
-            rotary: [(0.0, 1.0); 64],
+            rotary: [[0.0, 1.0]; 64],
+            rotary_frequencies,
             profile: super::metrics::Profile::new(),
         })
     }
@@ -337,15 +366,12 @@ impl<'a, 'b> Engine<'a, 'b> {
         // Every layer and Q/K head uses the same angles at this position.
         // Compute 64 pairs once, rather than 92,160 soft-float trig calls.
         for (i, pair) in self.rotary.iter_mut().enumerate() {
-            let frequency = rotary_frequency(i, self.weights.ministral);
-            let angle = if self.weights.hermes {
-                self.position as f32 * hermes::rotary_frequency(i)
-            } else if self.weights.ministral {
-                self.position as f32 * frequency
+            let angle = if self.weights.hermes || self.weights.ministral {
+                self.position as f32 * self.rotary_frequencies[i]
             } else {
                 self.position as f32 / libm::powf(1_000_000.0, i as f32 / 64.0)
             };
-            *pair = (libm::sinf(angle), libm::cosf(angle));
+            *pair = [libm::sinf(angle), libm::cosf(angle)];
         }
         self.layer = 0;
         self.phase = 0;
@@ -447,9 +473,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                 }
             }
             7 => {
-                for i in 0..self.weights.width {
-                    self.x[i] += self.normalized[i];
-                }
+                residual_add(self.x, self.normalized);
                 rms_epsilon(
                     self.x,
                     self.normalized,
@@ -517,9 +541,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                 }
             }
             12 => {
-                for i in 0..self.weights.width {
-                    self.x[i] += self.normalized[i];
-                }
+                residual_add(self.x, self.normalized);
                 self.layer += 1;
                 if self.layer == self.weights.layer_count {
                     if !self.predict {
@@ -702,13 +724,34 @@ fn rms_epsilon(
     weights: Tensor<'_>,
     epsilon: f32,
 ) -> Result<(), Error> {
+    if input.len() != output.len() || input.is_empty() { return Err(Error::Format); }
     quant::row(weights, 0, output)?;
+    #[cfg(target_arch = "aarch64")]
+    unsafe {
+        infinity_transformer_rms(input.as_ptr(), output.as_mut_ptr(), input.len(), &epsilon);
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    {
     let scale =
         1.0 / libm::sqrtf(input.iter().map(|v| v * v).sum::<f32>() / input.len() as f32 + epsilon);
     for (value, x) in output.iter_mut().zip(input) {
         *value *= *x * scale;
     }
+    }
     Ok(())
+}
+// ------------------------=
+// FUNC: residual_add
+// DESC: Preserves the bounded residual phase while avoiding soft-float scalar additions on ARM.
+// ------------------=
+fn residual_add(values: &mut [f32], residual: &[f32]) {
+    assert_eq!(values.len(), residual.len());
+    #[cfg(target_arch = "aarch64")]
+    unsafe {
+        infinity_transformer_residual(values.as_mut_ptr(), residual.as_ptr(), values.len());
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    for (value, addition) in values.iter_mut().zip(residual) { *value += *addition; }
 }
 // ------------------------=
 // FUNC: attend
@@ -865,7 +908,7 @@ mod attention_tests {
             let query: Vec<f32> = (0..heads * 128)
                 .map(|i| ((i * 31 % 127) as f32 - 63.0) / 63.0)
                 .collect();
-            for position in [0, 1, 31, 255, 1023, 4095] {
+            for position in [0, 1, 2, 3, 4, 6, 7, 31, 255, 1023, 4095] {
                 for head in [0, heads / 2, heads - 1] {
                     let expected = reference(&query, &kv, position, head);
                     let mut output = vec![12345.0; query.len()];
@@ -921,9 +964,15 @@ pub fn rotary_frequency(index: usize, ministral: bool) -> f32 {
 // FUNC: adjacent_rope
 // DESC: Rotates adjacent pairs matching the pinned GGUF's permuted Ministral Q/K tensors.
 // ------------------=
-fn adjacent_rope(values: &mut [f32], rotary: &[(f32, f32); 64]) {
+fn adjacent_rope(values: &mut [f32], rotary: &[[f32; 2]; 64]) {
+    #[cfg(target_arch = "aarch64")]
+    unsafe {
+        let count = values.len() / 128 * 128;
+        infinity_transformer_rope(values.as_mut_ptr(), count, rotary.as_ptr().cast());
+    }
+    #[cfg(not(target_arch = "aarch64"))]
     for head in values.chunks_exact_mut(128) {
-        for (i, &(s, c)) in rotary.iter().enumerate() {
+        for (i, &[s, c]) in rotary.iter().enumerate() {
             let (a, b) = (head[2 * i], head[2 * i + 1]);
             head[2 * i] = a * c - b * s;
             head[2 * i + 1] = a * s + b * c;
@@ -933,6 +982,7 @@ fn adjacent_rope(values: &mut [f32], rotary: &[(f32, f32); 64]) {
 
 #[cfg(all(test, target_arch = "aarch64"))]
 mod activation_tests {
+    use super::*;
     // ------------------------=
     // FUNC: assert_same_float
     // DESC: Requires identical numerical results while treating NaN payload transport as nonsemantic.
@@ -940,6 +990,63 @@ mod activation_tests {
     fn assert_same_float(actual: f32, expected: f32) {
         if expected.is_nan() { assert!(actual.is_nan()); }
         else { assert_eq!(actual.to_bits(), expected.to_bits()); }
+    }
+    // ------------------------=
+    // FUNC: native_transformer_rms_preserves_bits_and_bounds
+    // DESC: Checks serial reduction, scale order, exceptional values and four-byte-aligned output tails.
+    // ------------------=
+    #[test]
+    fn native_transformer_rms_preserves_bits_and_bounds() {
+        for count in [1, 7, 128, 3072, 4096] {
+            for special in [0.0, -0.0, f32::from_bits(1), f32::MIN_POSITIVE,
+                1.0e-12, 1.0e12, f32::INFINITY, f32::NAN] {
+                let mut input: Vec<f32> = (0..count).map(|i| (i as i32 % 113 - 56) as f32 / 53.0).collect();
+                input[count / 2] = special;
+                for epsilon in [1e-6f32, 1e-5] {
+                    let weights: Vec<f32> = (0..count).map(|i| (i as i32 % 89 - 44) as f32 / 41.0).collect();
+                    let scale = 1.0 / libm::sqrtf(input.iter().map(|v| v*v).sum::<f32>() / count as f32 + epsilon);
+                    let expected: Vec<f32> = weights.iter().zip(&input).map(|(w,x)| *w * (*x * scale)).collect();
+                    let mut actual = vec![12345.0; count + 2];
+                    actual[1..=count].copy_from_slice(&weights);
+                    unsafe {
+                        infinity_transformer_rms(input.as_ptr(), actual[1..].as_mut_ptr(), count, &epsilon);
+                    }
+                    assert_eq!((actual[0], actual[count+1]), (12345.0, 12345.0));
+                    for (a,e) in actual[1..=count].iter().zip(expected) { assert_same_float(*a,e); }
+                }
+            }
+        }
+    }
+    // ------------------------=
+    // FUNC: native_transformer_residual_and_rope_preserve_bits
+    // DESC: Exercises native production wrappers at both model geometries and unaligned slices without touching guards.
+    // ------------------=
+    #[test]
+    fn native_transformer_residual_and_rope_preserve_bits() {
+        for count in [0, 128, 1024, 3072, 4096] {
+            let mut values: Vec<f32> = (0..count+2).map(|i| (i as i32 % 127 - 63) as f32 / 31.0).collect();
+            let additions: Vec<f32> = (0..count).map(|i| (i as i32 % 61 - 30) as f32 / 41.0).collect();
+            let mut expected = values.clone();
+            for (v,a) in expected[1..=count].iter_mut().zip(&additions) { *v += *a; }
+            residual_add(&mut values[1..=count], &additions);
+            for (a,e) in values.iter().zip(&expected) { assert_same_float(*a,*e); }
+            for position in [0, 1, 127, 4095] {
+                let mut table = [[0.0; 2]; 64];
+                for (i,pair) in table.iter_mut().enumerate() {
+                    let angle = position as f32 * hermes::rotary_frequency(i);
+                    *pair = [libm::sinf(angle),libm::cosf(angle)];
+                }
+                let mut expected = values.clone();
+                for head in expected[1..=count].chunks_exact_mut(128) {
+                    for (i,&[s,c]) in table.iter().enumerate() {
+                        let (a,b)=(head[2*i],head[2*i+1]);
+                        head[2*i]=a*c-b*s;head[2*i+1]=a*s+b*c;
+                    }
+                }
+                adjacent_rope(&mut values[1..=count], &table);
+                for (a,e) in values.iter().zip(expected) { assert_same_float(*a,e); }
+            }
+        }
     }
     // ------------------------=
     // FUNC: native_attention_softmax_preserves_bits
