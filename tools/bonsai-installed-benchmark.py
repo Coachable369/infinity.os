@@ -66,7 +66,7 @@ def main():
         proof['disk_only_authenticated'] = True
         result = native.benchmark_generation(guest, 'Create a simple calculator application.', args.timeout,
             dict(expected_coding_model='Ternary Bonsai 2 27B', source='preserved full-model installed fixture',
-                 runtime_coding_model_identity_verified=False))
+                 runtime_coding_model_identity_verified=False), live_draft=True)
         # The reused benchmark helper predates this eight-vCPU fixture; retain
         # its measured counters and correct only the explicit hardware label.
         result['hardware']['vcpus'] = 8

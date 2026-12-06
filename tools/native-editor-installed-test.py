@@ -1167,10 +1167,20 @@ def test_benchmark_metrics():
     print(json.dumps({"benchmark_metric_tests_passed": True, "installed_performance_evidence": False}))
 
 # ------------------------=
+# FUNC: benchmark_pixel_region
+# DESC: Extracts a measured editor text region for live-draft paint evidence without interpreting status text.
+# ------------------=
+def benchmark_pixel_region(path, roi):
+    width,height,data = desktop.read_pixels(path)
+    x,y,w,h = roi
+    assert w > 0 and h > 0 and 0 <= x < x+w <= width and 0 <= y < y+h <= height
+    return b"".join(data[(row*width+x)*3:(row*width+x+w)*3] for row in range(y,y+h))
+
+# ------------------------=
 # FUNC: benchmark_generation
 # DESC: Measures an unchanged installed model through real desktop input, records sampled timings, then cancels without compiling generated code.
 # ------------------=
-def benchmark_generation(guest, request, timeout, identity):
+def benchmark_generation(guest, request, timeout, identity, live_draft=False):
     evidence = guest.work.parent / f"benchmark-{time.time_ns()}"
     evidence.mkdir()
     (evidence / "request.txt").write_text(request)
@@ -1179,7 +1189,7 @@ def benchmark_generation(guest, request, timeout, identity):
     result = {"benchmark_completed": False, "generated_application_acceptance": False,
               "evidence_directory": str(evidence), "model": identity,
               "kernel_sha256": kernel_hash, "hardware": {"architecture": guest.arch,
-              "acceleration": guest.acceleration, "vcpus": 4, "memory_mib": guest.memory_mb,
+              "acceleration": guest.acceleration, "vcpus": len(guest.qmp("query-cpus-fast")), "memory_mib": guest.memory_mb,
               "display": list(guest.state()[11:13]), "audio_device": False},
               "minimum_decode_tokens": 128, "minimum_decode_seconds": 60,
               "measurement_scope": "Host input receipt plus sampled guest counters; not exact runtime event timestamps or application correctness"}
@@ -1193,6 +1203,15 @@ def benchmark_generation(guest, request, timeout, identity):
         result["admission_seconds"] = (admission["admission_observed_monotonic_ns"] - submitted_ns) / 1e9
         next_diagnostic = 0
         first_editor_capture = False
+        draft_baseline = None
+        draft_retry_token = 0
+        if live_draft:
+            state = features(guest)
+            draft_roi = (state[30] + 32, state[29] + 4, min(240, state[27] - 40), min(120, state[28] - 8))
+            draft_path = guest.screenshot("native-benchmark-empty-draft")
+            draft_baseline = benchmark_pixel_region(draft_path, draft_roi)
+            result["delivery_mode"] = "Live draft pixels; committed document counters remain unchanged until completion"
+            result["draft_baseline"] = {"path": str(draft_path), "roi": list(draft_roi)}
         with (evidence / "progress.jsonl").open("w") as output:
             while (time.monotonic_ns() - submitted_ns) / 1e9 < timeout:
                 read_started_ns = time.monotonic_ns()
@@ -1207,7 +1226,9 @@ def benchmark_generation(guest, request, timeout, identity):
                 assert progress["status"] == 2, {"ended_before_sustained_window": record}
                 metrics = benchmark_metrics(samples, submitted_ns)
                 result["metrics"] = metrics
-                if not first_editor_capture and progress["editor_bytes"] > 0 and state[7] > 0:
+                committed_ready = progress["editor_bytes"] > 0 and state[7] > 0
+                draft_ready = live_draft and progress["source_bytes"] >= 32 and progress["generated_tokens"] >= draft_retry_token
+                if not first_editor_capture and (committed_ready or draft_ready):
                     capture_started_ns = time.monotonic_ns()
                     screenshot = guest.screenshot("native-benchmark-first-editor-delivery")
                     result["first_editor_frame_capture"] = {"path": str(screenshot),
@@ -1216,15 +1237,26 @@ def benchmark_generation(guest, request, timeout, identity):
                         "delivered_bytes": progress["editor_bytes"],
                         "sha256": hashlib.sha256(screenshot.read_bytes()).hexdigest(),
                         "scope": "Actual framebuffer captured after first observed document delivery; not exact first-present time"}
-                    first_editor_capture = True
+                    if live_draft:
+                        actual = benchmark_pixel_region(screenshot, draft_roi)
+                        changed = sum(a != b for a,b in zip(actual, draft_baseline))
+                        result["first_editor_frame_capture"].update(draft_source_bytes=progress["source_bytes"],
+                            changed_region_channels=changed, committed_document_bytes=state[7])
+                        first_editor_capture = changed > 24
+                        draft_retry_token = progress["generated_tokens"] + 20
+                    else:
+                        first_editor_capture = True
                 if metrics.get("decode_tokens", 0) >= 128 and metrics.get("decode_seconds", 0) >= 60:
-                    assert first_editor_capture and metrics["editor_delivered_bytes"] > 0
+                    assert first_editor_capture and (progress["source_bytes"] > 0 if live_draft else metrics["editor_delivered_bytes"] > 0)
                     break
                 if time.monotonic() >= next_diagnostic:
                     print(json.dumps({"generation_benchmark": record, "elapsed_seconds":
                           (record["observed_ns"] - submitted_ns) / 1e9}), flush=True)
                     guest.qmp("input-send-event", {"events": [{"type": "rel", "data": {
                         "axis": "x", "value": -1 if guest.state()[13] > 500 else 1}}]})
+                    if live_draft and sys.platform == "darwin":
+                        result.setdefault("host_memory_observations", []).append({"observed_ns": time.monotonic_ns(),
+                            "vm_stat": subprocess.check_output(["vm_stat"], text=True)})
                     next_diagnostic = time.monotonic() + 20
                 assert guest.state()[4] not in (9, 10), "Authenticated benchmark session was lost"
                 time.sleep(.2)

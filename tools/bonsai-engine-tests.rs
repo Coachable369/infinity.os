@@ -418,3 +418,42 @@ fn delta_tail_preserves_ordered_products() {
         assert_eq!(actual,expected); assert_eq!(output,wanted);
     }
 }
+
+// ------------------------=
+// FUNC: ordered_dot_matches_four_scalar_lanes_with_unaligned_vectors
+// DESC: Checks exact product/sum order at partial and full attention widths with only four-byte arena alignment.
+// ------------------=
+#[test]
+fn ordered_dot_matches_four_scalar_lanes_with_unaligned_vectors() {
+    for count in [1, 7, 128, 256, 17408] {
+        let a: Vec<f32> = (0..count+1).map(|i| (i as f32 - 567.0) / 43.0).collect();
+        let b: Vec<f32> = (0..count+2).map(|i| (i as f32 - 345.0) / 37.0).collect();
+        let a=&a[1..]; let b=&b[2..];
+        let mut lanes=[-0.0f64;4]; let mut i=0;
+        while i+4<=count {
+            for lane in 0..4 { let product=a[i+lane]*b[i+lane]; lanes[lane]+=product as f64; }
+            i+=4;
+        }
+        let mut total=(lanes[0]+lanes[1])+(lanes[2]+lanes[3]);
+        while i<count { let product=a[i]*b[i]; total+=product as f64; i+=1; }
+        assert_eq!(math::dot(a,b).to_bits(),(total as f32).to_bits());
+    }
+}
+
+// ------------------------=
+// FUNC: attention_values_preserve_time_order_and_slice_boundaries
+// DESC: Checks each native value lane against separate scalar multiply/adds across two time slices and unaligned buffers.
+// ------------------=
+#[test]
+fn attention_values_preserve_time_order_and_slice_boundaries() {
+    let stride=512; let count=39;
+    let values: Vec<f32>=(0..count*stride+1).map(|i| ((i*37%211) as f32-103.0)/41.0).collect();
+    let scores: Vec<f32>=(0..count).map(|i| (i as f32-20.0)/17.0).collect();
+    let mut actual=vec![12.0;258];let mut expected=actual.clone();
+    for t in 0..count {for i in 0..256 {let product=scores[t]*values[1+t*stride+i];expected[1+i]+=product;}}
+    math::values(&values[1..],&scores[..32],stride,&mut actual[1..257]);
+    math::values(&values[1+32*stride..],&scores[32..],stride,&mut actual[1..257]);
+    assert_eq!(actual,expected);
+    math::values(&[],&[],stride,&mut actual[1..257]);
+    assert_eq!(actual,expected);
+}

@@ -5,6 +5,9 @@
  */
 #include <stdint.h>
 #include <stddef.h>
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 #define BONSAI_MAX_WIDTH 17408u
 #define BONSAI_GATE_SLICE 1024u
 
@@ -86,11 +89,47 @@ static inline float bonsai_sqrt(float input) {
     return output;
 }
 
+#if defined(__aarch64__)
+// ------------------------=
+// FUNC: bonsai_load4
+// DESC: Loads four floats through byte-element NEON loads, retaining strict-alignment safety for four-byte arenas.
+// ------------------=
+static inline float32x4_t bonsai_load4(const float *source) {
+    float32x4_t value;
+    __asm__("ld1 {%0.16b}, [%1]" : "=w"(value) : "r"(source) : "memory");
+    return value;
+}
+
+// ------------------------=
+// FUNC: bonsai_store4
+// DESC: Stores four floats without assuming sixteen-byte arena alignment.
+// ------------------=
+static inline void bonsai_store4(float *target, float32x4_t value) {
+    __asm__ volatile("st1 {%0.16b}, [%1]" :: "w"(value), "r"(target) : "memory");
+}
+#endif
+
 // ------------------------=
 // FUNC: bonsai_dot_ordered
 // DESC: Rounds products to F32 and accumulates four independent F64 lanes to avoid a serial dependency at every element.
 // ------------------=
 static inline float bonsai_dot_ordered(const float *a, const float *b, size_t count) {
+#if defined(__aarch64__)
+    float64x2_t low = vdupq_n_f64(-0.0), high = vdupq_n_f64(-0.0);
+    size_t i = 0;
+    for (; i + 4 <= count; i += 4) {
+        float32x4_t product = vmulq_f32(bonsai_load4(a + i), bonsai_load4(b + i));
+        low = vaddq_f64(low, vcvt_f64_f32(vget_low_f32(product)));
+        high = vaddq_f64(high, vcvt_f64_f32(vget_high_f32(product)));
+    }
+    double total = (vgetq_lane_f64(low, 0) + vgetq_lane_f64(low, 1))
+                 + (vgetq_lane_f64(high, 0) + vgetq_lane_f64(high, 1));
+    for (; i < count; ++i) {
+        float product = a[i] * b[i];
+        total += (double)product;
+    }
+    return (float)total;
+#else
     double lanes[4] = { -0.0, -0.0, -0.0, -0.0 };
     size_t i = 0;
     for (; i + 4 <= count; i += 4) {
@@ -105,6 +144,7 @@ static inline float bonsai_dot_ordered(const float *a, const float *b, size_t co
         total += (double)product;
     }
     return (float)total;
+#endif
 }
 
 // ------------------------=
@@ -130,6 +170,46 @@ void infinity_bonsai_delta_rows(const float *restrict old, float *restrict next,
     size_t end = first + 8 < width ? first + 8 : width;
     for (size_t j = first; j < end; ++j) {
         float *row = next + j * width;
+#if defined(__aarch64__)
+        float32x4_t decay4 = vdupq_n_f32(*decay);
+        float64x2_t low = vdupq_n_f64(-0.0), high = vdupq_n_f64(-0.0);
+        size_t i = 0;
+        for (; i + 4 <= width; i += 4) {
+            float32x4_t state = zero ? vdupq_n_f32(0.0f) : vmulq_f32(bonsai_load4(old + j * width + i), decay4);
+            bonsai_store4(row + i, state);
+            float32x4_t product = vmulq_f32(state, bonsai_load4(k + i));
+            low = vaddq_f64(low, vcvt_f64_f32(vget_low_f32(product)));
+            high = vaddq_f64(high, vcvt_f64_f32(vget_high_f32(product)));
+        }
+        double prediction_sum = (vgetq_lane_f64(low, 0) + vgetq_lane_f64(low, 1))
+                              + (vgetq_lane_f64(high, 0) + vgetq_lane_f64(high, 1));
+        for (; i < width; ++i) {
+            row[i] = zero ? 0.0f : old[j * width + i] * *decay;
+            float product = row[i] * k[i];
+            prediction_sum += (double)product;
+        }
+        float delta = (v[j] - (float)prediction_sum) * *beta;
+        float32x4_t delta4 = vdupq_n_f32(delta);
+        low = high = vdupq_n_f64(-0.0);
+        i = 0;
+        for (; i + 4 <= width; i += 4) {
+            float32x4_t product = vmulq_f32(delta4, bonsai_load4(k + i));
+            float32x4_t state = vaddq_f32(bonsai_load4(row + i), product);
+            bonsai_store4(row + i, state);
+            float32x4_t weighted = vmulq_f32(state, bonsai_load4(q + i));
+            low = vaddq_f64(low, vcvt_f64_f32(vget_low_f32(weighted)));
+            high = vaddq_f64(high, vcvt_f64_f32(vget_high_f32(weighted)));
+        }
+        double output_sum = (vgetq_lane_f64(low, 0) + vgetq_lane_f64(low, 1))
+                          + (vgetq_lane_f64(high, 0) + vgetq_lane_f64(high, 1));
+        for (; i < width; ++i) {
+            float product = delta * k[i];
+            row[i] += product;
+            float weighted = row[i] * q[i];
+            output_sum += (double)weighted;
+        }
+        output[j] = (float)output_sum * scale;
+#else
         double prediction_lanes[4] = { -0.0, -0.0, -0.0, -0.0 };
         size_t i = 0;
         for (; i + 4 <= width; i += 4) {
@@ -170,6 +250,7 @@ void infinity_bonsai_delta_rows(const float *restrict old, float *restrict next,
             output_sum += (double)weighted;
         }
         output[j] = (float)output_sum * scale;
+#endif
     }
     bonsai_fp_leave(saved);
 }
@@ -341,10 +422,18 @@ void infinity_bonsai_values(const float *values, const float *scores, size_t str
     size_t count, float *output) {
     uint64_t saved = bonsai_fp_enter();
     for (size_t t = 0; t < count; ++t) {
+#if defined(__aarch64__)
+        float32x4_t score = vdupq_n_f32(scores[t]);
+        for (size_t i = 0; i < 256; i += 4) {
+            float32x4_t product = vmulq_f32(score, bonsai_load4(values + t * stride + i));
+            bonsai_store4(output + i, vaddq_f32(bonsai_load4(output + i), product));
+        }
+#else
         for (size_t i = 0; i < 256; ++i) {
             float product = scores[t] * values[t * stride + i];
             output[i] += product;
         }
+#endif
     }
     bonsai_fp_leave(saved);
 }
