@@ -42,11 +42,15 @@ def main():
     parser.add_argument('clone')
     parser.add_argument('kernel')
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--verify-write-ranges-only', action='store_true',
+                        help='For disposable clones: validate boot records and read back every written range without hashing unrelated disk contents')
     parser.add_argument('--verify-only', action='store_true', help='Read-only: require the installed kernel to exactly match the supplied artifact')
     parser.add_argument('--export-dir', help='Export validated sector patches for an offline backed-up image')
     args = parser.parse_args()
     if args.verify_only and (args.apply or args.export_dir):
         parser.error('--verify-only cannot apply or export patches')
+    if args.verify_write_ranges_only and not args.apply:
+        parser.error('--verify-write-ranges-only requires --apply')
     with open(args.kernel, 'rb') as stream:
         kernel = stream.read()
     assert kernel[:6] == b'\x7fELF\x02\x01' and integer(kernel, 18, 2) in (62, 183)
@@ -158,7 +162,7 @@ def main():
                 position = end
             return digest.digest()
         if args.apply:
-            unchanged = unchanged_digest()
+            unchanged = None if args.verify_write_ranges_only else unchanged_digest()
             for lba, data in changes:
                 disk.seek(lba * 512)
                 disk.write(data)
@@ -166,7 +170,8 @@ def main():
             os.fsync(disk.fileno())
             for lba, data in changes:
                 assert read(lba, len(data)) == data
-            assert unchanged_digest() == unchanged, 'Unrelated disk bytes changed'
+            if unchanged is not None:
+                assert unchanged_digest() == unchanged, 'Unrelated disk bytes changed'
         if args.export_dir:
             os.mkdir(args.export_dir)
             patches = []
@@ -178,7 +183,8 @@ def main():
                                     sha256=hashlib.sha256(data).hexdigest()))
             with open(os.path.join(args.export_dir, 'patches.json'), 'x') as stream:
                 json.dump(patches, stream)
-        print(dict(applied=args.apply, kernel_bytes=len(kernel), references=references, container_lba=first))
+        print(dict(applied=args.apply, kernel_bytes=len(kernel), references=references, container_lba=first,
+                   verification_scope="written_ranges" if args.verify_write_ranges_only else "whole_disk"))
 
 if __name__ == '__main__':
     main()

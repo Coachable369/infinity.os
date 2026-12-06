@@ -47,8 +47,36 @@ The same native probe measured **3.32280 tokens/second** (eight tokens in 2.4076
 - Verification manifest: `builds/manifests/20261206T093904935815Z-23038.json`.
 - ARM installed link: `builds/manifests/20261206T094157579262Z-23649.json`.
 
-## Installed and delivery gates
+## Installed benchmark and ARM delivery
 
-The first-pass installed run measured about 282 seconds to prefill the 564-token request and 1.453 tokens/second over 128 decode tokens. This remains too slow. Its legacy observer failed because it expected the saved document to change during generation. The actual screenshot shows streamed source in the live draft and the Bonsai coding label; the editor deliberately preserves the saved document until completion. The updated observer checks live-draft pixels and source counters instead, while retaining actual cancellation and session checks. No runtime document semantics were changed to satisfy the test.
+The first-pass installed run measured about 283 seconds to reach the first token for the 564-token request and 1.453 tokens/second over 128 decode tokens. This remains too slow. Its legacy observer failed because it expected the saved document to change during generation. The actual screenshot shows streamed source in the live draft and the Bonsai coding label; the editor deliberately preserves the saved document until completion. The updated observer checks live-draft pixels and source counters instead, while retaining actual cancellation and session checks. No runtime document semantics were changed to satisfy the test.
 
-Final vector installed throughput, delivery/cancellation, and updated installer packaging remain pending. `tools/bonsai-installed-benchmark.py` creates a separate APFS clone of the preserved full-model installed fixture, updates only its kernel, authenticates with installer media detached, then measures at least 128 decode tokens and 60 seconds of real source streaming through existing desktop controls. It preserves the original disk and records actual QEMU hardware. This does not claim fresh-install parity or an audio regression test.
+`tools/bonsai-installed-benchmark.py` creates a separate APFS clone of the preserved full-model installed fixture, updates only its kernel, authenticates with installer media detached, then measures at least 128 decode tokens and 60 seconds of real source streaming through existing desktop controls. It preserves the original disk and records actual QEMU hardware. This does not claim fresh-install parity or an audio regression test.
+
+
+The final combined kernel passed the installed benchmark on December 6. Both compared installed runs use the same preserved disk fixture, request, 8 vCPUs, 32 GiB guest RAM and HVF on an Apple M2 Max with 32 GiB physical RAM. The earlier result's stale four-vCPU label was incorrect; both recorded QEMU commands specify eight. Final measurements include the separately committed desktop repaint fix, so the installed gain cannot be attributed entirely to Bonsai math.
+
+| Installed editor measurement | First optimization pass | Final vector + desktop fixes |
+|---|---:|---:|
+| First token after submit | 282.93–283.15 s | 211.34–211.55 s |
+| Sustained decoding | 1.453 tokens/s | 2.449 tokens/s |
+
+This is **68.5% higher installed decode throughput** and roughly **25.3% less first-token waiting** relative to the first-pass installed run. The final sample covers 147 token intervals over 60.029 seconds; the fixed 128-token window measures 2.456 tokens/s. Source is visibly painted in the editor's live draft while the saved document remains unchanged. A real pointer click and keyboard edit cancel generation, clear its progress and preserve the user's edit without starting compilation. The guest stays authenticated; periodic pointer input means this run does not establish idle-logout inhibition.
+
+Host observations recorded no new swapouts or compressions during the sampled generation window; 568 pages were swapped in. These host observations do not prove zero memory-pressure overhead. No audio device was emulated, and no audio regression acceptance is claimed. The original preserved disk was unchanged and the disposable guest was stopped afterward.
+
+- Installed result: `builds/validation/bonsai-installed/final-combined/result.json`.
+- Installed verification manifest: `builds/manifests/20261206T100042087368Z-27952.json`.
+- Visible first draft: `builds/validation/bonsai-installed/final-combined/node-1/native-benchmark-first-editor-delivery.png`.
+- Preserved final kernel: `builds/validation/desktop-repaint-dec06/settled-inputs/installed-kernel-qemu.elf`.
+
+Disposable benchmark disk updates now validate boot records and read back each written kernel/metadata range through `--verify-write-ranges-only`; they do not rescan unrelated full-disk contents. The updater's existing full-disk verification remains the default for other callers.
+
+The shared ARM-only incremental build succeeded with both inference commits (`42cd8810`, `fd707b5c`) and desktop fixes, at source `1b43353d`:
+
+- ISO: `builds/InfinityOS-aarch64.iso`, **23,555,622,912 bytes**.
+- Command: `./build-kit incremental --build-only --target aarch64`.
+- Manifest: `builds/manifests/20261206T095151230977Z-24818.json`.
+- Release tests/checksums were skipped; no x86 ISO was rebuilt. This is not a clean/full release or a fresh-install acceptance run. The benchmark updated only a private installed clone; it did not update the user's VirtualBox VM.
+
+**Remaining performance acceptance:** the requested large usability gain is not established. A 211-second first-token delay is still excessive, and there is no tenfold end-to-end improvement. The model and 4096-token capacity are unchanged; current prompt processing still evaluates tokens sequentially. Batched prompt evaluation and further packed-matrix throughput work remain open. Generated application compilation and correctness were deliberately outside this bounded inference benchmark.

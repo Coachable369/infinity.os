@@ -50,10 +50,11 @@ def main():
     assert not os.path.samefile(BASELINE, disk)
     target = work / 'artifacts/installed-kernel.elf'
     subprocess.run(['/bin/cp', '-c', str(kernel), str(target)], check=True)
-    subprocess.run(['python3', str(ROOT / 'tools/update-installed-clone.py'), str(disk), str(target), '--apply'], check=True)
+    subprocess.run(['python3', str(ROOT / 'tools/update-installed-clone.py'), str(disk), str(target), '--apply', '--verify-write-ranges-only'], check=True)
     proof = dict(baseline=str(BASELINE), baseline_stamp=original, kernel=str(kernel),
                  installed_acceptance=False, fresh_install=False, canonical_media=False,
-                 model_payload_changed=False, audio_regression_tested=False)
+                 model_payload_changed=False, audio_regression_tested=False,
+                 clone_verification="boot records and written kernel ranges; no full-disk comparison")
     guest = image.ImageGuest(work, image.mode_configuration(True))
     try:
         guest.boot(False)
@@ -67,9 +68,6 @@ def main():
         result = native.benchmark_generation(guest, 'Create a simple calculator application.', args.timeout,
             dict(expected_coding_model='Ternary Bonsai 2 27B', source='preserved full-model installed fixture',
                  runtime_coding_model_identity_verified=False), live_draft=True)
-        # The reused benchmark helper predates this eight-vCPU fixture; retain
-        # its measured counters and correct only the explicit hardware label.
-        result['hardware']['vcpus'] = 8
         result['hardware']['command'] = json.loads((guest.work / 'qemu-command.json').read_text())
         (Path(result['evidence_directory']) / 'evidence.json').write_text(json.dumps(result, indent=2) + '\n')
         proof['benchmark'] = result

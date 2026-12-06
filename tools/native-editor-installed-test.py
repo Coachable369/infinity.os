@@ -1236,7 +1236,7 @@ def benchmark_generation(guest, request, timeout, identity, live_draft=False):
                         "finished_seconds": (time.monotonic_ns() - submitted_ns) / 1e9,
                         "delivered_bytes": progress["editor_bytes"],
                         "sha256": hashlib.sha256(screenshot.read_bytes()).hexdigest(),
-                        "scope": "Actual framebuffer captured after first observed document delivery; not exact first-present time"}
+                        "scope": "Actual framebuffer captured after observed source availability; not exact first-present time"}
                     if live_draft:
                         actual = benchmark_pixel_region(screenshot, draft_roi)
                         changed = sum(a != b for a,b in zip(actual, draft_baseline))
