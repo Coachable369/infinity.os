@@ -92,7 +92,7 @@ The full 800x560 Preview rectangle has zero changed channel bytes between the
 final opened and idle captures. Visual review confirms the same restored glass
 substrate, with the AI header still displaying Preparing. The six remaining
 idle frames service the ordinary clock updates. These are rendering durations,
-not end-to-end mouse latency. Final ISO packaging is pending.
+not end-to-end mouse latency.
 
 Initial bare desktop frame medians were effectively unchanged (0.49 ms idle,
 0.039 ms pointer). Host submission-to-observation intervals include QMP transport
@@ -106,3 +106,19 @@ Private observations use a cloned disk and retain its existing loader; they do
 not prove a fresh installation or new firmware behavior. Generic partial blur
 optimization across arbitrary overlapping application layers remains outside
 this change; correctness requires reconstructing intersecting Preview glass.
+
+## ARM installer handoff
+
+`./build-kit incremental --build-only --target aarch64` completed successfully
+at 2026-12-06 10:00:41 UTC (04:00:41 CST), using source commit `1b43353d`.
+
+- ISO: `/opt/codebase/infinity.os/builds/InfinityOS-aarch64.iso`
+- Size: 23,555,622,912 bytes
+- Manifest: `/opt/codebase/infinity.os/builds/manifests/20261206T095151230977Z-24818.json`
+- ARM only; release tests, parity gates and checksum generation skipped as requested.
+- Incremental packaging, not a clean full-release claim. The installed checks
+  above used private QEMU clones; no user VirtualBox VM was changed or tested.
+
+The ISO includes the validated Bonsai changes through `fd707b5c` along with the
+desktop fixes. Those inference measurements are recorded separately in
+`docs/bonsai-performance-2026-12-06.md`.
