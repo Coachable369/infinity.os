@@ -125,5 +125,20 @@ link and input receipt are in
 speech object matches the preserved baseline exactly. The private installed
 test uses an APFS clone of the retained fixture; the user's VM is not updated.
 
-Combined ARM installer packaging remains pending. Existing installer files must
-not be presented as containing this work until the new build succeeds.
+The combined ARM installer build completed successfully on December 6, 2026,
+at 12:57 PM America/Chicago:
+
+- Command: `./build-kit incremental --build-only --target aarch64`.
+- ISO: `/opt/codebase/infinity.os/builds/InfinityOS-aarch64.iso`.
+- Size: 23,555,622,912 bytes (23.56 GB / 21.94 GiB).
+- Manifest: `builds/manifests/20261206T184835519167Z-37523.json`.
+- Build source revision: `c3e5b8c0b5191307a5956398877af154d94ded9a`.
+- Result: passed; elapsed 515.409 seconds. The completed ISO replaced its prior
+  version, and no partial image or checksum sidecar remains.
+
+Only the ARM installer was built. Release tests, packaging parity gates and ISO
+checksum generation were skipped by the requested build-only mode. This is an
+incremental installer delivery, not a clean full release or fresh-install runtime
+acceptance. Earlier focused numerical/state and performance evidence is recorded
+above. The user's installed VM was not updated, and the frozen audio pipeline was
+not modified by this work.
