@@ -38,6 +38,8 @@ const STATE: usize = 48 * 128 * 128;
 const RECURRENT_LAYER: usize = STATE + CONV * 3;
 const BANK: usize = 48 * RECURRENT_LAYER;
 const KV: usize = 16 * CONTEXT * KV_WIDTH * 2;
+const PREFILL: usize = 3;
+const PREFILL_WORK: usize = PREFILL * (WIDTH * 3 + HIDDEN * 3 + simd::CACHE_FLOATS) + RECURRENT_LAYER;
 const WORK: usize = WIDTH * 3
     + 12288
     + KV_WIDTH * 2
@@ -55,7 +57,7 @@ const WORK: usize = WIDTH * 3
 // DESC: Returns exact exclusive arena capacity for 4096 KV positions and two GDN state banks.
 // ------------------=
 pub const fn required_floats() -> usize {
-    KV + BANK * 2 + WORK
+    KV + BANK * 2 + WORK + PREFILL_WORK
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -148,6 +150,19 @@ pub struct Engine<'a, 'b> {
     beta: &'b mut [f32],
     history: &'b mut [f32],
     lookup: &'b mut [f32],
+    batch_x: &'b mut [f32],
+    batch_norm: &'b mut [f32],
+    batch_gate: &'b mut [f32],
+    batch_up: &'b mut [f32],
+    batch_projected: &'b mut [f32],
+    batch_packed: &'b mut [f32],
+    batch_output: &'b mut [f32],
+    batch_state: &'b mut [f32],
+    batch_tokens: [u32; PREFILL],
+    batch_angles: [[(f32, f32); 32]; PREFILL],
+    batch_active: bool,
+    batch_index: usize,
+    batch_base: usize,
     prepared: usize,
     packed_matvec: bool,
     matrix: MatrixWork,
@@ -208,7 +223,15 @@ impl<'a, 'b> Engine<'a, 'b> {
         let (alpha, rest) = rest.split_at_mut(48);
         let (beta, rest) = rest.split_at_mut(48);
         let (history, rest) = rest.split_at_mut(CONTEXT);
-        let (lookup, _) = rest.split_at_mut(pq2::TABLE_FLOATS);
+        let (lookup, rest) = rest.split_at_mut(pq2::TABLE_FLOATS);
+        let (batch_x, rest) = rest.split_at_mut(PREFILL * WIDTH);
+        let (batch_norm, rest) = rest.split_at_mut(PREFILL * WIDTH);
+        let (batch_gate, rest) = rest.split_at_mut(PREFILL * HIDDEN);
+        let (batch_up, rest) = rest.split_at_mut(PREFILL * HIDDEN);
+        let (batch_projected, rest) = rest.split_at_mut(PREFILL * WIDTH);
+        let (batch_packed, rest) = rest.split_at_mut(PREFILL * simd::CACHE_FLOATS);
+        let (batch_output, rest) = rest.split_at_mut(PREFILL * HIDDEN);
+        let (batch_state, _) = rest.split_at_mut(RECURRENT_LAYER);
         Ok(Self {
             capacity: CONTEXT,
             profile: Profile::new(),
@@ -236,6 +259,9 @@ impl<'a, 'b> Engine<'a, 'b> {
             beta,
             history,
             lookup,
+            batch_x, batch_norm, batch_gate, batch_up, batch_projected,
+            batch_packed, batch_output, batch_state,
+            batch_tokens: [0; PREFILL], batch_angles: [[(0.0, 1.0); 32]; PREFILL], batch_active: false, batch_index: 0, batch_base: 0,
             prepared: 0,
             packed_matvec: true,
             matrix: MatrixWork::default(),
@@ -287,6 +313,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // ------------------=
     pub fn reset(&mut self) {
         self.matrix.discard();
+        self.batch_active = false;
         self.prefix = 0;
         self.position = 0;
         self.bank = false;
@@ -301,6 +328,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // ------------------=
     pub fn rewind_prefix(&mut self, position: usize) {
         self.matrix.discard();
+        self.abort_prefill();
         self.prefix = self.prefix.min(position);
         if self.position > self.prefix {
             self.position = 0;
@@ -317,6 +345,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // ------------------=
     pub fn cancel(&mut self) {
         self.matrix.discard();
+        self.abort_prefill();
         self.cancelled = true;
         self.logits_valid = false;
     }
@@ -327,6 +356,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // ------------------=
     pub fn resume_prefix(&mut self) -> usize {
         self.matrix.discard();
+        self.abort_prefill();
         self.active = false;
         self.cancelled = false;
         self.logits_valid = false;
@@ -356,7 +386,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // FUNC: acceptance_logits
     // DESC: Exposes completed raw host logits for independent Prism comparison; stale logits are hidden.
     // ------------------=
-    #[cfg(not(target_os = "none"))]
+    #[cfg(any(not(target_os = "none"), bonsai_native_probe))]
     pub fn acceptance_logits(&self) -> &[f32] {
         if self.logits_valid {
             self.logits
@@ -424,6 +454,54 @@ impl<'a, 'b> Engine<'a, 'b> {
     }
 
     // ------------------------=
+    // FUNC: committed_prefix
+    // DESC: Exposes only complete token state; partially evaluated prefill batches are never reusable.
+    // ------------------=
+    pub fn committed_prefix(&self) -> usize { self.prefix }
+
+    // ------------------------=
+    // FUNC: abort_prefill
+    // DESC: Restores the committed position after a cancelled or failed batch without modifying its immutable state bank.
+    // ------------------=
+    fn abort_prefill(&mut self) {
+        if self.batch_active { self.position = self.batch_base; self.batch_active = false; }
+    }
+
+    // ------------------------=
+    // FUNC: begin_prefill
+    // DESC: Admits three nonpredictive tokens for layer-local feed-forward batching, retaining atomic cancellation and existing queue limits.
+    // ------------------=
+    pub fn begin_prefill(&mut self, tokens: &[u32]) -> Result<usize, Error> {
+        if self.active { return Err(Error::Format); }
+        if tokens.len() < PREFILL || self.position != self.prefix || !self.packed_matvec || !simd::batch_available()
+            || self.prefix + PREFILL > CONTEXT { return Ok(0); }
+        if tokens[..PREFILL].iter().any(|&t| t as usize >= VOCAB) { return Err(Error::Format); }
+        self.batch_tokens.copy_from_slice(&tokens[..PREFILL]);
+        self.batch_active = true;
+        self.batch_base = self.position;
+        self.batch_index = 0;
+        self.active = true;
+        self.cancelled = false;
+        self.logits_valid = false;
+        self.predict = false;
+        self.advance(Phase::Embed);
+        Ok(PREFILL)
+    }
+
+    // ------------------------=
+    // FUNC: prepare_angles
+    // DESC: Retains the pinned iterative MRoPE frequency calculation for the currently selected token position.
+    // ------------------=
+    fn prepare_angles(&mut self) {
+        let theta_scale = libm::powf(10_000_000.0, -2.0 / 64.0);
+        let mut theta = self.position as f32;
+        for angle in &mut self.angles {
+            *angle = (libm::sinf(theta), libm::cosf(theta));
+            theta *= theta_scale;
+        }
+    }
+
+    // ------------------------=
     // FUNC: begin
     // DESC: Schedules one input token with vocabulary prediction after any pending rewind replay.
     // ------------------=
@@ -442,6 +520,7 @@ impl<'a, 'b> Engine<'a, 'b> {
         if self.prefix >= CONTEXT {
             return Ok(Progress::ContextFull);
         }
+        self.batch_active = false;
         self.pending = token;
         self.predict = predict;
         self.active = true;
@@ -480,6 +559,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             .record(phase, super::workers::clock_ns().saturating_sub(start));
         if result.is_err() {
             self.matrix.discard();
+            self.abort_prefill();
             self.active = false;
             self.logits_valid = false;
         }
@@ -494,15 +574,132 @@ impl<'a, 'b> Engine<'a, 'b> {
     pub fn acceptance_phase(&self) -> usize { self.phase as usize }
 
     // ------------------------=
+    // FUNC: step_prefill_ffn
+    // DESC: Reuses each feed-forward weight row across three prompt tokens while keeping transforms, quantization, sums and writes bounded.
+    // ------------------=
+    fn step_prefill_ffn(&mut self) -> Result<Progress, Error> {
+        match self.phase {
+            Phase::Gate | Phase::Up | Phase::Down => {
+                let (tensor, width, rows, next) = match self.phase {
+                    Phase::Gate => (self.block.gate, WIDTH, HIDDEN, Phase::Up),
+                    Phase::Up => (self.block.up, WIDTH, HIDDEN, Phase::Silu),
+                    _ => (self.block.down, HIDDEN, WIDTH, Phase::Residual),
+                };
+                let blocks = width / 256;
+                let stride = blocks + width / 4;
+                if self.prepared < PREFILL * blocks {
+                    let token = self.prepared / blocks;
+                    let mut cursor = self.prepared % blocks;
+                    if cursor == 0 {
+                        let (input, sign) = if self.phase == Phase::Down {
+                            (&self.batch_gate[token * width..(token + 1) * width], self.weights.signs[2])
+                        } else {
+                            (&self.batch_norm[token * width..(token + 1) * width], self.weights.signs[0])
+                        };
+                        math::transform(input, &mut self.transformed[..width], sign, false);
+                        math::finite(&self.transformed[..width])?;
+                    }
+                    let (scales, packed) = self.batch_packed[token * stride..(token + 1) * stride].split_at_mut(blocks);
+                    let first = cursor;
+                    simd::prepare_q8(&self.transformed[..width], packed, scales, &mut cursor)?;
+                    simd::planarize_q8(packed, width, first, cursor)?;
+                    self.prepared = token * blocks + cursor;
+                } else if self.prepared == PREFILL * blocks {
+                    let packed = &self.batch_packed[..PREFILL * stride];
+                    let output = &mut self.batch_output[..PREFILL * rows];
+                    // SAFETY: packed input is copied into existing mailboxes. Only pinned immutable weights
+                    // are borrowed; Drop retains their lifetime until all cancelled readers have retired.
+                    let done = if let Some(done) = unsafe {
+                        super::workers::bonsai_batch_rows(tensor.data, packed, width, output, &mut self.cursor, batch_worker_rows)
+                    } {
+                        self.matrix.pending = !done;
+                        self.matrix.readers = !done;
+                        done
+                    } else {
+                        self.matrix.pending = false;
+                        self.matrix.readers = false;
+                        let first = self.cursor / PREFILL;
+                        let end = (first + 8).min(rows);
+                        simd::batch_rows(tensor, packed, first, &mut output[first * PREFILL..end * PREFILL])?;
+                        self.cursor = end * PREFILL;
+                        end == rows
+                    };
+                    if done { self.prepared += 1; self.cursor = 0; }
+                } else {
+                    let end = (self.cursor + 1024).min(rows);
+                    let output = match self.phase {
+                        Phase::Gate => &mut *self.batch_gate,
+                        Phase::Up => &mut *self.batch_up,
+                        _ => &mut *self.batch_projected,
+                    };
+                    for row in self.cursor..end {
+                        for token in 0..PREFILL {
+                            let value = self.batch_output[row * PREFILL + token];
+                            if !value.is_finite() { return Err(Error::Format); }
+                            output[token * rows + row] = value;
+                        }
+                    }
+                    self.cursor = end;
+                    if end == rows {
+                        self.batch_index = 0;
+                        self.advance(next);
+                        // Gate and up share precisely the same normalized activations and transform.
+                        if next == Phase::Up { self.prepared = PREFILL * blocks; }
+                    }
+                }
+            }
+            Phase::Silu => {
+                let end = (self.cursor + 1024).min(PREFILL * HIDDEN);
+                math::swiglu(&mut self.batch_gate[self.cursor..end], &self.batch_up[self.cursor..end]);
+                math::finite(&self.batch_gate[self.cursor..end])?;
+                self.cursor = end;
+                if end == PREFILL * HIDDEN { self.advance(Phase::Down); }
+            }
+            Phase::Residual => {
+                let at = self.batch_index * WIDTH;
+                math::residual(&mut self.batch_x[at..at + WIDTH], &self.batch_projected[at..at + WIDTH]);
+                math::finite(&self.batch_x[at..at + WIDTH])?;
+                self.batch_index += 1;
+                if self.batch_index == PREFILL {
+                    self.layer += 1;
+                    if self.layer == 64 {
+                        self.bank = !self.bank;
+                        for token in 0..PREFILL { self.history[self.batch_base + token] = self.batch_tokens[token] as f32; }
+                        self.position = self.batch_base + PREFILL;
+                        self.prefix = self.position;
+                        self.batch_active = false;
+                        self.active = false;
+                        self.logits_valid = false;
+                        return Ok(Progress::Prefilled);
+                    }
+                    self.batch_index = 0;
+                    self.position = self.batch_base;
+                    self.x.copy_from_slice(&self.batch_x[..WIDTH]);
+                    self.angles = self.batch_angles[0];
+                    self.block = self.weights.layer(self.layer)?;
+                    self.advance(Phase::Norm);
+                }
+            }
+            _ => return Err(Error::Format),
+        }
+        Ok(Progress::Working)
+    }
+
+    // ------------------------=
     // FUNC: step_inner
     // DESC: Runs at most eight matrix/state rows, 32 attention positions, or one fixed-width vector phase.
     // ------------------=
     fn step_inner(&mut self) -> Result<Progress, Error> {
+        if self.batch_active && matches!(self.phase, Phase::Gate | Phase::Up | Phase::Silu | Phase::Down | Phase::Residual) {
+            return self.step_prefill_ffn();
+        }
         let b = &self.block;
         let signs = self.weights.signs;
         match self.phase {
             Phase::Embed => {
-                let token = if self.position < self.prefix {
+                let token = if self.batch_active {
+                    self.batch_tokens[self.batch_index]
+                } else if self.position < self.prefix {
                     self.history[self.position] as u32
                 } else {
                     self.pending
@@ -510,13 +707,8 @@ impl<'a, 'b> Engine<'a, 'b> {
                 quant::row(self.weights.embedding, token as usize, self.x)?;
                 math::unrotate_embedding(self.x, signs[0]);
                 math::finite(self.x)?;
-                // Iterative frequency multiplication matches the pinned CPU text MRoPE cache.
-                let theta_scale = libm::powf(10_000_000.0, -2.0 / 64.0);
-                let mut theta = self.position as f32;
-                for angle in &mut self.angles {
-                    *angle = (libm::sinf(theta), libm::cosf(theta));
-                    theta *= theta_scale;
-                }
+                self.prepare_angles();
+                if self.batch_active { self.batch_angles[self.batch_index] = self.angles; }
                 self.layer = 0;
                 self.block = self.weights.layer(0)?;
                 self.advance(Phase::Norm);
@@ -667,15 +859,19 @@ impl<'a, 'b> Engine<'a, 'b> {
             Phase::Conv => {
                 if let Attention::Recurrent { conv, .. } = b.attention {
                     let base = (self.layer - self.layer / 4) * RECURRENT_LAYER + STATE;
-                    let (old, new) = if self.bank {
+                    let (committed, staged) = if self.bank {
                         (&*self.state1, &mut *self.state0)
+                    } else { (&*self.state0, &mut *self.state1) };
+                    let (old, new) = if self.batch_active && self.batch_index == 1 {
+                        (&staged[base..base + CONV * 3], &mut self.batch_state[STATE..STATE + CONV * 3])
+                    } else if self.batch_active && self.batch_index == 2 {
+                        (&self.batch_state[STATE..STATE + CONV * 3], &mut staged[base..base + CONV * 3])
                     } else {
-                        (&*self.state0, &mut *self.state1)
+                        (&committed[base..base + CONV * 3], &mut staged[base..base + CONV * 3])
                     };
                     let end = (self.cursor + 128).min(CONV);
                     math::convolution(
-                        &old[base..base + CONV * 3],
-                        &mut new[base..base + CONV * 3],
+                        old, new,
                         &self.q[..CONV], self.conv, conv,
                         self.cursor, end, self.position == 0,
                     );
@@ -699,16 +895,21 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             Phase::Delta => {
                 let base = (self.layer - self.layer / 4) * RECURRENT_LAYER + self.head * 128 * 128;
-                let (old, new) = if self.bank {
+                let (committed, staged) = if self.bank {
                     (&*self.state1, &mut *self.state0)
+                } else { (&*self.state0, &mut *self.state1) };
+                let scratch = self.head * 128 * 128;
+                let (old, new) = if self.batch_active && self.batch_index == 1 {
+                    (&staged[base..base + 16384], &mut self.batch_state[scratch..scratch + 16384])
+                } else if self.batch_active && self.batch_index == 2 {
+                    (&self.batch_state[scratch..scratch + 16384], &mut staged[base..base + 16384])
                 } else {
-                    (&*self.state0, &mut *self.state1)
+                    (&committed[base..base + 16384], &mut staged[base..base + 16384])
                 };
                 let qk = (self.head % 16) * 128;
                 let v = self.head * 128;
                 math::delta_rows(
-                    &old[base..base + 16384],
-                    &mut new[base..base + 16384],
+                    old, new,
                     &self.conv[qk..qk + 128],
                     &self.conv[2048 + qk..2048 + qk + 128],
                     &self.conv[4096 + v..4096 + v + 128],
@@ -718,7 +919,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                     self.cursor,
                     self.position == 0,
                 );
-                math::finite(&new[base + self.cursor * 128..base + (self.cursor + 8) * 128])?;
+                math::finite(&new[self.cursor * 128..(self.cursor + 8) * 128])?;
                 self.cursor += 8;
                 if self.cursor == 128 {
                     self.cursor = 0;
@@ -852,7 +1053,22 @@ impl<'a, 'b> Engine<'a, 'b> {
                 math::finite(self.x)?;
                 math::rms(self.x, self.normalized, b.post);
                 math::finite(self.normalized)?;
-                self.advance(Phase::Gate);
+                if self.batch_active {
+                    let at = self.batch_index * WIDTH;
+                    self.batch_x[at..at + WIDTH].copy_from_slice(self.x);
+                    self.batch_norm[at..at + WIDTH].copy_from_slice(self.normalized);
+                    if self.batch_index + 1 < PREFILL {
+                        self.batch_index += 1;
+                        self.position = self.batch_base + self.batch_index;
+                        if self.layer == 0 { self.advance(Phase::Embed); }
+                        else {
+                            let at = self.batch_index * WIDTH;
+                            self.x.copy_from_slice(&self.batch_x[at..at + WIDTH]);
+                            self.angles = self.batch_angles[self.batch_index];
+                            self.advance(Phase::Norm);
+                        }
+                    } else { self.advance(Phase::Gate); }
+                } else { self.advance(Phase::Gate); }
             }
             Phase::Gate => {
                 if project(
@@ -1029,6 +1245,21 @@ pub(crate) unsafe fn worker_rows(
             i32::from(refresh),
         );
     }
+}
+
+// ------------------------=
+// FUNC: batch_worker_rows
+// DESC: Evaluates three prepacked activations against at most eight weight rows using only immutable mailbox input and exclusive staging output.
+// ------------------=
+/// Safety: the queue supplies width/128*34*rows weight bytes, three packed
+/// activation records and rows*3 output floats. Width <=17408 and rows <=8.
+unsafe fn batch_worker_rows(data: *const u8, input: *const f32, width: usize,
+    rows: usize, output: *mut f32, _cache: *mut f32, _refresh: bool) {
+    let tensor = Tensor { name: b"batch.pq2", dimensions: [width, rows, 1, 1], rank: 2,
+        kind: 142, data: unsafe { core::slice::from_raw_parts(data, width / 128 * 34 * rows) } };
+    let input = unsafe { core::slice::from_raw_parts(input, PREFILL * (width / 256 + width / 4)) };
+    let output = unsafe { core::slice::from_raw_parts_mut(output, rows * PREFILL) };
+    if simd::batch_rows(tensor, input, 0, output).is_err() { output.fill(f32::NAN); }
 }
 
 // ------------------------=

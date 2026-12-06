@@ -24,6 +24,17 @@ fn has_dot_product() -> bool {
     SUPPORT.store(if available {2} else {1},Ordering::Relaxed);available
 }
 
+// ------------------------=
+// FUNC: batch_available
+// DESC: Enables production batching only on the measured ARM integer-dot adapter; other targets retain their existing token path.
+// ------------------=
+pub(super) fn batch_available() -> bool {
+    #[cfg(target_arch = "aarch64")]
+    { has_dot_product() }
+    #[cfg(not(target_arch = "aarch64"))]
+    { false }
+}
+
 pub(super) const CACHE_FLOATS: usize = 17408 / 256 + 17408 / 4;
 
 #[cfg(test)]
@@ -156,6 +167,53 @@ pub(super) fn packed_rows(
         );
     }
     super::math::finite(output)
+}
+
+// ------------------------=
+// FUNC: planarize_q8
+// DESC: Deinterleaves at most four prepared Q8 blocks once, allowing every subsequent weight row to use simple contiguous activation planes.
+// ------------------=
+pub(super) fn planarize_q8(packed: &mut [f32], width: usize, first: usize, end: usize) -> Result<(), Error> {
+    if width == 0 || width > 17408 || width % 256 != 0 || packed.len() < width / 4
+        || first > end || end > width / 256 || end - first > 4 { return Err(Error::Format); }
+    // SAFETY: each admitted 256-byte block is exclusive and the native adapter touches only its bounded range.
+    unsafe { infinity_bonsai_q8_planar(packed.as_mut_ptr().cast(), first, end); }
+    Ok(())
+}
+
+// ------------------------=
+// FUNC: batch_rows
+// DESC: Shares packed weight loads across three Q8 activation records without changing any per-token accumulation order.
+// ------------------=
+pub(super) fn batch_rows(t: Tensor<'_>, packed: &[f32], first: usize, output: &mut [f32]) -> Result<(), Error> {
+    let width = t.dimensions[0];
+    let rows = output.len() / 3;
+    if t.kind != 142 || t.rank != 2 || width == 0 || width > 17408 || width % 256 != 0
+        || output.len() % 3 != 0 || rows > 8 || packed.len() < 3 * (width / 256 + width / 4)
+        || first.checked_add(rows).ok_or(Error::Overflow)? > t.dimensions[1] { return Err(Error::Format); }
+    let stride = width / 128 * 34;
+    let bytes = t.data.get(first * stride..(first + rows) * stride).ok_or(Error::Truncated)?;
+    #[cfg(target_arch = "aarch64")]
+    let dot = has_dot_product() as usize;
+    #[cfg(not(target_arch = "aarch64"))]
+    let dot = 0;
+    // SAFETY: validated row, packed and output extents are distinct and live for this bounded native slice.
+    unsafe { infinity_bonsai_pq2_q8_batch3(bytes.as_ptr(), packed.as_ptr(), output.as_mut_ptr(), width, rows, dot); }
+    super::math::finite(output)
+}
+
+extern "C" {
+    // ------------------------=
+    // FUNC: infinity_bonsai_q8_planar
+    // DESC: Rearranges a bounded Q8 block range with integer byte operations only.
+    // ------------------=
+    fn infinity_bonsai_q8_planar(packed: *mut u8, first: usize, end: usize);
+    // ------------------------=
+    // FUNC: infinity_bonsai_pq2_q8_batch3
+    // DESC: Supplies native three-token weight reuse through a pointer-only ABI on both architectures.
+    // ------------------=
+    fn infinity_bonsai_pq2_q8_batch3(data: *const u8, packed: *const f32,
+        output: *mut f32, width: usize, rows: usize, dot_product: usize);
 }
 
 // ------------------------=

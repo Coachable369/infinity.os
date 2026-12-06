@@ -28,7 +28,9 @@ def main():
     WORK.mkdir(parents=True,exist_ok=True)
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-ref',help='Compare a committed Bonsai source using the identical native probe and memory helpers')
+    parser.add_argument('--prefill',action='store_true',help='Compare thirty prompt tokens through sequential and atomic three-token paths')
     args=parser.parse_args()
+    if args.prefill and args.source_ref:raise RuntimeError('Prefill comparison uses both paths in the current engine')
     source=ROOT/'tools/bonsai-native-probe'; math_object=ROOT/'build/aarch64/bonsai-math.o'
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     qwen_source=ROOT/'kernel/runtime/ai/qwen'
@@ -55,7 +57,7 @@ def main():
         math_object=source/'bonsai-math.o'
         subprocess.run([str(LLVM/'clang'),'--target=aarch64-none-elf','-mstrict-align','-ffreestanding','-fno-builtin',
             '-fno-stack-protector','-ffp-contract=off','-O3','-c',str(qwen_source/'bonsai_math.c'),'-o',str(math_object)],check=True)
-    env=os.environ.copy();env.update(RUSTC_BOOTSTRAP='1',CARGO_TARGET_DIR=str(WORK/'cargo'),RUSTFLAGS='--cfg bonsai_native_probe')
+    env=os.environ.copy();env.update(RUSTC_BOOTSTRAP='1',CARGO_TARGET_DIR=str(WORK/'cargo'),RUSTFLAGS='--cfg bonsai_native_probe'+(' --cfg bonsai_prefill_probe' if args.prefill else ''))
     subprocess.run(['cargo','build','--release','-Z','build-std=core','--target','aarch64-unknown-none-softfloat','--manifest-path',str(source/'Cargo.toml')],cwd=ROOT,env=env,check=True)
     subprocess.run(['make','build/aarch64/qwen-math.o','build/aarch64/bonsai-math.o'],cwd=ROOT,check=True)
     subprocess.run([str(LLVM/'clang'),'--target=aarch64-none-elf','-mstrict-align','-ffreestanding','-fno-builtin','-fno-stack-protector','-O2','-c',str(ROOT/'tools/bonsai-native-probe/boot.c'),'-o',str(WORK/'boot.o')],check=True)
@@ -77,14 +79,14 @@ def main():
     cache.write_text(json.dumps(stamp))
     destination=ROOT/'builds/validation/bonsai'/('native-arm-'+str(time.time_ns()));destination.mkdir(parents=True)
     serial=destination/'receipt.bin';command=['qemu-system-aarch64','-machine','virt','-cpu','host','-accel','hvf','-m','16G','-smp','7','-nographic','-monitor','none','-serial','file:'+str(serial),'-kernel',str(WORK/'probe.elf'),*chunks]
-    (destination/'inputs.json').write_text(json.dumps(dict(model=str(MODEL),model_stat=stamp,workers=6,target='aarch64-unknown-none-softfloat',git_revision=revision, baseline=bool(args.source_ref), strict_alignment=True, source_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [qwen_source/'bonsai.rs',qwen_source/'bonsai_math.c',qwen_source/'bonsai_math.rs',source/'probe.rs',Path(__file__).resolve().parent/'boot.c',ROOT/'kernel/core/memory.rs']}),indent=2))
+    (destination/'inputs.json').write_text(json.dumps(dict(model=str(MODEL),model_stat=stamp,workers=6,target='aarch64-unknown-none-softfloat',git_revision=revision, baseline=bool(args.source_ref), strict_alignment=True, source_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [qwen_source/'bonsai.rs',qwen_source/'bonsai_math.c',qwen_source/'bonsai_math.rs',qwen_source/'bonsai_simd.rs',qwen_source/'workers.rs',source/'probe.rs',Path(__file__).resolve().parent/'boot.c',ROOT/'kernel/core/memory.rs']}),indent=2))
     with (destination/'qemu.log').open('wb') as log:
         process=subprocess.Popen(command,stdout=log,stderr=log);deadline=time.monotonic()+300;last=0
         try:
             while process.poll() is None:
                 evidence=records(serial.read_bytes()) if serial.exists() else []
                 for item in evidence[last:]:
-                    if item['kind'] in (0,1,9):print(json.dumps(item),flush=True)
+                    if item['kind'] in (0,1,5,9):print(json.dumps(item),flush=True)
                 last=len(evidence)
                 if time.monotonic()>deadline:raise RuntimeError('Native probe deadline exceeded')
                 time.sleep(1)
@@ -94,7 +96,13 @@ def main():
     evidence=records(serial.read_bytes());(destination/'evidence.json').write_text(json.dumps(evidence,indent=2))
     tokens=[e['values'] for e in evidence if e['kind']==1]
     assert not any(e['kind']==9 for e in evidence),evidence
-    assert evidence[-1]==dict(kind=4,values=[1]) and len(tokens)==10,evidence
+    assert evidence[-1]==dict(kind=4,values=[1]),evidence
+    if args.prefill:
+        runs=[e['values'] for e in evidence if e['kind']==5];assert len(runs)==4 and all(r[4:]==runs[0][4:] for r in runs)
+        sequential=[r[2]/1e9 for r in runs if r[0]==0];batched=[r[2]/1e9 for r in runs if r[0]==1]
+        print(json.dumps(dict(prompt_tokens=runs[0][1],sequential_seconds=sequential,batch_seconds=batched,speedup=sum(sequential)/sum(batched),exact_logits=True,installed_acceptance=False,evidence=str(destination))),flush=True)
+        return
+    assert len(tokens)==10,evidence
     seconds=sum(t[2] for t in tokens[2:])/1e9
     print(json.dumps(dict(decode_tokens=8,decode_seconds=seconds,tokens_per_second=8/seconds,installed_acceptance=False,evidence=str(destination))),flush=True)
 if __name__=='__main__':main()

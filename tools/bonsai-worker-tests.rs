@@ -104,6 +104,120 @@ mod bonsai_queue {
     }
 
     // ------------------------=
+    // FUNC: toy_batch_rows
+    // DESC: Checks packed mailbox ownership and three-output row layout through the real worker scheduler.
+    // ------------------=
+    unsafe fn toy_batch_rows(data: *const u8, input: *const f32, width: usize,
+        rows: usize, output: *mut f32, _cache: *mut f32, _refresh: bool) {
+        ACTIVE.fetch_add(1, Ordering::AcqRel);
+        STARTED.fetch_add(1, Ordering::Release);
+        CALLS.fetch_add(1, Ordering::Relaxed);
+        MAX_CHUNK.fetch_max(rows * 3, Ordering::Relaxed);
+        while HOLD.load(Ordering::Acquire) && !RELEASE.load(Ordering::Acquire) {
+            std::thread::yield_now();
+        }
+        if width == 0 || width > BONSAI_WIDTH || width % 256 != 0 || rows > 8 {
+            BAD_STATE.store(true, Ordering::Release);
+        }
+        let stride = width / 128 * 34;
+        let packed_stride = width / 256 + width / 4;
+        for row in 0..rows {
+            let id = u32::from_le(core::ptr::read_unaligned(data.add(row * stride).cast::<u32>()));
+            for token in 0..3 {
+                *output.add(row * 3 + token) = id as f32 + *input.add(token * packed_stride)
+                    + *input.add((token + 1) * packed_stride - 1);
+            }
+        }
+        ACTIVE.fetch_sub(1, Ordering::Release);
+    }
+
+    // ------------------------=
+    // FUNC: pq2_batch_copies_three_activations_and_bounds_row_writes
+    // DESC: Exercises wide packed inputs, partial row starts, tail chunks, ownership copies and malformed shape rejection.
+    // ------------------=
+    #[test]
+    fn pq2_batch_copies_three_activations_and_bounds_row_writes() {
+        let _lock = TEST_LOCK.lock().unwrap();
+        let width = BONSAI_WIDTH;
+        let rows = 73;
+        let packed_stride = width / 256 + width / 4;
+        let data = row_ids(width, rows, 100);
+        let mut input = vec![0.0; 3 * packed_stride];
+        for token in 0..3 {
+            input[token * packed_stride] = 10.0 * token as f32;
+            input[(token + 1) * packed_stride - 1] = 0.5;
+        }
+        let mut output = vec![-999.0; rows * 3 + 2];
+        let _cohort = Cohort::new();
+        HOLD.store(true, Ordering::Release);
+        let mut cursor = 17 * 3;
+        assert_eq!(unsafe { bonsai_batch_rows(&data, &input, width,
+            &mut output[1..rows * 3 + 1], &mut cursor, toy_batch_rows) }, Some(false));
+        await_condition(|| STARTED.load(Ordering::Acquire) > 0);
+        input.fill(1000.0);
+        RELEASE.store(true, Ordering::Release);
+        await_condition(|| unsafe { bonsai_batch_rows(&data, &input, width,
+            &mut output[1..rows * 3 + 1], &mut cursor, toy_batch_rows) } == Some(true));
+        assert_eq!(cursor, 0);
+        assert!(output[..1 + 17 * 3].iter().all(|v| *v == -999.0));
+        assert_eq!(*output.last().unwrap(), -999.0);
+        for row in 17..rows {
+            for token in 0..3 {
+                assert_eq!(output[1 + row * 3 + token], 100.5 + row as f32 + token as f32 * 10.0);
+            }
+        }
+        assert!(MAX_CHUNK.load(Ordering::Acquire) <= 24);
+        assert!(!BAD_STATE.load(Ordering::Acquire));
+        let calls = CALLS.load(Ordering::Acquire);
+        for bad_width in [0, 255, BONSAI_WIDTH + 256] {
+            assert_eq!(unsafe { bonsai_batch_rows(&data, &input, bad_width,
+                &mut output[1..rows * 3 + 1], &mut cursor, toy_batch_rows) }, None);
+        }
+        assert_eq!(unsafe { bonsai_batch_rows(&data, &input[..input.len() - 1], width,
+            &mut output[1..rows * 3 + 1], &mut cursor, toy_batch_rows) }, None);
+        assert_eq!(unsafe { bonsai_batch_rows(&data[..data.len() - 1], &input, width,
+            &mut output[1..rows * 3 + 1], &mut cursor, toy_batch_rows) }, None);
+        assert_eq!(unsafe { bonsai_batch_rows(&data, &input, width,
+            &mut output[1..rows * 3], &mut cursor, toy_batch_rows) }, None);
+        cursor = 1;
+        assert_eq!(unsafe { bonsai_batch_rows(&data, &input, width,
+            &mut output[1..rows * 3 + 1], &mut cursor, toy_batch_rows) }, None);
+        assert_eq!(CALLS.load(Ordering::Acquire), calls);
+        assert_eq!(unsafe { PENDING.0 }, 0);
+    }
+
+    // ------------------------=
+    // FUNC: pq2_batch_cancellation_preserves_single_token_replacement
+    // DESC: Abandons an active batch and verifies that the next ordinary projection cannot observe stale batch results.
+    // ------------------=
+    #[test]
+    fn pq2_batch_cancellation_preserves_single_token_replacement() {
+        let _lock = TEST_LOCK.lock().unwrap();
+        let old_data = row_ids(256, 97, 10000);
+        let packed = vec![2.0; 3 * (256 / 256 + 256 / 4)];
+        let mut abandoned = vec![-1.0; 97 * 3];
+        let data = row_ids(256, 49, 200);
+        let input = vec![3.0; 256];
+        let mut output = vec![-2.0; 49];
+        let _cohort = Cohort::new();
+        HOLD.store(true, Ordering::Release);
+        let mut cursor = 0;
+        assert_eq!(unsafe { bonsai_batch_rows(&old_data, &packed, 256,
+            &mut abandoned, &mut cursor, toy_batch_rows) }, Some(false));
+        await_condition(|| STARTED.load(Ordering::Acquire) > 0);
+        discard();
+        assert_eq!(unsafe { bonsai_rows(&data, &input, &mut output, &mut cursor, toy_rows) }, Some(false));
+        assert!(output.iter().all(|v| *v == -2.0));
+        RELEASE.store(true, Ordering::Release);
+        await_condition(|| unsafe { bonsai_rows(&data, &input, &mut output, &mut cursor, toy_rows) } == Some(true));
+        assert!(abandoned.iter().all(|v| *v == -1.0));
+        for (row, value) in output.iter().enumerate() { assert_eq!(*value, 206.0 + row as f32); }
+        assert!(!BAD_STATE.load(Ordering::Acquire));
+        assert_eq!(ACTIVE.load(Ordering::Acquire), 0);
+        assert_eq!(unsafe { PENDING.0 }, 0);
+    }
+
+    // ------------------------=
     // FUNC: pq2_cancelled_matrix_cannot_publish_into_replacement
     // DESC: Cancels actual in-flight callbacks, changes both matrix dimensions, and verifies stale-result isolation.
     // ------------------=

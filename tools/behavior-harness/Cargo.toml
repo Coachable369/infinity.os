@@ -47,6 +47,10 @@ path = "../ssh-storage-test.rs"
 cc = "1"
 
 [[bin]]
+name = "bonsai-prefill-service-test"
+path = "../bonsai-prefill-service-test.rs"
+
+[[bin]]
 name = "accounts-test"
 path = "../accounts-test.rs"
 

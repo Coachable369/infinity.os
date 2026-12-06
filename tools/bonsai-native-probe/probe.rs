@@ -85,6 +85,8 @@ pub extern "C" fn probe_main() {
     let memory=unsafe{core::slice::from_raw_parts_mut(0x280000000 as *mut f32,bonsai::required_floats())};
     let mut engine=bonsai::Engine::new(gguf::Model::parse(bytes).unwrap(),memory).unwrap();
     record(0,&[workers::online() as u64,bonsai::required_floats() as u64]);
+    #[cfg(bonsai_prefill_probe)]
+    { probe_prefill(&mut engine); record(4,&[1]); unsafe { probe_finish() } }
     let mut token=9419u32;
     for index in 0..10 {
         let start=workers::clock_ns();let mut times=[0u64;32];let mut calls=[0u64;32];
@@ -105,4 +107,53 @@ pub extern "C" fn probe_main() {
         record(1,&[index as u64,token as u64,elapsed]);record(2,&times);record(3,&calls);
     }
     record(4,&[1]);unsafe{probe_finish()}
+}
+
+// ------------------------=
+// FUNC: finish_prefill_probe
+// DESC: Advances one native token or atomic batch under a bounded deadline and checks its explicit completion state.
+// ------------------=
+#[cfg(bonsai_prefill_probe)]
+fn finish_prefill_probe(engine: &mut bonsai::Engine<'_, '_>, predict: bool) -> u32 {
+    let start = workers::clock_ns();
+    loop {
+        match engine.step().unwrap() {
+            transformer::Progress::Working => (),
+            transformer::Progress::Prefilled => { assert!(!predict); return 0; },
+            transformer::Progress::Token(token) => { assert!(predict); return token; },
+            _ => panic!("invalid prefill boundary"),
+        }
+        assert!(workers::clock_ns() - start < 180_000_000_000);
+    }
+}
+
+// ------------------------=
+// FUNC: probe_prefill
+// DESC: Compares sequential and batched prompt work on the same warmed native engine and requires identical final logit bits.
+// ------------------=
+#[cfg(bonsai_prefill_probe)]
+fn probe_prefill(engine: &mut bonsai::Engine<'_, '_>) {
+    let tokens = [9419u32, 11, 353, 2688, 264, 5286, 303, 279, 3694, 314, 279, 9419,
+                  11, 353, 2688, 264, 5286, 303, 279, 3694, 314, 279, 9419, 11,
+                  353, 2688, 264, 5286, 303, 279];
+    engine.begin_with_prediction(tokens[0], false).unwrap(); finish_prefill_probe(engine, false);
+    let mut previous = 0u64;
+    for run in 0..4 {
+        let mode = if run == 0 || run == 3 { 0 } else { 1 };
+        engine.reset();
+        let start = workers::clock_ns();
+        if mode == 0 {
+            for &token in &tokens { engine.begin_with_prediction(token, false).unwrap(); finish_prefill_probe(engine, false); }
+        } else {
+            for group in tokens.chunks_exact(3) { assert_eq!(engine.begin_prefill(group), Ok(3)); finish_prefill_probe(engine, false); }
+        }
+        let prefill = workers::clock_ns() - start;
+        assert_eq!(engine.committed_prefix(), tokens.len());
+        engine.begin(9419).unwrap(); let token = finish_prefill_probe(engine, true);
+        let mut fingerprint = 0xcbf29ce484222325u64;
+        for value in engine.acceptance_logits() { fingerprint = (fingerprint ^ value.to_bits() as u64).wrapping_mul(0x100000001b3); }
+        if run != 0 { assert_eq!(fingerprint, previous); }
+        previous = fingerprint;
+        record(5, &[mode, tokens.len() as u64, prefill, workers::clock_ns() - start, fingerprint, token as u64]);
+    }
 }

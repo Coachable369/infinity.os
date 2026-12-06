@@ -51,6 +51,7 @@ fn main() {
     let mut memory=vec![0.;qwen::bonsai::required_floats()];
     let mut engine=qwen::bonsai::Engine::new(model,&mut memory).unwrap();
     if args.iter().any(|a|a=="--packed") { engine.acceptance_use_packed_matvec(true).unwrap(); }
+    if args.iter().any(|a| a == "--prefill-checks") { prefill_checks(&mut engine); return; }
     let tokens:Vec<u32>=option("--tokens").map(|p|std::fs::read_to_string(p).unwrap().split_whitespace().map(|s|s.parse().unwrap()).collect()).unwrap_or(vec![9419]);
     assert!(!tokens.is_empty());
     let began=std::time::Instant::now();let mut last=0;
@@ -179,4 +180,65 @@ impl Drop for HostWorkers {
         for worker in self.0.drain(..) {worker.join().unwrap();}
         assert_eq!(qwen::workers::online(),0);
     }
+}
+
+// ------------------------=
+// FUNC: prefill_checks
+// DESC: Verifies full-model batch logits, atomic committed progress and cancelled scratch state against the unchanged sequential token path.
+// ------------------=
+fn prefill_checks(engine: &mut qwen::bonsai::Engine<'_, '_>) {
+    let tokens = [9419, 11, 353, 2688, 264, 5286, 303];
+    for (index, &token) in tokens.iter().enumerate() {
+        engine.begin_with_prediction(token, index == 6).unwrap();
+        finish_token(engine, index == 6);
+    }
+    let expected = engine.acceptance_logits().to_vec();
+    engine.reset();
+    if engine.begin_prefill(&tokens[..3]).unwrap() == 0 {
+        assert_eq!(engine.acceptance_position(), (0, 0));
+        for (index, &token) in tokens.iter().enumerate() {
+            engine.begin_with_prediction(token, index == 6).unwrap(); finish_token(engine, index == 6);
+        }
+        assert_eq!(engine.acceptance_logits(), expected);
+        println!("Unsupported batch ISA retained exact single-token fallback.");
+        return;
+    }
+    engine.cancel();
+    assert_eq!(engine.step().unwrap(), qwen::transformer::Progress::Cancelled);
+    assert_eq!(engine.resume_prefix(), 0);
+    assert_eq!(engine.begin_prefill(&[9419, u32::MAX, 353]), Err(qwen::gguf::Error::Format));
+    assert_eq!(engine.acceptance_position(), (0, 0));
+    for group in 0..2 {
+        assert_eq!(engine.begin_prefill(&tokens[group * 3..]), Ok(3));
+        assert_eq!(engine.committed_prefix(), group * 3);
+        assert_eq!(engine.begin_prefill(&tokens), Err(qwen::gguf::Error::Format));
+        finish_token(engine, false);
+        assert_eq!(engine.acceptance_position(), ((group + 1) * 3, (group + 1) * 3));
+    }
+    engine.begin(tokens[6]).unwrap(); finish_token(engine, true);
+    assert_eq!(engine.acceptance_logits(), expected);
+    engine.reset();
+    for &token in &tokens[..3] { engine.begin_with_prediction(token, false).unwrap(); finish_token(engine, false); }
+    assert_eq!(engine.begin_prefill(&tokens[3..]), Ok(3));
+    let started = std::time::Instant::now();
+    while engine.acceptance_progress().layer < 4 {
+        assert_eq!(engine.step().unwrap(), qwen::transformer::Progress::Working);
+        assert_eq!(engine.committed_prefix(), 3);
+        assert!(started.elapsed().as_secs() < 120);
+    }
+    engine.cancel(); assert_eq!(engine.step().unwrap(), qwen::transformer::Progress::Cancelled);
+    assert_eq!(engine.resume_prefix(), 3);
+    assert_eq!(engine.acceptance_position(), (3, 3));
+    // A single-token continuation must see the old committed GDN/KV prefix.
+    for (index, &token) in tokens[3..].iter().enumerate() {
+        engine.begin_with_prediction(token, index == 3).unwrap(); finish_token(engine, index == 3);
+    }
+    assert_eq!(engine.acceptance_logits(), expected);
+    engine.rewind_prefix(3);
+    assert_eq!(engine.begin_prefill(&tokens[3..]), Ok(0));
+    for (index, &token) in tokens[3..].iter().enumerate() {
+        engine.begin_with_prediction(token, index == 3).unwrap(); finish_token(engine, index == 3);
+    }
+    assert_eq!(engine.acceptance_logits(), expected);
+    println!("Full-model batch, nonzero-prefix, malformed-input, cancellation and replay parity passed.");
 }

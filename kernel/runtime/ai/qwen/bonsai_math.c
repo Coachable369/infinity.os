@@ -562,3 +562,121 @@ void infinity_bonsai_bf16_rows(const uint8_t *restrict weights, const float *res
     }
     bonsai_fp_leave(saved);
 }
+
+// ------------------------=
+// FUNC: infinity_bonsai_q8_planar
+// DESC: Converts each bounded 256-byte Q8 block into contiguous four-lane planes once before worker publication.
+// ------------------=
+void infinity_bonsai_q8_planar(uint8_t *packed, size_t first, size_t end) {
+    uint64_t saved = bonsai_fp_enter();
+    uint8_t temporary[128];
+    for (size_t block = first * 2; block < end * 2; ++block) {
+        uint8_t *bytes = packed + block * 128;
+        for (size_t plane = 0; plane < 4; ++plane)
+            for (size_t lane = 0; lane < 32; ++lane) temporary[plane * 32 + lane] = bytes[lane * 4 + plane];
+        for (size_t lane = 0; lane < 128; ++lane) bytes[lane] = temporary[lane];
+    }
+    bonsai_fp_leave(saved);
+}
+
+#if defined(__aarch64__)
+// ------------------------=
+// FUNC: bonsai_batch_load
+// DESC: Reads a contiguous activation plane through a byte-element load, preserving strict-alignment safety.
+// ------------------=
+static inline int8x16_t bonsai_batch_load(const int8_t *source) {
+    int8x16_t value;
+    __asm__("ld1 {%0.16b}, [%1]" : "=w"(value) : "r"(source) : "memory");
+    return value;
+}
+
+// ------------------------=
+// FUNC: bonsai_batch_half
+// DESC: Decodes a byte-aligned half scale with the same hardware conversion as the production single-token packed kernel.
+// ------------------=
+static inline float bonsai_batch_half(const uint8_t *source) {
+    uint32_t bits = (uint32_t)source[0] | (uint32_t)source[1] << 8;
+    float value;
+    __asm__("fmov %s0, %w1\nfcvt %s0, %h0" : "=&w"(value) : "r"(bits));
+    return value;
+}
+
+// ------------------------=
+// FUNC: bonsai_batch_dotprod
+// DESC: Reuses each unpacked weight plane across three independent token sums with exact integer dot products and ordered F32 block accumulation.
+// ------------------=
+__attribute__((target("dotprod")))
+static void bonsai_batch_dotprod(const uint8_t *data, const float *packed,
+    float *output, size_t width, size_t rows) {
+    size_t scales = width / 256, activation_stride = scales + width / 4;
+    const int8_t *input[3]; const float *scale[3];
+    for (size_t token = 0; token < 3; ++token) {
+        scale[token] = packed + token * activation_stride;
+        input[token] = (const int8_t *)(scale[token] + scales);
+    }
+    uint8x16_t mask = vdupq_n_u8(3), one = vdupq_n_u8(1);
+    for (size_t row = 0; row < rows; ++row) {
+        float total[3] = {0, 0, 0};
+        for (size_t block = 0; block < width / 128; ++block) {
+            const uint8_t *weights = data + (row * width / 128 + block) * 34;
+            int32x4_t sums[3] = {vdupq_n_s32(0), vdupq_n_s32(0), vdupq_n_s32(0)};
+            for (size_t half = 0; half < 2; ++half) {
+                uint8x16_t bits;
+                __asm__("ld1 {%0.16b}, [%1]" : "=w"(bits) : "r"(weights + 2 + half * 16) : "memory");
+                int8x16_t plane0 = vreinterpretq_s8_u8(vsubq_u8(vandq_u8(bits, mask), one));
+                int8x16_t plane1 = vreinterpretq_s8_u8(vsubq_u8(vandq_u8(vshrq_n_u8(bits, 2), mask), one));
+                int8x16_t plane2 = vreinterpretq_s8_u8(vsubq_u8(vandq_u8(vshrq_n_u8(bits, 4), mask), one));
+                int8x16_t plane3 = vreinterpretq_s8_u8(vsubq_u8(vshrq_n_u8(bits, 6), one));
+                for (size_t token = 0; token < 3; ++token) {
+                    const int8_t *x = input[token] + block * 128 + half * 16;
+                    sums[token] = vdotq_s32(sums[token], plane0, bonsai_batch_load(x));
+                    sums[token] = vdotq_s32(sums[token], plane1, bonsai_batch_load(x + 32));
+                    sums[token] = vdotq_s32(sums[token], plane2, bonsai_batch_load(x + 64));
+                    sums[token] = vdotq_s32(sums[token], plane3, bonsai_batch_load(x + 96));
+                }
+            }
+            float weight_scale = bonsai_batch_half(weights);
+            for (size_t token = 0; token < 3; ++token) {
+                float factor = weight_scale * scale[token][block / 2];
+                total[token] += factor * (float)vaddvq_s32(sums[token]);
+            }
+        }
+        for (size_t token = 0; token < 3; ++token) output[row * 3 + token] = total[token];
+    }
+}
+#endif
+
+// ------------------------=
+// FUNC: infinity_bonsai_pq2_q8_batch3
+// DESC: Runs bounded three-token prefill on available native arithmetic while retaining the same fallback semantics and interrupt ownership.
+// ------------------=
+void infinity_bonsai_pq2_q8_batch3(const uint8_t *data, const float *packed,
+    float *output, size_t width, size_t rows, size_t dot_product) {
+    uint64_t saved = bonsai_fp_enter();
+#if defined(__aarch64__)
+    if (dot_product) { bonsai_batch_dotprod(data, packed, output, width, rows); bonsai_fp_leave(saved); return; }
+#else
+    (void)dot_product;
+#endif
+    size_t scales = width / 256, activation_stride = scales + width / 4;
+    const int8_t *input[3]; const float *scale[3];
+    for (size_t token = 0; token < 3; ++token) {
+        scale[token] = packed + token * activation_stride;
+        input[token] = (const int8_t *)(scale[token] + scales);
+    }
+    for (size_t row = 0; row < rows; ++row) {
+        float total[3] = {0, 0, 0};
+        for (size_t block = 0; block < width / 128; ++block) {
+            const uint8_t *weights = data + (row * width / 128 + block) * 34;
+            int sum[3] = {0, 0, 0};
+            for (size_t lane = 0; lane < 128; ++lane) {
+                int coefficient = ((weights[2 + lane / 4] >> (2 * (lane % 4))) & 3) - 1;
+                for (size_t token = 0; token < 3; ++token) sum[token] += coefficient * input[token][block * 128 + (lane % 4) * 32 + lane / 4];
+            }
+            float weight_scale = bonsai_half(weights);
+            for (size_t token = 0; token < 3; ++token) total[token] += (weight_scale * scale[token][block / 2]) * (float)sum[token];
+        }
+        for (size_t token = 0; token < 3; ++token) output[row * 3 + token] = total[token];
+    }
+    bonsai_fp_leave(saved);
+}

@@ -53,6 +53,20 @@ impl NativeEngine {
         match self { Self::Hermes(engine) => engine.begin_with_prediction(token, predict), Self::Bonsai(engine) => engine.begin_with_prediction(token, predict) }
     }
     // ------------------------=
+    // FUNC: begin_prefill
+    // DESC: Admits a bounded coding-only prompt batch; other model paths retain their existing single-token execution.
+    // ------------------=
+    fn begin_prefill(&mut self, tokens: &[u32]) -> Result<usize, Error> {
+        match self { Self::Bonsai(engine) => engine.begin_prefill(tokens), Self::Hermes(_) => Ok(0) }
+    }
+    // ------------------------=
+    // FUNC: processed_prefix
+    // DESC: Reports committed coding work without counting an uncommitted prompt batch as completed progress.
+    // ------------------=
+    fn processed_prefix(&self, consumed: usize) -> usize {
+        match self { Self::Bonsai(engine) => engine.committed_prefix(), Self::Hermes(_) => consumed }
+    }
+    // ------------------------=
     // FUNC: step
     // DESC: Advances one cooperative inference slice.
     // ------------------=
@@ -171,7 +185,7 @@ impl Service {
     // ------------------=
     pub fn progress(&self) -> InferenceProgress {
         let prompt_tokens = self.prompt_count.saturating_sub(self.generated);
-        InferenceProgress { prompt_tokens, processed_tokens: self.consumed.min(prompt_tokens),
+        InferenceProgress { prompt_tokens, processed_tokens: self.engine.processed_prefix(self.consumed).min(prompt_tokens),
             generated_tokens: self.generated, output_bytes: self.output_count }
     }
     // ------------------------=
@@ -531,13 +545,26 @@ impl Service {
         self.prefill_tokens = self.prompt_count - self.consumed;
         self.output_count = 0;
         self.generated = 0;
-        self.engine.begin_with_prediction(
-            self.prompt[self.consumed],
-            self.consumed + 1 == self.prompt_count,
-        )?;
+        self.begin_prompt()?;
         self.preferences_key = Some(key);
-        self.consumed += 1;
         self.busy = true;
+        Ok(())
+    }
+    // ------------------------=
+    // FUNC: begin_prompt
+    // DESC: Batches only nonpredictive coding tokens and leaves the final prompt token on the ordinary prediction path.
+    // ------------------=
+    fn begin_prompt(&mut self) -> Result<(), Error> {
+        if self.consumed >= self.prompt_count { return Err(Error::Format); }
+        let end = self.prompt_count - usize::from(!self.priming);
+        let batch = self.engine.begin_prefill(&self.prompt[self.consumed..end])?;
+        if batch != 0 {
+            self.consumed += batch;
+        } else {
+            self.engine.begin_with_prediction(self.prompt[self.consumed],
+                !self.priming && self.consumed + 1 == self.prompt_count)?;
+            self.consumed += 1;
+        }
         Ok(())
     }
     // ------------------------=
@@ -787,7 +814,7 @@ impl Service {
     // DESC: Reports monotonic token work within this request, including prompt prefill before visible output exists.
     // ------------------=
     pub fn progress_tokens(&self) -> usize {
-        self.consumed
+        self.engine.processed_prefix(self.consumed)
     }
     // ------------------------=
     // FUNC: poll
@@ -805,11 +832,7 @@ impl Service {
                     self.busy = false;
                     return Ok(false);
                 }
-                self.engine.begin_with_prediction(
-                    self.prompt[self.consumed],
-                    !self.priming && self.consumed + 1 == self.prompt_count,
-                )?;
-                self.consumed += 1;
+                self.begin_prompt()?;
                 return Ok(false);
             }
             _ => return Ok(false),

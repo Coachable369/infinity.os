@@ -457,3 +457,90 @@ fn attention_values_preserve_time_order_and_slice_boundaries() {
     math::values(&[],&[],stride,&mut actual[1..257]);
     assert_eq!(actual,expected);
 }
+
+// ------------------------=
+// FUNC: batched_prefill_matches_independent_packed_rows
+// DESC: Checks distinct three-token activations, odd row counts, unaligned weights, maximum widths, row-major outputs and bounded writes against each scalar packed reference.
+// ------------------=
+#[test]
+fn batched_prefill_matches_independent_packed_rows() {
+    for width in [256, 5120, 17408] {
+        let rows = 7;
+        let stride = width / 128 * 34;
+        let mut allocation = vec![0u8; 1 + rows * stride];
+        let bytes = &mut allocation[1..];
+        for (i, block) in bytes.chunks_exact_mut(34).enumerate() {
+            block[..2].copy_from_slice(&[0x3555u16, 0xbc00, 0x4200][i % 3].to_le_bytes());
+            for (j, byte) in block[2..].iter_mut().enumerate() { *byte = (i * 37 + j * 13) as u8; }
+        }
+        let token_stride = width / 256 + width / 4;
+        let mut packed = vec![0.; 3 * token_stride];
+        for token in 0..3 {
+            let (scales, values) = packed[token * token_stride..(token + 1) * token_stride].split_at_mut(width / 256);
+            for (i, scale) in scales.iter_mut().enumerate() { *scale = (token + 1) as f32 * (i % 3 + 1) as f32 / 128.; }
+            for (i, value) in values.iter_mut().enumerate() { *value = f32::from_bits((i as u32).wrapping_mul(0x9173abcd).wrapping_add(token as u32 * 7123)); }
+        }
+        let mut planar = packed.clone();
+        for token in 0..3 {
+            let values = &mut planar[token * token_stride + width / 256..(token + 1) * token_stride];
+            for first in (0..width / 256).step_by(4) { simd::planarize_q8(values, width, first, (first + 4).min(width / 256)).unwrap(); }
+        }
+        let tensor = Tensor { name: b"batch", kind: 142, rank: 2, dimensions: [width, rows, 1, 1], data: bytes };
+        let mut output = vec![12345.; 3 * rows + 2];
+        simd::batch_rows(tensor, &planar, 1, &mut output[1..1 + 3 * (rows - 1)]).unwrap();
+        assert_eq!(output[0], 12345.);
+        assert!(output[1 + 3 * (rows - 1)..].iter().all(|v| *v == 12345.));
+        for row in 1..rows {
+            for token in 0..3 {
+                let (scales, values) = packed[token * token_stride..(token + 1) * token_stride].split_at(width / 256);
+                let expected = simd::packed_scalar(&bytes[row * stride..(row + 1) * stride], values, scales);
+                assert_eq!(output[1 + (row - 1) * 3 + token], expected);
+            }
+        }
+        assert_eq!(simd::batch_rows(tensor, &planar[..planar.len() - 1], 0, &mut output[1..4]), Err(Error::Format));
+    }
+}
+
+// ------------------------=
+// FUNC: batched_projection_timing_preserves_outputs
+// DESC: Reports matched native packed-kernel costs for three independent activations while asserting every output against the production single-token kernel.
+// ------------------=
+#[test]
+fn batched_projection_timing_preserves_outputs() {
+    use std::{hint::black_box, time::Instant};
+    let width = 17408;
+    let rows = 8;
+    let stride = width / 128 * 34;
+    let mut bytes = vec![0u8; rows * stride];
+    for (i, block) in bytes.chunks_exact_mut(34).enumerate() {
+        block[..2].copy_from_slice(&0x3c00u16.to_le_bytes());
+        for (j, byte) in block[2..].iter_mut().enumerate() { *byte = (i * 37 + j * 13) as u8; }
+    }
+    let packed_stride = width / 256 + width / 4;
+    let mut packed = vec![0.; 3 * packed_stride];
+    for token in 0..3 {
+        let (scales, values) = packed[token * packed_stride..(token + 1) * packed_stride].split_at_mut(width / 256);
+        scales.fill((token + 1) as f32 / 128.);
+        for (i, value) in values.iter_mut().enumerate() { *value = f32::from_bits((i as u32).wrapping_mul(0x9173abcd).wrapping_add(token as u32 * 7123)); }
+    }
+    let mut planar = packed.clone();
+    for token in 0..3 {
+        let values = &mut planar[token * packed_stride + width / 256..(token + 1) * packed_stride];
+        for first in (0..width / 256).step_by(4) { simd::planarize_q8(values, width, first, (first + 4).min(width / 256)).unwrap(); }
+    }
+    let tensor = Tensor { name: b"bench", kind: 142, rank: 2, dimensions: [width, rows, 1, 1], data: &bytes };
+    let mut single = [0.; 24]; let mut batch = [0.; 24];
+    let start = Instant::now();
+    for _ in 0..1000 {
+        for token in 0..3 {
+            let (scales, values) = packed[token * packed_stride..(token + 1) * packed_stride].split_at(width / 256);
+            simd::packed_rows(tensor, values, scales, 0, black_box(&mut single[token * rows..(token + 1) * rows])).unwrap();
+        }
+    }
+    let sequential = start.elapsed().as_nanos();
+    let start = Instant::now();
+    for _ in 0..1000 { simd::batch_rows(tensor, &planar, 0, black_box(&mut batch)).unwrap(); }
+    let batched = start.elapsed().as_nanos();
+    for row in 0..rows { for token in 0..3 { assert_eq!(single[token * rows + row], batch[row * 3 + token]); } }
+    eprintln!("batch_kernel_sequential_ns={sequential} batch_kernel_batched_ns={batched}");
+}

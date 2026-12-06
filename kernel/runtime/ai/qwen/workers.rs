@@ -58,6 +58,7 @@ struct Job {
     kind: u32,
     width: usize,
     rows: usize,
+    outputs_per_row: usize,
     finished: u64,
     elapsed: u64,
     input: [f32; BONSAI_WIDTH],
@@ -92,6 +93,7 @@ impl Slot {
                 kind: 0,
                 width: 0,
                 rows: 0,
+                outputs_per_row: 1,
                 finished: 0,
                 elapsed: 0,
                 input: [0.0; BONSAI_WIDTH],
@@ -636,15 +638,16 @@ unsafe extern "efiapi" fn worker_entry(argument: *mut u8) {
                 let stride = if job.kind == 142 { job.width / 128 * 34 }
                     else { job.width / 256 * if job.kind == 12 { 144 } else { 210 } };
                 let mut refresh = 1;
+                let chunk_rows = if job.outputs_per_row == 3 { 8 } else { CHUNK_ROWS };
                 while !CANCELLED.load(Ordering::Acquire) {
-                    let at = NEXT_ROW.fetch_add(CHUNK_ROWS, Ordering::Relaxed);
+                    let at = NEXT_ROW.fetch_add(chunk_rows, Ordering::Relaxed);
                     if at >= job.rows {
                         break;
                     }
                     if let Some(kernel) = job.kernel {
                         kernel(job.data.add(at * stride), job.input.as_ptr(), job.width,
-                            CHUNK_ROWS.min(job.rows - at),
-                            (&raw mut MATRIX_OUTPUT).cast::<f32>().add(at),
+                            chunk_rows.min(job.rows - at),
+                            (&raw mut MATRIX_OUTPUT).cast::<f32>().add(at * job.outputs_per_row),
                             job.cache.as_mut_ptr(), refresh != 0);
                     } else {
                     infinity_qwen_dot_rows_cached(
@@ -747,10 +750,37 @@ pub unsafe fn bonsai_rows(data: &[u8], input: &[f32], output: &mut [f32], cursor
 }
 
 // ------------------------=
+// FUNC: bonsai_batch_rows
+// DESC: Reuses each PQ2 weight row for three packed prompt activations within the existing mailbox and result capacities.
+// ------------------=
+/// Safety: same queue ownership and weight lifetime as bonsai_rows. The trusted
+/// kernel receives logical weight rows and writes three adjacent outputs per row.
+/// Each activation is width/256 scale floats followed by width packed Q8 bytes.
+pub unsafe fn bonsai_batch_rows(data: &[u8], packed: &[f32], width: usize,
+    output: &mut [f32], cursor: &mut usize, kernel: MatrixKernel) -> Option<bool> {
+    if width == 0 || width > BONSAI_WIDTH || width % 256 != 0
+        || packed.len() != 3 * (width / 256 + width / 4)
+        || output.len() % 3 != 0 || *cursor % 3 != 0 {
+        return None;
+    }
+    matrix_rows_shaped(142, data, packed, width, 3, output, cursor, Some(kernel))
+}
+
+// ------------------------=
 // FUNC: matrix_rows
 // DESC: Applies codec-specific bounds before the unchanged serialized worker admission and collection protocol.
 // ------------------=
 unsafe fn matrix_rows(kind: u32, data: &[u8], input: &[f32], output: &mut [f32], cursor: &mut usize,
+    kernel: Option<MatrixKernel>) -> Option<bool> {
+    matrix_rows_shaped(kind, data, input, input.len(), 1, output, cursor, kernel)
+}
+
+// ------------------------=
+// FUNC: matrix_rows_shaped
+// DESC: Separates packed activation storage from logical matrix width while retaining existing admission, handoff and cancellation behavior.
+// ------------------=
+unsafe fn matrix_rows_shaped(kind: u32, data: &[u8], input: &[f32], width: usize,
+    outputs_per_row: usize, output: &mut [f32], cursor: &mut usize,
     kernel: Option<MatrixKernel>) -> Option<bool> {
     unsafe {
         if PENDING.0 != 0 {
@@ -776,19 +806,20 @@ unsafe fn matrix_rows(kind: u32, data: &[u8], input: &[f32], output: &mut [f32],
         let ready = READY.load(Ordering::Acquire);
         if ready == 0
             || input.is_empty()
-            || input.len() > max_width
-            || input.len() % 256 != 0
+            || input.len() > BONSAI_WIDTH
+            || width > max_width
+            || width % 256 != 0
             || *cursor >= output.len()
             || output.len() > max_rows
         {
             return None;
         }
-        let stride = if kind == 142 { input.len() / 128 * 34 }
-            else { input.len() / 256 * if kind == 12 { 144 } else { 210 } };
-        if data.len() < output.len().checked_mul(stride)? {
+        let stride = if kind == 142 { width / 128 * 34 }
+            else { width / 256 * if kind == 12 { 144 } else { 210 } };
+        if data.len() < (output.len() / outputs_per_row).checked_mul(stride)? {
             return None;
         }
-        NEXT_ROW.store(*cursor, Ordering::Relaxed);
+        NEXT_ROW.store(*cursor / outputs_per_row, Ordering::Relaxed);
         CANCELLED.store(false, Ordering::Release);
         let idle = SLOTS
             .iter()
@@ -821,8 +852,9 @@ unsafe fn matrix_rows(kind: u32, data: &[u8], input: &[f32], output: &mut [f32],
                 continue;
             }
             let job = &mut *slot.job.get();
-            job.rows = output.len();
-            job.width = input.len();
+            job.rows = output.len() / outputs_per_row;
+            job.width = width;
+            job.outputs_per_row = outputs_per_row;
             job.kind = kind;
             job.kernel = kernel;
             job.data = data.as_ptr();
