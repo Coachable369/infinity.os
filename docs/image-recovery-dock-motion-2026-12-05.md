@@ -24,4 +24,4 @@ The original VDI is preserved. Permission to remove it was granted but removal w
 
 ## Delivery
 
-ARM packaging pending. Older ISOs do not include this change. x86_64 packaging and installed acceptance are not claimed.
+ARM packaging completed with `./build-kit package-aarch64 --build-only` on December 5 at 21:31 CST. Artifact: `builds/InfinityOS-aarch64.iso`, 23,555,622,912 bytes (21.938 GiB). Manifest: `builds/manifests/20261206T032114815757Z-99509.json`; implementation revision `5f5fcd21`. Live and installed ARM kernels compiled successfully. Packaging used the current workspace, including pre-existing uncommitted Studio documents; those documents were preserved and excluded from the implementation commit. Release tests/checksums were skipped by build-only mode. This is incremental ARM packaging, not a clean full-release certification. x86_64 packaging and installed acceptance are not claimed.
