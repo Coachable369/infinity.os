@@ -95,6 +95,12 @@ mod personalization_view;
 #[path="configuration-wizard-render.rs"] mod configuration_wizard_render;
 #[path="../kernel/core/bootstrap/desktop_controls.rs"] mod desktop_controls;
 #[path="../kernel/core/bootstrap/desktop_drag_view.rs"] mod desktop_drag_view;
+#[path="../kernel/core/bootstrap/desktop_overlays.rs"] mod desktop_overlays;
+#[path="../kernel/core/bootstrap/app_shortcuts.rs"] mod app_shortcuts;
+#[path="../kernel/ui/clipboard_menu.rs"] pub mod clipboard_menu;
+mod console { pub use crate::clipboard_menu; }
+#[path="desktop-overlay-test.rs"] mod desktop_overlay_test;
+#[path="desktop-cache-test.rs"] mod desktop_cache_test;
 #[path="desktop-drag-render-test.rs"] mod desktop_drag_render_test;
 #[path="../kernel/core/bootstrap/settings_view.rs"] mod settings_view;
 #[path="../kernel/core/bootstrap/accounts_view.rs"] mod accounts_view;
@@ -283,7 +289,7 @@ impl DisplayDevice {
     // DESC: Selects no backdrop blur for deterministic surface pixel fixtures.
     // ------------------=
     fn active_background_effects(&self) -> (u8, u8) {
-        if TEST_BLUR.load(std::sync::atomic::Ordering::Relaxed) {(85,4)}else{(100,0)}
+        if TEST_BLUR.load(std::sync::atomic::Ordering::Relaxed) {(88,4)}else{(100,0)}
     }
 
     // ------------------------=
@@ -454,6 +460,7 @@ fn spatial_stage_blurs_to_screen_edges() {
 // ------------------=
 #[cfg(not(studio_native_preview))]
 fn main() {
+    if std::env::args().any(|arg|arg=="--desktop-repaint-contract") {desktop_overlay_test::contract();desktop_cache_test::contract();return;}
     if std::env::args().any(|arg|arg=="--boot-performance-only") {configuration_wizard_render::verify_boot_performance();return;}
     if std::env::args().any(|arg|arg=="--desktop-drag-only") {desktop_drag_render_test::verify();return;}
     if std::env::args().any(|arg|arg=="--motion-benchmark-only") {motion_blur_benchmark();return;}

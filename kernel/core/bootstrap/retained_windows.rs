@@ -118,6 +118,20 @@ pub(super) fn invalidate() {
 }
 
 // ------------------------=
+// FUNC: invalidate_content
+// DESC: Invalidates application pixels only when their content changes, excluding the independent desktop chat revision mixed into scene content.
+// ------------------=
+pub(super) fn invalidate_content(previous: u32, previous_chat: u64, current: u32, chat: u64) -> bool {
+    let previous_application = previous ^ (previous_chat as u32 ^ (previous_chat >> 32) as u32);
+    let application = current ^ (chat as u32 ^ (chat >> 32) as u32);
+    if previous_application == application {
+        return false;
+    }
+    invalidate();
+    true
+}
+
+// ------------------------=
 // FUNC: invalidate_region
 // DESC: Invalidates a bounded region of one unchanged window surface without discarding unrelated cached windows.
 // ------------------=

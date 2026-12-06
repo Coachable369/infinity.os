@@ -1389,7 +1389,10 @@ impl ConsoleRuntime {
         if !matches!(self.mode, ConsoleMode::Desktop | ConsoleMode::Settings) {
             crate::ui::ai_widget::publish_menu(Default::default());
         }
-        if !unsafe { (&mut *(&raw mut INPUT_PRESENTATION)).request() } { return; }
+        if !unsafe { (&mut *(&raw mut INPUT_PRESENTATION)).request_scene(self.presenting_fast_motion_frame) } { return; }
+        let queued_fast_motion = unsafe { (&mut *(&raw mut INPUT_PRESENTATION)).take_fast_motion() };
+        let queued_fast_motion = queued_fast_motion && matches!(self.mode,
+            ConsoleMode::Desktop | ConsoleMode::Settings | ConsoleMode::SystemMenu | ConsoleMode::AppLauncher);
         self.publish_command_terminal();
         self.accounts_publish();
         let mut editor_view = self.editor_tools;
@@ -1520,7 +1523,7 @@ impl ConsoleRuntime {
                     &self.command[..self.command_length]
                 },
                 self.system_focus,
-                self.presenting_fast_motion_frame || self.moving_window(),
+                self.presenting_fast_motion_frame || queued_fast_motion || self.moving_window(),
             );
             return;
         }
@@ -1809,6 +1812,7 @@ impl ConsoleRuntime {
             MenuAction::Voice => {
                 let enabled = self.voice_microphone_allowed();
                 self.set_voice_microphone_enabled(!enabled);
+                crate::bootstrap::system_ui_settings_changed();
                 #[cfg(target_os="none")]
                 if !enabled && self.voice_microphone_allowed() {
                     crate::runtime::ai::voice_conversation::start(crate::runtime::execution::SecurityIdentity(self.current_session.0));
@@ -3359,6 +3363,7 @@ impl ConsoleRuntime {
         });
         self.ai_chat_focus = 0;
         if changed {
+            crate::bootstrap::system_ui_settings_changed();
             crate::ui::ai_widget::publish_menu(Default::default());
             self.persist_ai_chat_preferences();
         }
@@ -3457,7 +3462,12 @@ impl ConsoleRuntime {
     // DESC: Selects the next installed chat model and persists the choice.
     // ------------------=
     fn select_next_chat_model(&mut self) {
-        crate::runtime::ai::with_ai_runtime(|runtime| runtime.chat.select_next_model());
+        let changed = crate::runtime::ai::with_ai_runtime(|runtime| {
+            let previous = runtime.chat.selected_model();
+            runtime.chat.select_next_model();
+            previous != runtime.chat.selected_model()
+        });
+        if changed { crate::bootstrap::system_ui_settings_changed(); }
         self.persist_ai_chat_preferences();
     }
 
@@ -13520,7 +13530,9 @@ impl ConsoleRuntime {
                         } else {
                             if prefix == b"model bench " && !ai.reset_native_benchmark() { return; }
                             let Some(entry) = crate::runtime::ai::chat::CHAT_MODELS.iter().position(|m| m.id == id) else { return; };
+                            let previous = ai.chat.selected_model();
                             ai.chat.select_model_index(entry);
+                            if previous != ai.chat.selected_model() { crate::bootstrap::system_ui_settings_changed(); }
                             if prefix == b"model test " || prefix == b"model bench " {
                                 for byte in b"hello" { ai.chat.push_input(*byte); }
                                 self.output.write_line(if ai.submit_chat() { b"Native test queued: hello" } else { b"Native test unavailable" });
@@ -15645,6 +15657,7 @@ pub fn clock_tick() {
                 && runtime.editor_tools.menu == crate::ui::editor_chrome::Menu::None
                 && runtime.ai_chat_focus == 0
                 && !crate::ui::app_assistant::read(2).focused
+                && !crate::ui::file_preview::current().open
             {
                 runtime.desktop_clock = next;
                 runtime.publish_text_input_presentation();

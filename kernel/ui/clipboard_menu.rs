@@ -3,7 +3,7 @@ use crate::ui::geometry::{Point,Rect};
 #[derive(Clone,Copy,PartialEq,Eq)]
 pub enum Target {Editor,Browser,Address,Navigator,Trash,Dock(usize)}
 pub const LABELS:[&[u8];7]=[b"Copy",b"Cut",b"Paste",b"Select all",b"See Clipboard",b"Search with Google",b"Remember selection"];
-#[derive(Clone,Copy)]
+#[derive(Clone,Copy,PartialEq,Eq)]
 pub struct Menu {
     pub open:bool,pub viewer:bool,pub target:Target,pub rect:Rect,pub scale:usize,
     pub row:usize,pub page:usize,pub bytes:[u8;16384],pub length:usize,
@@ -77,6 +77,7 @@ pub fn current()->Menu {unsafe{MENU}}
 // DESC: Retains the old and new overlay footprint for restoration on dismissal.
 // ------------------=
 pub fn publish(menu:Menu) {unsafe{
+    if MENU==menu{return;}
     for r in [MENU.open.then_some(MENU.rect),menu.open.then_some(menu.rect)].into_iter().flatten() {
         DAMAGE=Some(DAMAGE.map_or(r,|d|d.union(r)));
     }

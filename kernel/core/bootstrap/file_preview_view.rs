@@ -6,7 +6,7 @@ impl super::DisplayDevice {
     // DESC: Paints the authenticated quick-look sheet with clipped text, aspect-fit images and a real scroll rail.
     // ------------------=
     pub(super) fn file_preview_overlay(&mut self) {
-        let v=preview::current();if !v.open{return;}
+        let v=preview::current();if !v.open || !self.overlay_intersects(v.rect){return;}
         let x=v.rect.x.max(0) as usize;let y=v.rect.y.max(0) as usize;let w=v.rect.width as usize;let h=v.rect.height as usize;let s=v.scale;
         let primary=self.active_primary_rgb();let accent=self.active_accent_rgb();
         let (r,g,b)=((primary>>16) as u8,(primary>>8) as u8,primary as u8);
@@ -29,7 +29,13 @@ impl super::DisplayDevice {
                 let w=body.width as usize;let h=body.height as usize;
                 let (dw,dh)=if w*p.height<=h*p.width{(w,(w*p.height/p.width).max(1))}else{((h*p.width/p.height).max(1),h)};
                 let left=body.x as usize+(w-dw)/2;let top=body.y as usize+(h-dh)/2;
-                for y in 0..dh{for x in 0..dw{if let Some([r,g,b,a])=p.rgba(raw,x*p.width/dw,y*p.height/dh){self.blend_color((left+x) as i32,(top+y) as i32,r,g,b,a);}}}
+                if let Some(region)=self.clipped_render_region(left,top,dw,dh) {
+                    for y in region.top..region.bottom {for x in region.left..region.right {
+                        if let Some([r,g,b,a])=p.rgba(raw,(x-left)*p.width/dw,(y-top)*p.height/dh) {
+                            self.blend_color(x as i32,y as i32,r,g,b,a);
+                        }
+                    }}
+                }
             }),
             Kind::Bitmap=>preview::content(|bytes|self.paint_bitmap_template_rect(bytes,body.x as usize,body.y as usize,body.width as usize,body.height as usize,[0,0,0,0],255,false)),
             Kind::Text|Kind::Directory=>{

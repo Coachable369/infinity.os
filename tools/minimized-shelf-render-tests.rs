@@ -216,8 +216,6 @@ mod glass;
 mod shelf_renderer;
 #[path = "../kernel/core/bootstrap/desktop_widget_menu.rs"]
 mod widget_menu_renderer;
-#[path = "../kernel/core/bootstrap/app_shortcuts.rs"]
-mod app_shortcuts_renderer;
 
 #[test]
 // ------------------------=

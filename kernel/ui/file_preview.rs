@@ -163,7 +163,7 @@ pub fn current()->Preview {unsafe{STATE}}
 // FUNC: publish
 // DESC: Retains old and new bounds so moving or closing restores all covered pixels.
 // ------------------=
-pub fn publish(state:Preview) {unsafe{for r in [STATE.open.then_some(STATE.rect),state.open.then_some(state.rect)].into_iter().flatten(){DAMAGE=Some(DAMAGE.map_or(r,|d|d.union(r)));}STATE=state;}}
+pub fn publish(state:Preview) {unsafe{if STATE==state{return;}for r in [STATE.open.then_some(STATE.rect),state.open.then_some(state.rect)].into_iter().flatten(){DAMAGE=Some(DAMAGE.map_or(r,|d|d.union(r)));}STATE=state;}}
 // ------------------------=
 // FUNC: content
 // DESC: Borrows immutable file bytes only during synchronous UI-thread painting.
@@ -173,7 +173,7 @@ pub fn content<R>(read:impl FnOnce(&[u8])->R)->R {unsafe{read(&(&*(&raw const CO
 // FUNC: load
 // DESC: Loads into bounded scratch storage and publishes only the successful byte count.
 // ------------------=
-pub fn load(read:impl FnOnce(&mut [u8])->Option<usize>)->Option<usize> {unsafe{let buffer=&mut *(&raw mut CONTENT);buffer.fill(0);read(buffer).filter(|n|*n<=CAPACITY)}}
+pub fn load(read:impl FnOnce(&mut [u8])->Option<usize>)->Option<usize> {unsafe{if STATE.open{DAMAGE=Some(DAMAGE.map_or(STATE.rect,|r|r.union(STATE.rect)));}let buffer=&mut *(&raw mut CONTENT);buffer.fill(0);read(buffer).filter(|n|*n<=CAPACITY)}}
 // ------------------------=
 // FUNC: close
 // DESC: Erases file bytes and ownership when the preview closes or the session is revoked.

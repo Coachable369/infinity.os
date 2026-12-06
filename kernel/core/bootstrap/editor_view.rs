@@ -87,6 +87,7 @@ impl super::DisplayDevice {
                 rect.height as usize,
             );
             self.code_editor(g, input, scroll, g.scale);
+            self.desktop_transient_overlays();
         }
         self.clear_render_clip();
     }

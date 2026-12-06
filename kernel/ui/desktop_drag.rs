@@ -120,7 +120,7 @@ pub fn advance(now: u64) -> bool {
 // ------------------=
 pub fn take_damage(width: usize, height: usize) -> Option<Rect> {
     unsafe {
-        if !DIRTY { return VIEW.map(|v| bounds(v.position, width, height)); }
+        if !DIRTY { return None; }
         DIRTY = false;
         let source_changed = PREVIOUS.map(|v| (v.item,v.source,v.held)) != VIEW.map(|v| (v.item,v.source,v.held));
         let mut damage: Option<Rect> = None;

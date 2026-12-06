@@ -8,6 +8,7 @@ impl DisplayDevice {
     pub(super) fn drop_compass_overlay(&mut self) {
         let state=crate::ui::drop_compass::current();
         let Some(c)=state.center else{return;};
+        if !self.overlay_intersects(crate::ui::geometry::Rect{x:c.x-390,y:c.y-275,width:780,height:550}) {return;}
         let diameter=440.min(self.height.saturating_sub(140)).min(self.width.saturating_sub(160));
         self.paint_bitmap_alpha_fit_rect_opacity(include_bytes!("../../../assets/ui-design-kit/default/drop-compass-ring.bmp"),
             (c.x-diameter as i32/2).max(0)as usize,(c.y-diameter as i32/2).max(0)as usize,diameter,diameter,64);
@@ -60,6 +61,7 @@ impl DisplayDevice {
     // ------------------=
     pub(super) fn desktop_drag_overlay(&mut self) {
         let Some(view) = crate::ui::desktop_drag::current() else { return; };
+        if !self.overlay_intersects(crate::ui::desktop_drag::bounds(view.position,self.width,self.height)) {return;}
         let x = self.width * view.position[0] as usize / 1000;
         let y = self.height * view.position[1] as usize / 1000;
         let size = (self.height / 21).max(44);

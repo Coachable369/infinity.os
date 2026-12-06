@@ -209,56 +209,6 @@ pub(super) const AURORA_HARMONY_LAUNCHER_BMP: &[u8] =
 impl super::DisplayDevice {
 
     // ------------------------=
-    // FUNC: clipboard_overlay
-    // DESC: Paints native clipboard actions and bounded paged text using the shared menu surface.
-    // ------------------=
-    pub(super) fn clipboard_overlay(&mut self) {
-        let menu=crate::console::clipboard_menu::current();if !menu.open {return;}
-        let s=menu.scale;let x=menu.rect.x.max(0) as usize;let y=menu.rect.y.max(0) as usize;
-        let w=menu.rect.width as usize;
-        self.app_card_alpha(menu.rect,(5,18,31),(73,180,229),250,s);
-        if !menu.viewer {
-            for (row,label) in menu.labels().iter().enumerate() {
-                let label=if row==6 && menu.target==crate::console::clipboard_menu::Target::Browser {b"Save image to Downloads" as &[u8]}else{*label};
-                let top=y+(6+row*30)*s;
-                if row==menu.row {self.fill_rounded_rect_alpha(x+5*s,top,w-10*s,30*s,4*s,20,66,91,255);}
-                self.app_text(x+14*s,top+3*s,label,
-                    if row==6 && !matches!(menu.target,crate::console::clipboard_menu::Target::Editor|crate::console::clipboard_menu::Target::Browser) {(83,111,132)}else{(215,231,241)},false,s);
-            }
-            return;
-        }
-        self.app_text(x+16*s,y+12*s,b"Visual Clipboard",(231,239,245),true,s);
-        self.app_text(x+w.saturating_sub(58*s),y+12*s,b"Close",(100,215,245),false,s);
-        self.fill_rounded_rect_alpha(x+16*s,y+48*s,w.saturating_sub(32*s),36*s,8*s,3,16,28,255);
-        self.outline_rounded_rect(x+16*s,y+48*s,w.saturating_sub(32*s),36*s,8*s,54,204,237);
-        self.app_label(crate::ui::geometry::Rect{x:(x+26*s) as i32,y:(y+54*s) as i32,width:w.saturating_sub(52*s) as u32,height:(24*s) as u32},
-            if menu.query_length==0 {b"Type to search retained copies..."}else{&menu.query[..menu.query_length]},(190,214,230),false,s);
-        for slot in 0..3 {
-            let index=menu.row/3*3+slot;
-            let Some(entry)=menu.entries.get(index).filter(|e|e.id!=0) else {continue;};
-            let top=y+(100+slot*64)*s;
-            self.app_card_alpha(crate::ui::geometry::Rect{x:(x+16*s) as i32,y:top as i32,
-                width:(184*s) as u32,height:(56*s) as u32},(12,37,54),
-                if index==menu.row {(54,204,237)}else{(39,71,89)},245,s);
-            let mut label=entry.bytes;for c in &mut label {if c.is_ascii_control(){*c=b' ';}}
-            self.app_label(crate::ui::geometry::Rect{x:(x+26*s) as i32,y:(top+6*s) as i32,width:(164*s) as u32,height:(24*s) as u32},&label[..entry.length],(223,237,245),false,s);
-            self.app_text(x+26*s,top+30*s,b"Text  /  this session",(147,182,200),false,s);
-        }
-        self.app_text(x+220*s,y+100*s,if menu.selected_id==0 {b"No retained copies"}else{b"Text preview"},(223,237,245),true,s);
-        let start=(menu.page*192).min(menu.length);let end=(start+192).min(menu.length);
-        for (row,line) in menu.bytes[start..end].chunks(32).enumerate() {
-            let mut label=[b' ';32];for (n,&c) in line.iter().enumerate() {label[n]=if c.is_ascii_control(){b' '}else{c};}
-            self.app_label(crate::ui::geometry::Rect{x:(x+220*s) as i32,y:(y+(128+row*24)*s) as i32,width:w.saturating_sub(236*s) as u32,height:(24*s) as u32},&label[..line.len()],(190,214,230),false,s);
-        }
-        self.app_text(x+220*s,y+280*s,b"Left / Right: preview pages",(147,182,200),false,s);
-        for (i,label) in [b"Previous".as_slice(),b"Next",b"Copy",b"Paste",b"Remove",b"Clear all"].iter().enumerate() {
-            let left=x+(16+i*80)*s;
-            self.fill_rounded_rect_alpha(left,y+308*s,74*s,32*s,6*s,12,37,54,255);
-            self.app_label(crate::ui::geometry::Rect{x:(left+4*s) as i32,y:(y+312*s) as i32,width:(66*s) as u32,height:(24*s) as u32},label,
-                if i==3 && !menu.can_paste {(83,111,132)}else{(190,230,244)},false,s);
-        }
-    }
-    // ------------------------=
     // FUNC: active_accent_surface
     // DESC: Resolves one user-selected semantic accent surface into framebuffer channels.
     // ------------------=
@@ -1071,6 +1021,7 @@ impl super::DisplayDevice {
         self.intersect_render_clip(r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize);
         self.paint_desktop_background_rect(r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize);
         self.system_top_bar(None,clock);
+        self.desktop_transient_overlays();
         self.render_clip=saved;
     }
 
@@ -2994,16 +2945,27 @@ impl super::DisplayDevice {
         if matches!(screen,2|3|4|7|8|9|10|11) {
             if let Some(clip)=incoming_clip {
                 let dock=crate::ui::system_layout::SystemLayout::new(self.width,self.height).desktop_foreground_geometry().dock;
-                let (left,top,right,bottom)=dock_material::expand_damage(
-                    (dock.x.max(0)as usize,dock.y.max(0)as usize,dock.width as usize,dock.height as usize),
-                    (clip.left,clip.top,clip.right,clip.bottom));
-                self.render_clip=Some(super::PresentRegion{left,top,right,bottom});
+                let mut region=clip;
+                // The two blurred foregrounds can overlap: include both complete
+                // sampling sources before repainting either from the clean scene.
+                for _ in 0..2 {
+                    let rect=self.desktop_transient_damage(crate::ui::geometry::Rect {
+                        x:region.left as i32,y:region.top as i32,
+                        width:region.right.saturating_sub(region.left) as u32,
+                        height:region.bottom.saturating_sub(region.top) as u32});
+                    let (left,top,right,bottom)=dock_material::expand_damage(
+                        (dock.x.max(0)as usize,dock.y.max(0)as usize,dock.width as usize,dock.height as usize),
+                        (rect.x.max(0) as usize,rect.y.max(0) as usize,rect.right().max(0) as usize,rect.bottom().max(0) as usize));
+                    region=super::PresentRegion{left,top,right,bottom};
+                }
+                self.render_clip=Some(region);
             }
         }
         self.mark_dirty_rect(0, 0, self.width, self.height);
         #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
         if screen == 7 && super::launcher_backdrop::restore(self) {
             self.launcher_reveal(input, focus);
+            self.desktop_transient_overlays();
             self.render_clip=incoming_clip;
             return;
         }
@@ -3030,7 +2992,7 @@ impl super::DisplayDevice {
         let margin = self.width * 4 / 100;
         let top_bar = self.system_top_bar((screen == 3).then_some(menu_kind), clock);
 
-        if matches!(screen, 3 | 7) {
+        if screen == 7 {
             self.desktop_shell(
                 scale,
                 window_x,
@@ -3050,7 +3012,7 @@ impl super::DisplayDevice {
         }
 
         #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
-        if matches!(screen, 3 | 7) { self.minimized_app_shelf(); }
+        if screen == 7 { self.minimized_app_shelf(); }
 
         if screen == 7 {
             #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
@@ -3068,7 +3030,7 @@ impl super::DisplayDevice {
             self.render_clip = launcher_clip;
         }
 
-        if matches!(screen,2|4|8|9|10|11) {
+        if matches!(screen,2|3|4|8|9|10|11) {
             let stack=crate::ui::desktop_stack::current();
             self.desktop_base(scale,desktop_items,desktop_item_positions,false);
             crate::console::native_gui_frames(|window,frame,_,app| {
@@ -3116,8 +3078,8 @@ impl super::DisplayDevice {
             }
         }
         #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
-        if matches!(screen,2|4|8|9|10|11) { crate::ui::desktop_effects::layer(None); self.minimized_app_shelf(); self.desktop_widget_menu(scale); }
-        if screen==4 {self.render_clip=incoming_clip;return;}
+        if matches!(screen,2|3|4|8|9|10|11) { crate::ui::desktop_effects::layer(None); self.minimized_app_shelf(); self.desktop_widget_menu(scale); }
+        if screen==4 {self.desktop_transient_overlays();self.render_clip=incoming_clip;return;}
         if matches!(screen, 1 | 5 | 6) {
             let panel_top = if matches!(screen, 5 | 6) {
                 top_bar + self.height * 11 / 100
@@ -3642,6 +3604,7 @@ impl super::DisplayDevice {
                 self.settings_color_picker(settings_window, scale, false);
             }
         }
+        if matches!(screen,2|3|7|8|9|10|11) {self.desktop_transient_overlays();}
         self.render_clip=incoming_clip;
     }
 
@@ -4710,10 +4673,12 @@ impl super::DisplayDevice {
     pub(super) fn app_launcher_content_update(&mut self, scale: usize, query: &[u8], focus: usize) {
         let clip = self.render_clip;
         let r = crate::ui::system_layout::SystemLayout::new(self.width,self.height).app_launcher_geometry().panel;
+        let r = self.desktop_transient_damage(r);
         self.intersect_render_clip(r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize);
         #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
         super::launcher_backdrop::restore(self);
         self.app_launcher(scale,query,focus);
+        self.desktop_transient_overlays();
         self.render_clip = clip;
     }
 
@@ -6034,12 +5999,7 @@ pub fn system_ui_present(
                 editor_dialog_focus,
             ) ^ crate::ui::installer_template::navigation::revision().rotate_left(17)
                 ^ (chat_content as u32 ^ (chat_content >> 32) as u32) ^ crate::ui::text_input::presentation_hash()
-                ^ crate::ui::object_picker::presentation().state_hash()
-                ^ if screen == 10 {
-                    u32::from(clock.second)
-                } else {
-                    0
-                };
+                ^ crate::ui::object_picker::presentation().state_hash();
             let pointer_changed = console.cursor_x != cursor_x || console.cursor_y != cursor_y;
             let static_content = if screen == 8 {
                 system_content_hash(&[], masked, output_lines, output_lengths, output_count,
@@ -6120,7 +6080,8 @@ pub fn system_ui_present(
                     console.last_system_menu,
                     menu_kind,
                     focus_changed,
-                );
+                ) && (console.last_system_screen != 3 || console.menu_saved)
+                    && !console.display.desktop_transient_overlays_visible();
             let desktop_layer_focus_changed =
                 crate::ui::redraw::desktop_layer_focus_change_uses_bounded_reconstruction(
                     console.last_system_screen,
@@ -6239,7 +6200,6 @@ pub fn system_ui_present(
                 && !window_moved && !window_resized && !app_window_geometry_changed
                 && !settings_geometry_changed && menu_kind == 0 && console.last_system_menu == 0;
             if !command_input_only && (structural_change_without_window
-                || content_changed
                 || file_navigator_changed
                 || focus_changed
                 || launcher_interaction_changed
@@ -6247,6 +6207,12 @@ pub fn system_ui_present(
                 || settings_content_changed)
             {
                 super::retained_windows::invalidate();
+            } else if !command_input_only {
+                // Chat progress and settled motion require composition, but do
+                // not change any cached application pixels. Task updates already
+                // invalidate their owning region above.
+                super::retained_windows::invalidate_content(
+                    console.last_system_content, console.last_chat_content, content, chat_content);
             }
             if network_settings_changed || node_settings_changed {
                 super::retained_windows::invalidate();
@@ -6865,12 +6831,19 @@ pub fn system_ui_present(
                 );
                 full_surface_redrawn = true;
             }
+            let mut clock_overlay_damage=None;
             if !full_surface_redrawn
                 && crate::ui::redraw::desktop_clock_requires_bounded_redraw(screen, clock_changed)
             {
-                console.display.system_top_bar_clock(clock);
+                let preview=crate::ui::file_preview::current();
+                let clock_rect=crate::ui::desktop_template::bounds(1,52,console.display.width,console.display.height);
+                clock_overlay_damage=clock_rect.filter(|rect| {
+                    let overlap=rect.intersection(preview.rect);
+                    preview.open && overlap.width!=0 && overlap.height!=0
+                });
+                if clock_overlay_damage.is_none() {console.display.system_top_bar_clock(clock);}
             }
-            if matches!(screen, 2 | 4 | 7 | 8 | 9 | 10 | 11) {
+            if matches!(screen, 2 | 3 | 4 | 7 | 8 | 9 | 10 | 11) {
                 let mut native_windows = [None; 8];
                 let mut generations = [0; 8];
                 let mut native_count = 0;
@@ -6922,10 +6895,13 @@ pub fn system_ui_present(
                 let shelf_damage=match (shelf_damage,shelf_state_damage) {
                     (Some(a),Some(b))=>Some(a.union(b)),(a,b)=>a.or(b),
                 };
-                for damage in [rail_damage,metric_damage,weather_damage,shelf_damage,dock_damage,crate::ui::desktop_drag::take_damage(console.display.width,console.display.height),native_damage,control_damage[0],control_damage[1],crate::ui::file_preview::desktop_damage(console.display.width,console.display.height),crate::ui::file_preview::take_damage(),crate::console::clipboard_menu::take_damage(),
+                for damage in [clock_overlay_damage,rail_damage,metric_damage,weather_damage,shelf_damage,dock_damage,crate::ui::desktop_drag::take_damage(console.display.width,console.display.height),native_damage,control_damage[0],control_damage[1],crate::ui::file_preview::desktop_damage(console.display.width,console.display.height),crate::ui::file_preview::take_damage(),crate::console::clipboard_menu::take_damage(),
                     crate::ui::desktop_widgets::take_damage(console.display.width, console.display.height,layout.scale()),crate::ui::drop_compass::take_damage(),
                     crate::ui::app_launcher::shortcuts::take_damage(console.display.width,console.display.height).map(|(x,y,w,h)|crate::ui::geometry::Rect{x:x as i32,y:y as i32,width:w as u32,height:h as u32})].into_iter().flatten() {
                     if !full_surface_redrawn {
+                        // A reconstructed menu backdrop supersedes the old
+                        // saved pixels; dismissal must reconstruct it again.
+                        if screen == 3 { console.menu_saved = false; }
                         console.display.set_render_clip(damage.x.max(0) as usize, damage.y.max(0) as usize, damage.width as usize, damage.height as usize);
                         console.display.system_ui_frame(screen, step, input, masked, focus, validation_error,
                             window_x, window_y, window_width, window_height, window_visible, window_maximized,
@@ -6939,22 +6915,8 @@ pub fn system_ui_present(
                     }
                 }
             }
-            if matches!(screen,2|4|7|8|9|10|11) {
-                let shortcuts=crate::ui::app_launcher::shortcuts::current();
-                if let Some((id,_,_,true))=shortcuts.drag {
-                    console.display.desktop_app_shortcut(id,
-                        console.display.width*shortcuts.drag_position()[0].clamp(0,1000) as usize/1000,
-                        console.display.height*shortcuts.drag_position()[1].clamp(0,1000) as usize/1000,shortcuts.positions[id]==[0,0]);
-                }
-            }
-            if matches!(screen,2|4|7|8|9|10|11) {
-                console.display.desktop_drag_overlay();
-                console.display.drop_compass_overlay();
-            }
             console.cursor_x = cursor_x;
             console.cursor_y = cursor_y;
-            console.display.clipboard_overlay();
-            if matches!(screen,2|4|7|8|9|10|11) {console.display.file_preview_overlay();}
             console.save_and_draw_cursor(cursor_x, cursor_y);
             console.last_system_screen = screen;
             console.last_system_step = step;

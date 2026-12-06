@@ -7,6 +7,7 @@ mod crash;
 mod desktop;
 mod open_picker;
 mod desktop_drag_view;
+mod desktop_overlays;
 mod desktop_menu_view;
 pub use self::desktop::system_ui_settings_changed;
 mod desktop_controls;

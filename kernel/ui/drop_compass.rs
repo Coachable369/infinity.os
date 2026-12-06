@@ -56,6 +56,7 @@ impl Compass {
 }
 static mut STATE:Compass=Compass::new();
 static mut OLD:Option<Rect>=None;
+static mut DIRTY:bool=false;
 // ------------------------=
 // FUNC: bounds
 // DESC: Covers all compass pixels including the four destination cards.
@@ -65,7 +66,7 @@ fn bounds(state:Compass)->Option<Rect>{state.center.map(|c|Rect{x:c.x-390,y:c.y-
 // FUNC: take_damage
 // DESC: Restores both dismissed and visible overlays before alpha compositing to prevent trails.
 // ------------------=
-pub fn take_damage()->Option<Rect>{unsafe{let old=OLD;OLD=None;match(old,bounds(STATE)){(Some(a),Some(b))=>Some(a.union(b)),(a,b)=>a.or(b)}}}
+pub fn take_damage()->Option<Rect>{unsafe{if !DIRTY{return None;}DIRTY=false;let old=OLD;OLD=None;match(old,bounds(STATE)){(Some(a),Some(b))=>Some(a.union(b)),(a,b)=>a.or(b)}}}
 // ------------------------=
 // FUNC: current
 // DESC: Copies UI-thread state for paint without accessing storage or services.
@@ -75,4 +76,4 @@ pub fn current()->Compass{unsafe{STATE}}
 // FUNC: publish
 // DESC: Publishes state on the owning UI thread.
 // ------------------=
-pub fn publish(state:Compass){unsafe{if STATE!=state{if let Some(r)=bounds(STATE){OLD=Some(OLD.map_or(r,|old|old.union(r)));}STATE=state;}}}
+pub fn publish(state:Compass){unsafe{if STATE!=state{DIRTY=true;if let Some(r)=bounds(STATE){OLD=Some(OLD.map_or(r,|old|old.union(r)));}STATE=state;}}}

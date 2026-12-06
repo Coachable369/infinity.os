@@ -104,6 +104,7 @@ pub struct PresentationBatch {
     active: bool,
     pending: bool,
     cursor: Option<(i32, i32)>,
+    fast_motion: bool,
 }
 impl PresentationBatch {
     // ------------------------=
@@ -115,6 +116,7 @@ impl PresentationBatch {
             active: false,
             pending: false,
             cursor: None,
+            fast_motion: false,
         }
     }
     // ------------------------=
@@ -138,12 +140,27 @@ impl PresentationBatch {
     // DESC: Records deferred damage while active; outside a drain presentation remains immediate.
     // ------------------=
     pub fn request(&mut self) -> bool {
+        self.request_scene(false)
+    }
+    // ------------------------=
+    // FUNC: request_scene
+    // DESC: Retains the requested scene's motion policy until an actual paint, including across background frame throttling.
+    // ------------------=
+    pub fn request_scene(&mut self, fast_motion: bool) -> bool {
         if self.active {
             self.pending = true;
+            self.fast_motion |= fast_motion;
             false
         } else {
             true
         }
+    }
+    // ------------------------=
+    // FUNC: take_fast_motion
+    // DESC: Consumes queued motion policy only when the scene painter is admitted; cursor flushes and nested drains retain it.
+    // ------------------=
+    pub fn take_fast_motion(&mut self) -> bool {
+        core::mem::replace(&mut self.fast_motion, false)
     }
     // ------------------------=
     // FUNC: request_cursor
@@ -315,4 +332,52 @@ fn render_cost_is_inside_frame_period() {
     frames.presented(Some(40_000_000));
     assert!(frames.ready(true,Some(40_000_001)));
     assert!(!frames.ready(false,Some(90_000_000)));
+}
+
+// ------------------------=
+// FUNC: deferred_motion_policy_survives_nested_scene_requests
+// DESC: Verifies later ordinary invalidations and nested drains cannot erase a motion frame's paint policy, and consumption restores normal painting.
+// ------------------=
+#[test]
+fn deferred_motion_policy_survives_nested_scene_requests() {
+    let mut batch = PresentationBatch::new();
+    let owner = batch.enter();
+    assert!(!batch.request_scene(true));
+    let nested = batch.enter();
+    assert!(!batch.request());
+    assert!(!batch.request_cursor(40, 50));
+    assert_eq!(batch.leave(nested), Presentation::None);
+    assert_eq!(batch.leave(owner), Presentation::Scene);
+    assert!(batch.request_scene(false));
+    assert!(batch.take_fast_motion());
+    assert!(!batch.take_fast_motion());
+    let owner = batch.enter();
+    assert!(!batch.request());
+    assert_eq!(batch.leave(owner), Presentation::Scene);
+    assert!(!batch.take_fast_motion());
+}
+
+// ------------------------=
+// FUNC: throttled_motion_policy_waits_for_scene_paint
+// DESC: Verifies a delayed background scene keeps its motion policy across idle service polls and intervening cursor-only presentation without changing frame cadence.
+// ------------------=
+#[test]
+fn throttled_motion_policy_waits_for_scene_paint() {
+    let mut batch = PresentationBatch::new();
+    let mut frames = ServiceFrames::new();
+    assert!(frames.ready_for_work(true, Some(0), true));
+    frames.presented(Some(20_000_000));
+    let owner = batch.enter();
+    assert!(!batch.request_scene(true));
+    assert_eq!(batch.leave(owner), Presentation::Scene);
+    assert!(!frames.ready_for_work(true, Some(25_000_000), true));
+    let owner = batch.enter();
+    assert!(!batch.request_cursor(60, 70));
+    assert_eq!(batch.leave(owner), Presentation::Cursor { x: 60, y: 70 });
+    assert!(!frames.ready_for_work(false, Some(99_000_000), true));
+    assert!(frames.ready_for_work(false, Some(100_000_000), true));
+    assert!(batch.request_scene(false));
+    assert!(batch.take_fast_motion());
+    assert!(!batch.take_fast_motion());
+    assert!(!frames.ready_for_work(false, Some(200_000_000), false));
 }
