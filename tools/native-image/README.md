@@ -1,6 +1,6 @@
 # Native SDXL-Lightning image engine
 
-The runtime is a privately linked, single-thread CPU build of
+The runtime is a privately linked CPU build of
 `leejet/stable-diffusion.cpp` at `1d2af5ca3fc30dec9657a6cca8f87c20dfd83f1c`, with
 its exact GGML submodule `57869ad3b7b1f49ae18e3238b0d69a9467a8f068`. It contains
 the real CLIP encoders, SDXL UNet, Euler sampler and full VAE. There is no server,
@@ -19,6 +19,22 @@ The upstream
 `CUDA_RNG` selector denotes its CPU Philox implementation here; no CUDA backend
 is compiled or used. Explicit 64-bit seeds never fall back to wall-clock randomness. The exact
 checkpoint, converted output and tensor-policy receipt are packaging inputs.
+
+F16 and F32 matrix operations share each activation load across four independent
+output rows. The image-private tile preserves each output's existing SIMD
+accumulators, reduction order and scalar tail. Unsupported types and remaining
+rows retain the original dot path; the portable scalar fallback remains available.
+The bounded joining cohort still uses only image-eligible CPUs.
+
+Run exact-output matrix coverage and paired host kernel timings with:
+
+```
+./build-kit run python3 tools/native-image/build.py --matmul-test
+```
+
+The December 6 paired native 512px run fell from 93.99 to 75.09 seconds with
+identical RGB pixels, four workers, four steps and full VAE. See
+`docs/sdxl-matrix-performance-2026-12-06.md` for evidence and acceptance limits.
 
 The optional model is exposed as one immutable virtual file. A separate 8 GiB
 boot-reserved arena bounds allocations. No image allocation uses text-model or

@@ -244,6 +244,29 @@ def prepare():
     replace(utility, "    return n_threads > 0 ? (n_threads <= 4 ? n_threads : n_threads / 2) : 4;\n}",
         "    return n_threads > 0 ? (n_threads <= 4 ? n_threads : n_threads / 2) : 4;\n#endif\n}")
     graph=destination / "ggml/src/ggml.c"
+    replace(graph, "inline static void ggml_vec_mad_f32(", '#include "matmul-tiles.h"\n\ninline static void ggml_vec_mad_f32(')
+    replace(graph,
+        "                for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir011; ir0 += nrc) {\n"
+        "                    vec_dot(ne00, &tmp[ir0 - iir0], (nrc>1 ? 16 : 0), src0_row + ir0*nb01, (nrc>1 ? nb01 : 0), src1_col, (nrc>1 ? src1_col_stride : 0), nrc);\n"
+        "                }",
+        "                int64_t first_row = iir0;\n"
+        "#if (defined(IMAGE_NATIVE) || defined(IMAGE_MATMUL_TEST)) && !defined(IMAGE_MATMUL_BASELINE)\n"
+        "                bool image_tiles = nrc == 1 && (type == GGML_TYPE_F16 || type == GGML_TYPE_F32);\n"
+        "#ifdef IMAGE_MATMUL_TEST\n"
+        "                image_tiles = image_tiles && image_matmul_tiles_enabled;\n"
+        "#endif\n"
+        "                if (image_tiles) {\n"
+        "                    for (; first_row + 4 <= MIN(iir0 + blck_0, ir011); first_row += 4) {\n"
+        "                        if (type == GGML_TYPE_F16)\n"
+        "                            image_vec_dot_f16_four(ne00, nb01, &tmp[first_row - iir0], src0_row + first_row*nb01, (const ggml_fp16_t *)src1_col);\n"
+        "                        else\n"
+        "                            image_vec_dot_f32_four(ne00, nb01, &tmp[first_row - iir0], src0_row + first_row*nb01, (const float *)src1_col);\n"
+        "                    }\n"
+        "                }\n"
+        "#endif\n"
+        "                for (int64_t ir0 = first_row; ir0 < iir0 + blck_0 && ir0 < ir011; ir0 += nrc) {\n"
+        "                    vec_dot(ne00, &tmp[ir0 - iir0], (nrc>1 ? 16 : 0), src0_row + ir0*nb01, (nrc>1 ? nb01 : 0), src1_col, (nrc>1 ? src1_col_stride : 0), nrc);\n"
+        "                }")
     replace(graph,"enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cplan * cplan) {",
         '#ifdef IMAGE_NATIVE\n#include "graph.hpp"\n#endif\n'
         "enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cplan * cplan) {\n"
@@ -385,6 +408,25 @@ def queue_test():
 
 
 # ------------------------=
+# FUNC: matmul_test
+# DESC: Exercises real tiled and original GGML matrix paths, comparing exact values across shapes, strides and worker counts before paired timing.
+# ------------------=
+def matmul_test(source):
+    output = WORK / "tests"
+    output.mkdir(parents=True, exist_ok=True)
+    common = ["-O2", "-DGGML_MAX_NAME=128", "-I" + str(OWN), "-I" + str(source / "ggml/include"),
+        "-I" + str(source / "ggml/include/ggml"), "-I" + str(source / "ggml/src"),
+        "-include", str(OWN / "engine.h"), "-std=gnu11"]
+    objects = []
+    for index, path in enumerate(ggml_units(source)[1:] + [OWN / "host-hooks.c"]):
+        obj = output / f"matmul-{index}-{path.name}.o"
+        compile_unit(path, obj, common, LLVM / "clang")
+        objects.append(obj)
+    run(LLVM / "clang", *common, OWN / "matmul-test.c", *objects, "-o", output / "matmul-test")
+    run(output / "matmul-test")
+
+
+# ------------------------=
 # FUNC: workspace_test
 # DESC: Runs actual CLIP tokenization and GGML retained-shape allocation against the bounded native prompt workspace policy.
 # ------------------=
@@ -511,13 +553,16 @@ def main():
     parser.add_argument("--workspace-test", action="store_true")
     parser.add_argument("--vae-allocation", action="store_true")
     parser.add_argument("--queue-test", action="store_true")
+    parser.add_argument("--matmul-test", action="store_true")
     parser.add_argument("--target", choices=("aarch64", "x86_64"), default="aarch64")
     args = parser.parse_args()
     if args.queue_test:
         queue_test()
         return
     source = prepare()
-    if args.vae_allocation:
+    if args.matmul_test:
+        matmul_test(source)
+    elif args.vae_allocation:
         self_test(source, vae_allocation=True)
     elif args.workspace_test:
         self_test(source, workspace_only=True)
