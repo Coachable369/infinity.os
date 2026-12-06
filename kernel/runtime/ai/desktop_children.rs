@@ -687,7 +687,8 @@ impl AiRuntime {
     // ------------------=
     pub fn child_image_result(&mut self,slot:usize,id:u64,result:Result<u64,super::image_service::Error>,now:u64) {
         let Some(job)=self.children.jobs.get_mut(slot).filter(|job|job.id==id&&job.handle.is_some()) else{return;};
-        let _=job.broker.finish(Command::ImageGenerate,result.is_ok());
+        if job.image_request.is_some() || job.image_authorized
+            || job.broker.finish(Command::ImageGenerate,result.is_ok()).is_err() {return;}
         match result {
             Ok(image)=>job.image_job=Some((super::image_service::Actor{owner:self.chat_owner,session:self.hermes_session},image)),
             Err(error)=>self.finish_child(slot,false,Some(crate::ui::image_generation::error_text(error)),now),

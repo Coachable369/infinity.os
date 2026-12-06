@@ -98,8 +98,8 @@ impl DockMotion {
     // ------------------=
     pub fn rect(&self,slot:usize,r:Rect)->Rect {
         let level=u32::from(*self.levels.get(slot).unwrap_or(&0));
-        let grow=r.width*level/1024;let lift=r.height*level*6/(256*55);
-        Rect{x:r.x-grow as i32/2,y:r.y-grow as i32/2-lift as i32,width:r.width+grow,height:r.height+grow}
+        let grow=r.width*level/1024;let grow_y=r.height*level/1024;let lift=r.height*level*6/(256*55);
+        Rect{x:r.x-grow as i32/2,y:r.y-grow_y as i32/2-lift as i32,width:r.width+grow,height:r.height+grow_y}
     }
 }
 // ------------------------=

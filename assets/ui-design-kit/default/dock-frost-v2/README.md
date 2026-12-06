@@ -12,8 +12,10 @@ centered on its original center and anchored at its original bottom. Scale icons
 from 46 to at least 55.2. On wide displays, use a height floor of 11% of the
 eight-item width to retain the reference silhouette. Radius is 32% of panel height. No border, outer cyan stroke,
 icon tile, or rectangular hover outline. Navy translucent frost samples the real
-wallpaper; faint top light remains within the silhouette. Cobalt tint #173e64,
-maximum opacity 82% and at least 16px blur. The wide infinity mark gets 160%
+wallpaper; faint top light remains within the silhouette. Cobalt tint #092a60,
+maximum opacity 82% and at least 16px blur. Broad internal highlights use
+#6ab4ff over the upper 40% and #9cb4dc over the lower 36%, quadratic falloff
+with maximum alpha 56/255 and 60/255 respectively; no outline is drawn. The wide infinity mark gets 160%
 icon-box width for matching optical weight; its existing kit artwork is unchanged.
 
 Hover enlarges the target to 125% of its new baseline and its immediate neighbors

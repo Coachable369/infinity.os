@@ -27,10 +27,12 @@ pub fn contract() {
         assert!(ai.submit_chat());
         assert_eq!(ai.intelligence_plan(goal,owner).unwrap().state,state);
         let (slot,_)=ai.children.visible().into_iter().flatten().next().unwrap();
+        ai.child_image_result(slot,1,Err(Error::Memory),0);
         assert!(ai.take_child_image(slot,1).is_none());
         assert!(ai.take_image_request().is_none());
         let (_,action)=ai.poll_children(owner,session,true,1);
         let (actual,id,command)=action.unwrap();assert_eq!(actual,slot);assert_eq!(command,Command::ImageGenerate);
+        ai.child_image_result(slot,id,Err(Error::Memory),1);
         assert!(ai.take_child_image(slot,id+1).is_none());
         let ticket=ai.take_child_image(slot,id).unwrap();
         assert_eq!((ticket.owner,ticket.session),(owner,session));assert_eq!(&ticket.request[..ticket.length],prompt);

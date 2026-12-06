@@ -316,3 +316,17 @@ pub fn launcher_pixel(size:usize,x:i32,y:i32,accent:u32,active:bool)->(u8,u8,u8,
     }
     (0,0,0,0)
 }
+
+// ------------------------=
+// FUNC: frost_highlight
+// DESC: Applies the reference dock's broad internal cobalt reflections without an outline or pixels outside its rounded silhouette.
+// ------------------=
+pub fn frost_highlight(x:usize,y:usize,width:usize,height:usize,radius:usize)->(u8,u8,u8,u8) {
+    if width==0 || height==0 || x>=width || y>=height {return (0,0,0,0);}
+    let top=(height*40/100).max(1);let bottom=(height*36/100).max(1);
+    let upper=top.saturating_sub(y);let lower=bottom.saturating_sub(height-1-y);
+    let a=(56*upper*upper/(top*top)) as u32;let b=(60*lower*lower/(bottom*bottom)) as u32;
+    let total=a+b;if total==0{return (0,0,0,0);}
+    let coverage=u32::from(rounded_coverage(x,y,width,height,radius));
+    (((106*a+156*b)/total) as u8,180,((255*a+220*b)/total) as u8,(total*coverage/255) as u8)
+}

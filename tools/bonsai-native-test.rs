@@ -117,14 +117,22 @@ fn main() {
     }
     if let Some(count)=option("--decode-count") {
         let count=count.parse::<usize>().unwrap();assert!((1..=64).contains(&count));
-        let start=std::time::Instant::now();let mut timings=Vec::new();
+        let start=std::time::Instant::now();let mut timings=Vec::new();let mut decode_phase_ns=[0u128;32];
         for _ in 0..count {
             let token_start=std::time::Instant::now();engine.begin(last).unwrap();
-            loop {match engine.step().unwrap() {
-                qwen::transformer::Progress::Working=>(),qwen::transformer::Progress::Token(value)=>{last=value;break;},other=>panic!("unexpected {other:?}"),
-            };assert!(start.elapsed().as_secs()<180);}
+            let mut phase=engine.acceptance_phase();let mut phase_start=std::time::Instant::now();
+            loop {
+                let progress=engine.step().unwrap();let next=engine.acceptance_phase();
+                if next!=phase || progress!=qwen::transformer::Progress::Working {
+                    let now=std::time::Instant::now();decode_phase_ns[phase]+=now.duration_since(phase_start).as_nanos();phase=next;phase_start=now;
+                }
+                match progress {
+                    qwen::transformer::Progress::Working=>(),qwen::transformer::Progress::Token(value)=>{last=value;break;},other=>panic!("unexpected {other:?}"),
+                };assert!(start.elapsed().as_secs()<180);
+            }
             timings.push(token_start.elapsed().as_secs_f64());
         }
+        eprintln!("decode_phase_ns={decode_phase_ns:?}");
         println!("decode_tokens={count} decode_seconds={} tokens_per_second={} token_seconds={timings:?}",start.elapsed().as_secs_f64(),count as f64/start.elapsed().as_secs_f64());
     }
     println!("Native forward completed in {:?}, argmax={last}; host evidence only.",began.elapsed());
@@ -154,7 +162,7 @@ impl HostWorkers {
     // DESC: Starts a bounded host cohort exercising the unchanged production AP mailbox protocol.
     // ------------------=
     fn start(count:usize)->Self {
-        assert!(count<=8);
+        assert!(count<=12);
         let threads=(0..count).map(|index|std::thread::spawn(move||unsafe{qwen::workers::run_host_worker(index)})).collect();
         let start=std::time::Instant::now();
         while qwen::workers::online()!=count {assert!(start.elapsed().as_secs()<10);std::thread::yield_now();}

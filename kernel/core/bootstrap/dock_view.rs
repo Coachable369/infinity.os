@@ -12,11 +12,16 @@ impl DisplayDevice {
         let (x,y,w,h)=(panel.x.max(0) as usize,panel.y.max(0) as usize,panel.width as usize,panel.height as usize);
         if let Some(clip)=self.clipped_render_region(x,y,w,h) {
             let (opacity,blur)=self.active_background_effects();
-            let material=crate::ui::dock_material::Material{primary:0x173e64,accent:0,opacity:opacity.min(82),blur:blur.max(16),scale,bgr:self.format!=0};
+            let material=crate::ui::dock_material::Material{primary:0x092a60,accent:0,opacity:opacity.min(82),blur:blur.max(16),scale,bgr:self.format!=0};
             let style=crate::ui::panel_recipe::SurfaceStyle{material:0,corners:2,radius:((h*32/100)/scale.max(1)).clamp(18,48) as u8,fill:None,border:None};
             unsafe {(&mut *(&raw mut FROST)).paint_styled_with_edge_opacity(
                 core::slice::from_raw_parts_mut(self.buffer,self.stride*self.height),self.stride,(x,y,w,h),
                 (clip.left,clip.top,clip.right,clip.bottom),material,0,style);}
+            for py in clip.top..clip.bottom {for px in clip.left..clip.right {
+                let (r,g,b,a)=crate::ui::dock_material::frost_highlight(px-x,py-y,w,h,usize::from(style.radius)*scale);
+                let a=(u16::from(a)*u16::from(material.opacity)/82) as u8;
+                if a>0 {self.blend_color_unchecked(px,py,r,g,b,a);}
+            }}
             self.mark_dirty_rect(clip.left,clip.top,clip.right-clip.left,clip.bottom-clip.top);
         }
         let state=shortcuts::current();let (slots,n)=state.slots();
@@ -24,9 +29,7 @@ impl DisplayDevice {
         let stack=crate::ui::desktop_stack::current();let widgets=crate::ui::desktop_widgets::current();
         for &slot in &slots[..n] {
             let Some(base)=layout::dock_item_bounds(slot,self.width,self.height) else{continue;};
-            let mut r=polish::dock_icon_rect(slot,base);
-            // The kit emblem is a wide mark; give it the reference's optical weight.
-            if slot==0 {let extra=r.width*3/5;r.x-=extra as i32/2;r.width+=extra;}
+            let r=polish::dock_icon_rect(slot,base);
             let pin=state.pinned(slot);
             if let Some(entry)=pin {
                 self.launcher_icon((r.x+r.width as i32/2).max(0) as usize,(r.y+r.height as i32/2).max(0) as usize,entry.icon_role,r.width as usize);

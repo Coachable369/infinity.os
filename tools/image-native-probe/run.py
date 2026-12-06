@@ -108,7 +108,7 @@ def main():
     work=ROOT/"builds/.studio-work"/("image-native-phase-probe" if args.phase_test else "image-native-decoder-probe" if args.decoder_test else "image-native-probe");work.mkdir(parents=True,exist_ok=True)
     source="phase-probe.c" if args.phase_test or args.decoder_test else "probe.c"
     definitions=["-DIMAGE_DECODER_ONLY=1"] if args.decoder_test else [f"-DIMAGE_PROBE_SIZE={args.size}"]
-    if not args.phase_test and not args.decoder_test:definitions.append("-DIMAGE_PROBE_PROMPT="+json.dumps(args.prompt))
+    if not args.phase_test and not args.decoder_test:definitions.append("-DIMAGE_PROBE_PROMPT="+json.dumps(args.prompt,ensure_ascii=False))
     if args.latent:definitions.append("-DIMAGE_LATENT_FILE=1")
     compiler="/opt/homebrew/opt/llvm/bin/clang"
     subprocess.run([compiler,"--target=aarch64-none-elf","-ffreestanding","-fno-builtin","-fno-stack-protector",

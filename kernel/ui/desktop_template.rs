@@ -103,8 +103,9 @@ pub fn dock_item_bounds(slot:usize,width:usize,height:usize)->Option<Rect> {
     let panel=dock_frame(width,height);
     let cell=panel.width as usize/count;
     let size=(panel.height as usize*46/72).min(cell*72/100).max(1);
-    Some(Rect{x:panel.x+(cell*index+(cell-size)/2) as i32,
-        y:panel.y+(panel.height as usize-size) as i32/2,width:size as u32,height:size as u32})
+    let icon_width=if slot==0 {(size*8/5).min(cell*92/100)}else{size};
+    Some(Rect{x:panel.x+(cell*index+(cell-icon_width)/2) as i32,
+        y:panel.y+(panel.height as usize-size) as i32/2,width:icon_width as u32,height:size as u32})
 }
 // ------------------------=
 // FUNC: dock_drop
