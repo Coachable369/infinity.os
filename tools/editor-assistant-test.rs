@@ -390,6 +390,49 @@ fn panels() {
 // DESC: Runs deterministic editor and universal-assistant acceptance against production typed implementations.
 // ------------------=
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).is_some_and(|v| v == "--export-python-repair" || v == "--export-c-repair" || v == "--export-python-runtime-repair") {
+        assert_eq!(args.len(),6);
+        let source=std::fs::read(&args[2]).unwrap();
+        let diagnostics=std::fs::read(&args[3]).unwrap();
+        let mut panel=ai::Panel::new();
+        let request=args[4].as_bytes();
+        if ai::editor_compile_intent::create_application(request) {
+            panel.request[..request.len()].copy_from_slice(request);panel.request_len=request.len();
+            panel.argument[..source.len()].copy_from_slice(&source);panel.argument_len=source.len();
+            panel.generation=ai::GenerationStatus::Complete;
+            if args[1]=="--export-python-runtime-repair" {
+                panel.source_binding=Some(([0x72;16],1));
+                assert!(panel.queue_runtime_repair(request,1,1,&diagnostics));
+                assert!(!panel.permits_generated_launch());
+            } else { assert!(panel.queue_compiler_repair(request,1,1,&diagnostics)); }
+        } else { assert!(panel.queue_user_repair(request,1,&source,&diagnostics)); }
+        if args[1]!="--export-c-repair" { panel.source_language=ai::editor_compile_intent::SourceLanguage::Python; }
+        let mut prompt=[0u8;32768];
+        let n=panel.compiler_repair_prompt(&source,&mut prompt).unwrap();
+        std::fs::write(&args[5],&prompt[..n]).unwrap();return;
+    }
+    if args.get(1).is_some_and(|v| v == "--accept-source") {
+        assert!((4..=5).contains(&args.len()));
+        let mut panel=ai::Panel::new();
+        let request=args.get(4).map_or(b"Create a simple calculator application.".as_slice(),|v|v.as_bytes());
+        panel.request[..request.len()].copy_from_slice(request);panel.request_len=request.len();
+        let response=std::fs::read(&args[2]).unwrap();
+        assert!(panel.accept_for_owner(2,&response,true));
+        std::fs::write(&args[3],&panel.argument[..panel.argument_len]).unwrap();return;
+    }
+    if args.get(1).is_some_and(|v| v == "--export-source-prompt") {
+        assert_eq!(args.len(), 4);
+        let request = args[2].as_bytes();
+        let mut panel = ai::Panel::new();
+        assert!(request.len() <= panel.input.len());
+        panel.input[..request.len()].copy_from_slice(request); panel.length=request.len();
+        panel.request=panel.input; panel.request_len=request.len();
+        let mut prompt=[0u8;32768];
+        let n=panel.generation_prompt(true,b"",&mut prompt).unwrap();
+        std::fs::write(&args[3],&prompt[..n]).unwrap(); return;
+    }
+
     python_generation_context_tests::run();
     repeated_private_candidate();
     surgical_source_transactions();

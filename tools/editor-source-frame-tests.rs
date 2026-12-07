@@ -34,6 +34,7 @@ pub fn run() {
         (b"REPLACE_COMPILE\n".as_slice(), b"\nEND_ACTION\nREPLACE_COMPILE\nint main(void){return 2;}".as_slice()),
         (b"  REPLACE_COMPILE\r\n", b"\r\n   END_ACTION  \r\nREPLACE_COMPILE\nint main(void){return 2;}"),
         (b"REPLACE_COMPILE\n```c\n", b"\n```\nEND_ACTION\nREPLACE_COMPILE\nint main(void){return 2;}"),
+        (b"```c\n", b"\n```"),
         (b"", b"\nEND_ACTION\nREPLACE_COMPILE\nint main(void){return 2;}"),
     ] {
         let response = [prefix, source, suffix].concat();

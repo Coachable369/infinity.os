@@ -1,5 +1,5 @@
 //! Behavioral selection, prompt capacity and exact supplied-objective preservation.
-use crate::ui::app_assistant::{Panel, editor_compile_intent::SourceLanguage,
+use crate::ui::app_assistant::{Panel, GenerationStatus, editor_compile_intent::SourceLanguage,
     python_generation_context::{self as context, Family, Interface}};
 
 // ------------------------=
@@ -74,15 +74,23 @@ fn literal_imports() {
 fn prompt_directory() {
     let source = b"import calendar\nprint(calendar.month(2026, 10))\n";
     for (request, mode) in [(b"Create a Python calendar app".as_slice(), 0),
-        (b"Fix the code", 1), (b"Update the calendar app and add week numbers", 2)] {
+        (b"Fix the code", 1), (b"Update the calendar app and add week numbers", 2),
+        (b"Create a Python calendar app", 3)] {
         let mut panel = Panel::new();
         panel.source_language = SourceLanguage::Python;
         panel.input[..request.len()].copy_from_slice(request); panel.length = request.len();
         panel.request[..request.len()].copy_from_slice(request); panel.request_len = request.len();
+        if mode == 3 {
+            panel.argument[..source.len()].copy_from_slice(source);panel.argument_len=source.len();
+            panel.generation=GenerationStatus::Complete;
+            panel.source_binding=Some(([0x73;16],1));
+            assert!(panel.queue_runtime_repair(request,1,1,b"candidate.py:2: invalid input"));
+            assert!(!panel.permits_generated_launch());
+        }
         let mut output = [0xa5; 6144];
         let size = match mode {
             0 => panel.generation_prompt(true, b"", &mut output),
-            1 => panel.compiler_repair_prompt(source, &mut output),
+            1 | 3 => panel.compiler_repair_prompt(source, &mut output),
             _ => panel.update_prompt(source, &mut output),
         }.unwrap();
         let before = output;
