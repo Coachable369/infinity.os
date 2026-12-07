@@ -63,7 +63,8 @@ mod bonsai_queue {
         STARTED.fetch_add(1, Ordering::Release);
         CALLS.fetch_add(1, Ordering::Relaxed);
         MAX_CHUNK.fetch_max(rows, Ordering::Relaxed);
-        while HOLD.load(Ordering::Acquire) && !RELEASE.load(Ordering::Acquire) {
+        // Only AP callbacks are deliberately held; BSP work retains its bounded-return contract.
+        while cache != (&raw mut BONSAI_ASSIST_CACHE).cast::<f32>() && HOLD.load(Ordering::Acquire) && !RELEASE.load(Ordering::Acquire) {
             std::thread::yield_now();
         }
         if width == 0 || width > BONSAI_WIDTH || width % 256 != 0 || rows > CHUNK_ROWS {
@@ -108,12 +109,13 @@ mod bonsai_queue {
     // DESC: Checks packed mailbox ownership and three-output row layout through the real worker scheduler.
     // ------------------=
     unsafe fn toy_batch_rows(data: *const u8, input: *const f32, width: usize,
-        rows: usize, output: *mut f32, _cache: *mut f32, _refresh: bool) {
+        rows: usize, output: *mut f32, cache: *mut f32, _refresh: bool) {
         ACTIVE.fetch_add(1, Ordering::AcqRel);
         STARTED.fetch_add(1, Ordering::Release);
         CALLS.fetch_add(1, Ordering::Relaxed);
         MAX_CHUNK.fetch_max(rows * 3, Ordering::Relaxed);
-        while HOLD.load(Ordering::Acquire) && !RELEASE.load(Ordering::Acquire) {
+        // Only AP callbacks are deliberately held; BSP work retains its bounded-return contract.
+        while cache != (&raw mut BONSAI_ASSIST_CACHE).cast::<f32>() && HOLD.load(Ordering::Acquire) && !RELEASE.load(Ordering::Acquire) {
             std::thread::yield_now();
         }
         if width == 0 || width > BONSAI_WIDTH || width % 256 != 0 || rows > 8 {
@@ -323,7 +325,7 @@ mod bonsai_queue {
         }
         assert!(output[BONSAI_ROWS + 1..].iter().all(|v| *v == -98765.0));
         assert!(CALLS.load(Ordering::Acquire) > REFRESHES.load(Ordering::Acquire));
-        assert!((1..=5).contains(&REFRESHES.load(Ordering::Acquire)));
+        assert!((1..=6).contains(&REFRESHES.load(Ordering::Acquire)));
         assert!(!BAD_STATE.load(Ordering::Acquire));
         let calls = CALLS.load(Ordering::Acquire);
         for count in [BONSAI_ROWS + 1, OVERSIZED] {

@@ -89,11 +89,11 @@ pub extern "C" fn probe_main() {
     { probe_prefill(&mut engine); record(4,&[1]); unsafe { probe_finish() } }
     let mut token=9419u32;
     for index in 0..10 {
-        let start=workers::clock_ns();let mut times=[0u64;32];let mut calls=[0u64;32];
+        let start=workers::clock_ns();let mut times=[0u64;32];let mut calls=[0u64;32];let mut maxima=[0u64;32];
         engine.begin_with_prediction(token,index!=0).unwrap();
         loop {
             let phase=engine.acceptance_phase();let before=workers::clock_ns();let progress=engine.step().unwrap();
-            times[phase]+=workers::clock_ns()-before;calls[phase]+=1;
+            let duration=workers::clock_ns()-before;times[phase]+=duration;maxima[phase]=maxima[phase].max(duration);calls[phase]+=1;
             match progress {
                 transformer::Progress::Working=>(),
                 transformer::Progress::Prefilled=>{assert!(index==0);token=11;break;},
@@ -104,7 +104,7 @@ pub extern "C" fn probe_main() {
         }
         let elapsed=workers::clock_ns()-start;
         assert_eq!(token, [11,353,2688,264,5286,303,279,3694,314,279][index]);
-        record(1,&[index as u64,token as u64,elapsed]);record(2,&times);record(3,&calls);
+        record(1,&[index as u64,token as u64,elapsed]);record(2,&times);record(3,&calls);record(6,&maxima);
     }
     record(4,&[1]);unsafe{probe_finish()}
 }

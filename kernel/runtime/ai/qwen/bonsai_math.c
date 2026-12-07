@@ -826,3 +826,24 @@ void infinity_bonsai_pq2_planar_rows(const uint8_t *data, const int8_t *input,
     }
     bonsai_fp_leave(saved);
 }
+
+// ------------------------=
+// FUNC: infinity_bonsai_finite
+// DESC: Rejects every NaN/infinity by integer bit pattern in a bounded SIMD slice, preserving all finite values and exact IRQ ownership.
+// ------------------=
+int infinity_bonsai_finite(const float *values,size_t count) {
+    if(count>16384) return 0;
+    uint64_t saved=bonsai_fp_enter();size_t i=0;uint32_t maximum=0;
+#if defined(__aarch64__)
+    uint32x4_t a=vdupq_n_u32(0),b=a,c=a,d=a,mask=vdupq_n_u32(0x7fffffff);
+    for(;i+16<=count;i+=16) {
+        a=vmaxq_u32(a,vandq_u32(vreinterpretq_u32_f32(bonsai_load4(values+i)),mask));
+        b=vmaxq_u32(b,vandq_u32(vreinterpretq_u32_f32(bonsai_load4(values+i+4)),mask));
+        c=vmaxq_u32(c,vandq_u32(vreinterpretq_u32_f32(bonsai_load4(values+i+8)),mask));
+        d=vmaxq_u32(d,vandq_u32(vreinterpretq_u32_f32(bonsai_load4(values+i+12)),mask));
+    }
+    maximum=vmaxvq_u32(vmaxq_u32(vmaxq_u32(a,b),vmaxq_u32(c,d)));
+#endif
+    for(;i<count;++i) {uint32_t bits=bonsai_bits(values[i])&0x7fffffff;if(bits>maximum)maximum=bits;}
+    bonsai_fp_leave(saved);return maximum<0x7f800000;
+}

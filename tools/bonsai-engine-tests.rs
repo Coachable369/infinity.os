@@ -608,3 +608,44 @@ fn decoder_cursor_resolves_noncontiguous_blocks() {
     assert!(model.prefix_cursor(b"blk.3.").is_err());
     assert!(matches!(model.tensor_from(start,b"blk.2.missing"),Err(Error::Missing)));
 }
+
+#[test]
+// ------------------------=
+// FUNC: recurrent_head_groups_match_rows_and_keep_neighbors
+// DESC: Compares grouped recurrence with the bounded scalar-row API and verifies unclaimed state/output remain untouched.
+// ------------------=
+fn recurrent_head_groups_match_rows_and_keep_neighbors() {
+    let old:Vec<f32>=(0..48*16384).map(|i|(i%71) as f32/91.0).collect();
+    let conv:Vec<f32>=(0..10240).map(|i|(i%13) as f32/73.0).collect();
+    let decay=vec![0.75;48];let beta=vec![0.375;48];
+    for zero in [false,true] {
+        let mut expected=vec![-123.0;old.len()];let mut actual=expected.clone();
+        let mut aout=vec![-234.0;6144];let mut eout=aout.clone();
+        for h in 6..12 {let qk=(h%16)*128;
+            for row in (0..128).step_by(8) {math::delta_rows(&old[h*16384..(h+1)*16384],&mut expected[h*16384..(h+1)*16384],
+                &conv[qk..qk+128],&conv[2048+qk..2048+qk+128],&conv[4096+h*128..4096+(h+1)*128],
+                &mut eout[h*128..(h+1)*128],decay[h],beta[h],row,zero);}
+        }
+        math::delta_heads(&old,&mut actual,&conv,&mut aout,&decay,&beta,6,12,zero);
+        assert_eq!(actual,expected);assert_eq!(aout,eout);
+    }
+}
+
+#[test]
+// ------------------------=
+// FUNC: finite_simd_detects_every_nonfinite_lane_and_slice_tail
+// DESC: Verifies signed zero, subnormals, largest finite values and every exceptional lane across SIMD and chunk boundaries with four-byte alignment.
+// ------------------=
+fn finite_simd_detects_every_nonfinite_lane_and_slice_tail() {
+    for length in [0,1,3,4,15,16,17,16383,16384,16385] {
+        let mut data=vec![f32::MAX;length+1];
+        if length>0 {data[1]=f32::from_bits(1);data[length]=-0.0;}
+        assert!(math::finite(&data[1..]).is_ok());
+        for index in (0..length).filter(|i|*i<32||*i+2>=length) {
+            for bits in [0x7f800000,0xff800000,0x7fc00001,0xff800001] {
+                let old=data[index+1];data[index+1]=f32::from_bits(bits);
+                assert!(math::finite(&data[1..]).is_err());data[index+1]=old;
+            }
+        }
+    }
+}

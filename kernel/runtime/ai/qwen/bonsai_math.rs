@@ -6,6 +6,11 @@ pub(super) mod scalar_oracle;
 
 extern "C" {
     // ------------------------=
+    // FUNC: infinity_bonsai_finite
+    // DESC: Checks at most 16384 float bit patterns with native SIMD without changing values.
+    // ------------------=
+    fn infinity_bonsai_finite(values:*const f32,count:usize)->i32;
+    // ------------------------=
     // FUNC: infinity_bonsai_bf16_rows
     // DESC: Reads BF16 gate weights directly into ordered native dot products.
     // ------------------=
@@ -349,7 +354,7 @@ pub(super) fn delta_rows(
 // DESC: Rejects nonfinite intermediate results before they can become committed sequence state.
 // ------------------=
 pub(super) fn finite(x: &[f32]) -> Result<(), Error> {
-    if x.iter().all(|v| v.is_finite()) {
+    if x.chunks(16384).all(|chunk| unsafe {infinity_bonsai_finite(chunk.as_ptr(),chunk.len())!=0}) {
         Ok(())
     } else {
         Err(Error::Format)
@@ -458,4 +463,39 @@ pub(super) fn bf16_rows(t: Tensor<'_>, input: &[f32], first: usize, output: &mut
     unsafe { infinity_bonsai_bf16_rows(t.data.as_ptr().add(first * width * 2), input.as_ptr(),
         output.as_mut_ptr(), width, output.len()); }
     finite(output)
+}
+
+struct DeltaHeads {
+    old:*const f32, next:*mut f32, conv:*const f32, output:*mut f32,
+    decay:*const f32, beta:*const f32,
+    cursor:core::sync::atomic::AtomicUsize, end:usize, zero:bool,
+}
+// ------------------------=
+// FUNC: delta_head_task
+// DESC: Claims independent recurrent heads; each eight-row native call retains its original IRQ and arithmetic contract.
+// ------------------=
+unsafe extern "C" fn delta_head_task(context:*mut core::ffi::c_void) {
+    use core::sync::atomic::Ordering;
+    let job=&*(context.cast::<DeltaHeads>());
+    loop {
+        let head=job.cursor.fetch_add(1,Ordering::Relaxed);
+        if head>=job.end {break;}
+        let qk=(head%16)*128;
+        for row in (0..128).step_by(8) {
+            infinity_bonsai_delta_rows(job.old.add(head*16384),job.next.add(head*16384),
+                job.conv.add(qk),job.conv.add(2048+qk),job.conv.add(4096+head*128),
+                job.output.add(head*128),job.decay.add(head),job.beta.add(head),128,row,i32::from(job.zero));
+        }
+    }
+}
+// ------------------------=
+// FUNC: delta_heads
+// DESC: Evaluates at most 48 independent heads and joins all readers before exposing staged state or allowing cancellation.
+// ------------------=
+pub(super) fn delta_heads(old:&[f32],next:&mut[f32],conv:&[f32],output:&mut[f32],decay:&[f32],beta:&[f32],first:usize,end:usize,zero:bool) {
+    assert!(first<end&&end<=48&&old.len()>=48*16384&&next.len()>=48*16384);
+    assert!(conv.len()>=10240&&output.len()>=6144&&decay.len()>=48&&beta.len()>=48);
+    let mut job=DeltaHeads{old:old.as_ptr(),next:next.as_mut_ptr(),conv:conv.as_ptr(),output:output.as_mut_ptr(),decay:decay.as_ptr(),beta:beta.as_ptr(),cursor:core::sync::atomic::AtomicUsize::new(first),end,zero};
+    // Each atomic claim owns one disjoint head; the synchronous join bounds all raw borrows.
+    unsafe {super::super::workers::bonsai_parallel(delta_head_task,(&mut job as *mut DeltaHeads).cast());}
 }

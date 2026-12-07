@@ -894,40 +894,22 @@ impl<'a, 'b> Engine<'a, 'b> {
                 }
             }
             Phase::Delta => {
-                let base = (self.layer - self.layer / 4) * RECURRENT_LAYER + self.head * 128 * 128;
+                let base = (self.layer - self.layer / 4) * RECURRENT_LAYER;
                 let (committed, staged) = if self.bank {
                     (&*self.state1, &mut *self.state0)
                 } else { (&*self.state0, &mut *self.state1) };
-                let scratch = self.head * 128 * 128;
                 let (old, new) = if self.batch_active && self.batch_index == 1 {
-                    (&staged[base..base + 16384], &mut self.batch_state[scratch..scratch + 16384])
+                    (&staged[base..base + STATE], &mut self.batch_state[..STATE])
                 } else if self.batch_active && self.batch_index == 2 {
-                    (&self.batch_state[scratch..scratch + 16384], &mut staged[base..base + 16384])
+                    (&self.batch_state[..STATE], &mut staged[base..base + STATE])
                 } else {
-                    (&committed[base..base + 16384], &mut staged[base..base + 16384])
+                    (&committed[base..base + STATE], &mut staged[base..base + STATE])
                 };
-                let qk = (self.head % 16) * 128;
-                let v = self.head * 128;
-                math::delta_rows(
-                    old, new,
-                    &self.conv[qk..qk + 128],
-                    &self.conv[2048 + qk..2048 + qk + 128],
-                    &self.conv[4096 + v..4096 + v + 128],
-                    &mut self.attention[v..v + 128],
-                    self.alpha[self.head],
-                    self.beta[self.head],
-                    self.cursor,
-                    self.position == 0,
-                );
-                math::finite(&new[self.cursor * 128..(self.cursor + 8) * 128])?;
-                self.cursor += 8;
-                if self.cursor == 128 {
-                    self.cursor = 0;
-                    self.head += 1;
-                    if self.head == 48 {
-                        self.advance(Phase::GatedNorm);
-                    }
-                }
+                let end=48;
+                math::delta_heads(old,new,self.conv,self.attention,self.alpha,self.beta,self.head,end,self.position==0);
+                math::finite(&new[self.head*16384..end*16384])?;
+                self.head=end;
+                if end==48 {self.advance(Phase::GatedNorm);}
             }
             Phase::GatedNorm => {
                 if let Attention::Recurrent { norm, .. } = b.attention {

@@ -48,6 +48,11 @@ static CANCELLED: AtomicBool = AtomicBool::new(false);
 // Exclusive row ranges are assigned by NEXT_ROW; BSP reads only after all APs
 // publish completion. No worker retains a pointer into engine-owned output.
 static mut MATRIX_OUTPUT: [f32; BONSAI_ROWS] = [0.0; BONSAI_ROWS];
+// BSP-only Bonsai scratch; no worker or speech mailbox shares this storage.
+static mut BONSAI_ASSIST_CACHE:[f32;CACHE_FLOATS]=[0.0;CACHE_FLOATS];
+static mut BONSAI_ASSIST_REFRESH:bool=true;
+static mut BONSAI_ASSIST_INPUT_READY:bool=false;
+static mut BONSAI_ASSIST_INPUT:[f32;BONSAI_WIDTH]=[0.0;BONSAI_WIDTH];
 // Trusted native matrix codec; activation and staging buffers remain mailbox-owned.
 pub type MatrixKernel = unsafe fn(*const u8, *const f32, usize, usize, *mut f32, *mut f32, bool);
 struct Job {
@@ -383,6 +388,39 @@ pub unsafe extern "C" fn infinity_image_parallel(
         core::hint::spin_loop();
     }
     helpers
+}
+
+// ------------------------=
+// FUNC: bonsai_parallel
+// DESC: Joins one bounded Bonsai-only recurrent slice on idle APs under the existing matrix reserve policy; never changes speech or background queues.
+// ------------------=
+/// Safety: BSP-only, no pending matrix; callback units must be bounded, disjoint,
+/// allocation-free and non-nesting. All borrowed buffers live through this join.
+pub unsafe fn bonsai_parallel(task: unsafe extern "C" fn(*mut core::ffi::c_void), context:*mut core::ffi::c_void) {
+    let job=PureJob{task,context,remaining:AtomicUsize::new(0)};
+    let ready=READY.load(Ordering::Acquire);
+    let idle=SLOTS.iter().enumerate().filter(|(i,s)|ready&(1usize<<i)!=0&&s.state.load(Ordering::Acquire)==0).count();
+    let speech_active=SLOTS.iter().any(|s|s.state.load(Ordering::Acquire)==4&&s.speech.load(Ordering::Acquire));
+    let mut reserve=idle.saturating_sub(1).min(if speech_active {3}else{1});
+    let mut helpers=0;
+    if PENDING.0==0&&WAITING_BACKGROUND.is_none() {
+        for (index,slot) in SLOTS.iter().enumerate() {
+            if helpers==5 {break;}
+            if ready&(1usize<<index)==0||slot.state.load(Ordering::Acquire)!=0 {continue;}
+            if reserve>0 {reserve-=1;continue;}
+            if slot.state.compare_exchange(0,RESERVED,Ordering::AcqRel,Ordering::Acquire).is_err(){continue;}
+            (*slot.job.get()).pure=&job;job.remaining.fetch_add(1,Ordering::Relaxed);helpers+=1;
+            slot.state.store(PURE_MATH,Ordering::Release);
+            #[cfg(not(target_os="none"))] wake_host(index);
+        }
+    }
+    #[cfg(all(target_arch="aarch64",target_os="none"))]
+    if helpers>0 {core::arch::asm!("sev",options(nomem,nostack));}
+    task(context);
+    while job.remaining.load(Ordering::Acquire)!=0 {
+        #[cfg(not(target_os="none"))] std::thread::yield_now();
+        #[cfg(target_os="none")] core::hint::spin_loop();
+    }
 }
 
 // ------------------------=
@@ -746,7 +784,9 @@ pub unsafe fn rows(
 /// is trusted resident code and must use only the supplied mailbox-owned buffers.
 pub unsafe fn bonsai_rows(data: &[u8], input: &[f32], output: &mut [f32], cursor: &mut usize,
     kernel: MatrixKernel) -> Option<bool> {
-    matrix_rows(142, data, input, output, cursor, Some(kernel))
+    let result=matrix_rows(142,data,input,output,cursor,Some(kernel));
+    if result==Some(false) {bonsai_assist(data,input,input.len(),output.len(),1,kernel);}
+    result
 }
 
 // ------------------------=
@@ -763,7 +803,28 @@ pub unsafe fn bonsai_batch_rows(data: &[u8], packed: &[f32], width: usize,
         || output.len() % 3 != 0 || *cursor % 3 != 0 {
         return None;
     }
-    matrix_rows_shaped(142, data, packed, width, 3, output, cursor, Some(kernel))
+    let result=matrix_rows_shaped(142,data,packed,width,3,output,cursor,Some(kernel));
+    if result==Some(false) {bonsai_assist(data,packed,width,output.len()/3,3,kernel);}
+    result
+}
+
+// ------------------------=
+// FUNC: bonsai_assist
+// DESC: Replaces idle BSP polling with at most eight Bonsai rows under the same atomic work claims; AP/speech reservations and queue lifecycle stay unchanged.
+// ------------------=
+unsafe fn bonsai_assist(data:&[u8],input:&[f32],width:usize,rows:usize,outputs:usize,kernel:MatrixKernel) {
+    if PENDING.0==0||PENDING.2||CANCELLED.load(Ordering::Acquire) {return;}
+    let count=if outputs==3 {2}else{8};
+    if !BONSAI_ASSIST_INPUT_READY {
+        BONSAI_ASSIST_INPUT_READY=true;
+        core::ptr::copy_nonoverlapping(input.as_ptr(),(&raw mut BONSAI_ASSIST_INPUT).cast::<f32>(),input.len());
+    }
+    let at=NEXT_ROW.fetch_add(count,Ordering::Relaxed);
+    if at>=rows {return;}
+    kernel(data.as_ptr().add(at*(width/128*34)),(&raw const BONSAI_ASSIST_INPUT).cast::<f32>(),width,count.min(rows-at),
+        (&raw mut MATRIX_OUTPUT).cast::<f32>().add(at*outputs),
+        (&raw mut BONSAI_ASSIST_CACHE).cast::<f32>(),BONSAI_ASSIST_REFRESH);
+    BONSAI_ASSIST_REFRESH=false;
 }
 
 // ------------------------=
@@ -819,6 +880,7 @@ unsafe fn matrix_rows_shaped(kind: u32, data: &[u8], input: &[f32], width: usize
         if data.len() < (output.len() / outputs_per_row).checked_mul(stride)? {
             return None;
         }
+        if kind==142&&kernel.is_some() {BONSAI_ASSIST_REFRESH=true;BONSAI_ASSIST_INPUT_READY=false;}
         NEXT_ROW.store(*cursor / outputs_per_row, Ordering::Relaxed);
         CANCELLED.store(false, Ordering::Release);
         let idle = SLOTS
