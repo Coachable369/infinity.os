@@ -47,3 +47,7 @@ Disk-only installed Bonsai run passed (`20261207T063349935870Z-57341.json`, `bui
 The reviewed native screenshot is `builds/validation/bonsai-installed/usability-dec07/node-1/native-benchmark-sustained-editor.png`. Existing controls and card geometry are preserved; new progress copy fits the actual 1024px layout. This run does not establish complete generated-application correctness, x86 runtime parity or voice audibility.
 
 Outstanding: substantial Bonsai decode acceleration requires further measured inference work; GPU compute is not implemented. Animal-rider image fidelity failed all three native diagnostics and the host reference; no failed prompt rewrite is shipped. Main speech output integration is implemented and its state/ownership tested, but live audible playback remains unverified in this no-audio private fixture.
+
+## ARM delivery
+
+ARM-only incremental build-only packaging passed: `builds/manifests/20261207T063931510471Z-57622.json`, source `74f30fc6663b70234f117909ae9af2eb453e61ca`. Canonical artifact: `/opt/codebase/infinity.os/builds/InfinityOS-aarch64.iso`, 23,555,622,912 bytes. Release tests/checksums and x86 packaging were skipped per the existing user constraint. This is an updated incremental installer, not a fresh/full release or proof that the user's existing VM was upgraded. Focused checks and private installed coding evidence are listed above. Unrelated Studio and audio edits remain uncommitted and unchanged by this task.
