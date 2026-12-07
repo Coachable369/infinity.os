@@ -13,6 +13,16 @@ use core::fmt::Write;
 
 pub const SLOTS: usize = 4;
 const RETENTION: u64 = 600_000_000_000;
+// ------------------------=
+// FUNC: image_phase_rank
+// DESC: Orders worker stages so delayed observations cannot regress a node's displayed progress.
+// ------------------=
+fn image_phase_rank(phase:super::image_service::Phase)->u8 {
+    use super::image_service::Phase;
+    match phase {Phase::Queued=>0,Phase::Loading=>1,Phase::Encoding=>2,Phase::Denoising=>3,
+        Phase::Decoding=>4,Phase::Saving=>5,Phase::Cancelling=>6,
+        Phase::Complete|Phase::Cancelled|Phase::Failed=>7}
+}
 #[derive(Clone, Copy)]
 enum SoftwarePlan {
     Queued(RequestOrigin),
@@ -24,6 +34,8 @@ struct Job {
     image_authorized: bool,
     image_deadline: Option<u64>,
     image_job: Option<(super::image_service::Actor,u64)>,
+    image_correlation: Option<u64>,
+    image_snapshot: Option<super::image_service::Snapshot>,
     id: u64,
     handle: Option<ContextHandle>,
     engine: Option<usize>,
@@ -48,6 +60,8 @@ impl Job {
             image_authorized: false,
             image_deadline: None,
             image_job: None,
+            image_correlation: None,
+            image_snapshot: None,
             id: 0,
             handle: None,
             engine: None,
@@ -223,6 +237,40 @@ impl AiRuntime {
     }
 
     // ------------------------=
+    // FUNC: child_image_snapshot
+    // DESC: Retains the newest child image receipt for its authenticated owner even after the engine accepts another job.
+    // ------------------=
+    pub fn child_image_snapshot(&self)->Option<super::image_service::Snapshot> {
+        if !self.chat.enabled() {return None;}
+        self.children.jobs.iter().filter_map(|job|job.image_snapshot
+            .filter(|snapshot|snapshot.actor.owner==self.chat_owner && snapshot.actor.session==self.hermes_session)
+            .map(|snapshot|(job.id,snapshot))).max_by_key(|(id,_)|*id).map(|(_,snapshot)|snapshot)
+    }
+
+    // ------------------------=
+    // FUNC: publish_image_child_progress
+    // DESC: Associates the node's actual image status with one stable parent transcript entry.
+    // ------------------=
+    fn publish_image_child_progress(&mut self,index:usize)->bool {
+        let job=&self.children.jobs[index];
+        let mut bytes=[0;384];let mut message=super::ProgressMessage{bytes:&mut bytes,length:0};
+        let _=write!(message,"Node {}: ",job.id);
+        let text=&job.result[..job.result_len];
+        let n=text.len().min(message.bytes.len().saturating_sub(message.length));
+        message.bytes[message.length..message.length+n].copy_from_slice(&text[..n]);message.length+=n;
+        self.chat.child_progress(job.id,&message.bytes[..message.length])
+    }
+
+    // ------------------------=
+    // FUNC: publish_image_child_waiting
+    // DESC: Publishes the admitted image node's waiting state without claiming that model inference has begun.
+    // ------------------=
+    pub(super) fn publish_image_child_waiting(&mut self,id:u64)->bool {
+        self.children.jobs.iter().position(|job|job.id==id && job.image_correlation.is_some())
+            .is_some_and(|index|self.publish_image_child_progress(index))
+    }
+
+    // ------------------------=
     // FUNC: submit_child
     // DESC: Admits a background request before foreground busy checks and preserves the foreground turn.
     // ------------------=
@@ -255,13 +303,16 @@ impl AiRuntime {
             self.chat.clear_input();
         }
         let mut message = [0; 160];
+        let image_id=result.as_ref().ok().copied().filter(|id|self.children.jobs.iter()
+            .any(|job|job.id==*id && job.image_correlation.is_some()));
         let receipt = match result {
             Ok(id) => {
                 let mut msg = super::ProgressMessage {
                     bytes: &mut message,
                     length: 0,
                 };
-                let _ = write!(msg, "Agent {} started.", id);
+                let _ = if image_id.is_some() {write!(msg,"Node {}: Waiting for image generation.",id)}
+                    else {write!(msg, "Agent {} started.", id)};
                 let n = msg.length;
                 &message[..n]
             }
@@ -269,6 +320,8 @@ impl AiRuntime {
         };
         if spoken {
             self.chat.publish_native_completion(receipt, true);
+        } else if let Some(id)=image_id {
+            self.publish_image_child_waiting(id);
         } else {
             self.chat.agent_notice(receipt);
         }
@@ -413,6 +466,11 @@ impl AiRuntime {
         job.prompt[..task.len()].copy_from_slice(task);
         job.prompt_len = task.len();
         job.image_request=image_request;
+        job.image_correlation=image_request.map(|request|request.correlation);
+        if image_request.is_some() {
+            let waiting=b"Waiting for image generation.";
+            job.result[..waiting.len()].copy_from_slice(waiting);job.result_len=waiting.len();
+        }
         if create {
             job.software = Some(SoftwarePlan::Queued(origin));
         } else if let Some(command) = command {
@@ -440,6 +498,11 @@ impl AiRuntime {
         job.result_len = result.len().min(job.result.len());
         job.result[..job.result_len].copy_from_slice(&result[..job.result_len]);
         job.expires = Some(now.saturating_add(RETENTION));
+        if let Some(snapshot)=job.image_snapshot.as_mut().filter(|snapshot|snapshot.phase.active()) {
+            snapshot.phase=super::image_service::Phase::Failed;
+            snapshot.error=Some(snapshot.error.unwrap_or(super::image_service::Error::Engine));
+            snapshot.artifact=None;
+        }
         let mut msg = super::ProgressMessage {
             bytes: &mut [0; 160],
             length: 0,
@@ -450,7 +513,8 @@ impl AiRuntime {
             job.id,
             if success { "completed" } else { "failed" }
         );
-        self.chat.agent_notice(&msg.bytes[..msg.length]);
+        if job.image_correlation.is_some() {self.publish_image_child_progress(i);}
+        else {self.chat.agent_notice(&msg.bytes[..msg.length]);}
         self.children.release(i);
     }
     // ------------------------=
@@ -503,6 +567,9 @@ impl AiRuntime {
                 if matches!(job.software, Some(SoftwarePlan::Executing(id)) if self.intelligence_goal == Some(id)) {
                     self.interrupt_active_intelligence();
                 }
+                if let Some(snapshot)=self.children.jobs[i].image_snapshot.as_mut() {
+                    snapshot.phase=super::image_service::Phase::Cancelled;snapshot.artifact=None;
+                }
                 self.finish_child(i, false, Some(b"The process was stopped."), now);
                 return (true, None);
             }
@@ -511,21 +578,16 @@ impl AiRuntime {
             job.image_deadline=Some(now.saturating_add(1_800_000_000_000));
         }
         if job.image_deadline.is_some_and(|end|now>=end) {
+            if let Some(snapshot)=job.image_snapshot.as_mut() {
+                snapshot.phase=super::image_service::Phase::Failed;
+                snapshot.error=Some(super::image_service::Error::Deadline);snapshot.artifact=None;
+            }
             self.finish_child(i,false,Some(b"The image request reached its deadline. Please retry."),now);return (true,None);
         }
         if let Some((actor,id))=job.image_job {
+            let child_id=job.id;
             match super::image_service::status(actor) {
-                Ok(snapshot) if snapshot.id==id => {
-                    let mut message=[0;256];
-                    let length=crate::ui::image_generation::message(crate::ui::image_generation::View{
-                        actor,job:Some(snapshot),error:None,visible:true},&mut message);
-                    if snapshot.phase.active() {
-                        let changed=job.result[..job.result_len]!=message[..length];
-                        job.result[..length].copy_from_slice(&message[..length]);job.result_len=length;
-                        return (changed,None);
-                    }
-                    self.finish_child(i,snapshot.phase==super::image_service::Phase::Complete,Some(&message[..length]),now);
-                }
+                Ok(snapshot) if snapshot.id==id => return (self.update_child_image_snapshot(i,child_id,snapshot,now)||changed,None),
                 _=>self.finish_child(i,false,Some(b"The image job is no longer available."),now),
             }
             return (true,None);
@@ -712,6 +774,43 @@ impl AiRuntime {
             Err(error)=>self.finish_child(slot,false,Some(crate::ui::image_generation::error_text(error)),now),
         }
     }
+
+    // ------------------------=
+    // FUNC: update_child_image_snapshot
+    // DESC: Accepts only monotonic progress for the exact authorized child job and retains its committed artifact through release.
+    // ------------------=
+    fn update_child_image_snapshot(&mut self,slot:usize,id:u64,snapshot:super::image_service::Snapshot,now:u64)->bool {
+        use super::image_service::{Origin,Phase};
+        let Some(job)=self.children.jobs.get_mut(slot).filter(|job|job.id==id && job.handle.is_some()) else{return false;};
+        if !self.chat.enabled() || snapshot.actor.owner!=self.chat_owner || snapshot.actor.session!=self.hermes_session
+            || job.image_job!=Some((snapshot.actor,snapshot.id)) || job.image_correlation!=Some(snapshot.correlation)
+            || snapshot.origin!=Origin::Agent || (snapshot.phase==Phase::Complete)!=snapshot.artifact.is_some() {return false;}
+        if let Some(previous)=job.image_snapshot {
+            if previous==snapshot || image_phase_rank(snapshot.phase)<image_phase_rank(previous.phase)
+                || previous.phase==Phase::Denoising && snapshot.phase==Phase::Denoising && snapshot.step<previous.step
+                || previous.phase==Phase::Cancelling && !matches!(snapshot.phase,Phase::Cancelling|Phase::Cancelled|Phase::Failed) {return false;}
+        }
+        job.image_snapshot=Some(snapshot);
+        let mut message=[0;256];
+        let length=crate::ui::image_generation::message(crate::ui::image_generation::View{
+            actor:snapshot.actor,job:Some(snapshot),error:None,visible:true},&mut message);
+        if snapshot.phase.active() {
+            job.result[..length].copy_from_slice(&message[..length]);job.result_len=length;
+            self.publish_image_child_progress(slot);
+        } else {
+            self.finish_child(slot,snapshot.phase==Phase::Complete,Some(&message[..length]),now);
+        }
+        true
+    }
+
+    // ------------------------=
+    // FUNC: acceptance_child_image_snapshot
+    // DESC: Lets the host harness feed typed native-worker observations through the production child receipt boundary.
+    // ------------------=
+    #[cfg(not(target_os="none"))]
+    pub fn acceptance_child_image_snapshot(&mut self,slot:usize,id:u64,snapshot:super::image_service::Snapshot,now:u64)->bool {
+        self.update_child_image_snapshot(slot,id,snapshot,now)
+    }
     // ------------------------=
     // FUNC: child_action_result
     // DESC: Associates the actual desktop dispatch outcome with its original still-live child.
@@ -746,6 +845,9 @@ impl AiRuntime {
     // ------------------=
     pub fn inspect_child(&mut self, i: usize) {
         let job = &self.children.jobs[i];
+        if job.id!=0 && job.image_correlation.is_some() {
+            self.publish_image_child_progress(i);self.children.menu=None;return;
+        }
         if job.id != 0 {
             self.chat.agent_notice(&job.prompt[..job.prompt_len]);
             self.chat.agent_notice(if job.handle.is_some() && job.result_len == 0 {

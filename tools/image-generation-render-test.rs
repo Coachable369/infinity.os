@@ -51,19 +51,54 @@ pub fn verify() {
             pixels.copy_from_slice(&baseline);let mut job=job(phase);job.error=error;
             let view=if capacity_only {image::View{actor:job.actor,job:None,error,visible:true}}
                 else {image::View{actor:job.actor,job:Some(job),error:None,visible:true}};
-            image::publish(view);image::set_focus(if view.primary().is_some(){7}else{8});d.ai_widget_image_result(viewport,scale);
+            image::publish(view);let card=image::Geometry::for_view(viewport,scale,view);
+            if let Some(artifact)=view.artifact(){load_inline_fixture(view.actor,artifact);}
+            image::set_focus(if view.primary().is_some(){7}else{8});d.ai_widget_image_result(viewport,scale);
             assert_ne!(pixels,baseline);
             for (index,(&old,&new)) in baseline.iter().zip(&pixels).enumerate() {
                 if old!=new {assert!(card.card.contains(Point{x:(index%width)as i32,y:(index/width)as i32}));}
             }
-            let mut text=[0;256];let length=image::message(view,&mut text);let (_,lines)=d.ai_widget_notice_wrap(&text[..length],card.message.width as usize,scale);
+            let mut text=[0;256];let length=image::card_message(view,card,&mut text);let (_,lines)=d.ai_widget_notice_wrap(&text[..length],card.message.width as usize,scale);
             assert!(lines*20*scale<=card.message.height as usize,"image status needs more room at {width}: {lines} lines");
+            assert_eq!(card.hit(view,Point{x:card.dismiss.x+1,y:card.dismiss.y+1}),Some(image::Action::Dismiss));
+            if view.artifact().is_some(){
+                assert_eq!(card.hit(view,Point{x:card.primary.x+1,y:card.primary.y+1}),Some(image::Action::Open));
+                assert!(card.image.height>=32*scale as u32);
+                assert!(!card.image.intersects(card.primary));assert!(!card.image.intersects(card.dismiss));
+                assert!(d.app_text_width(if card.compact{image::COMPACT_TITLE}else{image::TITLE},true,scale)<=card.title.width as usize);
+                for r in [card.title,card.message,card.image,card.primary,card.dismiss]{assert_eq!(r.intersection(card.card),r);}
+                println!("image card {width}x{height}: viewport {}x{}, image {}x{}, scale {scale}",viewport.width,viewport.height,card.image.width,card.image.height);
+                let painted=pixels.clone();image::preview::clear();
+                // Compare two complete compositions over the same retained backdrop;
+                // painting antialiased card edges twice would test an invalid frame.
+                pixels.copy_from_slice(&baseline);d.ai_widget_image_result(viewport,scale);
+                let mut changed=0;
+                for (index,(&before,&after)) in painted.iter().zip(&pixels).enumerate(){
+                    if before!=after{assert!(card.image.contains(Point{x:(index%width)as i32,y:(index/width)as i32}));changed+=1;}
+                }
+                assert!(changed>256);pixels.copy_from_slice(&painted);
+            }
             write_frame(&format!("widget-{width}-{name}"),&pixels,width,height);
         }
         image::clear();pixels.copy_from_slice(&baseline);d.ai_widget_image_result(viewport,scale);assert_eq!(pixels,baseline);
         if width==1024&&!errors_only&&!capacity_only {verify_preview(&mut d,&mut pixels,width,height);}
     }
     image::clear();
+}
+// ------------------------=
+// FUNC: load_inline_fixture
+// DESC: Uses the packaged wallpaper as an explicit renderer fixture, never as evidence of model generation quality.
+// ------------------=
+fn load_inline_fixture(actor:Actor,artifact:Artifact) {
+    let source=crate::ui::bitmap::RuntimeBitmap::parse(include_bytes!("../assets/desktop/infinity-shell-wallpaper-v3.bmp")).unwrap();
+    let width=artifact.width as usize;let height=artifact.height as usize;let mut rgb=vec![0;width*height*3];
+    for y in 0..height{for x in 0..width{
+        let p=source.rgba(x*source.width()/width,y*source.height()/height).unwrap();
+        rgb[(y*width+x)*3..(y*width+x)*3+3].copy_from_slice(&p[..3]);
+    }}
+    let mut encoded=vec![0;image_service::encoding::MAX_ENCODED_BYTES];
+    let n=encode_bmp(Image{width:artifact.width,height:artifact.height,bytes:&rgb},&mut encoded).unwrap();
+    image::preview::load(actor,artifact,|out|{out[..n].copy_from_slice(&encoded[..n]);Some(n)},|_,_|false).unwrap();
 }
 // ------------------------=
 // FUNC: verify_preview

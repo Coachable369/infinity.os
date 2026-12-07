@@ -245,9 +245,8 @@ impl AiRuntime {
         let Some(ticket)=ticket else{return false;};
         if ticket.request.surface==Surface::Widget {
             return match self.start_image_child(ticket.request,kit::RequestOrigin::DesktopChat) {
-                Ok(id)=>{let mut bytes=[0;160];let mut message=super::ProgressMessage{bytes:&mut bytes,length:0};
-                    use core::fmt::Write;let _=write!(message,"Image agent {} started. You can continue chatting.",id);
-                    let n=message.length;self.chat.publish_native_completion(&bytes[..n],true);true},
+                Ok(id)=>{self.chat.publish_native_completion(b"",true);
+                    self.publish_image_child_waiting(id);true},
                 Err(reason)=>{self.chat.publish_native_completion(reason,true);false},
             };
         }

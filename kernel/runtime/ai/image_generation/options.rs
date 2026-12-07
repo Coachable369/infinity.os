@@ -4,12 +4,12 @@ use crate::runtime::ai::image_service::Format;
 pub struct Options<'a> {pub size:u32,pub format:Format,pub prompt:&'a[u8]}
 // ------------------------=
 // FUNC: resolve
-// DESC: Defaults to 512-pixel PNG, consumes explicit bounded CLI options or natural suffixes, and preserves subject bytes.
+// DESC: Defaults to model-native 1024-pixel PNG, retains explicit 512-pixel drafts, and preserves subject bytes.
 // ------------------=
 pub fn resolve(input:&[u8])->Result<Options<'_>,()> {
     let input=input.trim_ascii();
     if input.is_empty()||input.len()>4096 {return Err(());}
-    let mut prompt=input;let mut size=512;let mut format=Format::Png;
+    let mut prompt=input;let mut size=1024;let mut format=Format::Png;
     let mut explicit_size=false;let mut explicit_format=false;
     while prompt.starts_with(b"--") {
         let (is_size,rest)=if let Some(rest)=prompt.strip_prefix(b"--size ").or_else(||prompt.strip_prefix(b"--size=")) {(true,rest)}
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn sizes_preserve_subject_and_reject_invalid_options() {
         for input in [b"A cat riding a horse.".as_slice(),b"An image of 1024 cats",b"A high mountain"] {
-            assert_eq!(resolve(input),Ok(Options{format:Format::Png,size:512,prompt:input}));
+            assert_eq!(resolve(input),Ok(Options{format:Format::Png,size:1024,prompt:input}));
         }
         for input in [b"cat at full resolution".as_slice(),b"cat IN FULL RESOLUTION!",b"cat at high resolution",b"cat at 1024x1024",b"--size 1024 cat",b"--size=1024 cat"] {
             assert_eq!(resolve(input),Ok(Options{format:Format::Png,size:1024,prompt:b"cat"}));
@@ -83,7 +83,8 @@ mod tests {
         for input in [b"--format bmp --size 1024 cat".as_slice(),b"--size=1024 --format=BMP cat",b"cat at full resolution as BMP",b"cat as BMP at full resolution"] {
             assert_eq!(resolve(input),Ok(Options{size:1024,format:Format::Bmp,prompt:b"cat"}));
         }
-        assert_eq!(resolve(b"cat in PNG format!"),Ok(Options{size:512,format:Format::Png,prompt:b"cat"}));
+        assert_eq!(resolve(b"cat in PNG format!"),Ok(Options{size:1024,format:Format::Png,prompt:b"cat"}));
+        assert_eq!(resolve(b"--size 512 cat as BMP"),Ok(Options{size:512,format:Format::Bmp,prompt:b"cat"}));
         for input in [b"--format jpg cat".as_slice(),b"--format png",b"--format png cat as BMP",b"--format png --format bmp cat"] {assert!(resolve(input).is_err());}
     }
 

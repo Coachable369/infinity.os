@@ -19,7 +19,29 @@ CPUs on QEMU and ordinary targets, nine on ARM VirtualBox. The compact card
 retains that distinction and directs the user to add CPUs and restart.
 
 The active card offers Cancel and Dismiss. Dismiss hides the card without
-cancelling work. A committed image offers Open image and Dismiss; opening uses
+cancelling work. Background nodes keep a single phase-updated entry in the
+conversation rather than covering it with an active card. A committed image
+automatically uses the authored transcript viewport for its result card. The
+existing title and a one-line Documents receipt sit above an aspect-fit image;
+Open image and Dismiss remain anchored below it. All image pixels stay inside
+the transcript and leave the model picker, composer and voice controls intact.
+The completed card uses the existing compact 8px inset, 24px title, 20px receipt,
+8px gaps and 32px action buttons. Its image shrinks with the available height,
+preserves aspect ratio and never crops or stretches the generated result.
+Below 200 logical pixels of transcript height, the completion card reflows to
+two columns: the image occupies the left content region, and the same 32px Open
+and Dismiss buttons stack on the right with an 8px gap. Its 24px top row keeps
+the SDXL-Lightning title and a short Saved indicator; the full Documents receipt
+remains in the node's conversation entry. This avoids reducing a completed image
+to a sliver on compact displays. Labels and controls retain their native scale.
+
+PNG and BMP decode once after durable storage ownership/object/version checks,
+outside the paint loop, into a maximum 512px RGBA thumbnail. Source dimensions
+are bounded to 1024px. The private cache belongs to the exact owner, session,
+object and version; scratch bytes erase after decode and cached pixels erase on
+result replacement or logout. Dismissing preserves the same owned result for
+reopening. Invalid/changed files show a recoverable preview failure, never the
+previous image. Open image uses
 the existing session-owned read-only preview and rechecks file ownership.
 Terminal notices remain in the assistant timeline. Ctrl+I focuses the image
 actions; Tab then moves between them, Enter activates,

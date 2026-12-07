@@ -3,6 +3,7 @@
 #[path="../kernel/runtime/ai/image_service.rs"] pub mod image_service;
 #[path="../kernel/ui/geometry.rs"] pub mod geometry;
 #[path="../kernel/ui/bitmap.rs"] pub mod bitmap;
+#[path="../kernel/ui/preview_png.rs"] pub mod preview_png;
 #[path="../kernel/ui/image_generation.rs"] pub mod image_generation;
 mod runtime {pub mod ai {pub use crate::image_service;}}
 use image_service::*;

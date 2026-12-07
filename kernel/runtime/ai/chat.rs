@@ -47,6 +47,7 @@ pub enum ChatRole {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChatMessage {
     pub role: ChatRole,
+    child_progress: Option<u64>,
     bytes: [u8; CHAT_TEXT_CAPACITY],
     length: u16,
 }
@@ -59,6 +60,7 @@ impl ChatMessage {
     pub fn new(role: ChatRole, text: &[u8]) -> Self {
         let mut message = Self {
             role,
+            child_progress: None,
             bytes: [0; CHAT_TEXT_CAPACITY],
             length: 0,
         };
@@ -75,6 +77,12 @@ impl ChatMessage {
     pub fn text(&self) -> &[u8] {
         &self.bytes[..self.length as usize]
     }
+
+    // ------------------------=
+    // FUNC: child_progress_id
+    // DESC: Exposes native child identity independently of rendered status wording.
+    // ------------------=
+    pub const fn child_progress_id(&self) -> Option<u64> { self.child_progress }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -357,6 +365,28 @@ impl ChatRuntime {
         self.push(ChatMessage::new(ChatRole::Agent,text));
         if streaming && self.count>=2 {self.messages.swap(self.count-2,self.count-1);}
         self.scroll_timeline_to_end();
+    }
+
+    // ------------------------=
+    // FUNC: child_progress
+    // DESC: Updates one native child receipt without appending duplicate phases or replacing the foreground assistant response.
+    // ------------------=
+    pub fn child_progress(&mut self, id:u64, text:&[u8])->bool {
+        if id==0 {return false;}
+        let mut message=ChatMessage::new(ChatRole::Agent,text);
+        message.child_progress=Some(id);
+        if let Some(existing)=self.messages[..self.count].iter_mut().flatten()
+            .find(|entry|entry.child_progress==Some(id)) {
+            if *existing==message {return false;}
+            *existing=message;
+            return true;
+        }
+        let streaming=self.generation_state==GenerationState::Running && self.count>0
+            && self.messages[self.count-1].is_some_and(|entry|entry.role==ChatRole::Assistant);
+        self.push(message);
+        if streaming && self.count>=2 {self.messages.swap(self.count-2,self.count-1);}
+        self.scroll_timeline_to_end();
+        true
     }
     // ------------------------=
     // FUNC: update_native_response

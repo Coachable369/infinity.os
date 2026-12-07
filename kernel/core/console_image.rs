@@ -9,6 +9,7 @@ struct Delivery {actor:service::Actor,id:u64,terminal:bool,last:Option<service::
 static mut DELIVERY:Option<Delivery>=None;
 static mut FAILED_VOICE_TURN:Option<(service::Actor,u64)>=None;
 static mut PENDING_ROUTE:Option<routing::Route>=None;
+static mut CHILD_IMAGE_DELIVERY:routing::ChildDelivery=routing::ChildDelivery::new();
 
 impl ConsoleRuntime {
     // ------------------------=
@@ -37,7 +38,8 @@ impl ConsoleRuntime {
             else if let Some(rest)=input.strip_prefix(b"image ").or_else(||input.strip_prefix(b"ai image ")) {rest.trim_ascii()}
             else {return false;};
         if rest==b"help" {
-            self.output.write_line(b"image PROMPT       Generate a local 512x512 PNG in Documents.");
+            self.output.write_line(b"image PROMPT       Generate a local 1024x1024 PNG in Documents.");
+            self.output.write_line(b"image --size 512 PROMPT   Generate a faster 512x512 draft.");
             self.output.write_line(b"image --size 1024 PROMPT  Generate a full-resolution image.");
             self.output.write_line(b"image --format bmp PROMPT  Save BMP instead of PNG.");
             self.output.write_line(b"image status       Show actual progress or the saved image path.");
@@ -173,14 +175,16 @@ impl ConsoleRuntime {
     // ------------------=
     pub(super) fn poll_image_result(&mut self)->bool {
         self.synchronize_image_view();
-        let Some(mut delivery)=(unsafe{DELIVERY}) else{return false;};
-        if delivery.actor!=self.image_actor()||delivery.done{return false;}
-        let Ok(job)=service::status(delivery.actor) else{return false;};
-        if job.id!=delivery.id||delivery.last==Some(job){return false;}
+        let child_changed=self.poll_child_image_result();
+        let Some(mut delivery)=(unsafe{DELIVERY}) else{return child_changed;};
+        if delivery.actor!=self.image_actor()||delivery.done{return child_changed;}
+        let Ok(job)=service::status(delivery.actor) else{return child_changed;};
+        if job.id!=delivery.id||delivery.last==Some(job){return child_changed;}
         delivery.last=Some(job);
         if job.origin==service::Origin::Widget {
             let view=image::current();let visible=if view.job.is_some_and(|old|old.id==job.id){view.visible}else{true};
             image::publish(View{actor:job.actor,job:Some(job),error:None,visible});
+            if job.phase==service::Phase::Complete {self.prepare_image_thumbnail();}
         }
         if !job.phase.active() {
             if job.origin==service::Origin::Console {
@@ -195,6 +199,56 @@ impl ConsoleRuntime {
         unsafe{DELIVERY=Some(delivery);}true
     }
     // ------------------------=
+    // FUNC: poll_child_image_result
+    // DESC: Delivers the node's retained committed image once without replacing foreground chat or reopening a dismissed result.
+    // ------------------=
+    fn poll_child_image_result(&mut self)->bool {
+        if !self.workplace_authorized(false)||!self.ai_chat_allowed(){return false;}
+        let snapshot=crate::runtime::ai::with_ai_runtime(|ai|ai.child_image_snapshot());
+        let Some(job)=(unsafe{(&mut *(&raw mut CHILD_IMAGE_DELIVERY)).observe(self.image_actor(),true,snapshot)}) else{return false;};
+        let view=image::current();
+        if job.phase==service::Phase::Complete&&job.artifact.is_some() {
+            let visible=if view.job.is_some_and(|old|old.id==job.id){view.visible}else{true};
+            image::publish(View{actor:job.actor,job:Some(job),error:None,visible});
+            self.prepare_image_thumbnail();
+        } else if view.job.is_some_and(|old|old.origin==service::Origin::Agent&&old.id!=job.id) {
+            image::clear();
+        }
+        true
+    }
+    // ------------------------=
+    // FUNC: image_artifact_readable
+    // DESC: Rechecks the exact Personal Space object and immutable version before exposing saved image bytes.
+    // ------------------=
+    fn image_artifact_readable(&self,actor:service::Actor,artifact:service::Artifact)->Option<usize> {
+        if actor!=self.image_actor()||!self.workplace_authorized(false)||!self.ai_chat_allowed(){return None;}
+        let (metadata,_)=crate::storage::object_inspect_path(artifact.path()).ok()?;
+        (metadata.owner.0==actor.owner&&metadata.space==crate::storage::object::Space::Personal
+            &&metadata.object.id.0==artifact.object&&metadata.current_version==artifact.version)
+            .then_some(metadata.logical_size as usize)
+    }
+    // ------------------------=
+    // FUNC: prepare_image_thumbnail
+    // DESC: Reads and decodes a committed owned image once outside painting while preserving the independent file-preview window.
+    // ------------------=
+    fn prepare_image_thumbnail(&self) {
+        let view=image::current();let Some(artifact)=view.artifact() else{return;};
+        if !image::preview::needs_load(view.actor,artifact){return;}
+        let result=image::preview::load(view.actor,artifact,|out|{
+            let length=self.image_artifact_readable(view.actor,artifact)?;
+            if length>out.len(){return None;}
+            let (object,read)=crate::storage::object_read_path(artifact.path(),Some(artifact.version),out).ok()?;
+            if object.0!=artifact.object||read!=length
+                ||self.image_artifact_readable(view.actor,artifact)!=Some(length){return None;}
+            Some(read)
+        },|input,output|{
+            let mut inflater=miniz_oxide::inflate::core::DecompressorOxide::new();
+            let (status,read,written)=miniz_oxide::inflate::core::decompress(&mut inflater,input,output,0,5);
+            status==miniz_oxide::inflate::TINFLStatus::Done&&read==input.len()&&written==output.len()
+        });
+        if result.is_ok()&&self.image_artifact_readable(view.actor,artifact).is_none(){image::preview::clear();}
+    }
+    // ------------------------=
     // FUNC: synchronize_image_view
     // DESC: Clears result paths and keyboard presentation immediately when the owning session becomes inaccessible.
     // ------------------=
@@ -205,6 +259,7 @@ impl ConsoleRuntime {
         unsafe{if !allowed||DELIVERY.is_some_and(|delivery|delivery.actor!=self.image_actor()){DELIVERY=None;}}
         unsafe{if !allowed||PENDING_ROUTE.is_some_and(|route|route.actor!=self.image_actor()){PENDING_ROUTE=None;}}
         unsafe{if !allowed||FAILED_VOICE_TURN.is_some_and(|(actor,_)|actor!=self.image_actor()){FAILED_VOICE_TURN=None;}}
+        unsafe{(&mut *(&raw mut CHILD_IMAGE_DELIVERY)).synchronize(self.image_actor(),allowed);}
         image::set_focus(self.ai_chat_focus as u8);
     }
     // ------------------------=
@@ -273,7 +328,7 @@ impl ConsoleRuntime {
         let minimized=crate::runtime::ai::with_ai_runtime(|ai|ai.chat.minimized()||!ai.chat.enabled());
         if minimized||crate::ui::desktop_widgets::current().visible&2==0{return false;}
         let layout=SystemLayout::new(self.system.framebuffer_width,self.system.framebuffer_height);
-        let geometry=image::Geometry::new(layout.ai_chat_geometry(false).transcript_viewport(layout.scale()),layout.scale());
+        let geometry=image::Geometry::for_view(layout.ai_chat_geometry(false).transcript_viewport(layout.scale()),layout.scale(),view);
         let point=crate::ui::geometry::Point{x:self.pointer_x*self.system.framebuffer_width as i32/1000,
             y:self.pointer_y*self.system.framebuffer_height as i32/1000};
         if !geometry.card.contains(point){return false;}

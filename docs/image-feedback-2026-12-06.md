@@ -1,0 +1,68 @@
+# Image node progress and inline results — December 6, 2026
+
+## Acceptance checklist
+
+- Keep background image generation on the existing authorized node lifecycle.
+- Update one node-specific conversation entry with actual stage and step counters.
+- Retain the committed image artifact and display it inside the AI widget.
+- Preserve concurrent conversation, drafts, saved output and owner/session boundaries.
+- Use the user-selected 1024px default while retaining explicit 512px drafts.
+- Verify behavior, production-rendered pixels and a private installed guest separately.
+- Deliver only an updated ARM installer with the requested build-only settings.
+
+## Root cause and implementation
+
+The node already received real worker progress, but stored it only in its hover
+history. The parent conversation retained a generic startup acknowledgement.
+Completion discarded the node's typed artifact, and the widget delivery path
+excluded Agent-origin jobs. The old image-result card had no inline image region.
+
+Image nodes now update a stable keyed conversation entry. Actual loading,
+description encoding, denoising steps, pixel rendering and saving states replace
+that entry. Identical snapshots and repeated node inspections do not append more
+messages. A new entry follows the conversation end; subsequent progress updates
+preserve the user's reading position. The foreground response and composer remain
+independent. Voice acknowledgements retain the existing speech handoff lifecycle.
+
+The node retains its immutable artifact after process release. The widget receives
+that owned result once and displays an aspect-fit image using the existing kit
+card, controls and read-only preview recipe. Open image opens the full saved file;
+Dismiss leaves the file intact. Compact cards place the image beside the actions.
+PNG/BMP decoding occurs once outside painting into a bounded thumbnail cache.
+Permission, account, session, object and version are checked before and after
+reading. Cross-session content and stale receipts are rejected; private pixels
+are erased when their identity changes. The independent file-preview window is
+not used as scratch storage.
+
+No new model, artwork, framework or audio-pipeline change is included. Subject
+quality and the approved resolution change are recorded separately in
+[the fidelity report](image-fidelity-2026-12-06.md).
+
+## Evidence and open work
+
+- Initial runtime contract passed: `builds/manifests/20261207T022208087778Z-44658.json`.
+- Initial combined behavioral checks passed:
+  `builds/manifests/20261207T022415586750Z-45146.json` (node phases, duplicate
+  suppression, concurrency, receipt routing, PNG/BMP pixels, cache isolation,
+  service lifecycle and semantic image intent).
+- Final behavioral checks, including new-entry scrolling and preserving position
+  during subsequent updates, passed:
+  `builds/manifests/20261207T023621547041Z-46323.json`.
+- The first painter check exposed an insufficient image area in the smallest
+  authored transcript. The compact layout was corrected. A subsequent harness
+  correction restored the same backdrop before each complete composition rather
+  than painting antialiased edges twice. Strict pixel-region assertions remain.
+- Final production painter passed:
+  `builds/manifests/20261207T024027397321Z-47049.json`. Native complete-state images
+  at 1024x768, 1920x1080 and 2560x1600 were visually reviewed. Previews and controls
+  fit; changed pixels stay inside the card, and adding/removing image pixels
+  changes only the image region. Header and composer remain unchanged.
+  Captures: `builds/validation/image-generation/widget-{1024,1920,2560}-complete.png`.
+  The preview fixture is packaged wallpaper, not a model-generated image.
+- Private installed interaction and ARM installer packaging remain pending.
+  Existing media must not be presented as containing these changes.
+
+One native quality run was interrupted while another authorized chat
+saved the user's running VM, to avoid competing for host memory. This interruption
+is not a model-quality result or a usable performance measurement. The subsequent
+completed run and its actual subject limitations are in the fidelity report.

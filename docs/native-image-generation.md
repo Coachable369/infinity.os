@@ -121,7 +121,7 @@ only in validation evidence, outside production source.
 
 ## Interactive output size (December 6, 2026)
 
-Desktop image agents and Console image commands default to 512x512. For full resolution, say “Create an image of a cat riding a horse at full resolution” or run `image --size 1024 a cat riding a horse`. `--size 512` explicitly selects the default. Both sizes use the same local SDXL four-step engine and save to Documents; 1024x1024 requires more time and working memory. Direct ImageKit/service requests keep their explicitly supplied dimensions.
+Desktop image agents and Console image commands default to 1024x1024, the model's native generation size. The user selected this quality default after 512x512 output failed to preserve the requested subject. For a faster 512x512 draft, say “Create an image of a cat riding a horse at 512x512” or run `image --size 512 a cat riding a horse`. `--size 1024` and “at full resolution” explicitly select the default. Both sizes use the same local SDXL four-step engine and save to Documents; 1024x1024 requires more time and working memory. Direct ImageKit/service requests keep their explicitly supplied dimensions. Resolution improves the available generation detail; it does not guarantee every subject or relationship for every seed.
 
 ## Output formats (December 6, 2026)
 

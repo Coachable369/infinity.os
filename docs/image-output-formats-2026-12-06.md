@@ -2,7 +2,7 @@
 
 ## Behavior
 
-New widget/agent and Console images default to 512x512 PNG in the authenticated user's Documents folder. `image --format bmp PROMPT` and natural image requests ending in `as BMP` choose BMP. `--format png` and `as PNG` explicitly select PNG. Format and `--size 512|1024` options combine in either order. Invalid CLI formats and contradictory options are rejected. Existing images and generation/inference settings are unchanged; JPEG/WebP export is not implemented.
+New widget/agent and Console images default to PNG in the authenticated user's Documents folder. The original format release used 512x512; the later user-approved quality correction makes 1024x1024 the default and retains `--size 512` for faster drafts. `image --format bmp PROMPT` and natural image requests ending in `as BMP` choose BMP. `--format png` and `as PNG` explicitly select PNG. Format and `--size 512|1024` options combine in either order. Invalid CLI formats and contradictory options are rejected. Existing images and generation/inference settings are unchanged; JPEG/WebP export is not implemented.
 
 A native allocation-free PNG encoder writes standard 24-bit RGB, stored DEFLATE blocks, Adler-32 and chunk CRCs. All output pixels are preserved. Stored blocks favor low CPU cost and compatibility; this version does not reduce file size through compression. Extension and MIME come from the same typed format carried by the owned job. Saving retains native atomic publication, no-overwrite filenames and authorization revalidation. Shared code serves ARM and x86; no host service or speech change was introduced.
 
