@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import time
@@ -42,9 +43,23 @@ def main():
     subprocess.run(["/bin/cp", "-c", str(kernel), str(target)], check=True)
     subprocess.run(["python3", str(ROOT / "tools/update-installed-clone.py"), str(disk), str(target),
                     "--apply", "--verify-write-ranges-only"], check=True)
+    # The historical fixture predates the packaged FP16-safe VAE. Refresh only
+    # its private image shards/notices and verify the actual disk bytes before boot.
+    model = runpy.run_path(str(ROOT / "tools/image-model.py"))
+    stage = work / "image-payload"
+    packaged = model["package"](model["MODEL"], stage)
+    esp_start = image.read_gpt(disk)["ranges"][0][1]
+    esp = f"{disk}@@{esp_start * 512}"
+    previous = json.loads(subprocess.check_output(["mtype", "-i", esp,
+        "::/EFI/INFINITY/PAYLOAD/SDXL-MANIFEST.json"], text=True))
+    subprocess.run(["mcopy", "-o", "-i", esp, *map(str, sorted(stage.iterdir())),
+                    "::/EFI/INFINITY/PAYLOAD/"], check=True)
+    parity = model["verify_esp"](esp, model["MODEL"])
     proof = dict(baseline=str(fixture.BASELINE), baseline_stamp=original, kernel=str(kernel),
                  installed_acceptance=False, fresh_install=False, canonical_media=False,
-                 model_payload_changed=False, audio_regression_tested=False, events=[])
+                 model_payload_changed=previous != packaged, previous_image_model=previous,
+                 image_model=packaged, image_model_parity=parity,
+                 audio_regression_tested=False, events=[])
     guest = image.ImageGuest(work, image.mode_configuration(True))
     try:
         guest.boot(False)
@@ -55,6 +70,9 @@ def main():
         assert not any(d.get("removable") and d.get("inserted") for d in devices)
         proof["disk_only_authenticated"] = True
         guest.key("ctrl", "j")
+        visible = image.widget.wait(guest, native, lambda s: s[3] == 1 and s[10] == 1 and s[43] == 0, timeout=120)
+        x, y, width, height = visible[20:24]
+        native.ui.click(guest, x + width // 2, y + height // 2)
         focused = image.widget.wait(guest, native, lambda s: s[3] == 1 and s[4] == 2 and s[10] == 1, timeout=120)
         if focused[5]:
             guest.key("ctrl", "x")

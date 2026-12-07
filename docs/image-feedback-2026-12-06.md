@@ -59,7 +59,25 @@ quality and the approved resolution change are recorded separately in
   changes only the image region. Header and composer remain unchanged.
   Captures: `builds/validation/image-generation/widget-{1024,1920,2560}-complete.png`.
   The preview fixture is packaged wallpaper, not a model-generated image.
-- Private installed interaction and ARM installer packaging remain pending.
+- An immutable ARM installed kernel was linked successfully with the image
+  changes and the separately validated Bonsai planar optimization:
+  `builds/manifests/20261207T024218058240Z-47200.json`.
+- The first private installed interaction stopped before generation because the
+  shortcut did not focus the composer. The harness now clicks the published
+  composer bounds before typing. That incomplete run is recorded in
+  `builds/manifests/20261207T024456939945Z-47639.json`; it is not delivery evidence.
+- The retry reached real Agent-origin image generation in the disk-only guest.
+  Its production screenshot shows one updating `Node 1` entry with the actual
+  sampling step and an available composer. It failed during final decoding:
+  `builds/manifests/20261207T024857022301Z-47693.json`.
+  Reading the failed clone's actual EFI manifest and binary P5 descriptor confirmed that the historical
+  fixture retained the original VAE model (`a1ff2c...`, 3,762,680,480 bytes),
+  whereas the current package and passing native probes use the FP16-safe VAE
+  model (`b30756...`, 3,929,988,160 bytes). Kernel-only replacement was insufficient.
+  The harness now refreshes only the private clone's image-model shards and
+  notices from the existing current package and verifies their disk bytes before
+  boot. This does not alter the baseline, user VM, text models or audio payload.
+- Completed installed delivery and ARM installer packaging remain pending.
   Existing media must not be presented as containing these changes.
 
 One native quality run was interrupted while another authorized chat
