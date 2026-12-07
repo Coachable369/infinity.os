@@ -168,7 +168,55 @@ void infinity_bonsai_delta_rows(const float *restrict old, float *restrict next,
     uint64_t saved = bonsai_fp_enter();
     float scale = 1.0f / bonsai_sqrt((float)width);
     size_t end = first + 8 < width ? first + 8 : width;
-    for (size_t j = first; j < end; ++j) {
+    size_t j = first;
+#if defined(__aarch64__)
+    /* Pair independent rows to reuse the key/query loads while preserving each sum lane. */
+    if (width % 4 == 0) {
+        float32x4_t decay4 = vdupq_n_f32(*decay);
+        for (; j + 1 < end; j += 2) {
+            float *row0 = next + j * width, *row1 = row0 + width;
+            const float *old0 = old + j * width, *old1 = old0 + width;
+            float64x2_t low0 = vdupq_n_f64(-0.0), high0 = vdupq_n_f64(-0.0);
+            float64x2_t low1 = vdupq_n_f64(-0.0), high1 = vdupq_n_f64(-0.0);
+            for (size_t i = 0; i < width; i += 4) {
+                float32x4_t key = bonsai_load4(k + i);
+                float32x4_t state0 = zero ? vdupq_n_f32(0.0f) : vmulq_f32(bonsai_load4(old0 + i), decay4);
+                float32x4_t state1 = zero ? vdupq_n_f32(0.0f) : vmulq_f32(bonsai_load4(old1 + i), decay4);
+                bonsai_store4(row0 + i, state0); bonsai_store4(row1 + i, state1);
+                float32x4_t product0 = vmulq_f32(state0, key), product1 = vmulq_f32(state1, key);
+                low0 = vaddq_f64(low0, vcvt_f64_f32(vget_low_f32(product0)));
+                high0 = vaddq_f64(high0, vcvt_f64_f32(vget_high_f32(product0)));
+                low1 = vaddq_f64(low1, vcvt_f64_f32(vget_low_f32(product1)));
+                high1 = vaddq_f64(high1, vcvt_f64_f32(vget_high_f32(product1)));
+            }
+            double sum0 = (vgetq_lane_f64(low0, 0) + vgetq_lane_f64(low0, 1))
+                        + (vgetq_lane_f64(high0, 0) + vgetq_lane_f64(high0, 1));
+            double sum1 = (vgetq_lane_f64(low1, 0) + vgetq_lane_f64(low1, 1))
+                        + (vgetq_lane_f64(high1, 0) + vgetq_lane_f64(high1, 1));
+            float32x4_t delta0 = vdupq_n_f32((v[j] - (float)sum0) * *beta);
+            float32x4_t delta1 = vdupq_n_f32((v[j + 1] - (float)sum1) * *beta);
+            low0 = high0 = low1 = high1 = vdupq_n_f64(-0.0);
+            for (size_t i = 0; i < width; i += 4) {
+                float32x4_t key = bonsai_load4(k + i), query = bonsai_load4(q + i);
+                float32x4_t state0 = vaddq_f32(bonsai_load4(row0 + i), vmulq_f32(delta0, key));
+                float32x4_t state1 = vaddq_f32(bonsai_load4(row1 + i), vmulq_f32(delta1, key));
+                bonsai_store4(row0 + i, state0); bonsai_store4(row1 + i, state1);
+                float32x4_t product0 = vmulq_f32(state0, query), product1 = vmulq_f32(state1, query);
+                low0 = vaddq_f64(low0, vcvt_f64_f32(vget_low_f32(product0)));
+                high0 = vaddq_f64(high0, vcvt_f64_f32(vget_high_f32(product0)));
+                low1 = vaddq_f64(low1, vcvt_f64_f32(vget_low_f32(product1)));
+                high1 = vaddq_f64(high1, vcvt_f64_f32(vget_high_f32(product1)));
+            }
+            sum0 = (vgetq_lane_f64(low0, 0) + vgetq_lane_f64(low0, 1))
+                 + (vgetq_lane_f64(high0, 0) + vgetq_lane_f64(high0, 1));
+            sum1 = (vgetq_lane_f64(low1, 0) + vgetq_lane_f64(low1, 1))
+                 + (vgetq_lane_f64(high1, 0) + vgetq_lane_f64(high1, 1));
+            output[j] = (float)sum0 * scale;
+            output[j + 1] = (float)sum1 * scale;
+        }
+    }
+#endif
+    for (; j < end; ++j) {
         float *row = next + j * width;
 #if defined(__aarch64__)
         float32x4_t decay4 = vdupq_n_f32(*decay);

@@ -398,7 +398,7 @@ fn bf16_projection_matches_ordered_dots_and_bounds() {
 // ------------------=
 #[test]
 fn delta_tail_preserves_ordered_products() {
-    for width in [1, 7, 127, 128] {
+    for width in [1, 4, 7, 8, 12, 127, 128] {
         let old: Vec<f32> = (0..width*width).map(|i| (i as f32 - 250.0) / 29.0).collect();
         let q: Vec<f32> = (0..width).map(|i| (i as f32 - 35.0) / 41.0).collect();
         let k: Vec<f32> = (0..width).map(|i| (i as f32 - 80.0) / 37.0).collect();
