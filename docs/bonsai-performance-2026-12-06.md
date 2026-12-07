@@ -135,3 +135,9 @@ The private guest stopped cleanly and the original preserved disk stamp was unch
 - Kernel build manifest: `builds/manifests/20261207T025656787471Z-48454.json`.
 
 **Remaining usability issue:** 146 seconds before the first token and 2.77 tokens/s are still slow. This pass establishes a modest real improvement, not the requested order-of-magnitude acceleration or a complete resolution of the latency complaint. Further changes must be evaluated against the remaining matrix, recurrent-state and prompt-processing costs without sacrificing model quality, cancellation or the frozen speech contract.
+
+### ARM delivery and VM restoration
+
+The combined ARM-only incremental package succeeded at source `df2aa135`, which includes Bonsai commits `de7d7101` and `86302081` and their installed evidence. The published `builds/InfinityOS-aarch64.iso` is **23,555,622,912 bytes**, written December 7 at 03:20:33 UTC. Manifest: `builds/manifests/20261207T031138203593Z-49547.json` (`passed`). The command was `./build-kit incremental --build-only --target aarch64`; release tests/checksums and x86 packaging were not run. This is incremental delivery, not a clean release or proof of a fresh installation.
+
+After all shared benchmark/build work ended, the user's saved `infinityos-4` session was restored successfully in the GUI and VirtualBox reported `VMState="running"`. Its 30,720 MiB/12-vCPU configuration and installed disk were not changed. Restoring that session does not install the updated ISO into the user's VM.
