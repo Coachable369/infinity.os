@@ -39,7 +39,10 @@ Sustained throughput improved 22.6%; first-token delay fell about 24.2%. This re
 
 Evidence: `builds/validation/bonsai-installed/inference-dec07/result.json` and `benchmark-1796627964650997000/progress.jsonl`. Actual framebuffer changed in the code region at 35 draft bytes (109.22 seconds); committed document counters intentionally remain zero while the live draft is displayed. User edit canceled generation, retained the edit, and did not trigger compilation. This was a partial generation throughput test, not completed-app correctness. The baseline disk was unchanged. Frozen native audio object matches the previous combined kernel; no audio device/regression test was performed.
 
-## Remaining delivery
+## ARM delivery
 
-ARM-only build-only ISO packaging and saved user-VM restoration are pending. No new ISO is claimed yet. No image quality improvement or tenfold coding acceleration is claimed.
+`./build-kit incremental --build-only --target aarch64` passed. Updated canonical installer: `/opt/codebase/infinity.os/builds/InfinityOS-aarch64.iso`, 23,555,622,912 bytes, written December 7, 2026 at 01:32:10 CST (07:32:10 UTC). Manifest: `builds/manifests/20261207T072324245148Z-62827.json`, source `a571d9e917330704cabafd335f4d2035dee4483b`. ARM only, incremental build-only; no release tests or release checksums, and no fresh-release/full-build claim. Existing unrelated Studio/desktop work remains uncommitted and was preserved.
 
+The installed acceptance above used a private disk-only clone, not a reinstall from this newly packaged ISO. Its disposable disk and inactive duplicate native-probe model chunks were removed after success to make packaging headroom; all reports, pixel captures, original model files, baseline disk and preserved kernel remain. `infinityos-4` was restored from its saved state and confirmed running at 01:33:03 CST (07:33:03 UTC). This resumes its existing installation; it does not install the new ISO.
+
+Remaining: coding remains too slow for the requested usability target; image subject/relationship accuracy is unresolved after the bounded correction attempts. No image quality improvement or tenfold coding acceleration is claimed. Production inference is still native CPU-only; the host MPS reference was an isolated developer diagnostic, not a runtime dependency or a delivered GPU backend.
