@@ -290,6 +290,9 @@ pub unsafe fn background(task: unsafe fn()) -> bool {
 
 #[path="../image_worker_admission.rs"]
 mod image_admission;
+#[path="image_team.rs"]
+mod image_team;
+pub use image_team::infinity_image_team;
 #[derive(Clone,Copy)]
 pub struct ImageAdmissionStatus {pub ready:usize,pub eligible:usize,pub idle:usize,pub waiting:bool}
 // ------------------------=
@@ -960,6 +963,7 @@ pub fn drain() {
 #[cfg(test)]
 mod tests {
     include!("../../../../tools/bonsai-worker-tests.rs");
+    include!("../../../../tools/image-team-tests.rs");
     static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
     static PURE_CONTEXT: core::sync::atomic::AtomicPtr<PureFixture> =
         core::sync::atomic::AtomicPtr::new(core::ptr::null_mut());
