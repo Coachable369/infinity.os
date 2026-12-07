@@ -95,8 +95,17 @@ quality and the approved resolution change are recorded separately in
   This is a disk-only private installed-clone check, not a fresh installation or
   an update of the user's VM. The 512px delivery fixture is separate from the
   exact-prompt 1024px native quality comparison.
-- ARM installer packaging remains pending. Existing media must not be presented
-  as containing these changes.
+- ARM-only installer packaging passed with
+  `./build-kit incremental --build-only --target aarch64`:
+  `builds/manifests/20261207T031138203593Z-49547.json`.
+  The updated canonical installer is `builds/InfinityOS-aarch64.iso`,
+  23,555,622,912 bytes, written at 2026-12-07 03:20:33 UTC (December 6, 21:20:33
+  America/Chicago). The build used source `df2aa1352ddf73b2f2eb85b27451b3e12b7d183c`,
+  including the validated Bonsai changes coordinated with the other chat.
+  Release tests, packaging/parity checks and checksum generation were skipped as
+  requested; x86 was not built. This is an incremental installer build, not a
+  clean full release or fresh-install acceptance. Building it does not update
+  the user's installed VM.
 
 One native quality run was interrupted while another authorized chat
 saved the user's running VM, to avoid competing for host memory. This interruption
