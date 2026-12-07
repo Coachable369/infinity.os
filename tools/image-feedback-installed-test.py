@@ -32,6 +32,7 @@ def main():
     image.stopped(fixture.BASELINE)
     original = fixture.stamp(fixture.BASELINE)
     work = ROOT / "builds/validation/image-feedback-installed" / args.name
+    assert len(os.fsencode(work / "node-1/qmp.sock")) < 104, "Use a shorter run name for the QEMU socket"
     work.parent.mkdir(parents=True, exist_ok=True)
     assert not work.exists()
     assert shutil.disk_usage(work.parent).free > 3 * kernel.stat().st_size + 2 * image.GIB

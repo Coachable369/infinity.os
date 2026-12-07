@@ -77,8 +77,26 @@ quality and the approved resolution change are recorded separately in
   The harness now refreshes only the private clone's image-model shards and
   notices from the existing current package and verifies their disk bytes before
   boot. This does not alter the baseline, user VM, text models or audio payload.
-- Completed installed delivery and ARM installer packaging remain pending.
-  Existing media must not be presented as containing these changes.
+- The first refreshed-payload attempt passed model verification but QEMU rejected
+  an overlong Unix socket path before boot
+  (`builds/manifests/20261207T030256031332Z-49119.json`). The harness now rejects
+  overlong run names before preparation; the retry uses a shorter path.
+- The corrected private installed run passed:
+  `builds/manifests/20261207T030358121837Z-49234.json`.
+  It used the combined frozen image/Bonsai kernel from
+  `builds/manifests/20261207T025656787471Z-48454.json`, authenticated with no ISO
+  attached, verified the current image payload, generated a real Agent-origin
+  512px PNG and retained its owned versioned artifact. Production screenshots
+  confirm the actual thumbnail inside the widget, Open displaying the full saved
+  image, and Dismiss removing the card while preserving the saved-message entry.
+  Keyboard focus transitions passed. The baseline disk identity stayed unchanged.
+  Evidence: `builds/validation/image-feedback-installed/current-dec06/result.json`;
+  screenshots: `node-1/inline-image-{complete,opened,dismissed}.png` in that directory.
+  This is a disk-only private installed-clone check, not a fresh installation or
+  an update of the user's VM. The 512px delivery fixture is separate from the
+  exact-prompt 1024px native quality comparison.
+- ARM installer packaging remains pending. Existing media must not be presented
+  as containing these changes.
 
 One native quality run was interrupted while another authorized chat
 saved the user's running VM, to avoid competing for host memory. This interruption
