@@ -1222,7 +1222,7 @@ impl Drop for Engine<'_, '_> {
 // DESC: Implements the existing worker queue's typed Bonsai codec callback with worker-owned activation storage.
 // ------------------=
 /// Safety: pointers cover validated packed rows, width input floats, rows output floats,
-/// and at least 4420 cache floats; ranges do not alias. Width <= 17408, rows <= 32.
+/// and at least 4556 cache floats; ranges do not alias. Width <= 17408, rows <= 32.
 /// A false refresh requires this exact input and width to have been prepared previously.
 pub(crate) unsafe fn worker_rows(
     data: *const u8,

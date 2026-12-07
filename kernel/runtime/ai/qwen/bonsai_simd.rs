@@ -35,7 +35,7 @@ pub(super) fn batch_available() -> bool {
     { false }
 }
 
-pub(super) const CACHE_FLOATS: usize = 17408 / 256 + 17408 / 4;
+pub(super) const CACHE_FLOATS: usize = 17408 / 256 + 17408 / 4 + 17408 / 128;
 
 #[cfg(test)]
 mod performance_tests {
@@ -262,19 +262,21 @@ pub(super) unsafe fn worker_rows(
         return;
     }
     let cache = unsafe { core::slice::from_raw_parts_mut(cache, CACHE_FLOATS) };
-    let (scales, packed) = cache.split_at_mut(width / 256);
+    let (scales, rest) = cache.split_at_mut(width / 256);
+    let (packed, bias) = rest.split_at_mut(width / 4);
+    let planar = batch_available();
     if refresh != 0 {
         let input = unsafe { core::slice::from_raw_parts(input, width) };
         let mut cursor = 0;
         loop {
-            match prepare_q8(input, packed, scales, &mut cursor) {
-                Ok(true) => break,
-                Ok(false) => {}
-                Err(_) => {
-                    out.fill(f32::NAN);
-                    return;
-                }
+            let first = cursor;
+            let result = prepare_q8(input, packed, scales, &mut cursor);
+            if result.is_err() { out.fill(f32::NAN); return; }
+            if planar {
+                // SAFETY: cache supplies width bytes and one aligned integer per 128 input values.
+                unsafe { infinity_bonsai_q8_planar_sums(packed.as_mut_ptr().cast(), bias.as_mut_ptr().cast(), first, cursor); }
             }
+            if result == Ok(true) { break; }
         }
     }
     let t = Tensor {
@@ -284,7 +286,11 @@ pub(super) unsafe fn worker_rows(
         kind,
         data: unsafe { core::slice::from_raw_parts(data, width / 128 * 34 * rows) },
     };
-    if packed_rows(t, packed, scales, 0, out).is_err() {
+    if planar {
+        // SAFETY: queue admission bounds width/rows; refreshed mailbox-owned cache retains this exact activation record.
+        unsafe { infinity_bonsai_pq2_planar_rows(data, packed.as_ptr().cast(), scales.as_ptr(),
+            bias.as_ptr().cast(), out.as_mut_ptr(), width, rows, 1); }
+    } else if packed_rows(t, packed, scales, 0, out).is_err() {
         out.fill(f32::NAN);
     }
 }
@@ -429,4 +435,18 @@ extern "C" {
         width: usize,
         rows: usize,
     );
+}
+
+extern "C" {
+    // ------------------------=
+    // FUNC: infinity_bonsai_q8_planar_sums
+    // DESC: Prepares activation planes and integer bias inside a bounded exclusive worker cache.
+    // ------------------=
+    fn infinity_bonsai_q8_planar_sums(packed: *mut u8, bias: *mut i32, first: usize, end: usize);
+    // ------------------------=
+    // FUNC: infinity_bonsai_pq2_planar_rows
+    // DESC: Evaluates validated planar activations using exact integer dots and original ordered scale accumulation.
+    // ------------------=
+    fn infinity_bonsai_pq2_planar_rows(data: *const u8, input: *const i8, scales: *const f32,
+        bias: *const i32, output: *mut f32, width: usize, rows: usize, dot: usize);
 }

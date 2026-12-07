@@ -544,3 +544,37 @@ fn batched_projection_timing_preserves_outputs() {
     for row in 0..rows { for token in 0..3 { assert_eq!(single[token * rows + row], batch[row * 3 + token]); } }
     eprintln!("batch_kernel_sequential_ns={sequential} batch_kernel_batched_ns={batched}");
 }
+
+// ------------------------=
+// FUNC: planar_worker_preserves_all_row_tails_and_bias_extremes
+// DESC: Compares refreshed and reused planar worker output to scalar packed dots for odd rows, four-byte caches, extreme activations and byte-aligned weights.
+// ------------------=
+#[test]
+fn planar_worker_preserves_all_row_tails_and_bias_extremes() {
+    for width in [256, 5120, 17408] {
+        let stride = width / 128 * 34;
+        for rows in [1, 2, 3, 4, 5, 31, 32] {
+            let mut weights = vec![0u8; rows * stride + 1];
+            for (i, block) in weights[1..].chunks_exact_mut(34).enumerate() {
+                block[..2].copy_from_slice(&[0x3555u16, 0xbc00, 0x0001, 0x4200][i % 4].to_le_bytes());
+                for (j, byte) in block[2..].iter_mut().enumerate() { *byte = (i * 17 + j * 53) as u8; }
+            }
+            let mut input:Vec<f32>=(0..width).map(|i| match i / 128 % 4 {
+                0 => 127.0, 1 => -127.0, 2 => 0.0, _ => (i as i32 % 255 - 127) as f32,
+            }).collect();
+            let mut packed=vec![0.0;width/4];let mut scales=vec![0.0;width/256];let mut cursor=0;
+            while !simd::prepare_q8(&input,&mut packed,&mut scales,&mut cursor).unwrap() {}
+            let expected:Vec<f32>=(0..rows).map(|r|simd::packed_scalar(&weights[1+r*stride..1+(r+1)*stride],&packed,&scales)).collect();
+            let mut output=vec![12345.0;rows+2];let mut cache=vec![98765.0;simd::CACHE_FLOATS+2];
+            unsafe { worker_rows(weights.as_ptr().add(1),input.as_ptr(),width,rows,
+                output.as_mut_ptr().add(1),cache.as_mut_ptr().add(1),true); }
+            assert_eq!(output[1..=rows].iter().map(|v|v.to_bits()).collect::<Vec<_>>(),expected.iter().map(|v|v.to_bits()).collect::<Vec<_>>());
+            input.fill(f32::NAN);
+            unsafe { worker_rows(weights.as_ptr().add(1),input.as_ptr(),width,rows,
+                output.as_mut_ptr().add(1),cache.as_mut_ptr().add(1),false); }
+            assert_eq!(&output[1..=rows],expected.as_slice());
+            assert_eq!(output[0],12345.0);assert_eq!(output[rows+1],12345.0);
+            assert_eq!(cache[0],98765.0);assert_eq!(cache[simd::CACHE_FLOATS+1],98765.0);
+        }
+    }
+}

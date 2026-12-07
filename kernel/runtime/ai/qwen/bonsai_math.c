@@ -542,6 +542,20 @@ void infinity_bonsai_bf16_rows(const uint8_t *restrict weights, const float *res
     uint64_t saved = bonsai_fp_enter();
     for (size_t row = 0; row < count; ++row) {
         const uint8_t *bytes = weights + row * width * 2;
+#if defined(__aarch64__)
+        float64x2_t low = vdupq_n_f64(-0.0), high = vdupq_n_f64(-0.0);
+        size_t i = 0;
+        for (; i + 4 <= width; i += 4) {
+            uint8x8_t raw;
+            __asm__("ld1 {%0.8b}, [%1]" : "=w"(raw) : "r"(bytes + i * 2) : "memory");
+            uint32x4_t bits = vshlq_n_u32(vmovl_u16(vreinterpret_u16_u8(raw)), 16);
+            float32x4_t product = vmulq_f32(vreinterpretq_f32_u32(bits), bonsai_load4(input + i));
+            low = vaddq_f64(low, vcvt_f64_f32(vget_low_f32(product)));
+            high = vaddq_f64(high, vcvt_f64_f32(vget_high_f32(product)));
+        }
+        double sum = (vgetq_lane_f64(low, 0) + vgetq_lane_f64(low, 1))
+                   + (vgetq_lane_f64(high, 0) + vgetq_lane_f64(high, 1));
+#else
         double lanes[4] = { -0.0, -0.0, -0.0, -0.0 };
         size_t i = 0;
         for (; i + 4 <= width; i += 4) {
@@ -553,6 +567,7 @@ void infinity_bonsai_bf16_rows(const uint8_t *restrict weights, const float *res
             }
         }
         double sum = (lanes[0] + lanes[1]) + (lanes[2] + lanes[3]);
+#endif
         for (; i < width; ++i) {
             uint32_t bits = (uint32_t)bytes[i * 2] << 16 | (uint32_t)bytes[i * 2 + 1] << 24;
             float product = bonsai_float(bits) * input[i];
@@ -677,6 +692,89 @@ void infinity_bonsai_pq2_q8_batch3(const uint8_t *data, const float *packed,
             for (size_t token = 0; token < 3; ++token) total[token] += (weight_scale * scale[token][block / 2]) * (float)sum[token];
         }
         for (size_t token = 0; token < 3; ++token) output[row * 3 + token] = total[token];
+    }
+    bonsai_fp_leave(saved);
+}
+
+// ------------------------=
+// FUNC: infinity_bonsai_q8_planar_sums
+// DESC: Prepares bounded activation planes and exact integer sums once per matrix instead of rearranging them for every weight row.
+// ------------------=
+void infinity_bonsai_q8_planar_sums(uint8_t *packed, int32_t *sums, size_t first, size_t end) {
+    uint64_t saved = bonsai_fp_enter();
+    for (size_t block = first * 2; block < end * 2; ++block) {
+        int32_t sum = 0;
+        for (size_t lane = 0; lane < 128; ++lane) sum += (int8_t)packed[block * 128 + lane];
+        sums[block] = sum;
+    }
+    infinity_bonsai_q8_planar(packed, first, end);
+    bonsai_fp_leave(saved);
+}
+
+#if defined(__aarch64__)
+// ------------------------=
+// FUNC: bonsai_planar_dotprod
+// DESC: Shares planar activation loads over four rows and subtracts the precomputed coefficient bias after exact integer accumulation.
+// ------------------=
+__attribute__((target("dotprod")))
+static void bonsai_planar_dotprod(const uint8_t *data, const int8_t *input,
+    const float *scales, const int32_t *bias, float *output, size_t width, size_t rows) {
+    const size_t blocks = width / 128;
+    const uint8x16_t mask = vdupq_n_u8(3);
+    for (size_t first = 0; first < rows; first += 4) {
+        size_t count = rows - first < 4 ? rows - first : 4;
+        const uint8_t *row[4];
+        for (size_t r = 0; r < 4; ++r) row[r] = data + (first + (r < count ? r : 0)) * blocks * 34;
+        float total[4] = {0,0,0,0};
+        for (size_t block = 0; block < blocks; ++block) {
+            int32x4_t sum[4] = {vdupq_n_s32(0),vdupq_n_s32(0),vdupq_n_s32(0),vdupq_n_s32(0)};
+            for (size_t half = 0; half < 2; ++half) {
+                const int8_t *x = input + block * 128 + half * 16;
+                int8x16_t a0 = bonsai_batch_load(x), a1 = bonsai_batch_load(x + 32);
+                int8x16_t a2 = bonsai_batch_load(x + 64), a3 = bonsai_batch_load(x + 96);
+                for (size_t r = 0; r < 4; ++r) {
+                    uint8x16_t bits = vreinterpretq_u8_s8(bonsai_batch_load((const int8_t *)(row[r] + block * 34 + 2 + half * 16)));
+                    sum[r] = vdotq_s32(sum[r], vreinterpretq_s8_u8(vandq_u8(bits, mask)), a0);
+                    sum[r] = vdotq_s32(sum[r], vreinterpretq_s8_u8(vandq_u8(vshrq_n_u8(bits, 2), mask)), a1);
+                    sum[r] = vdotq_s32(sum[r], vreinterpretq_s8_u8(vandq_u8(vshrq_n_u8(bits, 4), mask)), a2);
+                    sum[r] = vdotq_s32(sum[r], vreinterpretq_s8_u8(vshrq_n_u8(bits, 6)), a3);
+                }
+            }
+            for (size_t r = 0; r < 4; ++r) {
+                int32_t integer = vaddvq_s32(sum[r]) - bias[block];
+                float factor = bonsai_batch_half(row[r] + block * 34) * scales[block / 2];
+                total[r] += factor * (float)integer;
+            }
+        }
+        for (size_t r = 0; r < count; ++r) output[first + r] = total[r];
+    }
+}
+#endif
+
+// ------------------------=
+// FUNC: infinity_bonsai_pq2_planar_rows
+// DESC: Evaluates bounded prepared rows through the optional ARM dot adapter or exact portable fallback, preserving interrupt ownership.
+// ------------------=
+void infinity_bonsai_pq2_planar_rows(const uint8_t *data, const int8_t *input,
+    const float *scales, const int32_t *bias, float *output, size_t width, size_t rows, size_t dot) {
+    uint64_t saved = bonsai_fp_enter();
+#if defined(__aarch64__)
+    if (dot) { bonsai_planar_dotprod(data,input,scales,bias,output,width,rows); bonsai_fp_leave(saved); return; }
+#else
+    (void)dot;
+#endif
+    size_t blocks = width / 128;
+    for (size_t row = 0; row < rows; ++row) {
+        float total = 0;
+        for (size_t block = 0; block < blocks; ++block) {
+            const uint8_t *w = data + (row * blocks + block) * 34;
+            int32_t sum = -bias[block];
+            for (size_t lane = 0; lane < 128; ++lane)
+                sum += ((w[2 + lane / 4] >> (2 * (lane % 4))) & 3)
+                     * (int32_t)input[block * 128 + (lane % 4) * 32 + lane / 4];
+            total += (bonsai_half(w) * scales[block / 2]) * (float)sum;
+        }
+        output[row] = total;
     }
     bonsai_fp_leave(saved);
 }
