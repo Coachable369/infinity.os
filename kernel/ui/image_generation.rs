@@ -174,9 +174,9 @@ pub const fn error_brief(error:Error)->&'static[u8] {match error {
 // DESC: Describes actual backend phases and terminal outcomes without invented timing or progress.
 // ------------------=
 pub const fn phase_text(phase:Phase)->&'static[u8] {match phase {
-    Phase::Queued=>b"Waiting for the local image worker.",Phase::Loading=>b"Loading the local image model.",
-    Phase::Encoding=>b"Reading your image description.",Phase::Denoising=>b"Generating image.",
-    Phase::Decoding=>b"Rendering image pixels.",Phase::Saving=>b"Saving your image to Documents.",
+    Phase::Queued=>b"Queued: waiting for the local image worker.",Phase::Loading=>b"Preparing SDXL: loading local image weights.",
+    Phase::Encoding=>b"Encoding your description for the image model.",Phase::Denoising=>b"SDXL is refining the image composition.",
+    Phase::Decoding=>b"Rendering pixels from the completed composition. Not saved yet.",Phase::Saving=>b"Encoding and saving your image to Documents.",
     Phase::Cancelling=>b"Cancelling image. Waiting for the worker to stop.",
     Phase::Complete=>b"Saved to Documents.",
     Phase::Cancelled=>b"Image generation cancelled. No image was saved.",Phase::Failed=>b"Image generation failed. No image was saved.",
@@ -201,5 +201,20 @@ pub fn message(view:View,out:&mut[u8])->usize {
 // ------------------=
 pub fn card_message(view:View,geometry:Geometry,out:&mut[u8])->usize {
     if geometry.compact {let n=out.len().min(5);out[..n].copy_from_slice(&b"Saved"[..n]);n}
-    else {message(view,out)}
+    else if let Some(job)=view.job.filter(|job|job.error.is_none()&&view.error.is_none()) {
+        let text=match job.phase {
+            Phase::Loading=>b"Loading SDXL image weights.".as_slice(),
+            Phase::Encoding=>b"Encoding image description.",
+            Phase::Denoising=>b"Creating image.",
+            Phase::Decoding=>b"Rendering final image pixels.",
+            Phase::Saving=>b"Saving image to Documents.",
+            _=>phase_text(job.phase),
+        };
+        let mut n=text.len().min(out.len());out[..n].copy_from_slice(&text[..n]);
+        if job.phase==Phase::Denoising && job.total_steps>0 {
+            let step=[b' ',b'0'+job.step.min(9),b'/',b'0'+job.total_steps.min(9),b' ',b's',b't',b'e',b'p',b's'];
+            if n+step.len()<=out.len(){out[n..n+step.len()].copy_from_slice(&step);n+=step.len();}
+        }
+        n
+    } else {message(view,out)}
 }

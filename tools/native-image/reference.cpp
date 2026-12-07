@@ -2,6 +2,7 @@
 #include "stable-diffusion.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <chrono>
 #include <cmath>
 #include <string>
@@ -20,6 +21,13 @@ void image_reference_values(const char *stage, const float *values, size_t count
     }
     std::fprintf(stderr,"stage=%s values=%zu nonfinite=%zu min=%g max=%g\n",stage,count,invalid,minimum,maximum);
     if(invalid&&std::getenv("IMAGE_REFERENCE_STOP_NONFINITE")) std::exit(7);
+    if(const char *directory=std::getenv("IMAGE_REFERENCE_VALUES_DIR")) {
+        auto path=std::string(directory)+"/"+stage+".f32";
+        auto *file=std::fopen(path.c_str(),"wb");
+        if(!file||std::fwrite(values,sizeof(float),count,file)!=count||std::fclose(file)) std::exit(8);
+        if(std::string(stage)=="pooled"&&std::getenv("IMAGE_REFERENCE_CONDITION_ONLY")) std::exit(0);
+    }
+
 }
 // ------------------------=
 // FUNC: image_reference_latent
@@ -60,7 +68,10 @@ int main(int argc, char **argv) {
     auto *context=new_sd_ctx(argv[1],argc==6?argv[5]:"","","","","","",true,false,true,threads,
         SD_TYPE_Q4_0,CUDA_RNG,DISCRETE,true,true,true);
     if(!context) return 3;
-    auto *images=txt2img(context,"A lighthouse on a rocky coast at sunset, watercolor painting","",-1,
+    const char *prompt=std::getenv("IMAGE_REFERENCE_PROMPT");
+    if(!prompt) prompt="A lighthouse on a rocky coast at sunset, watercolor painting";
+    if(!*prompt||std::strlen(prompt)>4096) {free_sd_ctx(context);return 2;}
+    auto *images=txt2img(context,prompt,"",-1,
         0.0f,size,size,EULER,4,42,1,nullptr,0.0f,0.0f,false,"");
     if(!images||!images[0].data) {
         free_sd_ctx(context);

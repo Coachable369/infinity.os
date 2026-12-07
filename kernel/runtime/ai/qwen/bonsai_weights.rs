@@ -38,6 +38,8 @@ pub(super) struct Layer<'a> {
 #[derive(Clone, Copy)]
 pub(super) struct Weights<'a> {
     pub model: Model<'a>,
+    cursors: [usize; 64],
+    validated: bool,
     pub embedding: Tensor<'a>,
     pub output: Tensor<'a>,
     pub norm: Tensor<'a>,
@@ -48,7 +50,7 @@ pub(super) struct Weights<'a> {
 // FUNC: checked
 // DESC: Requires the exact tensor kind, rank, shape and byte length before any unchecked scalar read.
 // ------------------=
-fn checked(t: Tensor<'_>, width: usize, rows: usize, kind: u32) -> Result<Tensor<'_>, Error> {
+fn checked(t: Tensor<'_>, width: usize, rows: usize, kind: u32, values: bool) -> Result<Tensor<'_>, Error> {
     let bytes = match kind {
         0 => width * rows * 4,
         30 => width * rows * 2,
@@ -62,7 +64,7 @@ fn checked(t: Tensor<'_>, width: usize, rows: usize, kind: u32) -> Result<Tensor
     {
         return Err(Error::Unsupported);
     }
-    if kind == 0 {
+    if kind == 0 && values {
         for i in 0..width * rows {
             if !super::math::scalar(t, i).is_finite() {
                 return Err(Error::Format);
@@ -215,15 +217,23 @@ impl<'a> Weights<'a> {
             return Err(Error::Unsupported);
         }
         let names = array(model, b"prism.hadamard.weight_names", 8, 401)?;
-        let result = Self {
+        let mut result = Self {
             model,
+            cursors: [0; 64],
+            validated: false,
             signs,
-            embedding: checked(model.tensor(b"token_embd.weight")?, WIDTH, VOCAB, 142)?,
-            output: checked(model.tensor(b"output.weight")?, WIDTH, VOCAB, 142)?,
-            norm: checked(model.tensor(b"output_norm.weight")?, WIDTH, 1, 0)?,
+            embedding: checked(model.tensor(b"token_embd.weight")?, WIDTH, VOCAB, 142, true)?,
+            output: checked(model.tensor(b"output.weight")?, WIDTH, VOCAB, 142, true)?,
+            norm: checked(model.tensor(b"output_norm.weight")?, WIDTH, 1, 0, true)?,
         };
         named_once(names, result.output.name)?;
         for i in 0..64 {
+            let mut prefix = [0u8; 7];
+            prefix[..4].copy_from_slice(b"blk.");
+            let n = if i < 10 { prefix[4] = b'0' + i as u8; 5 }
+                else { prefix[4] = b'0' + (i / 10) as u8; prefix[5] = b'0' + (i % 10) as u8; 6 };
+            prefix[n] = b'.';
+            result.cursors[i] = model.prefix_cursor(&prefix[..n + 1])?;
             let layer = result.layer(i)?;
             for t in [layer.gate, layer.up, layer.down] {
                 named_once(names, t.name)?;
@@ -241,12 +251,13 @@ impl<'a> Weights<'a> {
                 }
             }
         }
+        result.validated = true;
         Ok(result)
     }
 
     // ------------------------=
     // FUNC: layer
-    // DESC: Resolves a decoder block without a large stack-resident table or model-owned allocation.
+    // DESC: Reuses immutable block cursors and admission-time value validation without a large descriptor cache.
     // ------------------=
     pub fn layer(&self, index: usize) -> Result<Layer<'a>, Error> {
         if index >= 64 {
@@ -266,10 +277,11 @@ impl<'a> Weights<'a> {
             n += 1;
             name[n..n + suffix.len()].copy_from_slice(suffix);
             checked(
-                self.model.tensor(&name[..n + suffix.len()])?,
+                self.model.tensor_from(self.cursors[index], &name[..n + suffix.len()])?,
                 width,
                 rows,
                 kind,
+                !self.validated,
             )
         };
         let attention = if index % 4 == 3 {

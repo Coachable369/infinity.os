@@ -996,7 +996,7 @@ impl AiRuntime {
                     let mut writer=ProgressMessage{bytes:&mut message,length:0};
                     use core::fmt::Write;
                     let model = if self.app_model == ApplicationModel::Bonsai { "Bonsai 2 27B" } else { "Hermes 3 3B" };
-                    let _=write!(&mut writer,"{}: preparing SDK context {} / {} tokens. Code will stream into the editor.",model,progress.processed_tokens,progress.prompt_tokens);
+                    let _=write!(&mut writer,"{} | Reading coding context: {} / {} tokens. {}s elapsed. Next: write source, validate, then build.",model,progress.processed_tokens,progress.prompt_tokens,now.unwrap_or(0).saturating_sub(self.app_started_ns.unwrap_or(0))/1_000_000_000);
                     let length=writer.length;
                     panel.reply(&message[..length]);
                     crate::ui::app_assistant::write(id,panel);
@@ -1148,9 +1148,22 @@ impl AiRuntime {
                 if update.progressed {
                     self.app_progress_ns = now;
                 }
-                // The editor consumer requests presentation only when it has
-                // committed a paced buffer. Hidden source bytes alone do not
-                // invalidate the desktop; final/error paths above still do.
+                if id==2 {
+                    let mut panel=crate::ui::app_assistant::read(id);
+                    if panel.is_source_request() {
+                        let progress=service.progress();
+                        let mut message=[0u8;192];
+                        let mut writer=ProgressMessage{bytes:&mut message,length:0};
+                        use core::fmt::Write;
+                        let model=if self.app_model==ApplicationModel::Bonsai {"Bonsai 2 27B"}else{"Hermes 3 3B"};
+                        let _=write!(&mut writer,"{} | Writing source: {} tokens, {} source bytes. {}s elapsed. Draft awaits validation; nothing launched yet.",
+                            model,progress.generated_tokens,panel.argument_len,now.unwrap_or(0).saturating_sub(self.app_started_ns.unwrap_or(0))/1_000_000_000);
+                        let length=writer.length;panel.reply(&message[..length]);
+                        crate::ui::app_assistant::write(id,panel);redraw=true;
+                    }
+                }
+                // Each accepted live draft increment requests a frame; the
+                // normal presentation scheduler coalesces fast token bursts.
                 redraw |= update.redraw;
             }
         }

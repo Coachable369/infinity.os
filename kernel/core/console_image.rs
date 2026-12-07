@@ -1,5 +1,6 @@
 //! Shared image intent dispatch, honest progress and authorized result opening for shell and widget.
 use super::*;
+use crate::runtime::{execution::SecurityIdentity,capability::CapabilityType};
 use crate::runtime::ai::{image_service as service,image_intent::{AdmittedRequest,Surface}};
 use crate::ui::image_generation::{self as image,Action,View};
 #[path="console_image_delivery.rs"] mod routing;
@@ -9,6 +10,7 @@ struct Delivery {actor:service::Actor,id:u64,terminal:bool,last:Option<service::
 static mut DELIVERY:Option<Delivery>=None;
 static mut FAILED_VOICE_TURN:Option<(service::Actor,u64)>=None;
 static mut PENDING_ROUTE:Option<routing::Route>=None;
+static mut IMAGE_SPEECH:routing::Speech=routing::Speech::new();
 static mut CHILD_IMAGE_DELIVERY:routing::ChildDelivery=routing::ChildDelivery::new();
 
 impl ConsoleRuntime {
@@ -176,6 +178,7 @@ impl ConsoleRuntime {
     pub(super) fn poll_image_result(&mut self)->bool {
         self.synchronize_image_view();
         let child_changed=self.poll_child_image_result();
+        self.poll_image_speech();
         let Some(mut delivery)=(unsafe{DELIVERY}) else{return child_changed;};
         if delivery.actor!=self.image_actor()||delivery.done{return child_changed;}
         let Ok(job)=service::status(delivery.actor) else{return child_changed;};
@@ -197,6 +200,41 @@ impl ConsoleRuntime {
             delivery.done=true;
         }
         unsafe{DELIVERY=Some(delivery);}true
+    }
+    // ------------------------=
+    // FUNC: poll_image_speech
+    // DESC: Narrates coalesced image stages through the existing main AI output service, yielding to conversation and respecting mute and exact session ownership.
+    // ------------------=
+    fn poll_image_speech(&self) {
+        use crate::runtime::ai::{voice_conversation,voice_output};
+        use voice_output::OutputState;
+        let actor=self.image_actor();
+        let owner=SecurityIdentity(actor.session);
+        let allowed=self.workplace_authorized(false)&&self.ai_chat_allowed()
+            &&crate::runtime::with_runtime(|runtime|runtime.identity.ai_profile(self.current_user)
+                .is_some_and(|profile|profile.speech_output_enabled)).unwrap_or(false);
+        let job=service::status(actor).ok().filter(|job|matches!(job.origin,service::Origin::Widget|service::Origin::Agent));
+        let now=crate::runtime::ai::qwen::workers::clock_ns();
+        unsafe {
+            let speech=&mut *(&raw mut IMAGE_SPEECH);
+            if let Some((old,request))=speech.observe(job,allowed,now) {
+                let _=voice_output::stop_request(SecurityIdentity(old.session),request);
+            }
+            let state=voice_output::status().state;
+            let idle=matches!(state,OutputState::Idle|OutputState::Complete|OutputState::Failed|OutputState::Cancelled);
+            speech.completed(voice_output::request_id(owner),idle);
+            if !idle||!matches!(voice_conversation::state().0,voice_conversation::State::Off|voice_conversation::State::Listening){return;}
+            let Some(phase)=speech.next(now) else{return;};
+            let capability=crate::runtime::with_runtime(|runtime|runtime.capabilities.grant(
+                CapabilityType::AudioOutput,0,1,0,owner,owner,
+                Some(now/1_000_000_000+voice_output::OUTPUT_LEASE_SECONDS),0).ok()).flatten();
+            let Some(capability)=capability else{return;};
+            let phrase=if phase==service::Phase::Failed {b"Image generation failed. Review the image task for details.".as_slice()}
+                else{image::phase_text(phase)};
+            if voice_output::submit(owner,capability,phrase).is_ok() {
+                if let Some(request)=voice_output::request_id(owner){speech.submitted(request);}
+            }else{crate::runtime::with_runtime(|runtime|{let _=runtime.capabilities.retire_leaf(capability,owner);});}
+        }
     }
     // ------------------------=
     // FUNC: poll_child_image_result

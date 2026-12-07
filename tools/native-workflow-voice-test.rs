@@ -335,8 +335,8 @@ fn sustained_generation_checkpoint() {
     progress.generation_started(20_000_000_000);
     assert!(!progress.source_progress(4096,9_000_000_000));
     assert!(!progress.source_progress(4096,24_999_999_999));
-    assert!(!progress.source_progress(1023,25_000_000_000));
-    assert!(progress.source_progress(1024,25_000_000_000));
+    assert!(!progress.source_progress(0,25_000_000_000));
+    assert!(progress.source_progress(1,25_000_000_000));
     for now in [25_000_000_000,60_000_000_000,600_000_000_000] {
         assert!(!progress.source_progress(8192,now));
     }

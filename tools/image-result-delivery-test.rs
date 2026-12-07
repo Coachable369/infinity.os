@@ -49,3 +49,45 @@ fn delivery_rejects_foreign_and_revoked_sessions() {
     assert_eq!(route.observe(other,true,Some(job)),None);
     assert_eq!(route.observe(other,true,Some(snapshot(1,other,Phase::Complete))),Some(snapshot(1,other,Phase::Complete)));
 }
+
+#[test]
+// ------------------------=
+// FUNC: speech_coalesces_phases_and_respects_exact_ownership
+// DESC: Exercises settled progress, terminal priority, no duplicates, conversation replacement, mute and session revocation through the production queue.
+// ------------------=
+fn speech_coalesces_phases_and_respects_exact_ownership() {
+    let actor=Actor{owner:[1;16],session:[2;16]};
+    let mut speech=delivery::Speech::new();
+    assert_eq!(speech.observe(Some(snapshot(1,actor,Phase::Queued)),true,0),None);
+    assert_eq!(speech.next(1_999_999_999),None);
+    speech.observe(Some(snapshot(1,actor,Phase::Encoding)),true,1_000_000_000);
+    speech.observe(Some(snapshot(1,actor,Phase::Denoising)),true,2_000_000_000);
+    assert_eq!(speech.next(3_999_999_999),None);
+    assert_eq!(speech.next(4_000_000_000),Some(Phase::Denoising));
+    speech.submitted(17);
+    assert_eq!(speech.next(10_000_000_000),None);
+    speech.completed(Some(17),false);
+    assert_eq!(speech.output,Some(17));
+    speech.observe(Some(snapshot(1,actor,Phase::Decoding)),true,10_000_000_000);
+    speech.observe(Some(snapshot(1,actor,Phase::Complete)),true,11_000_000_000);
+    assert_eq!(speech.next(11_000_000_000),None);
+    speech.completed(Some(18),false); // A foreground answer replaced our request.
+    assert_eq!(speech.output,None);
+    assert_eq!(speech.next(11_000_000_000),Some(Phase::Complete));
+    speech.submitted(19);speech.completed(Some(19),true);
+    speech.observe(Some(snapshot(1,actor,Phase::Complete)),true,20_000_000_000);
+    assert_eq!(speech.next(20_000_000_000),None);
+    speech.observe(Some(snapshot(2,actor,Phase::Denoising)),true,21_000_000_000);
+    speech.submitted(20);
+    assert_eq!(speech.observe(None,false,22_000_000_000),Some((actor,20)));
+    assert_eq!(speech.job,None);assert_eq!(speech.next(u64::MAX),None);
+    let other=Actor{owner:actor.owner,session:[3;16]};
+    speech.observe(Some(snapshot(3,actor,Phase::Denoising)),true,30_000_000_000);speech.submitted(21);
+    assert_eq!(speech.observe(Some(snapshot(3,other,Phase::Failed)),true,31_000_000_000),Some((actor,21)));
+    assert_eq!(speech.next(31_000_000_000),Some(Phase::Failed));
+    speech.submitted(22);
+    assert_eq!(speech.observe(Some(snapshot(3,other,Phase::Failed)),false,32_000_000_000),Some((other,22)));
+    speech.observe(Some(snapshot(3,other,Phase::Failed)),true,33_000_000_000);
+    assert_eq!(speech.next(u64::MAX),None); // Unmuting must not replay an old result.
+
+}

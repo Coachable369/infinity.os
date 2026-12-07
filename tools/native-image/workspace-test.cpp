@@ -93,6 +93,16 @@ int main() {
         FrozenCLIPEmbedderWithCustomWords clip(backend, GGML_TYPE_F16, VERSION_XL);
         ModelLoader loader;
         clip.tokenizer.load_from_merges(loader.load_merges());
+        // https://huggingface.co/openai/clip-vit-large-patch14/raw/main/vocab.json
+        // Official vocabulary: compare numeric IDs,
+        // not decoded prose or logs, to catch a shifted embedding-row mapping.
+        for (const auto &fixture : std::vector<std::pair<std::string,int>>{
+            {"a",320},{"dog",1929},{"cat",2368},{"horse",4558},{"riding",6765},
+            {"man",786},{"woman",2308},{"back",893},{"two",1237},{"animals",4995}}) {
+            auto tokens=clip.tokenizer.encode(fixture.first,[](std::string &,std::vector<int32_t> &){return false;});
+            assert(tokens.size()==1 && tokens[0]==fixture.second);
+        }
+
         for (size_t size : {size_t(1), size_t(74), size_t(75), size_t(76), size_t(4095), size_t(4096)})
             verify_prompt(clip, std::string(size, '7'), true);
         std::string unicode;

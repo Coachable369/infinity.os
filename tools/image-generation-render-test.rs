@@ -32,7 +32,8 @@ pub fn verify() {
     let errors_only=std::env::args().any(|arg|arg=="--image-error-only");
     let states:&[(&str,Phase,Option<Error>)]=if capacity_only {&[("capacity",Phase::Failed,Some(Error::ProcessorCapacity))]}
         else if errors_only {&[("memory",Phase::Failed,Some(Error::Memory)),("busy",Phase::Failed,Some(Error::Busy))]}
-        else {&[("pending",Phase::Denoising,None),("saving",Phase::Saving,None),("complete",Phase::Complete,None),
+        else {&[("queued",Phase::Queued,None),("loading",Phase::Loading,None),("encoding",Phase::Encoding,None),
+            ("pending",Phase::Denoising,None),("decoding",Phase::Decoding,None),("saving",Phase::Saving,None),("complete",Phase::Complete,None),
             ("cancelled",Phase::Cancelled,None),("error",Phase::Failed,Some(Error::Storage))]};
     for (width,height) in [(1024,768),(1920,1080),(2560,1600)] {
         let layout=ui::system_layout::SystemLayout::new(width,height);let scale=layout.scale();let g=layout.ai_chat_geometry(false);
@@ -59,7 +60,7 @@ pub fn verify() {
                 if old!=new {assert!(card.card.contains(Point{x:(index%width)as i32,y:(index/width)as i32}));}
             }
             let mut text=[0;256];let length=image::card_message(view,card,&mut text);let (_,lines)=d.ai_widget_notice_wrap(&text[..length],card.message.width as usize,scale);
-            assert!(lines*20*scale<=card.message.height as usize,"image status needs more room at {width}: {lines} lines");
+            assert!(lines*20*scale<=card.message.height as usize,"image status {name} needs more room at {width}: {lines} lines");
             assert_eq!(card.hit(view,Point{x:card.dismiss.x+1,y:card.dismiss.y+1}),Some(image::Action::Dismiss));
             if view.artifact().is_some(){
                 assert_eq!(card.hit(view,Point{x:card.primary.x+1,y:card.primary.y+1}),Some(image::Action::Open));

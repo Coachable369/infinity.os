@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+#[path="../kernel/runtime/ai/image_service.rs"] pub mod image_service;
+mod runtime {pub mod ai {pub use crate::image_service;}}
 #[path = "../kernel/ui/mod.rs"]
 mod ui;
 #[path = "editor-source-frame-tests.rs"]
@@ -1490,8 +1492,7 @@ fn generated_redraw_batching() {
         let previous=panel.argument_len;
         let update=panel.stream_model_output(2,&response[..end]);
         progressed+=usize::from(update.progressed);
-        let added=&panel.argument[previous..panel.argument_len];
-        assert_eq!(update.redraw, added.contains(&b'\n') || previous/32!=panel.argument_len/32);
+        assert_eq!(update.redraw, panel.argument_len != previous);
         let now=1+end as u64*ai::generation_stream::FLUSH_INTERVAL_NS/(response.len() as u64+1);
         assert!(panel.stream.ready(&panel.argument[..panel.argument_len],Some(now),false).is_none());
         assert_eq!(document.bytes().len(),first_length);

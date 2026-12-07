@@ -98,6 +98,7 @@ pub struct Model<'a> {
     metadata: usize,
     tensors: usize,
     table: usize,
+    table_end: usize,
     data: usize,
 }
 impl<'a> Model<'a> {
@@ -150,6 +151,7 @@ impl<'a> Model<'a> {
             metadata,
             tensors,
             table,
+            table_end: reader.position,
             data,
         };
         // Validate every offset and type, not just tensors used by the first layer.
@@ -232,16 +234,38 @@ impl<'a> Model<'a> {
     }
     // ------------------------=
     // FUNC: tensor
-    // DESC: Finds a tensor during model initialization, never during matrix painting or inference.
+    // DESC: Finds a tensor by name starting at the validated descriptor table.
     // ------------------=
     pub fn tensor(&self, name: &[u8]) -> Result<Tensor<'a>, Error> {
+        self.tensor_from(self.table, name)
+    }
+
+    // ------------------------=
+    // FUNC: prefix_cursor
+    // DESC: Locates the first matching descriptor so immutable decoder blocks can reuse a bounded search origin.
+    // ------------------=
+    pub(super) fn prefix_cursor(&self, prefix: &[u8]) -> Result<usize, Error> {
         let mut cursor = self.table;
         for _ in 0..self.tensors {
-            let tensor = self.read_tensor(&mut cursor)?;
-            if tensor.name == name {
-                return Ok(tensor);
-            }
+            let start = cursor;
+            if self.read_tensor(&mut cursor)?.name.starts_with(prefix) { return Ok(start); }
         }
         Err(Error::Missing)
     }
+
+    // ------------------------=
+    // FUNC: tensor_from
+    // DESC: Resolves a named tensor from an initialization-owned descriptor cursor without assuming descriptor order within a block.
+    // ------------------=
+    pub(super) fn tensor_from(&self, start: usize, name: &[u8]) -> Result<Tensor<'a>, Error> {
+        if start < self.table || start >= self.table_end { return Err(Error::Format); }
+        let mut cursor = start;
+        for _ in 0..self.tensors {
+            if cursor >= self.table_end { break; }
+            let tensor = self.read_tensor(&mut cursor)?;
+            if tensor.name == name { return Ok(tensor); }
+        }
+        Err(Error::Missing)
+    }
+
 }

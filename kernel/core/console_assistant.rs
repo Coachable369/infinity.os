@@ -701,7 +701,10 @@ impl ConsoleRuntime {
                     &panel.request[..panel.request_len]) } else { Some(n) });
                 if let Some(n)=prompt_length {
                     match crate::runtime::ai::with_ai_runtime(|ai|ai.submit_app_source(2,&prompt[..n])) {
-                        Ok(())=>{panel.reset_delivery();panel.generation=assistant::GenerationStatus::Running;panel.reply(b"Generating source locally...");
+                        Ok(())=>{panel.reset_delivery();panel.generation=assistant::GenerationStatus::Running;
+                            let bonsai=crate::runtime::ai::with_ai_runtime(|ai|ai.app_generation_model()==Some(crate::runtime::ai::chat::BONSAI_MODEL_ID));
+                            panel.reply(if bonsai {b"Bonsai 2 27B | Preparing coding context. Next: stream source, validate, then build."}
+                                else {b"Hermes 3 3B | Preparing coding context. Next: stream source, validate, then build."});
                             compiler_commands::generation_progress(self,compiler_commands::VoiceStep::Generating);},
                         Err(message)=>{panel.generation=assistant::GenerationStatus::Failed;panel.reply(message);},
                     }

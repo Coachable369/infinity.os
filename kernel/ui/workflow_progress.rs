@@ -41,7 +41,7 @@ impl Step {
             Self::LaunchFailed => b"The application could not be launched.",
             Self::Planning => b"Planning the application workflow.",
             Self::PlanReady => b"The application plan is ready.",
-            Self::Generating => b"Writing the application in the text editor.",
+            Self::Generating => b"The local coding task has started. Source will appear in the text editor.",
             Self::SourceReady => b"Source generation completed.",
             Self::Saved => b"The source file is saved.",
             Self::InteractionReady => b"Application controls are connected. I am ready to interact.",
@@ -250,7 +250,7 @@ impl Progress {
         let discarded=delivered!=0 && self.discard_pending(Step::ContextPreparing);
         let Some(started) = self.generation_started_ns else { return false; };
         if self.cycle & (Step::SourceReady.bit() | Step::CompileStarted.bit()) != 0
-            || delivered < 1024 || now.saturating_sub(started) < 15_000_000_000 {
+            || delivered < 1 || now.saturating_sub(started) < 15_000_000_000 {
             return discarded;
         }
         self.schedule(Step::SourceStreaming) || discarded

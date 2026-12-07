@@ -40,3 +40,64 @@ impl Route {
         (self.actor==actor&&self.correlation==correlation&&correlation!=0).then_some(self.terminal)
     }
 }
+
+/// One current, coalesced image announcement; never a backlog of obsolete phases.
+pub(super) struct Speech {
+    pub job:Option<Snapshot>,
+    pending:Option<crate::runtime::ai::image_service::Phase>,
+    since:u64,
+    spoken:u16,
+    pub output:Option<u64>,
+}
+impl Speech {
+    // ------------------------=
+    // FUNC: new
+    // DESC: Creates an empty application narration lease without audio ownership.
+    // ------------------=
+    pub(super) const fn new()->Self {Self{job:None,pending:None,since:0,spoken:0,output:None}}
+    // ------------------------=
+    // FUNC: observe
+    // DESC: Coalesces actual stage changes and retires speech belonging to a replaced or unauthorized image job.
+    // ------------------=
+    pub(super) fn observe(&mut self,job:Option<Snapshot>,allowed:bool,now:u64)->Option<(Actor,u64)> {
+        let next=job;
+        let replaced=match(self.job,next){(Some(old),Some(new))=>old.actor!=new.actor||old.id!=new.id,
+            (None,None)=>false,_=>true};
+        let retired=if replaced||!allowed {self.job.and_then(|old|self.output.map(|request|(old.actor,request)))}else{None};
+        if replaced {*self=Self::new();}
+        if !allowed {
+            self.job=next;self.pending=None;self.output=None;
+            if let Some(job)=next {self.spoken|=1<<job.phase as u8;}
+            return retired;
+        }
+        if let Some(job)=next {
+            if self.job.is_none_or(|old|old.phase!=job.phase) {
+                self.pending=(self.spoken&(1<<job.phase as u8)==0).then_some(job.phase);
+                self.since=now;
+            }
+        }
+        self.job=next;retired
+    }
+    // ------------------------=
+    // FUNC: next
+    // DESC: Skips brief preparation stages while allowing terminal outcomes and sustained actual stages to speak once.
+    // ------------------=
+    pub(super) fn next(&self,now:u64)->Option<crate::runtime::ai::image_service::Phase> {
+        let phase=self.pending?;
+        (self.output.is_none()&&(!phase.active()||now.saturating_sub(self.since)>=2_000_000_000)).then_some(phase)
+    }
+    // ------------------------=
+    // FUNC: submitted
+    // DESC: Pins the accepted speech request and consumes its current phase without retry loops.
+    // ------------------=
+    pub(super) fn submitted(&mut self,request:u64) {
+        if let Some(phase)=self.pending.take(){self.spoken|=1<<phase as u8;self.output=Some(request);}
+    }
+    // ------------------------=
+    // FUNC: completed
+    // DESC: Releases only the exact speech receipt or an externally replaced request, never cancelling another speaker.
+    // ------------------=
+    pub(super) fn completed(&mut self,current:Option<u64>,terminal:bool) {
+        if self.output.is_some()&&(self.output!=current||terminal){self.output=None;}
+    }
+}

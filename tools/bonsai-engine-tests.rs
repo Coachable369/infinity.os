@@ -578,3 +578,33 @@ fn planar_worker_preserves_all_row_tails_and_bias_extremes() {
         }
     }
 }
+
+// ------------------------=
+// FUNC: decoder_cursor_resolves_noncontiguous_blocks
+// DESC: Checks exact tensor bytes through cached block cursors even when descriptors are interleaved, and rejects invalid origins and missing blocks.
+// ------------------=
+#[test]
+fn decoder_cursor_resolves_noncontiguous_blocks() {
+    let mut bytes=Vec::from(*b"GGUF");
+    bytes.extend_from_slice(&3u32.to_le_bytes());
+    bytes.extend_from_slice(&3u64.to_le_bytes());
+    bytes.extend_from_slice(&0u64.to_le_bytes());
+    for (index,name) in [b"blk.2.b".as_slice(),b"blk.1.a",b"blk.2.a"].iter().enumerate() {
+        bytes.extend_from_slice(&(name.len() as u64).to_le_bytes());bytes.extend_from_slice(name);
+        bytes.extend_from_slice(&1u32.to_le_bytes());bytes.extend_from_slice(&1u64.to_le_bytes());
+        bytes.extend_from_slice(&0u32.to_le_bytes());bytes.extend_from_slice(&(index as u64*32).to_le_bytes());
+    }
+    bytes.resize((bytes.len()+31)&!31,0);
+    for value in [3.0f32,5.0,7.0] {bytes.extend_from_slice(&value.to_le_bytes());bytes.extend_from_slice(&[0;28]);}
+    let model=Model::parse(&bytes).unwrap();
+    let start=model.prefix_cursor(b"blk.2.").unwrap();
+    for (name,value) in [(b"blk.2.b",3.0f32),(b"blk.2.a",7.0)] {
+        let tensor=model.tensor_from(start,name).unwrap();
+        assert_eq!(tensor.data,value.to_le_bytes());
+        assert_eq!(tensor.data,model.tensor(name).unwrap().data);
+    }
+    assert!(model.tensor_from(0,b"blk.2.a").is_err());
+    assert!(model.tensor_from(usize::MAX,b"blk.2.a").is_err());
+    assert!(model.prefix_cursor(b"blk.3.").is_err());
+    assert!(matches!(model.tensor_from(start,b"blk.2.missing"),Err(Error::Missing)));
+}

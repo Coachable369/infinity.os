@@ -79,7 +79,7 @@ def main():
     cache.write_text(json.dumps(stamp))
     destination=ROOT/'builds/validation/bonsai'/('native-arm-'+str(time.time_ns()));destination.mkdir(parents=True)
     serial=destination/'receipt.bin';command=['qemu-system-aarch64','-machine','virt','-cpu','host','-accel','hvf','-m','16G','-smp','7','-nographic','-monitor','none','-serial','file:'+str(serial),'-kernel',str(WORK/'probe.elf'),*chunks]
-    (destination/'inputs.json').write_text(json.dumps(dict(model=str(MODEL),model_stat=stamp,workers=6,target='aarch64-unknown-none-softfloat',git_revision=revision, baseline=bool(args.source_ref), strict_alignment=True, source_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [qwen_source/'bonsai.rs',qwen_source/'bonsai_math.c',qwen_source/'bonsai_math.rs',qwen_source/'bonsai_simd.rs',qwen_source/'workers.rs',source/'probe.rs',Path(__file__).resolve().parent/'boot.c',ROOT/'kernel/core/memory.rs']}),indent=2))
+    (destination/'inputs.json').write_text(json.dumps(dict(model=str(MODEL),model_stat=stamp,workers=6,target='aarch64-unknown-none-softfloat',git_revision=revision, baseline=bool(args.source_ref), strict_alignment=True, source_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [qwen_source/'bonsai.rs',qwen_source/'bonsai_weights.rs',qwen_source/'gguf.rs',qwen_source/'bonsai_math.c',qwen_source/'bonsai_math.rs',qwen_source/'bonsai_simd.rs',qwen_source/'workers.rs',source/'probe.rs',Path(__file__).resolve().parent/'boot.c',ROOT/'kernel/core/memory.rs']}),indent=2))
     with (destination/'qemu.log').open('wb') as log:
         process=subprocess.Popen(command,stdout=log,stderr=log);deadline=time.monotonic()+300;last=0
         try:

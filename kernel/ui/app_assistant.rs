@@ -952,7 +952,7 @@ impl Panel {
 
     // ------------------------=
     // FUNC: stream_model_output
-    // DESC: Stages hidden generated source without per-token redraws, while publishing first/status changes and ordinary conversational tokens immediately.
+    // DESC: Publishes each valid live-draft increment; hidden framing and unchanged output do not repaint.
     // ------------------=
     pub fn stream_model_output(&mut self, owner:usize, output:&[u8]) -> StreamUpdate {
         if matches!(self.generation, GenerationStatus::Cancelled | GenerationStatus::Failed) {
@@ -971,10 +971,8 @@ impl Panel {
             };
             let redraw=&self.response[..self.response_len]!=message;
             if redraw {self.reply(message);}
-            let added = self.argument.get(previous_length..self.argument_len).unwrap_or_default();
-            let visible_draft_changed = progressed && !self.preserves_existing_source()
-                && (previous_length == 0 || previous_length / 32 != self.argument_len / 32
-                    || added.contains(&b'\n'));
+            let visible_draft_changed = progressed && self.argument_len != previous_length
+                && !self.preserves_existing_source();
             StreamUpdate {progressed,redraw: redraw || visible_draft_changed}
         }else{
             self.reply(output);

@@ -521,9 +521,10 @@ unsafe fn poll_voice_progress(console:&ConsoleRuntime) {
     if progress.observes_generation(app_owner,panel.workflow_goal,request,creates,current)
         && panel.generation==assistant::GenerationStatus::Running && inference.is_some() {
         let now=crate::runtime::ai::qwen::workers::clock_ns();
+        let visible_bytes=panel.editor_draft(console.assistant_revision()).map_or(panel.stream.delivered,|draft|draft.len());
         let prefill_changed=inference.is_some_and(|inference|progress.prefill_progress(
-            inference.processed_tokens,inference.prompt_tokens,inference.generated_tokens,panel.stream.delivered,now));
-        let source_changed=progress.source_progress(panel.stream.delivered,now);
+            inference.processed_tokens,inference.prompt_tokens,inference.generated_tokens,visible_bytes,now));
+        let source_changed=progress.source_progress(visible_bytes,now);
         if prefill_changed || source_changed {publish_voice_progress();}
     } else if progress.prefill_finished() {
         publish_voice_progress();
