@@ -422,3 +422,7 @@ clean = false
 [profiles.bonsai-native-probe]
 command = ["python3", "tools/bonsai-native-probe/run.py"]
 clean = false
+
+[profiles.native-gpu-probe]
+command = ["python3", "tools/native-gpu-probe/run.py"]
+clean = false
