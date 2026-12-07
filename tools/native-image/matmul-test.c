@@ -14,8 +14,9 @@ static void fill_tensor(struct ggml_tensor *tensor, unsigned seed) {
 // FUNC: execute
 // DESC: Runs the real graph with either original single-row dots or shared-load four-row dots using identical work storage.
 // ------------------=
-static int64_t execute(struct ggml_cgraph *graph, struct ggml_cplan *plan, bool tiled) {
-    image_matmul_tiles_enabled = tiled;
+static int64_t execute(struct ggml_cgraph *graph, struct ggml_cplan *plan, int mode) {
+    image_matmul_tiles_enabled = mode != 0;
+    image_matmul_fhm_enabled = mode == 2;
     int64_t start = ggml_time_us();
     assert(ggml_graph_compute(graph, plan) == GGML_STATUS_SUCCESS);
     return ggml_time_us() - start;
@@ -51,8 +52,10 @@ static void compare_graph(enum ggml_type type, int width, int rows, int columns,
     memset(output->data, 0xa5, bytes);
     execute(graph, &plan, true);
     assert(memcmp(reference, output->data, bytes) == 0);
+    execute(graph, &plan, 2);
+    assert(memcmp(reference, output->data, bytes) == 0);
     if (timing) {
-        int64_t original[5], tiled[5];
+        int64_t original[5], tiled[5], fhm[5];
         for (unsigned round = 0; round < 5; ++round) {
             if (round & 1) {
                 tiled[round] = execute(graph, &plan, true);
@@ -62,14 +65,41 @@ static void compare_graph(enum ggml_type type, int width, int rows, int columns,
                 tiled[round] = execute(graph, &plan, true);
             }
             assert(memcmp(reference, output->data, bytes) == 0);
+            fhm[round] = execute(graph, &plan, 2);
+            assert(memcmp(reference, output->data, bytes) == 0);
         }
         printf("{\"type\":%d,\"width\":%d,\"rows\":%d,\"columns\":%d,\"threads\":%d,\"original_us\":[", type,width,rows,columns,threads);
         for(unsigned i=0;i<5;++i) printf("%s%lld",i?",":"",(long long)original[i]);
         printf("],\"tiled_us\":[");
         for(unsigned i=0;i<5;++i) printf("%s%lld",i?",":"",(long long)tiled[i]);
+        printf("],\"fhm_us\":[");
+        for(unsigned i=0;i<5;++i) printf("%s%lld",i?",":"",(long long)fhm[i]);
         printf("]}\n");
     }
     free(reference); free(plan.work_data); ggml_free(context);
+}
+
+// ------------------------=
+// FUNC: compare_half_edges
+// DESC: Verifies widening dots preserve subnormal, signed zero, mixed sign, finite extrema and tail arithmetic.
+// ------------------=
+static void compare_half_edges(void) {
+#if defined(__aarch64__) && !defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC)
+    const uint16_t values[] = {0,0x8000,1,0x8001,0x3ff,0x83ff,0x400,0x8400,0x3c00,0xbc00,0x7bff,0xfbff};
+    ggml_fp16_t weights[4][129], input[129];
+    for (int i=0;i<129;++i) {
+        input[i]=values[i%12];
+        for(int r=0;r<4;++r)weights[r][i]=values[(i*7+r)%12];
+    }
+    for(int n=1;n<=129;++n) {
+        float expected[4],actual[4];
+        image_matmul_fhm_enabled=false;
+        image_vec_dot_f16_four(n,sizeof(weights[0]),expected,(const char *)weights,input);
+        image_matmul_fhm_enabled=true;
+        image_vec_dot_f16_four(n,sizeof(weights[0]),actual,(const char *)weights,input);
+        assert(memcmp(expected,actual,sizeof(actual))==0);
+    }
+#endif
 }
 
 // ------------------------=
@@ -77,6 +107,7 @@ static void compare_graph(enum ggml_type type, int width, int rows, int columns,
 // DESC: Covers real SDXL convolution dimensions plus odd widths, row tails and strided batches before measuring matched matrix work.
 // ------------------=
 int main(void) {
+    compare_half_edges();
     const int widths[] = {1, 15, 16, 31, 32, 63, 64, 127, 128, 576};
     const int rows[] = {3, 4, 7, 16, 19};
     for (unsigned type = 0; type < 2; ++type)

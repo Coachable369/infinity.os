@@ -109,7 +109,7 @@ impl DisplayDevice {
             width:bounds.width.saturating_sub((24*scale)as u32),height:(20*scale)as u32},b"MODEL",(123,151,170),false,scale);
         self.app_label(Rect{x:bounds.x+(12*scale)as i32,y:bounds.y+(24*scale)as i32,
             width:bounds.width.saturating_sub((40*scale)as u32),height:(24*scale)as u32},name,(224,235,243),true,scale);
-        self.app_disclosure(Rect{x:bounds.right()-(24*scale)as i32,y:bounds.y,width:(20*scale)as u32,height:bounds.height},false,(134,199,255),scale);
+        self.app_disclosure(Rect{x:bounds.right()-(24*scale)as i32,y:bounds.y,width:(20*scale)as u32,height:bounds.height},ai_widget::model_menu().open,(134,199,255),scale);
         self.render_clip=saved;
     }
     // ------------------------=
@@ -204,6 +204,7 @@ impl DisplayDevice {
     // ------------------=
     pub(super) fn ai_widget_status_menu(&mut self, anchor: Rect, menu: ai_widget::MenuState,
         voice_enabled: bool, can_stop: bool, scale: usize) {
+        self.ai_widget_model_menu(scale);
         if !menu.open { return; }
         let layout = ai_widget::MenuGeometry::new(anchor,self.width,self.height,scale);
         self.app_dropdown_panel(layout.panel,scale);
@@ -216,4 +217,23 @@ impl DisplayDevice {
                 labels[index],if enabled {(223,237,246)}else{(97,124,145)},scale);
         }
     }
+    // ------------------------=
+    // FUNC: ai_widget_model_menu
+    // DESC: Paints real model names using shared dropdown rows above the transcript and composer.
+    // ------------------=
+    fn ai_widget_model_menu(&mut self,scale:usize) {
+        let menu=ai_widget::model_menu();if !menu.open{return;}
+        let anchor=crate::ui::system_layout::SystemLayout::new(self.width,self.height).ai_chat_geometry(false).model;
+        let g=ai_widget::ModelMenuGeometry::new(anchor,self.width,self.height,scale);
+        let saved=self.render_clip;
+        self.intersect_render_clip(g.panel.x.max(0)as usize,g.panel.y.max(0)as usize,g.panel.width as usize,g.panel.height as usize);
+        self.app_dropdown_panel(g.panel,scale);
+        for (i,row) in g.rows.into_iter().enumerate() {
+            self.app_dropdown_row(row,menu.selected==i,scale);
+            self.app_menu_label(Rect{x:row.x+(10*scale)as i32,width:row.width.saturating_sub((20*scale)as u32),..row},
+                crate::runtime::ai::chat::CHAT_MODELS[i].name,(223,237,246),scale);
+        }
+        self.render_clip=saved;
+    }
+
 }

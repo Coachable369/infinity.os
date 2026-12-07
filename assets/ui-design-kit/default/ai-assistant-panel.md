@@ -21,6 +21,19 @@ render/capture comparison remains required before claiming visual acceptance.
 
 ## Desktop widget controls
 
+### Explicit model picker
+
+Reuse the native glass dropdown panel and 28px menu rows from the existing
+status menu. The model card opens a six-row picker at its lower edge; use the
+catalog's real names, 14px menu face, 6px panel inset and 10px text inset. Match
+the model-card width, clamped to the display. Keep the popup inside the widget
+where possible; flip above the anchor when the lower display edge requires it.
+The current model opens highlighted. Pointer hover and keyboard arrows move
+the highlight; Enter or one click commits through the existing preference path.
+Escape and outside click dismiss without selecting. Preserve the composer and
+active tasks. Model and status menus are mutually exclusive. This reuses existing
+kit components and does not redesign the widget, audio controls or artwork.
+
 The desktop prompt reuses the authored 16px native app face, cyan focus border,
 and clipped single-line caret. Keep the full stored prompt; horizontally scroll
 only when the caret leaves the visible slice. Pointer insertion uses the same

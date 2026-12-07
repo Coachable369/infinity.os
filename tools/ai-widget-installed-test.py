@@ -3,6 +3,64 @@ import time
 
 
 # ------------------------=
+# FUNC: verify_model_picker
+# DESC: Exercises the production model picker through pointer and keyboard input while preserving a composed draft and restoring the selected model.
+# ------------------=
+def verify_model_picker(guest, native):
+    # ------------------------=
+    # FUNC: state
+    # DESC: Reads the picker's versioned content-free state.
+    # ------------------=
+    def state():
+        value=native.read(guest,"INFINITY_AI_MODEL_MENU_SNAPSHOT",24)
+        assert value[:2]==(0x494e464d4f444c31,1)
+        return value
+    # ------------------------=
+    # FUNC: expect
+    # DESC: Waits for an actual bounded picker state transition.
+    # ------------------=
+    def expect(predicate):
+        deadline=time.monotonic()+20
+        while time.monotonic()<deadline:
+            value=state()
+            if predicate(value):return value
+            time.sleep(.1)
+        raise AssertionError({"model_picker":list(value)})
+    # ------------------------=
+    # FUNC: open_picker
+    # DESC: Opens the picker using its actual published model control bounds.
+    # ------------------=
+    def open_picker():
+        value=state();x,y,w,h=value[8:12]
+        native.adaptive_click(guest,x+w//2,y+h//2)
+        return expect(lambda s:s[3]==1 and s[7]==1)
+    original=expect(lambda s:s[19]==1)[5]
+    view=snapshot(guest,native);x,y,w,h=view[20:24]
+    native.adaptive_click(guest,x+w//2,y+h//2)
+    wait(guest,native,lambda s:s[4]==2)
+    guest.key("ctrl","x")
+    native.ui.text(guest,"Keep this prompt")
+    expect(lambda s:s[6]==16)
+    value=open_picker();assert value[18]==6
+    guest.screenshot("ai-model-picker-open")
+    # One click chooses the coding model; selection never submits the prompt.
+    native.adaptive_click(guest,value[12]+value[14]//2,value[13]+value[17]+4*value[16]+value[16]//2)
+    expect(lambda s:s[3]==0 and s[5]==4 and s[6]==16 and s[7]==2)
+    open_picker();guest.key("end");expect(lambda s:s[4]==5)
+    guest.key("esc");expect(lambda s:s[3]==0 and s[5]==4 and s[6]==16)
+    value=open_picker()
+    native.adaptive_click(guest,max(1,value[12]-10),value[13]+10)
+    expect(lambda s:s[3]==0 and s[5]==4 and s[6]==16)
+    open_picker();guest.key("home");expect(lambda s:s[4]==0)
+    for _ in range(original):guest.key("down")
+    guest.key("ret");expect(lambda s:s[3]==0 and s[5]==original and s[6]==16)
+    guest.key("ctrl","x");expect(lambda s:s[6]==0)
+    guest.screenshot("ai-model-picker-restored")
+    return dict(pointer_choice=True,keyboard_choice=True,escape_preserved_selection=True,
+                outside_dismissal=True,draft_length_preserved=True,restored_model=original)
+
+
+# ------------------------=
 # FUNC: snapshot
 # DESC: Reads only versioned non-secret widget state through the existing privileged debugger harness.
 # ------------------=

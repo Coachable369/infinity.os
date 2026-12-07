@@ -25,6 +25,8 @@ pub fn clear_meter() { METER.store(0, Ordering::Relaxed); }
 const METRICS: &[u8] = include_bytes!("../../assets/fonts/InfinityUI-Regular-16.metrics");
 const KERN: &[u8] = include_bytes!("../../assets/fonts/InfinityUI-Regular-16.kern");
 static MENU: AtomicU8 = AtomicU8::new(0);
+static MODEL_MENU: AtomicU8 = AtomicU8::new(0);
+pub const MODEL_CHOICES: usize = 6;
 static PROMPT_START: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +74,7 @@ pub fn current_menu() -> MenuState {
 // DESC: Publishes a bounded menu selection without granting permissions or changing service state.
 // ------------------=
 pub fn publish_menu(menu: MenuState) {
+    MODEL_MENU.store(0, Ordering::Relaxed);
     MENU.store((if menu.open { 4 } else { 0 }) | menu.selected.min(2) as u8, Ordering::Relaxed);
 }
 
@@ -79,7 +82,51 @@ pub fn publish_menu(menu: MenuState) {
 // FUNC: menu_hash
 // DESC: Includes opening, dismissal and keyboard selection in the widget's retained damage key.
 // ------------------=
-pub fn menu_hash() -> u64 { MENU.load(Ordering::Relaxed) as u64 }
+pub fn menu_hash() -> u64 { MENU.load(Ordering::Relaxed) as u64 | ((MODEL_MENU.load(Ordering::Relaxed) as u64) << 8) }
+
+// ------------------------=
+// FUNC: model_menu
+// DESC: Reads presentation-only model picker state without granting inference authority.
+// ------------------=
+pub fn model_menu() -> MenuState {
+    let value=MODEL_MENU.load(Ordering::Relaxed);
+    MenuState{open:value&8!=0,selected:(value&7).min(5) as usize}
+}
+// ------------------------=
+// FUNC: publish_model_menu
+// DESC: Keeps the model picker exclusive with the status menu and bounds its selection.
+// ------------------=
+pub fn publish_model_menu(menu:MenuState) {
+    if menu.open {MENU.store(0,Ordering::Relaxed);}
+    MODEL_MENU.store(if menu.open {8|menu.selected.min(MODEL_CHOICES-1) as u8}else{0},Ordering::Relaxed);
+}
+
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct ModelMenuGeometry {pub panel:Rect,pub rows:[Rect;MODEL_CHOICES]}
+impl ModelMenuGeometry {
+    // ------------------------=
+    // FUNC: new
+    // DESC: Uses the shared compact menu recipe with display-clamped model-card width and rows.
+    // ------------------=
+    pub fn new(anchor:Rect,width:usize,height:usize,scale:usize)->Self {
+        let s=scale.max(1);let w=(anchor.width as usize).min(width.saturating_sub(16*s));
+        let h=(12+28*MODEL_CHOICES)*s;
+        let x=anchor.x.max(0).min(width.saturating_sub(w) as i32);
+        let below=anchor.bottom()+ (6*s) as i32;
+        let y=if below+h as i32<=height as i32 {below}else{anchor.y-h as i32-(6*s)as i32}.max(0);
+        let panel=Rect{x,y,width:w as u32,height:h.min(height)as u32};
+        let rows=core::array::from_fn(|i|Rect{x:x+(6*s)as i32,y:y+((6+28*i)*s)as i32,
+            width:w.saturating_sub(12*s)as u32,height:(28*s)as u32});
+        Self{panel,rows}
+    }
+    // ------------------------=
+    // FUNC: hit
+    // DESC: Accepts only visible row interiors, leaving menu padding inert.
+    // ------------------=
+    pub fn hit(self,point:Point)->Option<usize>{
+        if !self.panel.contains(point){return None;}self.rows.iter().position(|r|r.contains(point))
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuGeometry { pub panel: Rect, pub rows: [Rect; 3] }

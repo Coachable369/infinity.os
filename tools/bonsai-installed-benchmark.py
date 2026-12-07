@@ -33,6 +33,7 @@ def main():
     parser.add_argument('--kernel', type=Path, required=True)
     parser.add_argument('--name', required=True)
     parser.add_argument('--timeout', type=int, default=900)
+    parser.add_argument('--widget-picker', action='store_true', help='Verify model picker interaction before the measured request')
     args = parser.parse_args()
     assert 0 < len(args.name) <= 16 and all(c.isalnum() or c in '-_' for c in args.name)
     assert 60 <= args.timeout <= 1800
@@ -65,6 +66,8 @@ def main():
         assert not any(d.get('removable') and d.get('inserted') for d in devices)
         proof['devices'] = devices
         proof['disk_only_authenticated'] = True
+        if args.widget_picker:
+            proof['widget_picker']=image.widget.verify_model_picker(guest,native)
         result = native.benchmark_generation(guest, 'Create a simple calculator application.', args.timeout,
             dict(expected_coding_model='Ternary Bonsai 2 27B', source='preserved full-model installed fixture',
                  runtime_coding_model_identity_verified=False), live_draft=True)

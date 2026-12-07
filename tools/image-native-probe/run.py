@@ -89,6 +89,7 @@ def report(data,destination,complete=False,phase_test=False,decoder_test=False,s
 # ------------------=
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--compile-only",action="store_true")
+    parser.add_argument("--native-object",type=Path,help="Preserved repository-local image object for paired native comparisons; never replaces production objects")
     parser.add_argument("--threads",type=int,choices=range(1,9),default=1)
     parser.add_argument("--size",type=int,choices=(256,512,1024),default=1024,help="Diagnostic text-to-image resolution; does not change production defaults")
     parser.add_argument("--latent",type=Path,help="Repository-local finite 1024px latent for decoder-only native verification")
@@ -106,7 +107,12 @@ def main():
         if len(latent)!=262144 or not all(math.isfinite(value[0]) for value in struct.iter_unpack("<f",latent)):
             parser.error("--latent requires exactly 65536 finite float32 values")
     if os.environ.get("INFINITY_BUILD_KIT_ACTIVE")!="1":raise RuntimeError("Use ./build-kit image-native-probe")
-    subprocess.run(["python3",str(ROOT/"tools/native-image/build.py"),"--target","aarch64"],cwd=ROOT,check=True)
+    if args.native_object:
+        args.native_object=args.native_object.resolve()
+        if not args.native_object.is_relative_to(ROOT) or not args.native_object.is_file():
+            parser.error("--native-object requires an existing repository-local object")
+    else:
+        subprocess.run(["python3",str(ROOT/"tools/native-image/build.py"),"--target","aarch64"],cwd=ROOT,check=True)
     work=ROOT/"builds/.studio-work"/("image-native-phase-probe" if args.phase_test else "image-native-decoder-probe" if args.decoder_test else "image-native-probe");work.mkdir(parents=True,exist_ok=True)
     source="phase-probe.c" if args.phase_test or args.decoder_test else "probe.c"
     definitions=["-DIMAGE_DECODER_ONLY=1"] if args.decoder_test else [f"-DIMAGE_PROBE_SIZE={args.size}"]
@@ -120,7 +126,7 @@ def main():
     builtins=sorted((ROOT/"build/cargo/aarch64-unknown-none-softfloat/release/deps").glob("libcompiler_builtins-*.rlib"),
                     key=lambda path:path.stat().st_mtime,reverse=True)
     if not builtins:raise RuntimeError("Missing production ARM compiler builtins")
-    shutil.copyfile(ROOT/"build/native-image/aarch64/private-native.o",work/"private-native.o")
+    shutil.copyfile(args.native_object or ROOT/"build/native-image/aarch64/private-native.o",work/"private-native.o")
     shutil.copyfile(builtins[0],work/"compiler-builtins.a")
     wrapping=["--wrap=infinity_image_private_image_generate_latent"] if args.phase_test or args.decoder_test else []
     subprocess.run(["/opt/homebrew/opt/lld/bin/ld.lld","-nostdlib","--gc-sections",*wrapping,"-T",str(ROOT/"tools/image-native-probe/link.ld"),
@@ -131,6 +137,7 @@ def main():
     model_tools=runpy.run_path(str(ROOT/"tools/image-model.py"))
     receipt=model_tools["model_receipt"](MODEL)
     inputs={"compute_threads":args.threads,"model_sha256":receipt["sha256"],"source_sha256":receipt["source_sha256"],"model_bytes":MODEL.stat().st_size,"phase_test":args.phase_test,"decoder_test":args.decoder_test,"prompt":args.prompt if not (args.phase_test or args.decoder_test) else None}
+    inputs["native_object_source"]=str(args.native_object or ROOT/"build/native-image/aarch64/private-native.o")
     if args.latent:inputs["latent_sha256"]=hashlib.sha256(latent).hexdigest()
     for name in ("probe.elf","private-native.o","compiler-builtins.a"):
         inputs[name]=hashlib.sha256((work/name).read_bytes()).hexdigest()

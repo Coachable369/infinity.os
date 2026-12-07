@@ -25,6 +25,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kernel", type=Path, required=True)
     parser.add_argument("--name", required=True)
+    parser.add_argument("--widget-picker", action="store_true", help="Verify explicit model selection before image admission")
     args = parser.parse_args()
     assert 0 < len(args.name) <= 24 and all(c.isalnum() or c in "-_" for c in args.name)
     kernel = args.kernel.resolve()
@@ -70,6 +71,8 @@ def main():
         devices = guest.qmp("query-block")
         assert not any(d.get("removable") and d.get("inserted") for d in devices)
         proof["disk_only_authenticated"] = True
+        if args.widget_picker:
+            proof["widget_picker"] = image.widget.verify_model_picker(guest, native)
         guest.key("ctrl", "j")
         visible = image.widget.wait(guest, native, lambda s: s[3] == 1 and s[10] == 1 and s[43] == 0, timeout=120)
         x, y, width, height = visible[20:24]

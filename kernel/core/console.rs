@@ -1875,10 +1875,76 @@ impl ConsoleRuntime {
     }
 
     // ------------------------=
+    // FUNC: open_ai_model_menu
+    // DESC: Opens explicit catalog selection while retaining the prompt and active task ownership.
+    // ------------------=
+    fn open_ai_model_menu(&mut self) {
+        let selected=crate::runtime::ai::with_ai_runtime(|r|r.chat.selected_model_index());
+        self.ai_chat_focus=1;
+        crate::ui::ai_widget::publish_model_menu(crate::ui::ai_widget::MenuState{open:true,selected});
+    }
+    // ------------------------=
+    // FUNC: choose_ai_model
+    // DESC: Applies an authorized catalog choice through the existing persistent preference path.
+    // ------------------=
+    fn choose_ai_model(&mut self,index:usize) {
+        crate::ui::ai_widget::publish_model_menu(Default::default());
+        if self.current_session.is_zero()||!self.ai_chat_allowed(){return;}
+        let changed=crate::runtime::ai::with_ai_runtime(|r|{
+            let before=r.chat.selected_model();r.chat.select_model_index(index);before!=r.chat.selected_model()
+        });
+        if changed {crate::bootstrap::system_ui_settings_changed();self.persist_ai_chat_preferences();}
+        self.ai_chat_focus=2;
+    }
+    // ------------------------=
+    // FUNC: ai_model_menu_pointer
+    // DESC: Uses the same popup geometry for one-click selection and consuming outside dismissal.
+    // ------------------=
+    fn ai_model_menu_pointer(&mut self,clicked:bool)->bool {
+        use crate::ui::ai_widget::{model_menu,publish_model_menu,ModelMenuGeometry};
+        let mut menu=model_menu();if !menu.open{return false;}
+        if !matches!(self.mode,ConsoleMode::Desktop|ConsoleMode::Settings)||self.current_session.is_zero(){publish_model_menu(Default::default());return false;}
+        let layout=SystemLayout::new(self.system.framebuffer_width,self.system.framebuffer_height);
+        let geometry=ModelMenuGeometry::new(layout.ai_chat_geometry(false).model,self.system.framebuffer_width,self.system.framebuffer_height,layout.scale());
+        let point=layout.point(self.pointer_x,self.pointer_y);
+        let browser=self.browser_window_state();
+        let covered=self.assistant_owner().is_some_and(|(_,r)|r.contains(point))
+            || self.desktop_app==DesktopAppKind::Browser && browser.visible
+                && layout.desktop_app_window_geometry(browser.x,browser.y,browser.width,browser.height,browser.maximized).window.contains(point);
+        let row=if covered{None}else{geometry.hit(point)};
+        if clicked {
+            if let Some(index)=row {self.choose_ai_model(index);}
+            else {publish_model_menu(Default::default());}
+            self.redraw();return true;
+        }
+        if let Some(index)=row {if menu.selected!=index{menu.selected=index;publish_model_menu(menu);self.redraw();}}
+        geometry.panel.contains(point)
+    }
+    // ------------------------=
+    // FUNC: input_ai_model_menu
+    // DESC: Supports arrows, Home/End, Enter and Escape without mutating the draft on dismissal.
+    // ------------------=
+    fn input_ai_model_menu(&mut self,key:ConsoleKey)->bool {
+        use crate::ui::ai_widget::{model_menu,publish_model_menu,MODEL_CHOICES};
+        let mut menu=model_menu();if !menu.open{return false;}
+        match key {
+            ConsoleKey::Up|ConsoleKey::Tab(true)=>menu.selected=(menu.selected+MODEL_CHOICES-1)%MODEL_CHOICES,
+            ConsoleKey::Down|ConsoleKey::Tab(false)=>menu.selected=(menu.selected+1)%MODEL_CHOICES,
+            ConsoleKey::Home=>menu.selected=0,
+            ConsoleKey::End=>menu.selected=MODEL_CHOICES-1,
+            ConsoleKey::Enter=>{self.choose_ai_model(menu.selected);return true;},
+            ConsoleKey::Escape=>menu.open=false,
+            _=>{},
+        }
+        publish_model_menu(menu);true
+    }
+
+    // ------------------------=
     // FUNC: input_ai_chat
     // DESC: Handles keyboard navigation, model selection, and bounded chat composer editing.
     // ------------------=
     fn input_ai_chat(&mut self, key: ConsoleKey) -> bool {
+        if self.input_ai_model_menu(key){return true;}
         let mut menu = crate::ui::ai_widget::current_menu();
         if menu.open {
             match key {
@@ -1953,7 +2019,7 @@ impl ConsoleRuntime {
                 };
             }
             ConsoleKey::Enter => match self.ai_chat_focus {
-                1 => self.select_next_chat_model(),
+                1 => self.open_ai_model_menu(),
                 2 | 3 => {
                     self.submit_ai_chat_input();
                     self.ai_chat_focus = 2;
@@ -9003,6 +9069,7 @@ impl ConsoleRuntime {
         if self.spatial.open { self.spatial_pointer(clicked, released); return; }
         #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
         if self.app_shortcuts_pointer(clicked, released) {return;}
+        if self.ai_model_menu_pointer(clicked) { return; }
         if self.ai_chat_status_menu_pointer(clicked) { return; }
         if self.minimized_shelf_pointer(clicked, right_clicked) { return; }
         if self.desktop_widgets_pointer(clicked, right_clicked) { return; }
@@ -9238,8 +9305,7 @@ impl ConsoleRuntime {
                             self.execute_ai_chat_status_action(crate::ui::ai_widget::MenuAction::Stop);
                         }
                         AiChatTarget::Model => {
-                            self.ai_chat_focus = 1;
-                            self.select_next_chat_model();
+                            self.open_ai_model_menu();
                         }
                         AiChatTarget::Composer => {
                             self.ai_chat_focus = 2;

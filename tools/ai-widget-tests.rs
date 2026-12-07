@@ -7,7 +7,7 @@ use ui::{ai_widget as widget, geometry::{Point,Rect},system_layout::{SystemLayou
 // DESC: Exercises actual native prompt measurements, editing, menu actions and clipped painter output at both UI densities.
 // ------------------=
 pub fn verify() {
-    verify_input();verify_menu();
+    verify_input();verify_menu();verify_model_menu();
     widget::update_meter(32768);assert_eq!(widget::meter(),32768);
     widget::update_meter(0);assert_eq!(widget::meter(),24576);
     for _ in 0..50 {widget::update_meter(0);}
@@ -218,6 +218,35 @@ fn verify_pixels(width:usize,height:usize,mut previous_start:usize)->usize {
     assert!(changed>100);
     let mut notice=std::fs::File::create(format!("builds/validation/ai-widget/admission-{width}x{height}.ppm")).unwrap();
     write!(notice,"P6\n{width} {height}\n255\n").unwrap();
-    for pixel in pixels {notice.write_all(&[pixel as u8,(pixel>>8)as u8,(pixel>>16)as u8]).unwrap();}
+    for pixel in &pixels {notice.write_all(&[*pixel as u8,(pixel>>8)as u8,(pixel>>16)as u8]).unwrap();}
+    widget::publish_model_menu(widget::MenuState{open:true,selected:3});
+    display.ai_widget_status_menu(g.status,Default::default(),false,false,scale);
+    let mut model=std::fs::File::create(format!("builds/validation/ai-widget/model-picker-{width}x{height}.ppm")).unwrap();
+    write!(model,"P6\n{width} {height}\n255\n").unwrap();
+    for pixel in &pixels {model.write_all(&[*pixel as u8,(pixel>>8)as u8,(pixel>>16)as u8]).unwrap();}
+    widget::publish_model_menu(Default::default());
     previous_start
+}
+
+// ------------------------=
+// FUNC: verify_model_menu
+// DESC: Verifies catalog bounds, mutually exclusive popups, damage identity and display-contained hit regions.
+// ------------------=
+fn verify_model_menu() {
+    assert_eq!(widget::MODEL_CHOICES,runtime::ai::chat::CHAT_MODELS.len());
+    widget::publish_menu(widget::MenuState{open:true,selected:2});
+    let before=widget::menu_hash();
+    widget::publish_model_menu(widget::MenuState{open:true,selected:usize::MAX});
+    assert!(!widget::current_menu().open);assert_eq!(widget::model_menu().selected,5);
+    assert_ne!(before,widget::menu_hash());
+    for (w,h) in [(1024,768),(1920,1080),(2560,1600)] {
+        let layout=SystemLayout::new(w,h);let s=layout.scale();
+        for anchor in [layout.ai_chat_geometry(false).model,Rect{x:w as i32-200,y:h as i32-40,width:200,height:32}] {
+            let g=widget::ModelMenuGeometry::new(anchor,w,h,s);
+            assert!(g.panel.x>=0&&g.panel.y>=0&&g.panel.right()<=w as i32&&g.panel.bottom()<=h as i32);
+            for (i,r) in g.rows.iter().enumerate(){assert_eq!(g.hit(Point{x:r.x+1,y:r.y+1}),Some(i));}
+            assert_eq!(g.hit(Point{x:g.panel.x,y:g.panel.y}),None);
+        }
+    }
+    widget::publish_menu(Default::default());assert!(!widget::model_menu().open);
 }

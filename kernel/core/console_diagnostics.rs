@@ -44,12 +44,31 @@ static mut INFINITY_WORKPLACE_DIAGNOSTIC_SNAPSHOT: [u64;32]=[0;32];
 #[used]
 #[no_mangle]
 static mut INFINITY_AI_WIDGET_DIAGNOSTIC_SNAPSHOT: [u64; 48] = [0; 48];
+#[used]
+#[no_mangle]
+static mut INFINITY_AI_MODEL_MENU_SNAPSHOT: [u64; 24] = [0; 24];
+
+// ------------------------=
+// FUNC: publish_model_menu
+// DESC: Publishes content-free picker geometry and selection for native input acceptance without granting input authority.
+// ------------------=
+fn publish_model_menu(data: &[u64;24], generation: u64) {
+    unsafe {
+        let pointer=(&raw mut INFINITY_AI_MODEL_MENU_SNAPSHOT).cast::<u64>();
+        core::ptr::write_volatile(pointer.add(2),generation|1);
+        for i in 0..24 {if i!=2{core::ptr::write_volatile(pointer.add(i),data[i]);}}
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::Release);
+        core::ptr::write_volatile(pointer.add(2),generation);
+    }
+}
 
 // ------------------------=
 // FUNC: publish_ai_widget
 // DESC: Publishes authenticated composer geometry, counts and control state without copying prompts or granting input authority.
 // ------------------=
 fn publish_ai_widget(console: &ConsoleRuntime, generation: u64) {
+    let mut model_data=[0u64;24];
+    model_data[0]=0x494e464d4f444c31;model_data[1]=1;model_data[2]=generation;model_data[23]=generation;
     let mut data = [0u64; 48];
     data[0] = 0x494e464149574431;
     data[1] = 1;
@@ -104,7 +123,19 @@ fn publish_ai_widget(console: &ConsoleRuntime, generation: u64) {
         data[42] = chat.selected_model_index() as u64;
         data[43] = chat.minimized() as u64;
         data[44] = console.ai_chat_can_stop() as u64;
+        // Reuse the already sampled chat and layout; diagnostics must not repeat
+        // template traversal on every inference service publication.
+        let anchor=geometry.model;
+        let popup=crate::ui::ai_widget::ModelMenuGeometry::new(anchor,console.system.framebuffer_width,console.system.framebuffer_height,layout.scale());
+        let model_menu=crate::ui::ai_widget::model_menu();
+        model_data[3]=model_menu.open as u64;model_data[4]=model_menu.selected as u64;
+        model_data[5]=data[42];model_data[6]=data[5];model_data[7]=data[4];
+        model_data[19]=data[3];model_data[20]=data[9];
+        for (i,r) in [anchor,popup.panel].iter().enumerate(){model_data[8+i*4..12+i*4].copy_from_slice(&[r.x as u64,r.y as u64,r.width as u64,r.height as u64]);}
+        model_data[16]=popup.rows[0].height as u64;model_data[17]=(popup.rows[0].y-popup.panel.y)as u64;
+        model_data[18]=crate::ui::ai_widget::MODEL_CHOICES as u64;
     }
+    publish_model_menu(&model_data,generation);
     unsafe {
         let pointer = (&raw mut INFINITY_AI_WIDGET_DIAGNOSTIC_SNAPSHOT).cast::<u64>();
         core::ptr::write_volatile(pointer.add(2), generation | 1);

@@ -417,6 +417,9 @@ def matmul_test(source):
     common = ["-O2", "-DGGML_MAX_NAME=128", "-I" + str(OWN), "-I" + str(source / "ggml/include"),
         "-I" + str(source / "ggml/include/ggml"), "-I" + str(source / "ggml/src"),
         "-include", str(OWN / "engine.h"), "-std=gnu11"]
+    import platform
+    if platform.machine() == "arm64":
+        common += ["-march=armv8-a", "-mstrict-align"]
     objects = []
     for index, path in enumerate(ggml_units(source)[1:] + [OWN / "host-hooks.c"]):
         obj = output / f"matmul-{index}-{path.name}.o"
