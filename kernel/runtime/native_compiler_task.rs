@@ -58,6 +58,7 @@ pub static ERRNO: &[u8] = include_bytes!("../../sdk/c/include/errno.h");
 pub static CTYPE: &[u8] = include_bytes!("../../sdk/c/include/ctype.h");
 pub static ASSERT: &[u8] = include_bytes!("../../sdk/c/include/assert.h");
 pub static CONSOLE: &[u8] = include_bytes!("../../sdk/c/include/infinity/console.h");
+pub static DECIMAL: &[u8] = include_bytes!("../../sdk/c/include/infinity/decimal.h");
 pub static CAMERA: &[u8] = include_bytes!("../../sdk/c/include/infinity/camera.h");
 pub static LOG: &[u8] = include_bytes!("../../sdk/c/include/infinity/log.h");
 pub static NETWORK: &[u8] = include_bytes!("../../sdk/c/include/infinity/network.h");

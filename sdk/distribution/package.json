@@ -20,6 +20,7 @@
     "LICENSES.md": "sdk/distribution/LICENSES.md",
     "APIKit/GettingStarted.md": "sdk/distribution/GettingStarted.md",
     "APIKit/Reference.md": "sdk/distribution/APIReference.md",
+    "APIKit/C/Decimal.md": "sdk/distribution/Decimal.md",
     "APIKit/Python/infinity.py": "sdk/python/infinity.py",
     "UIKit/README.md": "sdk/distribution/UIKit.md",
     "UIKit/QuickStart.md": "sdk/distribution/UIQuickStart.md",

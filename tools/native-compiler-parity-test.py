@@ -44,7 +44,7 @@ def main():
     for arch in ((args.arch,) if args.arch else ("aarch64", "x86_64")):
         package = ROOT / "builds/toolchains" / arch
         assets = {name: (package / name).read_bytes() for name in ("clang.elf", "lld.elf", "application-crt.o")}
-        for name in ("console.h", "camera.h", "syscall.h", "uikit.h", "interaction.h", "app.h", "app_api.h"):
+        for name in ("console.h", "decimal.h", "camera.h", "syscall.h", "uikit.h", "interaction.h", "app.h", "app_api.h"):
             assets["infinity/" + name] = (ROOT / "sdk/c/include/infinity" / name).read_bytes()
         assets["camera_capture.c"] = (ROOT / "sdk/c/examples/camera_capture.c").read_bytes()
         results = {}

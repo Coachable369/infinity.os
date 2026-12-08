@@ -19,7 +19,7 @@ static EXTENSION: &[u8] = include_bytes!(env!("INFINITY_PYTHON_EXTENSION_BYTES")
 const EXTENSION_SOURCE: &[u8] = b"import sys\nimport infinity_native_test as native\nassert native.add(-5, 8) == 3\ntry:\n    native.add(9223372036854775807, 1)\nexcept OverflowError:\n    pass\nelse:\n    raise AssertionError('overflow was not rejected')\nprint(native.add(19, 35))\nsys.exit(native.add(19, 35))\n";
 const PYTHON_SOURCE: &[u8] = include_bytes!(env!("INFINITY_PYTHON_SOURCE_BYTES"));
 const INTERACTIVE:bool=option_env!("INFINITY_INTERACTIVE_APP").is_some();
-const SOURCE: &[u8] = b"#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\nstatic int compare(const void *a,const void *b){return *(const int*)a-*(const int*)b;}\nint main(void){int *v=calloc(4,sizeof *v);if(!v)return 90;v[0]=7;v[1]=1;v[2]=5;v[3]=3;qsort(v,4,sizeof *v,compare);int key=5;int *found=bsearch(&key,v,4,sizeof *v,compare);char out[32];int n=snprintf(out,sizeof out,\"%s:%d\",\"native\",found?*found:0);int ok=n==8&&!strcmp(out,\"native:5\")&&toupper('c')=='C'&&puts(out)>=0&&fprintf(stderr,\"%d\\n\",54)==3;free(v);return ok?54:91;}\n";
+const SOURCE: &[u8] = b"#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include <infinity/decimal.h>\nstatic int compare(const void *a,const void *b){return *(const int*)a-*(const int*)b;}\nint main(void){InfinityDecimal a,b,c=77;char decimal[32];if(infinity_decimal_parse(\"12.5\",&a)||infinity_decimal_parse(\"-2.25\",&b)||infinity_decimal_calculate('+',a,b,&c)||c!=10250000||infinity_decimal_format(c,decimal,sizeof decimal)||strcmp(decimal,\"10.25\"))return 92;if(infinity_decimal_calculate('/',a,0,&c)!=INFINITY_DECIMAL_ZERO||c!=10250000)return 93;if(infinity_decimal_calculate('*',INT64_MAX,INT64_MAX,&c)!=INFINITY_DECIMAL_RANGE||c!=10250000)return 94;int *v=calloc(4,sizeof *v);if(!v)return 90;v[0]=7;v[1]=1;v[2]=5;v[3]=3;qsort(v,4,sizeof *v,compare);int key=5;int *found=bsearch(&key,v,4,sizeof *v,compare);char out[32];int n=snprintf(out,sizeof out,\"%s:%d\",\"native\",found?*found:0);int ok=n==8&&!strcmp(out,\"native:5\")&&toupper('c')=='C'&&puts(out)>=0&&fprintf(stderr,\"%d\\n\",54)==3;free(v);return ok?54:91;}\n";
 const LINK: bool = option_env!("INFINITY_LINK_INPUT").is_some();
 static LINK_INPUT: &[u8] = include_bytes!(env!("INFINITY_LINK_INPUT_BYTES"));
 static LINK_SCRIPT: &[u8] = include_bytes!("../../sdk/c/application.ld");
@@ -150,6 +150,7 @@ pub unsafe fn run(memory: &mut NativeMemory, kernel: KernelAccessMap, controller
         super::native_job_files::File { path: b"/sdk/ctype.h", bytes:super::native_compiler_task::CTYPE },
         super::native_job_files::File { path: b"/sdk/assert.h", bytes:super::native_compiler_task::ASSERT },
         super::native_job_files::File { path:b"/sdk/infinity/console.h",bytes:super::native_compiler_task::CONSOLE },
+        super::native_job_files::File { path:b"/sdk/infinity/decimal.h",bytes:super::native_compiler_task::DECIMAL },
         super::native_job_files::File { path:b"/sdk/infinity/syscall.h",bytes:super::native_compiler_task::SYSCALL }];
     let mut exception: Option<python_exception::Evidence> = None;
     for visit in 0..1_000_000u64 {

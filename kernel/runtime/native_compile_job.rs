@@ -290,6 +290,7 @@ unsafe fn advance(owner: SecurityIdentity, authorized: bool, now: u64) -> bool {
             path: b"/sdk/infinity/console.h",
             bytes: super::native_compiler_task::CONSOLE,
         },
+        File { path: b"/sdk/infinity/decimal.h", bytes: super::native_compiler_task::DECIMAL },
         File {
             path: b"/sdk/infinity/camera.h",
             bytes: super::native_compiler_task::CAMERA,
