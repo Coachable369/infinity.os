@@ -38,8 +38,20 @@ def choose(guest,index):
         if state[3]==1:break
         time.sleep(.1)
     assert state[3]==1 and state[18]==7
-    guest.key('home')
-    for _ in range(index):guest.key('down')
+    # Await actual highlighted rows; the input adapter's receipt alone can
+    # precede application dispatch. End selects the appended fast model directly.
+    if index==6:
+        guest.key('end');steps=[6]
+    else:
+        guest.key('home');steps=list(range(index+1))
+    for highlighted in steps:
+        if highlighted and index!=6:guest.key('down')
+        deadline=time.monotonic()+20
+        while time.monotonic()<deadline:
+            state=native.read(guest,'INFINITY_AI_MODEL_MENU_SNAPSHOT',24)
+            if state[3]==1 and state[4]==highlighted:break
+            time.sleep(.1)
+        assert state[3]==1 and state[4]==highlighted,dict(highlight=list(state))
     guest.key('ret')
     deadline=time.monotonic()+20
     while time.monotonic()<deadline:
@@ -56,11 +68,14 @@ def main():
     assert os.environ.get('INFINITY_BUILD_KIT_ACTIVE')=='1'
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--kernel',type=Path,required=True);parser.add_argument('--name',required=True)
-    parser.add_argument('--timeout',type=int,default=600);parser.add_argument('--switch-models',action='store_true')
+    parser.add_argument('--timeout',type=int,default=600);parser.add_argument('--switch-models',action='store_true');parser.add_argument('--resume-switches',action='store_true')
     args=parser.parse_args();assert 0<len(args.name)<=12 and all(c.isalnum() or c=='-' for c in args.name)
     kernel=args.kernel.resolve();assert kernel.is_relative_to(ROOT) and kernel.is_file()
     image.stopped(fixture.BASELINE);original=fixture.stamp(fixture.BASELINE)
-    work=ROOT/'builds/validation/coder-installed'/args.name;assert not work.exists()
+    work=ROOT/'builds/validation/coder-installed'/args.name
+    if args.resume_switches:
+        return retry_switches(work,kernel,original)
+    assert not work.exists()
     (work/'node-1').mkdir(parents=True);(work/'artifacts').mkdir()
     disk=work/'node-1/installed.raw';subprocess.run(['/bin/cp','-c',str(fixture.BASELINE),str(disk)],check=True)
     target=work/'artifacts/installed-kernel.elf';subprocess.run(['/bin/cp','-c',str(kernel),str(target)],check=True)
@@ -123,5 +138,44 @@ def main():
     finally:
         guest.stop();assert fixture.stamp(fixture.BASELINE)==original;image.stopped(fixture.BASELINE)
         (work/'result.json').write_text(json.dumps(proof,indent=2)+'\n')
+
+# ------------------------=
+# FUNC: retry_switches
+# DESC: Reuses only this stopped private disk and immutable kernel to repeat failed picker/switch acceptance without another generation benchmark.
+# ------------------=
+def retry_switches(work,kernel,original):
+    before=json.loads((work/'result.json').read_text())
+    assert before['baseline_stamp']==original and before['model_payload_verified']
+    assert before['benchmark']['benchmark_completed'] and before['benchmark']['cancelled']['build_sequence_unchanged']
+    image.stopped(work/'node-1/installed.raw')
+    evidence=work/'switch-fixed';assert not evidence.exists();(evidence/'artifacts').mkdir(parents=True)
+    subprocess.run(['/bin/cp','-c',str(kernel),str(evidence/'artifacts/installed-kernel.elf')],check=True)
+    subprocess.run(['python3',str(ROOT/'tools/update-installed-clone.py'),str(work/'node-1/installed.raw'),str(kernel),'--apply','--verify-write-ranges-only'],check=True)
+    guest=image.ImageGuest(work,image.mode_configuration(True),evidence=evidence)
+    proof=dict(prior_evidence=str(work/'result.json'),kernel=str(kernel),switches=[],passed=False)
+    try:
+        guest.boot(False);state=guest.authenticate();assert state[4]==5 and state[9]&3==3
+        guest.width,guest.height=state[11:13]
+        for index,expected in ((4,QUALITY),(6,FAST)):
+            choose(guest,index);began=time.monotonic();last=-1;observed=[]
+            while time.monotonic()-began<360:
+                actual=model_state(guest);assert actual[7]==0,dict(load_failed=list(actual))
+                percent=actual[5]*100//max(1,actual[6])
+                if percent!=last:
+                    observed.append(list(actual));last=percent
+                    if percent%10==0:print(json.dumps({'model_loading':list(actual)}),flush=True)
+                if actual[3]==expected and actual[4]==0:break
+                time.sleep(.2)
+            assert actual[3]==expected and actual[4]==0,dict(switch_timeout=list(actual))
+            proof['switches'].append(dict(model=expected,seconds=time.monotonic()-began,observations=observed))
+            guest.screenshot('coding-model-'+str(index))
+        proof['passed']=True
+    except BaseException as error:
+        proof['failure']=repr(error)
+        if guest.process is not None and guest.process.poll() is None:guest.screenshot('switch-failed')
+        raise
+    finally:
+        guest.stop();assert fixture.stamp(fixture.BASELINE)==original
+        (evidence/'result.json').write_text(json.dumps(proof,indent=2)+'\n')
 
 if __name__=='__main__':main()

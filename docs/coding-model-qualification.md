@@ -110,3 +110,39 @@ the normal unoptimized host contract now also passes:
 `20261208T072158248691Z-12471.json`. Updated installed ARM kernel build:
 `20261208T071851323492Z-12089.json`; the frozen audio object matches its accepted
 baseline. Installed acceptance is running against that immutable kernel.
+
+## Installed coding delivery
+
+The private disk-only ARM guest booted the new loader and verified P6 Qwen model,
+authenticated, and generated through the real application/editor dispatcher.
+Actual model identity was read from the versioned coding snapshot, not inferred
+from the selector label. Across 442 output tokens in 60.14 seconds, it sustained
+**7.35 tokens/s**. First-token observation was **73.63–73.84 seconds** for 748
+prompt tokens. The first 128-token window measured 6.91 tokens/s. These installed
+numbers supersede the faster standalone engine timing for end-user claims.
+
+Native framebuffer captures show live source appearing while the committed
+buffer remains unchanged; the assistant labels Qwen2.5-Coder 7B and reports real
+source/token progress. Editing cancels generation, retains the user's edit, and
+does not start compilation. This is streaming/cancellation acceptance, not a
+completed generated-application correctness test. The private fixture omitted
+old image weights to fit its historical 16 GiB ESP; production packaging retains
+SDXL, and no image or audio runtime regression is inferred from this probe.
+
+Switching to Bonsai read and verified all 7,206,168,928 bytes in 85.59 seconds.
+The return-switch harness initially missed an arrow-key dispatch and selected
+Images (index 5), so that aggregate manifest is failed:
+`20261208T072229813901Z-12495.json`. Its passed generation evidence is retained at
+`builds/validation/coder-installed/fast-dec08/benchmark-1796714634541625000/evidence.json`.
+The targeted switch retry waits for each actual highlighted row and uses End
+for the appended fast-model choice. No production change or generation rerun was
+made for this input-harness correction.
+
+The state-wait retry exposed the actual cause of the picker failure: the reader
+of the packed menu state still clamped selection to 5 even though the writer and
+menu geometry allowed index 6. Manifest `20261208T072930307674Z-12937.json` records
+that failure. The bound now derives from `MODEL_CHOICES` on both read and write.
+A focused behavioral test publishes and reads every model index plus an invalid
+index; the installed retry uses a new kernel containing only this production
+picker correction. Earlier generation measurements remain valid for the unchanged
+inference implementation. This corrects the initial input-harness diagnosis.

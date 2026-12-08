@@ -90,7 +90,7 @@ pub fn menu_hash() -> u64 { MENU.load(Ordering::Relaxed) as u64 | ((MODEL_MENU.l
 // ------------------=
 pub fn model_menu() -> MenuState {
     let value=MODEL_MENU.load(Ordering::Relaxed);
-    MenuState{open:value&8!=0,selected:(value&7).min(5) as usize}
+    MenuState{open:value&8!=0,selected:((value&7) as usize).min(MODEL_CHOICES-1)}
 }
 // ------------------------=
 // FUNC: publish_model_menu
@@ -356,5 +356,25 @@ impl ChildRailFrame {
             (Some(a), Some(b)) => Some(a.union(b)),
             (a, b) => a.or(b),
         }
+    }
+}
+
+#[cfg(test)]
+mod coding_picker_tests {
+    use super::*;
+    // ------------------------=
+    // FUNC: every_model_row_roundtrips_through_picker_state
+    // DESC: Verifies every catalog row, including the appended fast model, survives publication and reading with bounded invalid selections.
+    // ------------------=
+    #[test]
+    fn every_model_row_roundtrips_through_picker_state() {
+        for selected in 0..MODEL_CHOICES {
+            publish_model_menu(MenuState{open:true,selected});
+            assert_eq!(model_menu(),MenuState{open:true,selected});
+        }
+        publish_model_menu(MenuState{open:true,selected:usize::MAX});
+        assert_eq!(model_menu().selected,MODEL_CHOICES-1);
+        publish_model_menu(MenuState::default());
+        assert!(!model_menu().open);
     }
 }
