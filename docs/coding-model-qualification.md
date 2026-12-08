@@ -146,3 +146,20 @@ A focused behavioral test publishes and reads every model index plus an invalid
 index; the installed retry uses a new kernel containing only this production
 picker correction. Earlier generation measurements remain valid for the unchanged
 inference implementation. This corrects the initial input-harness diagnosis.
+
+Final installed picker and model-switch acceptance passed in
+`builds/manifests/20261208T073654329143Z-13636.json` with source `89e54bf6` and
+immutable kernel `builds/validation/desktop-repaint-dec06/coder-picker-dec08/installed-kernel-qemu.elf`.
+The focused picker test and kernel build passed in
+`20261208T073310683561Z-13019.json`. Both native model identities were observed
+ready after complete disk reads and pinned digest verification: Bonsai in
+81.89 seconds after selection, then Qwen in 54.72 seconds. The final native
+selector screenshot was reviewed. No further inference changes were made after
+the 7.35 tokens/s installed run. User VM state was not modified; only the
+completed disposable test disk and reproducible superseded probe artifacts were
+removed, retaining reports, screenshots, source and the final tested kernel.
+
+Remaining performance limitation: 74 seconds of initial context processing is
+still substantial. The 10x performance aspiration is not met. Completed native
+application behavior beyond the documented C/Python quality cases, GPU inference,
+and x86 installed acceptance are not claimed by this delivery.
