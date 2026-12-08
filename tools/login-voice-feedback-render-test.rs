@@ -26,6 +26,7 @@ fn render(target:&mut super::DisplayDevice,bytes:&[u8],frame:Frame) {
 // DESC: Checks truthful microphone levels, distinct busy activity, reduced motion, retained repaint equality and authored control bounds through production pixels.
 // ------------------=
 pub(crate) fn verify() {
+    feedback::set_biometrics_available(true);
     let quiet=Frame::from_peak(Stage::Listening,0,200,false);
     let loud=Frame::from_peak(Stage::Listening,3000,200,false);
     assert_eq!(quiet.level,0);assert_eq!(loud.level,1000);
@@ -100,5 +101,15 @@ pub(crate) fn verify() {
         }
         unchanged_outside(&surface,&pixels,width,r);
     }
+    feedback::set_biometrics_available(false);
+    let (width,height)=(1024,768);
+    let mut pixels=vec![0;width*height];let mut target=display(&mut pixels,width,height);
+    render(&mut target,bytes,quiet);let quiet_pixels=pixels.clone();
+    render(&mut target,bytes,loud);assert_ne!(pixels,quiet_pixels);
+    let r=installer_layout::scale_template_rect(element.frame,width,height);
+    unchanged_outside(&quiet_pixels,&pixels,width,Rect{x:r.left as i32,y:r.top as i32,width:r.width as u32,height:r.height as u32});
+    super::write_ppm("builds/validation/login-voice-feedback/unavailable-listening.ppm",&pixels,width,height);
+    feedback::publish(quiet);assert!(target.animate_login_voice_feedback());assert_eq!(pixels,quiet_pixels);
+    feedback::set_biometrics_available(true);assert!(target.animate_login_voice_feedback());assert_ne!(pixels,quiet_pixels);
     feedback::publish(Frame::default());
 }

@@ -3098,6 +3098,8 @@ impl ConsoleRuntime {
     // DESC: Gates input and starts the shared sign-in or resume success choreography before desktop entry.
     // ------------------=
     fn begin_authentication_success(&mut self, restore_locked_layout: bool) {
+        #[cfg(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
+        crate::runtime::login_microphone::stop();
         crate::output_text(b"[login] verified; releasing login voice capture\n");
         #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
         crate::runtime::ai::voice_conversation::sync_login_listener(None);
@@ -7171,6 +7173,7 @@ impl ConsoleRuntime {
                 {
                     let account=if self.mode==ConsoleMode::Locked {Some(self.current_user)}else{
                         crate::runtime::with_runtime(|r|r.identity.user_nth(self.system_step).map(|u|u.id)).flatten()};
+                    crate::runtime::login_microphone::stop();
                     let started=account.is_some_and(crate::runtime::voice_identity_host::start_login);
                     // Biometric state is not credential text. Invalidate the access
                     // scene so its button feedback is painted even when focus
@@ -15095,6 +15098,24 @@ fn poll_native_ai_inner() {
     }
     #[cfg(target_os="none")]
     unsafe { if let Some(runtime) = (&mut *(&raw mut RUNTIME)).as_mut() { runtime.ssh_terminal_poll(); runtime.poll_log_reader(); } }
+    #[cfg(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
+    unsafe {if let Some(c)=(&mut *(&raw mut RUNTIME)).as_mut(){
+        let visible=matches!(c.mode,ConsoleMode::Authentication|ConsoleMode::Locked)&&!c.authentication_success.active();
+        let selected=if !visible{None}else if c.mode==ConsoleMode::Locked{Some(c.current_user)}else{
+            crate::runtime::with_runtime(|r|r.identity.user_nth(c.system_step).map(|u|u.id)).flatten()};
+        #[cfg(feature="native-face")]
+        let available=selected.is_some_and(|id|crate::runtime::with_runtime(|r|
+            r.identity.user_profile(id).is_some_and(|p|p.face_login_enabled)
+            &&r.identity.voice_profile(id).is_some_and(|p|p.enabled)).unwrap_or(false));
+        #[cfg(not(feature="native-face"))] let available=false;
+        crate::ui::login_voice_feedback::set_biometrics_available(available);
+        #[cfg(feature="native-face")]
+        let reserved=crate::runtime::voice_identity_host::login_feedback().is_some_and(|(stage,_)|
+            stage.processing()||stage==crate::ui::login_voice_feedback::Stage::Listening);
+        #[cfg(not(feature="native-face"))] let reserved=false;
+        crate::runtime::login_microphone::poll(if reserved{None}else{selected});
+    }}
+
     #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
     unsafe {if let Some(runtime)=(&mut *(&raw mut RUNTIME)).as_mut() {
         let visible=runtime.mode==ConsoleMode::Onboarding && runtime.system_step==7;
@@ -15110,6 +15131,7 @@ fn poll_native_ai_inner() {
         }
         if (&mut *core::ptr::addr_of_mut!(AUTO_BIOMETRICS)).poll(selected,enabled,runtime.command_length>0,crate::ui::performance::monotonic_ns().unwrap_or(0)/1_000_000) {
             if let Some(account)=selected.filter(|account|crate::storage::biometric_enrollments_present(account.0)) {
+                crate::runtime::login_microphone::stop();
                 if !crate::runtime::voice_identity_host::start_login(account)
                     && crate::runtime::voice_identity_host::login_admission_busy() {
                     (&mut *core::ptr::addr_of_mut!(AUTO_BIOMETRICS)).admission_deferred(account,

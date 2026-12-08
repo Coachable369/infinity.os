@@ -1,5 +1,5 @@
 //! Login-only presentation; contains no capture, credentials or authentication authority.
-use core::sync::atomic::{AtomicU64, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use super::geometry::Rect;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -26,6 +26,17 @@ impl Stage {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Frame {pub stage: Stage, pub level: u16, pub time_ms: u32, pub reduced: bool}
 static FRAME: AtomicU64 = AtomicU64::new(0);
+static BIOMETRICS: AtomicBool = AtomicBool::new(false);
+// ------------------------=
+// FUNC: set_biometrics_available
+// DESC: Publishes configuration availability independently from measured audio.
+// ------------------=
+pub fn set_biometrics_available(available:bool){BIOMETRICS.store(available,Ordering::Relaxed);}
+// ------------------------=
+// FUNC: biometrics_available
+// DESC: Reads display-only enrollment availability without granting authentication authority.
+// ------------------=
+pub fn biometrics_available()->bool{BIOMETRICS.load(Ordering::Relaxed)}
 impl Frame {
     // ------------------------=
     // FUNC: from_peak

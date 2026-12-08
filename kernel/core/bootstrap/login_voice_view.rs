@@ -7,11 +7,11 @@ const CACHE_WIDTH: usize = 1536;
 const CACHE_HEIGHT: usize = 256;
 struct ButtonCache {
     pixels: [u32;CACHE_WIDTH*CACHE_HEIGHT], rect: Rect, valid: bool, frame: Frame,
-    color: (u8,u8,u8), alpha: u8,
+    color: (u8,u8,u8), alpha: u8, available: bool,
 }
 static mut BUTTON: ButtonCache = ButtonCache {pixels:[0;CACHE_WIDTH*CACHE_HEIGHT],
     rect:Rect{x:0,y:0,width:0,height:0},valid:false,
-    frame:Frame{stage:Stage::Idle,level:0,time_ms:0,reduced:false},color:(0,0,0),alpha:0};
+    frame:Frame{stage:Stage::Idle,level:0,time_ms:0,reduced:false},color:(0,0,0),alpha:0,available:false};
 
 // ------------------------=
 // FUNC: invalidate
@@ -41,7 +41,7 @@ impl DisplayDevice {
                 for y in 0..r.height {core::ptr::copy_nonoverlapping(self.buffer.add((r.top+y)*self.stride+r.left),
                     cache.pixels.as_mut_ptr().add(y*CACHE_WIDTH),r.width);}
                 cache.rect=rect;cache.valid=true;cache.frame=frame;
-                cache.color=color;cache.alpha=alpha;
+                cache.color=color;cache.alpha=alpha;cache.available=feedback::biometrics_available();
             }
         }
         self.login_voice_content(rect,frame,color,alpha);
@@ -53,7 +53,14 @@ impl DisplayDevice {
     // DESC: Draws rounded waveform bars for microphone input and keeps a quiet baseline between attempts.
     // ------------------=
     fn login_voice_content(&mut self, rect: Rect, frame: Frame, color:(u8,u8,u8), alpha:u8) {
-        let lane = feedback::indicator(rect);
+        let available=feedback::biometrics_available();
+        let mut lane = feedback::indicator(rect);
+        if !available {lane.y=rect.y+(rect.height/8)as i32;lane.height=rect.height*3/8;}
+        if !available {
+            self.access_label(((rect.x+8).max(0)as usize,(rect.y+(rect.height*5/8)as i32).max(0)as usize,
+                rect.width.saturating_sub(16)as usize,(rect.height/4)as usize),
+                b"Biometrics Not Available",(rect.height as usize/6).clamp(8,22),color,true,false);
+        }
         if lane.width < 4 || lane.height < 4 { return; }
         let old = self.render_clip;
         self.intersect_render_clip(lane.x.max(0) as usize, lane.y.max(0) as usize,
@@ -87,14 +94,14 @@ impl DisplayDevice {
         let frame=feedback::current();
         unsafe {let cache=&mut *core::ptr::addr_of_mut!(BUTTON);
             if !cache.valid
-                || frame.visual_key()==cache.frame.visual_key() {return false;}
+                || (frame.visual_key()==cache.frame.visual_key() && cache.available==feedback::biometrics_available()) {return false;}
             let r=cache.rect;
             if r.right()>self.width as i32 || r.bottom()>self.height as i32 {cache.valid=false;return false;}
             for y in 0..r.height as usize {core::ptr::copy_nonoverlapping(cache.pixels.as_ptr().add(y*CACHE_WIDTH),
                 self.buffer.add((r.y as usize+y)*self.stride+r.x as usize),r.width as usize);}
             self.login_voice_content(r,frame,cache.color,cache.alpha);
             self.mark_dirty_rect(r.x as usize,r.y as usize,r.width as usize,r.height as usize);
-            cache.frame=frame;
+            cache.frame=frame;cache.available=feedback::biometrics_available();
         }
         true
     }

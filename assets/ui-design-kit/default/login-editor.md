@@ -67,3 +67,7 @@ Voice verification precedes face verification. The default button occupies 108 n
 ### Biometric feedback
 
 Center the shared voice waveform within the authored glass surface with a quarter-width inset on each side. The idle silhouette uses short bars. Listening opens the envelope in response to measured login microphone input. Preparing and verification use a traveling highlight, success a check and failure a retry arc. Keep the glyph stationary under reduced motion and restore the clean button surface before each repaint.
+
+### Enrollment-independent microphone feedback
+
+The existing biometric glass control also meters the selected login account before enrollment. When biometrics are unavailable, keep the waveform in the upper three-eighths (one-eighth top inset) and center “Biometrics Not Available” in the lower quarter. Reuse the existing Inter caption and sapphire surface. Availability changes only the caption/layout, never microphone amplitude. The meter yields to biometric capture and closes on account change or login exit. Silence stays quiet; no simulated speech or enrollment is implied.
