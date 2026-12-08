@@ -101,6 +101,7 @@ fn delegated_calculator() {
 // ------------------=
 pub fn contract(){
     delegated_calculator();
+    completed_app_followup();
     grounded_source_targets();
     decision_record_termination();
     answer_retires_action_authority();
@@ -206,6 +207,34 @@ pub fn contract(){
     assert!(ai.acceptance_source_intent(b"OS_SOURCE:update_current",true));
     receipt(&mut ai,current,request);
     println!("PASS semantic source ingress, protocol, exact request, broker and context ticket contract");
+}
+
+// ------------------------=
+// FUNC: completed_app_followup
+// DESC: Sends the screenshot's follow-up through the widget classifier after a saved Python app has launched, then requires a fresh authorized update lease.
+// ------------------=
+fn completed_app_followup() {
+    use runtime::ai::intelligence::{PlanState, software::Event};
+    let mut ai=Box::new(AiRuntime::new());let mut current=context(1);
+    let path=b"/home/default/documents/calculator-000003928b836902.py";
+    current.path.fill(0);current.path[..path.len()].copy_from_slice(path);current.path_len=path.len();
+    bind(&mut ai,current);
+    let create=b"Create a simple Python calculator application.";
+    let Ok(RequestRoute::Goal(goal))=ai.acceptance_route_request(create,RequestOrigin::DesktopChat) else {panic!("creation was not admitted")};
+    for _ in 0..4 {ai.poll_qwen();}
+    let command=ai.take_control(current.owner,true).unwrap();ai.finish_control(command,true);
+    for event in [Event::SourceSaved{object:current.object,revision:current.version as u64},
+        Event::Compiled{artifact:[4;16]},Event::Launched{context:5}] {
+        assert!(ai.record_software_event(goal,current.owner,event));
+    }
+    for _ in 0..8 {ai.poll_qwen();}
+    assert_eq!(ai.intelligence_plan(goal,current.owner).unwrap().state,PlanState::Completed);
+    assert_eq!(ai.software_execution_id(),None);
+    let request=b"Add a user interface to the Calculator app.";
+    routed(&mut ai,request,RequestOrigin::DesktopChat);
+    ai.acceptance_image_intent(b"code",true);
+    let update=receipt(&mut ai,current,request);
+    assert_ne!(update.goal,goal);
 }
 
 // ------------------------=
@@ -362,6 +391,7 @@ fn restore_without_source_ticket(){
 // ------------------=
 pub fn native(ai:&mut AiRuntime){
     let cases:&[(&[u8],Option<Command>)]=&[
+        (b"Add a user interface to the Calculator app.",Some(Command::SourceUpdateCurrent)),
         (b"update the app. Add simple sign, cosine calculations.",Some(Command::SourceUpdateCurrent)),
         (b"Could you give this calculator sine and cosine buttons?",Some(Command::SourceUpdateCurrent)),
         (b"Please extend the app I have open with basic trigonometry.",Some(Command::SourceUpdateCurrent)),

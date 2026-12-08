@@ -5,6 +5,7 @@ use super::{
 };
 mod hermes;
 mod coder;
+mod prefill;
 pub const CONTEXT: usize = 4096;
 pub const WIDTH: usize = 4096;
 pub const HIDDEN: usize = 18944;
@@ -13,6 +14,7 @@ pub const LAYERS: usize = 28;
 pub const VOCAB: usize = 152064;
 pub const KV_FLOATS: usize = LAYERS * CONTEXT * KV_WIDTH * 2;
 pub const WORK_FLOATS: usize = WIDTH * 4 + KV_WIDTH * 2 + HIDDEN * 3 + CONTEXT + VOCAB;
+pub const CODER_WORK_FLOATS: usize = WORK_FLOATS + prefill::WORK_FLOATS;
 
 #[cfg(target_arch = "aarch64")]
 extern "C" {
@@ -226,6 +228,7 @@ pub struct Engine<'a, 'b> {
     rotary: [[f32; 2]; 64],
     rotary_frequencies: [f32; 64],
     pub profile: super::metrics::Profile,
+    batch: Option<prefill::Batch<'b>>,
 }
 impl Drop for Engine<'_, '_> {
     // ------------------------=
@@ -249,9 +252,11 @@ impl<'a, 'b> Engine<'a, 'b> {
     ) -> Result<Self, Error> {
         let cache_stride=weights.layer_count * weights.kv_width * 2;
         let capacity = kv.len() / cache_stride;
-        if capacity == 0 || capacity > CONTEXT || kv.len() != capacity * cache_stride || work.len() != WORK_FLOATS {
+        if capacity == 0 || capacity > CONTEXT || kv.len() != capacity * cache_stride || work.len() != if weights.coder { CODER_WORK_FLOATS } else { WORK_FLOATS } {
             return Err(Error::Format);
         }
+        let (work, batch_work) = work.split_at_mut(WORK_FLOATS);
+        let batch = weights.coder.then(||prefill::Batch::new(batch_work, weights));
         let (x, tail) = work.split_at_mut(weights.width);
         let (normalized, tail) = tail.split_at_mut(weights.width);
         let (q, tail) = tail.split_at_mut(weights.heads * 128);
@@ -296,6 +301,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             rotary: [[0.0, 1.0]; 64],
             rotary_frequencies,
             profile: super::metrics::Profile::new(),
+            batch,
         })
     }
     // ------------------------=
@@ -303,6 +309,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // DESC: Starts a new sequence without clearing or reallocating a gigabyte-scale cache.
     // ------------------=
     pub fn reset(&mut self) {
+        if let Some(batch)=self.batch.as_mut(){batch.count=0;}
         if self.capacity == CONTEXT { super::workers::discard(); }
         self.position = 0;
         self.active = false;
@@ -313,6 +320,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // DESC: Drops an interrupted turn while retaining only previously committed KV positions.
     // ------------------=
     pub fn rewind_prefix(&mut self, position: usize) {
+        if let Some(batch)=self.batch.as_mut(){batch.count=0;}
         if self.capacity == CONTEXT { super::workers::discard(); }
         self.position = self.position.min(position);
         self.active = false;
@@ -353,6 +361,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     // DESC: Discards an unfinished token while retaining only fully computed KV positions.
     // ------------------=
     pub fn resume_prefix(&mut self) -> usize {
+        if let Some(batch)=self.batch.as_mut(){batch.count=0;}
         if self.capacity == CONTEXT { super::workers::discard(); }
         self.active = false;
         self.cancelled = false;
@@ -396,7 +405,7 @@ impl<'a, 'b> Engine<'a, 'b> {
     }
     // ------------------------=
     // FUNC: step
-    // DESC: Executes at most eight matrix rows or one attention head and yields to the service pump.
+    // DESC: Executes one bounded ordinary phase or Qwen prompt tile before returning to the service pump.
     // ------------------=
     pub fn step(&mut self) -> Result<Progress, Error> {
         let phase = self.phase as usize;
@@ -417,6 +426,15 @@ impl<'a, 'b> Engine<'a, 'b> {
         }
         if !self.active {
             return Ok(Progress::Idle);
+        }
+        if let Some(batch) = self.batch.as_mut().filter(|batch|batch.count != 0) {
+            if batch.step(self.weights, self.kv, self.capacity, self.position, &self.rotary_frequencies)? {
+                self.position += batch.count;
+                batch.count=0;
+                self.active = false;
+                return Ok(Progress::Prefilled);
+            }
+            return Ok(Progress::Working);
         }
         let layer = self.weights.layers[self.layer.min(self.weights.layer_count - 1)];
         match self.phase {
@@ -624,6 +642,27 @@ impl<'a, 'b> Engine<'a, 'b> {
         }
         Ok(Progress::Working)
     }
+}
+
+impl Engine<'_, '_> {
+    // ------------------------=
+    // FUNC: begin_prefill
+    // DESC: Reuses each Qwen coding weight tile across up to four causal prompt positions; ordinary decoding and Hermes retain their original path.
+    // ------------------=
+    pub fn begin_prefill(&mut self, tokens: &[u32]) -> Result<usize, Error> {
+        if !self.weights.coder || tokens.len() < 2 { return Ok(0); }
+        if self.active || self.cancelled { return Err(Error::Unsupported); }
+        let count = tokens.len().min(prefill::TOKENS).min(self.capacity.saturating_sub(self.position));
+        if count < 2 { return Ok(0); }
+        self.batch.as_mut().ok_or(Error::Format)?.begin(self.weights, &tokens[..count])?;
+        self.active = true;
+        Ok(count)
+    }
+    // ------------------------=
+    // FUNC: committed_prefix
+    // DESC: Reports only fully committed KV positions, excluding an in-flight prompt batch.
+    // ------------------=
+    pub fn committed_prefix(&self) -> usize { self.position }
 }
 // ------------------------=
 // FUNC: mat_rows

@@ -155,7 +155,7 @@ class NativeGuest(desktop.Guest):
             state = self.wait(lambda s: s[4] == 5, "Settings returned to desktop", timeout=30)
         width, height = state[11:13]
         scale = 2 if width >= 2560 and height >= 1440 else 1
-        dock_width = width * 54 // 100
+        dock_width = (width * 54 // 100) * 120 // 100
         adaptive_click(self, (width-dock_width)//2 + (dock_width//8)//2, height-46*scale)
         self.wait(lambda s: s[4] == 6, "dock launcher opened", timeout=30)
         ui.text(self, query)

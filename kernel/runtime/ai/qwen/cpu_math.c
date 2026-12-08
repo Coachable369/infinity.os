@@ -577,6 +577,16 @@ void infinity_qwen_dot_rows_cached(uint32_t kind,const uint8_t *data,const float
 }
 
 // ------------------------=
+// FUNC: infinity_qwen_prompt_rows
+// DESC: Reuses cache-resident weight tiles and prequantized activations across coding prompt lanes using the unchanged dot kernel.
+// ------------------=
+void infinity_qwen_prompt_rows(uint32_t kind,const uint8_t *data,const float *input,float *cache,size_t cache_stride,
+                              size_t width,size_t rows,size_t lanes,float *output,size_t output_stride) {
+    for(size_t n=0;n<lanes;n++) infinity_qwen_dot_rows_cached(kind,data,input+n*width,width,rows,
+        output+n*output_stride,cache+n*cache_stride,0);
+}
+
+// ------------------------=
 // FUNC: infinity_transformer_rope_neox
 // DESC: Applies split-half Qwen2 rotary embeddings through the native FP boundary.
 // ------------------=

@@ -692,10 +692,10 @@ impl ConsoleRuntime {
                 } else if panel.is_source_update() {
                     panel.update_prompt(self.editor_document.bytes(),&mut prompt[..capacity])
                 } else {
-                    let plan = panel.workflow_goal.and_then(|goal|
-                        crate::runtime::ai::with_ai_runtime(|ai| ai.editor_plan(goal)));
-                    panel.generation_prompt(true, plan.as_ref().map_or(&[][..], |steps| steps.bytes()),
-                        &mut prompt[..capacity])
+                    // The native dispatcher owns save/validate/launch. Repeating
+                    // its progress plan as document data adds prefill work but
+                    // supplies no source or API needed by the coding model.
+                    panel.generation_prompt(true, &[], &mut prompt[..capacity])
                 };
                 let prompt_length = prompt_length.and_then(|n| if python { self.append_python_libraries(&mut prompt, n,
                     &panel.request[..panel.request_len]) } else { Some(n) });

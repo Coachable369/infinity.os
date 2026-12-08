@@ -43,6 +43,11 @@ fn selected() {
     assert_eq!(context::select(b"Create a graphical terminal Python app", b"").interface, Interface::Terminal);
     // Changing an unrelated description does not drop an existing native UI.
     assert_eq!(context::select(b"Fix the terminal output", b"import infinity\n").interface, Interface::NativeUi);
+    for request in [b"Add a user interface to the Calculator app.".as_slice(),
+        b"Give this app a USER INTERFACE", b"Add a user\tinterface"] {
+        assert_eq!(context::select(request, b"print(input('Operation: '))\n").interface, Interface::NativeUi);
+    }
+    assert_eq!(context::select(b"Update the network interface", b"").interface, Interface::Terminal);
 }
 
 // ------------------------=

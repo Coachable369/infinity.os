@@ -58,14 +58,14 @@ impl NativeEngine {
     // DESC: Admits a bounded coding-only prompt batch; other model paths retain their existing single-token execution.
     // ------------------=
     fn begin_prefill(&mut self, tokens: &[u32]) -> Result<usize, Error> {
-        match self { Self::Bonsai(engine) => engine.begin_prefill(tokens), Self::Hermes(_) | Self::Coder(_) => Ok(0) }
+        match self { Self::Bonsai(engine) => engine.begin_prefill(tokens), Self::Coder(engine) => engine.begin_prefill(tokens), Self::Hermes(_) => Ok(0) }
     }
     // ------------------------=
     // FUNC: processed_prefix
     // DESC: Reports committed coding work without counting an uncommitted prompt batch as completed progress.
     // ------------------=
     fn processed_prefix(&self, consumed: usize) -> usize {
-        match self { Self::Bonsai(engine) => engine.committed_prefix(), Self::Hermes(_) | Self::Coder(_) => consumed }
+        match self { Self::Bonsai(engine) => engine.committed_prefix(), Self::Coder(engine) => engine.committed_prefix(), Self::Hermes(_) => consumed }
     }
     // ------------------------=
     // FUNC: step
@@ -297,7 +297,7 @@ impl Service {
         let tokens = count(b"tokenizer.ggml.tokens")?;
         let merges = count(b"tokenizer.ggml.merges")?;
         let coder_kv=28*CONTEXT*512*2;
-        let floats = if coder {coder_kv+WORK_FLOATS} else if hermes { KV_FLOATS + WORK_FLOATS } else { super::bonsai::required_floats() };
+        let floats = if coder {coder_kv+super::transformer::CODER_WORK_FLOATS} else if hermes { KV_FLOATS + WORK_FLOATS } else { super::bonsai::required_floats() };
         let required = floats
             .checked_mul(4)
             .and_then(|n| n.checked_add((tokens + merges) * core::mem::size_of::<Entry>()))

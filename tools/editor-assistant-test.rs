@@ -1125,6 +1125,14 @@ fn contextual_source_update_transactions() {
     // The production controller resets delivery after native worker admission.
     panel.reset_delivery();panel.generation=S::Running;
     assert!(panel.is_source_update());
+    let mut unchanged=panel;
+    let echo=[b"REPLACE_COMPILE\n".as_slice(),original,b"\nEND_ACTION"].concat();
+    assert!(unchanged.accept_for_owner(2,&echo,true));unchanged.generation=S::Complete;
+    assert!(unchanged.resolve_local_edit(original).is_err());
+    unchanged.recover_local_edit(revision);
+    assert_eq!(unchanged.generation,S::Queued);
+    assert_eq!(&unchanged.request[..unchanged.request_len],request);
+    assert_eq!(document.bytes(),original);
     let framed=[b"REPLACE_COMPILE\n".as_slice(),expected,b"\nEND_ACTION"].concat();
     assert!(panel.stream_model_output(2,&framed[..40]).progressed);
     assert!(panel.editor_draft(revision).is_none());assert_eq!(document.bytes(),original);

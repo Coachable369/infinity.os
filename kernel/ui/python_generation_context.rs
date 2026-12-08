@@ -146,7 +146,13 @@ pub fn imports(source: &[u8], module: &[u8]) -> bool {
 // DESC: Selects at most two relevant library families and only the requested or existing native GUI contract.
 // ------------------=
 pub fn select(request: &[u8], source: &[u8]) -> Selection {
-    let explicit_ui = word(request, &[b"ui", b"uikit", b"gui", b"graphical", b"windowed", b"buttons"]);
+    let mut previous_user = false;
+    let named_interface = request.split(|b| !b.is_ascii_alphanumeric()).filter(|part| !part.is_empty()).any(|part| {
+        let matches = previous_user && part.eq_ignore_ascii_case(b"interface");
+        previous_user = part.eq_ignore_ascii_case(b"user");
+        matches
+    });
+    let explicit_ui = named_interface || word(request, &[b"ui", b"uikit", b"gui", b"graphical", b"windowed", b"buttons"]);
     let explicit_terminal = word(request, &[b"terminal", b"cli", b"console"]);
     let current_ui = imports(source, b"infinity");
     let kind = editor_compile_intent::application_kind(request);

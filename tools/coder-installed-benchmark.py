@@ -69,12 +69,16 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--kernel',type=Path,required=True);parser.add_argument('--name',required=True)
     parser.add_argument('--timeout',type=int,default=600);parser.add_argument('--switch-models',action='store_true');parser.add_argument('--resume-switches',action='store_true')
+    parser.add_argument('--followup-ui',action='store_true',help='Create a Python terminal app, update it via the widget, then explicitly launch and exercise the saved GUI revision')
+    parser.add_argument('--resume-followup',action='store_true')
     args=parser.parse_args();assert 0<len(args.name)<=12 and all(c.isalnum() or c=='-' for c in args.name)
     kernel=args.kernel.resolve();assert kernel.is_relative_to(ROOT) and kernel.is_file()
     image.stopped(fixture.BASELINE);original=fixture.stamp(fixture.BASELINE)
     work=ROOT/'builds/validation/coder-installed'/args.name
     if args.resume_switches:
         return retry_switches(work,kernel,original)
+    if args.resume_followup:
+        return retry_followup(work,kernel,original,args.timeout)
     assert not work.exists()
     (work/'node-1').mkdir(parents=True);(work/'artifacts').mkdir()
     disk=work/'node-1/installed.raw';subprocess.run(['/bin/cp','-c',str(fixture.BASELINE),str(disk)],check=True)
@@ -112,6 +116,8 @@ def main():
             dict(expected_coding_model='Qwen2.5-Coder 7B Q4_K_M',runtime_coding_model_identity_verified=True,
                  model_id=FAST,source='verified installed P6 payload'),live_draft=True)
         proof['benchmark']=result
+        if args.followup_ui:
+            proof['followup']=followup_ui(guest,args.timeout)
         if args.switch_models:
             native.editor_window_control(guest,'minimize')
             proof['switches']=[]
@@ -138,6 +144,52 @@ def main():
     finally:
         guest.stop();assert fixture.stamp(fixture.BASELINE)==original;image.stopped(fixture.BASELINE)
         (work/'result.json').write_text(json.dumps(proof,indent=2)+'\n')
+
+# ------------------------=
+# FUNC: followup_ui
+# DESC: Reproduces the reported terminal-to-GUI update through real widget input, source versions and native validation while the original program remains alive.
+# ------------------=
+def followup_ui(guest,timeout):
+    spec=importlib.util.spec_from_file_location('coding_followup',ROOT/'tools/native-source-workflow-installed.py')
+    workflow=importlib.util.module_from_spec(spec);spec.loader.exec_module(workflow)
+    directory=guest.work.parent/'terminal-ui-followup';directory.mkdir()
+    created=workflow.request(guest,native,'Create a simple Python terminal calculator application.',
+        1,True,timeout,directory/'01-create',python_live=True)
+    parent=native.read(guest,'INFINITY_PYTHON_SNAPSHOT',10);assert parent[3]==1
+    updated=workflow.request(guest,native,'Add a user interface to the Calculator app.',
+        1,False,timeout,directory/'02-update',created,intent_timeout=120,retained_terminal=parent)
+    assert updated['source']==created['source'] and updated['version']>created['version']
+    assert updated['editor_fingerprint']!=created['editor_fingerprint'], 'Update must change the requested app'
+    launched=workflow.catalog_launch(guest,native,updated,python_gui_verifier=workflow.calculator_cases,exact_source=True)
+    result=dict(created=created,updated=updated,explicit_launch=launched,passed=True)
+    (directory/'result.json').write_text(json.dumps(result,indent=2)+'\n')
+    return result
+
+# ------------------------=
+# FUNC: retry_followup
+# DESC: Reuses the verified stopped private disk for follow-up acceptance without repeating the passing generation benchmark.
+# ------------------=
+def retry_followup(work,kernel,original,timeout):
+    before=json.loads((work/'result.json').read_text())
+    assert before['baseline_stamp']==original and before['model_payload_verified']
+    assert before['benchmark']['benchmark_completed']
+    image.stopped(work/'node-1/installed.raw')
+    evidence=work/'ui-fixed';assert not evidence.exists();(evidence/'artifacts').mkdir(parents=True)
+    subprocess.run(['/bin/cp','-c',str(kernel),str(evidence/'artifacts/installed-kernel.elf')],check=True)
+    subprocess.run(['python3',str(ROOT/'tools/update-installed-clone.py'),str(work/'node-1/installed.raw'),str(kernel),'--apply','--verify-write-ranges-only'],check=True)
+    guest=image.ImageGuest(work,image.mode_configuration(True),evidence=evidence)
+    proof=dict(passed=False,prior_evidence=str(work/'result.json'))
+    try:
+        guest.boot(False);state=guest.authenticate();assert state[4]==5 and state[9]&3==3
+        guest.width,guest.height=state[11:13]
+        proof['followup']=followup_ui(guest,timeout);proof['passed']=True
+    except BaseException as error:
+        proof['failure']=repr(error)
+        if guest.process is not None and guest.process.poll() is None:guest.screenshot('followup-failed')
+        raise
+    finally:
+        guest.stop();assert fixture.stamp(fixture.BASELINE)==original
+        (evidence/'result.json').write_text(json.dumps(proof,indent=2)+'\n')
 
 # ------------------------=
 # FUNC: retry_switches

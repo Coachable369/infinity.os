@@ -4,6 +4,14 @@ version = "0.1.0"
 edition = "2021"
 
 [[bin]]
+name = "coder-prefill-test"
+path = "../coder-prefill-test.rs"
+
+[[bin]]
+name = "coder-update-test"
+path = "../coder-update-test.rs"
+
+[[bin]]
 name = "llm-advice-test"
 path = "../llm-advice-test.rs"
 

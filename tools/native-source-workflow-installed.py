@@ -129,7 +129,7 @@ def bind_fixture_source(fixture, receipt, editor, progress):
 # DESC: Submits an actual desktop instruction and records bounded model/editor progress until trusted native plan completion.
 # ------------------=
 def request(guest, harness, text, language, launch, timeout, directory, prior_source=None,
-            python_live=False, intent_timeout=30, retained_python=None):
+            python_live=False, intent_timeout=30, retained_python=None, retained_terminal=None):
     assert intent_timeout > 0
     directory.mkdir()
     before = state(guest, harness)
@@ -146,7 +146,7 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
             raise AssertionError({"previous_goal_still_active": before})
     build_before = harness.read(guest, "INFINITY_NATIVE_BUILD_SNAPSHOT", 10)[2]
     python_before = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)[2]
-    validation_before = harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20)[2] if retained_python else 0
+    validation_before = harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20)[2] if retained_python or retained_terminal else 0
     concurrent_arithmetic = None
     if retained_python:
         assert language == 1 and not launch and prior_source
@@ -176,6 +176,11 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                    "generation": progress, "editor_bytes": editor[7], "editor_fingerprint": editor[16]}
             if retained_python:
                 row["parent"] = live_python(guest, harness, retained_python)
+                row["validator"] = list(harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20))
+            if retained_terminal:
+                parent = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)
+                assert parent[3] == 1 and parent[7] == retained_terminal[7], parent
+                row["terminal_parent"] = list(parent)
                 row["validator"] = list(harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20))
             if intent_before is not None:
                 row["intent"] = intent_activity(guest, harness)
@@ -239,7 +244,15 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                     assert first_verified_document_seconds is not None, {"missing_verified_document": row}
                     assert receipt["path"].endswith(".py" if language else ".c")
                     if language:
-                        if retained_python:
+                        if retained_terminal:
+                            native = harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20)
+                            assert native[:2] == (0x494e465056414c31, 1) and native[2] > validation_before, native
+                            assert native[3] == 2 and native[5:7] == (0, 1) and native[7] > 0 and native[8] == 0, native
+                            assert native[9] == receipt["goal"] and struct.pack("<2Q", *native[10:12]).hex() == receipt["source"], native
+                            assert native[12] == prior_source["version"] and native[13] == receipt["version"], native
+                            assert native[4] != native[14] and native[14] > 0, native
+                            assert native[16] == editor[16], native
+                        elif retained_python:
                             assert concurrent_arithmetic is not None, "No arithmetic event was delivered during the source update"
                             live_python(guest, harness, retained_python)
                             native = tuple(concurrent_validation_receipt(
@@ -494,7 +507,7 @@ def calculator_cases(guest, harness):
 # FUNC: catalog_launch
 # DESC: Launches a genuinely generated application by its human-readable name and correlates the owned source with actual native execution, without regenerating code.
 # ------------------=
-def catalog_launch(guest, harness, stage, cold_boot=False, python_gui_verifier=None):
+def catalog_launch(guest, harness, stage, cold_boot=False, python_gui_verifier=None, exact_source=False):
     before = harness.read(guest, "INFINITY_GENERATED_APPS_SNAPSHOT", 16)
     assert before[:2] == (0x494e4647454e4150, 1) and before[3] > 0
     name = pathlib.PurePosixPath(stage["path"]).stem
@@ -502,6 +515,8 @@ def catalog_launch(guest, harness, stage, cold_boot=False, python_gui_verifier=N
     if separator and len(suffix) >= 8 and all(c in "0123456789abcdefABCDEF" for c in suffix):
         name = stem
     name = name.replace("_", " ").replace("-", " ").lower()[:48]
+    if exact_source:
+        name = stage["path"]
     assert name and name.isascii()
     native_symbol, size = ("INFINITY_PYTHON_SNAPSHOT", 10) if stage["language"] else ("INFINITY_NATIVE_APP_SNAPSHOT", 8)
     stop_running_application(guest, harness, 0)
