@@ -702,7 +702,9 @@ impl Panel {
         let ui=!python && (editor_compile_intent::application_style(request)==Some(editor_compile_intent::ApplicationStyle::Ui)
             || (user_repair || self.is_source_update())
                 && source.windows(b"infinity/app.h".len()).any(|value|value==b"infinity/app.h"));
-        let localized = self.runtime_repair && self.source_binding.is_some()
+        // Python repairs retain complete source: a single block can conceal
+        // multiple input/exception fixes that need coordinated changes.
+        let localized = !python && self.runtime_repair && self.source_binding.is_some()
             && self.runtime_patch_base == Some(fingerprint(source.trim_ascii_end(),0,None));
         let parts = [
             self.acceptance_contract().map_or(b"".as_slice(), application_acceptance::Contract::guidance),

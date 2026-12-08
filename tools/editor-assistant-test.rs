@@ -429,11 +429,11 @@ fn main() {
         std::fs::write(&args[3],&panel.argument[..panel.argument_len]).unwrap();return;
     }
     if args.get(1).is_some_and(|v| v == "--accept-runtime-edit") {
-        assert_eq!(args.len(),5);
+        assert!((5..=6).contains(&args.len()));
         let source=std::fs::read(&args[2]).unwrap();
         let response=std::fs::read(&args[3]).unwrap();
         let mut panel=ai::Panel::new();
-        let request=b"Create a simple calculator application.";
+        let request=args.get(5).map_or(b"Create a simple calculator application.".as_slice(),|value|value.as_bytes());
         panel.request[..request.len()].copy_from_slice(request);panel.request_len=request.len();
         panel.argument[..source.len()].copy_from_slice(&source);panel.argument_len=source.len();
         panel.source_binding=Some(([0x72;16],1));panel.generation=ai::GenerationStatus::Complete;

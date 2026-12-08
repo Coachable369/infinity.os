@@ -32,10 +32,18 @@ Guidance is not evidence that generated programs work.
   `builds/manifests/20261208T061037793500Z-7937.json`.
 - The same native run's C whole-file retry still failed to correct the source.
   Neither model selection nor installer payload was changed by this checkpoint.
+- Native localized C repair subsequently passed all 13 executable cases. A
+  localized Python trial missed coordinated input validation, so localized
+  prompting is now C-only; Python retains the previously accepted whole-source
+  prompt. Focused policy/editor verification passed in
+  `builds/manifests/20261208T064507297197Z-9287.json`.
+- The refreshed Qwen3 4B trial still failed arithmetic and Python execution;
+  it is not eligible to replace the coding default. Qualification manifest:
+  `builds/manifests/20261208T064546901503Z-9353.json`.
 
 ## Open acceptance
 
-Native and installed execution of the localized C repair, broader generated-code
+Installed execution of the localized C repair, broader generated-code
 quality, model memory/payload integration, and usable installed throughput remain
 open. The latest smaller-model trial uses the corrected SDK guidance. No default
 coding model change, GPU inference, installed VM update or new ISO is claimed.
