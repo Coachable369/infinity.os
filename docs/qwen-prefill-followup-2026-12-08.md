@@ -32,4 +32,8 @@ No GPU backend, x86 runtime acceptance, full release validation, audio regressio
 
 ## ARM delivery
 
-Pending incremental ARM-only build-only packaging. Release tests and ISO checksums are excluded from this requested delivery.
+Published `/opt/codebase/infinity.os/builds/InfinityOS-aarch64.iso`, **30,300,063,744 bytes (28.22 GiB)**, written 2026-12-08 14:11:45 America/Chicago. Build manifest `builds/manifests/20261208T200148037794Z-28381.json` passed; source commit `b1bef4ad`. Command: `./build-kit incremental --build-only --target aarch64`. Release tests and ISO checksums were skipped; no x86 ISO was built.
+
+Three earlier packaging attempts stopped on disk-space guards and preserved the old ISO. Superseded validation compiler binaries and this task's stopped disposable disk were reclaimed; reports, screenshots, source exports, baseline fixtures and the user's VM were preserved. Reclamation receipts are under `builds/validation/desktop-repaint-dec06/reclaimed-dec08-*.json` and the private coding test folder. The final successful run published the current ISO; no earlier failed manifest is presented as success.
+
+The user VM `infinityos-4` was resumed from its saved state after packaging; `VBoxManage` reported `VMState="running"` at 2026-12-08 14:12:47 America/Chicago. Its installed system was not upgraded or re-provisioned.
