@@ -60,14 +60,16 @@ mod bonsai_queue {
         refresh: bool,
     ) {
         ACTIVE.fetch_add(1, Ordering::AcqRel);
-        STARTED.fetch_add(1, Ordering::Release);
+        if cache != (&raw mut BONSAI_ASSIST_CACHE).cast::<f32>() {
+            STARTED.fetch_add(1, Ordering::Release);
+        }
         CALLS.fetch_add(1, Ordering::Relaxed);
         MAX_CHUNK.fetch_max(rows, Ordering::Relaxed);
         // Only AP callbacks are deliberately held; BSP work retains its bounded-return contract.
         while cache != (&raw mut BONSAI_ASSIST_CACHE).cast::<f32>() && HOLD.load(Ordering::Acquire) && !RELEASE.load(Ordering::Acquire) {
             std::thread::yield_now();
         }
-        if width == 0 || width > BONSAI_WIDTH || width % 256 != 0 || rows > CHUNK_ROWS {
+        if width == 0 || width > BONSAI_WIDTH || width % 256 != 0 || rows > BONSAI_CHUNK_ROWS {
             BAD_STATE.store(true, Ordering::Release);
         }
         if refresh {
@@ -111,7 +113,9 @@ mod bonsai_queue {
     unsafe fn toy_batch_rows(data: *const u8, input: *const f32, width: usize,
         rows: usize, output: *mut f32, cache: *mut f32, _refresh: bool) {
         ACTIVE.fetch_add(1, Ordering::AcqRel);
-        STARTED.fetch_add(1, Ordering::Release);
+        if cache != (&raw mut BONSAI_ASSIST_CACHE).cast::<f32>() {
+            STARTED.fetch_add(1, Ordering::Release);
+        }
         CALLS.fetch_add(1, Ordering::Relaxed);
         MAX_CHUNK.fetch_max(rows * 3, Ordering::Relaxed);
         // Only AP callbacks are deliberately held; BSP work retains its bounded-return contract.
@@ -277,7 +281,7 @@ mod bonsai_queue {
             assert_eq!(value, 20000.0 + i as f32 + 6.0);
         }
         assert!(!BAD_STATE.load(Ordering::Acquire));
-        assert!(MAX_CHUNK.load(Ordering::Acquire) <= CHUNK_ROWS);
+        assert!(MAX_CHUNK.load(Ordering::Acquire) <= BONSAI_CHUNK_ROWS);
         assert_eq!(ACTIVE.load(Ordering::Acquire), 0);
         assert_eq!(unsafe { PENDING.0 }, 0);
     }

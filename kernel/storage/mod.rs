@@ -8,6 +8,28 @@ mod format;
 mod install_identity;
 pub mod layout;
 pub mod payload;
+pub(crate) mod coding_payload;
+
+// ------------------------=
+// FUNC: open_coding_payload
+// DESC: Opens a pinned coding shard stream on the mounted native installation disk.
+// ------------------=
+pub(crate) fn open_coding_payload(slot:u8,length:u64)->Result<coding_payload::Reader,object::ObjectError> {
+    #[cfg(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
+    {with_store(|store|store.open_coding_payload(slot,length))}
+    #[cfg(not(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64"))))]
+    {let _=(slot,length);Err(object::ObjectError::SpaceUnavailable)}
+}
+// ------------------------=
+// FUNC: read_coding_payload
+// DESC: Performs one bounded read through the same native disk owner without exposing raw storage authority.
+// ------------------=
+pub(crate) fn read_coding_payload(reader:&mut coding_payload::Reader,out:&mut[u8])->Result<(),object::ObjectError> {
+    #[cfg(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
+    {with_store(|store|store.read_coding_payload(reader,out))}
+    #[cfg(not(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64"))))]
+    {let _=(reader,out);Err(object::ObjectError::SpaceUnavailable)}
+}
 #[cfg(any(target_arch="aarch64",target_arch="x86_64"))]
 pub(crate) mod app_errors;
 pub mod object;

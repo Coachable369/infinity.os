@@ -7,6 +7,10 @@ pub mod application_agent;
 pub mod application_decision;
 pub mod broker;
 pub mod chat;
+#[cfg(target_os="none")]
+mod coding_model;
+#[cfg(target_os="none")]
+pub use coding_model::coding_status_label;
 pub mod clock;
 pub mod control;
 pub mod session_request;
@@ -197,6 +201,8 @@ pub struct AiRuntime {
     cpu: LocalCpuBackend,
     qwen: Option<qwen::service::Service>,
     coding: Option<qwen::service::Service>,
+    #[cfg(target_os="none")]
+    coding_bank: Option<coding_model::Bank>,
     active_native: ModelId,
     app_owner: Option<usize>,
     app_model: ApplicationModel,
@@ -800,6 +806,12 @@ impl AiRuntime {
         let memory_length=self.memory_augmented_prompt(self.chat_owner,self.hermes_session,prompt,&mut memory_prompt);
         let prompt=memory_length.map_or(prompt,|n|&memory_prompt[..n]);
         let model = ApplicationModel::for_request(id, kind, interpreting_source || self.app_tools);
+        #[cfg(target_os="none")]
+        if model==ApplicationModel::Bonsai && self.coding_bank.is_some()
+            && self.coding.as_ref().is_none_or(|service|service.is_coder()!=(self.chat.selected_model()!=chat::BONSAI_MODEL_ID)) {
+            return Err(if self.coding_load_progress().is_some() {b"The selected coding model is loading from this computer. Please retry when loading finishes."}
+                else {b"The selected coding model could not be loaded. Select another model, then select this model to retry."});
+        }
         if model.service(&self.qwen, &self.coding).is_none() {
             return Err(if model == ApplicationModel::Bonsai {
                 b"The coding model is unavailable. Source generation cannot start."
@@ -855,7 +867,7 @@ impl AiRuntime {
     pub fn app_generation_model(&self) -> Option<ModelId> {
         self.app_owner.map(|_| match self.app_model {
             ApplicationModel::Hermes => chat::HERMES_MODEL_ID,
-            ApplicationModel::Bonsai => chat::BONSAI_MODEL_ID,
+            ApplicationModel::Bonsai => if self.coding.as_ref().is_some_and(|s|s.is_coder()) {chat::CODER_MODEL_ID}else{chat::BONSAI_MODEL_ID},
         })
     }
     // ------------------------=
@@ -995,7 +1007,7 @@ impl AiRuntime {
                     let mut message=[0u8;192];
                     let mut writer=ProgressMessage{bytes:&mut message,length:0};
                     use core::fmt::Write;
-                    let model = if self.app_model == ApplicationModel::Bonsai { "Bonsai 2 27B" } else { "Hermes 3 3B" };
+                    let model = if service.is_coder() {"Qwen2.5-Coder 7B"} else if self.app_model == ApplicationModel::Bonsai { "Bonsai 2 27B" } else { "Hermes 3 3B" };
                     let _=write!(&mut writer,"{} | Reading coding context: {} / {} tokens. {}s elapsed. Next: write source, validate, then build.",model,progress.processed_tokens,progress.prompt_tokens,now.unwrap_or(0).saturating_sub(self.app_started_ns.unwrap_or(0))/1_000_000_000);
                     let length=writer.length;
                     panel.reply(&message[..length]);
@@ -1155,7 +1167,7 @@ impl AiRuntime {
                         let mut message=[0u8;192];
                         let mut writer=ProgressMessage{bytes:&mut message,length:0};
                         use core::fmt::Write;
-                        let model=if self.app_model==ApplicationModel::Bonsai {"Bonsai 2 27B"}else{"Hermes 3 3B"};
+                        let model=if service.is_coder() {"Qwen2.5-Coder 7B"}else if self.app_model==ApplicationModel::Bonsai {"Bonsai 2 27B"}else{"Hermes 3 3B"};
                         let _=write!(&mut writer,"{} | Writing source: {} tokens, {} source bytes. {}s elapsed. Draft awaits validation; nothing launched yet.",
                             model,progress.generated_tokens,panel.argument_len,now.unwrap_or(0).saturating_sub(self.app_started_ns.unwrap_or(0))/1_000_000_000);
                         let length=writer.length;panel.reply(&message[..length]);
@@ -1213,7 +1225,8 @@ impl AiRuntime {
     pub fn native_ready(&self, id: ModelId) -> bool {
         match id {
             chat::HERMES_MODEL_ID => self.qwen.is_some(),
-            chat::BONSAI_MODEL_ID => self.coding.is_some(),
+            chat::BONSAI_MODEL_ID => self.coding.as_ref().is_some_and(|s|!s.is_coder()),
+            chat::CODER_MODEL_ID => self.coding.as_ref().is_some_and(|s|s.is_coder()),
             _ => false,
         }
     }
@@ -1847,6 +1860,8 @@ impl AiRuntime {
     // DESC: Advances local inference outside rendering and publishes model-produced text only.
     // ------------------=
     pub fn poll_qwen(&mut self) -> bool {
+        #[cfg(target_os="none")]
+        if self.poll_coding_bank(){return true;}
         if let Some(changed)=self.poll_image_intent(){return changed;}
         if self.application_agent.is_some() && self.poll_application_agent() {return true;}
         if self.intelligence_goal.is_some() && self.poll_intelligence_runtime() {
@@ -2183,6 +2198,8 @@ impl AiRuntime {
             cpu: LocalCpuBackend::new(4),
             qwen: None,
             coding: None,
+            #[cfg(target_os="none")]
+            coding_bank: None,
             active_native: chat::HERMES_MODEL_ID,
             app_owner: None,
             app_model: ApplicationModel::Hermes,

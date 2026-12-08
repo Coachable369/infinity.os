@@ -113,7 +113,7 @@ pub(super) fn prepare_q8(
 
 // ------------------------=
 // FUNC: packed_rows
-// DESC: Evaluates up to 32 packed rows against immutable Q8 activations; BSP callers request at most eight.
+// DESC: Evaluates bounded packed rows against immutable Q8 activations; BSP callers request at most eight.
 // ------------------=
 pub(super) fn packed_rows(
     t: Tensor<'_>,
@@ -128,7 +128,7 @@ pub(super) fn packed_rows(
         || width == 0
         || width > 17408
         || width % 256 != 0
-        || output.len() > 32
+        || output.len() > super::super::workers::BONSAI_CHUNK_ROWS
         || packed.len() < width / 4
         || scales.len() < width / 256
         || first.checked_add(output.len()).ok_or(Error::Overflow)? > t.dimensions[1]
@@ -244,7 +244,7 @@ pub(super) fn packed_scalar(bytes: &[u8], packed: &[f32], scales: &[f32]) -> f32
 // DESC: Adapts existing worker-owned copied input and cache storage to the Bonsai-only packed kernel.
 // ------------------=
 /// Safety: distinct live ranges must cover width input floats, rows packed matrix rows,
-/// rows output floats, and CACHE_FLOATS cache floats. At most 32 rows and 17408 columns.
+/// rows output floats, and CACHE_FLOATS cache floats. At most 128 rows and 17408 columns.
 /// A zero refresh requires a cache previously prepared for this exact input and width.
 pub(super) unsafe fn worker_rows(
     kind: u32,
@@ -257,7 +257,7 @@ pub(super) unsafe fn worker_rows(
     refresh: i32,
 ) {
     let out = unsafe { core::slice::from_raw_parts_mut(output, rows) };
-    if kind != 142 || width == 0 || width > 17408 || width % 256 != 0 || rows > 32 {
+    if kind != 142 || width == 0 || width > 17408 || width % 256 != 0 || rows > super::super::workers::BONSAI_CHUNK_ROWS {
         out.fill(f32::NAN);
         return;
     }

@@ -3,7 +3,7 @@
 #if defined(__aarch64__) && !defined(QWEN_SCALAR)
 #include <arm_neon.h>
 #endif
-#define QWEN_MAX_WIDTH 12288
+#define QWEN_MAX_WIDTH 18944
 #ifndef QWEN_SCALAR
 // ------------------------=
 // FUNC: attention_fp_enter
@@ -574,4 +574,20 @@ void infinity_qwen_dot_rows_cached(uint32_t kind,const uint8_t *data,const float
     }
 #endif
     infinity_qwen_dot_rows(kind,data,input,width,rows,output);
+}
+
+// ------------------------=
+// FUNC: infinity_transformer_rope_neox
+// DESC: Applies split-half Qwen2 rotary embeddings through the native FP boundary.
+// ------------------=
+void infinity_transformer_rope_neox(float *values, size_t count, const float *rotary) {
+    uint64_t saved = attention_fp_enter();
+    for (size_t head = 0; head < count; head += 128) {
+        for (size_t i = 0; i < 64; ++i) {
+            float a=values[head+i], b=values[head+i+64];
+            float s=rotary[2*i], c=rotary[2*i+1];
+            values[head+i]=a*c-b*s; values[head+i+64]=a*s+b*c;
+        }
+    }
+    attention_fp_leave(saved);
 }

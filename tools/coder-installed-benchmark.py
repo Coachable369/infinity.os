@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Verify the pinned fast coding model in a private, disk-only native ARM system."""
+import argparse
+import importlib.util
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import time
+
+ROOT=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location('coder_fixture',ROOT/'tools/bonsai-installed-benchmark.py')
+fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)
+image,native=fixture.image,fixture.native
+FAST=0x41491008
+QUALITY=0x41491006
+
+# ------------------------=
+# FUNC: model_state
+# DESC: Reads the actual admitted engine and bounded on-demand loading state through a versioned snapshot.
+# ------------------=
+def model_state(guest):
+    value=native.read(guest,'INFINITY_CODING_MODEL_SNAPSHOT',10)
+    assert value[:2]==(0x494e46434f443031,1) and value[2]==value[9] and not value[2]&1
+    return value
+
+# ------------------------=
+# FUNC: choose
+# DESC: Chooses a model through the real native picker without debugger mutation.
+# ------------------=
+def choose(guest,index):
+    state=native.read(guest,'INFINITY_AI_MODEL_MENU_SNAPSHOT',24)
+    x,y,w,h=state[8:12];native.adaptive_click(guest,x+w//2,y+h//2)
+    deadline=time.monotonic()+20
+    while time.monotonic()<deadline:
+        state=native.read(guest,'INFINITY_AI_MODEL_MENU_SNAPSHOT',24)
+        if state[3]==1:break
+        time.sleep(.1)
+    assert state[3]==1 and state[18]==7
+    guest.key('home')
+    for _ in range(index):guest.key('down')
+    guest.key('ret')
+    deadline=time.monotonic()+20
+    while time.monotonic()<deadline:
+        state=native.read(guest,'INFINITY_AI_MODEL_MENU_SNAPSHOT',24)
+        if state[3]==0 and state[5]==index:return
+        time.sleep(.1)
+    raise AssertionError({'selection':list(state)})
+
+# ------------------------=
+# FUNC: main
+# DESC: Refreshes only a disposable clone's coding payload and loader, verifies installed identity, editor delivery and user-edit cancellation.
+# ------------------=
+def main():
+    assert os.environ.get('INFINITY_BUILD_KIT_ACTIVE')=='1'
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--kernel',type=Path,required=True);parser.add_argument('--name',required=True)
+    parser.add_argument('--timeout',type=int,default=600);parser.add_argument('--switch-models',action='store_true')
+    args=parser.parse_args();assert 0<len(args.name)<=12 and all(c.isalnum() or c=='-' for c in args.name)
+    kernel=args.kernel.resolve();assert kernel.is_relative_to(ROOT) and kernel.is_file()
+    image.stopped(fixture.BASELINE);original=fixture.stamp(fixture.BASELINE)
+    work=ROOT/'builds/validation/coder-installed'/args.name;assert not work.exists()
+    (work/'node-1').mkdir(parents=True);(work/'artifacts').mkdir()
+    disk=work/'node-1/installed.raw';subprocess.run(['/bin/cp','-c',str(fixture.BASELINE),str(disk)],check=True)
+    target=work/'artifacts/installed-kernel.elf';subprocess.run(['/bin/cp','-c',str(kernel),str(target)],check=True)
+    subprocess.run(['python3',str(ROOT/'tools/update-installed-clone.py'),str(disk),str(target),'--apply','--verify-write-ranges-only'],check=True)
+    model=runpy.run_path(str(ROOT/'tools/coding-model.py'));stage=work/'coding-payload';model['package'](stage)
+    esp=f"{disk}@@{image.read_gpt(disk)['ranges'][0][1]*512}"
+    # The old fixture has a 16 GiB ESP. Only this private coding probe omits
+    # image weights; canonical packaging retains them and this proves no image behavior.
+    subprocess.run(['mdel','-i',esp,'::/EFI/INFINITY/PAYLOAD/P5-*.BIN'],check=True)
+    subprocess.run(['mcopy','-o','-i',esp,*map(str,sorted(stage.iterdir())),'::/EFI/INFINITY/PAYLOAD/'],check=True)
+    model['verify_esp'](esp)
+    for item in ('::/EFI/BOOT/BOOTAA64.EFI','::/EFI/InfinityOS/infinity.efi'):
+        subprocess.run(['mcopy','-o','-i',esp,str(ROOT/'build/aarch64/BOOTAA64.EFI'),item],check=True)
+    # Discard only this run's duplicate staging; verified private disk owns the payload.
+    for item in stage.iterdir():item.unlink()
+    stage.rmdir()
+    proof=dict(baseline=str(fixture.BASELINE),baseline_stamp=original,kernel=str(kernel),
+        installed_acceptance=False,fresh_install=False,canonical_media=False,model_sha256=model['SHA256'],
+        model_payload_verified=True,image_weights_omitted_in_private_fixture=True,audio_regression_tested=False)
+    guest=image.ImageGuest(work,image.mode_configuration(True))
+    try:
+        guest.boot(False);state=guest.authenticate();assert state[3]==1 and state[4]==5 and state[9]&3==3
+        guest.width,guest.height=state[11:13]
+        assert not any(d.get('removable') and d.get('inserted') for d in guest.qmp('query-block'))
+        proof['disk_only_authenticated']=True
+        deadline=time.monotonic()+60
+        while time.monotonic()<deadline:
+            actual=model_state(guest)
+            if actual[3]==FAST and actual[4]==0:break
+            time.sleep(.2)
+        assert actual[3]==FAST and actual[4]==0,dict(coding_model=list(actual))
+        proof['boot_model']=list(actual)
+        result=native.benchmark_generation(guest,'Create a simple calculator application.',args.timeout,
+            dict(expected_coding_model='Qwen2.5-Coder 7B Q4_K_M',runtime_coding_model_identity_verified=True,
+                 model_id=FAST,source='verified installed P6 payload'),live_draft=True)
+        proof['benchmark']=result
+        if args.switch_models:
+            native.editor_window_control(guest,'minimize')
+            proof['switches']=[]
+            for index,expected in ((4,QUALITY),(6,FAST)):
+                choose(guest,index);began=time.monotonic();observed=[];last=-1
+                while time.monotonic()-began<360:
+                    actual=model_state(guest)
+                    assert actual[7]==0,dict(load_failed=list(actual))
+                    percent=actual[5]*100//max(1,actual[6])
+                    if percent!=last:
+                        observed.append(list(actual));last=percent
+                        if percent%10==0:print(json.dumps({'model_loading':list(actual)}),flush=True)
+                    if actual[3]==expected and actual[4]==0:break
+                    time.sleep(.2)
+                assert actual[3]==expected and actual[4]==0,dict(switch_timeout=list(actual))
+                proof['switches'].append(dict(model=expected,seconds=time.monotonic()-began,observations=observed))
+        proof['installed_acceptance']=True
+    except BaseException as error:
+        proof['failure']=repr(error);proof['benchmark']=getattr(guest,'benchmark_evidence',None)
+        if guest.process is not None and guest.process.poll() is None:
+            try:proof['failure_screenshot']=str(guest.screenshot('coder-failed'))
+            except BaseException:pass
+        raise
+    finally:
+        guest.stop();assert fixture.stamp(fixture.BASELINE)==original;image.stopped(fixture.BASELINE)
+        (work/'result.json').write_text(json.dumps(proof,indent=2)+'\n')
+
+if __name__=='__main__':main()

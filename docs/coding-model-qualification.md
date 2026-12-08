@@ -59,3 +59,54 @@ horse. Both saved images were visually inspected. Native manifest:
 installed integration and packaging are not accepted. A two-step trial failed
 visual accuracy and was rejected. The user subsequently directed performance
 work back to the coding model; no audio-worker borrowing was authorized.
+
+## Native fast-model integration (December 8)
+
+Qwen2.5-Coder 7B Q4_K_M is the fast coding candidate; Hermes remains the
+communication model and Bonsai 27B remains an explicit quality selection.
+The engine uses the existing native transformer and CPU workers, with Qwen2
+biases, tokenizer segmentation, split-half RoPE and its exact tensor geometry.
+Coding-only independent attention heads run in bounded batches of at most six.
+No host service, GPU passthrough, audio worker borrowing or speech change is
+introduced.
+
+Paired native ARM engine runs used identical prompts and emitted identical
+responses before and after attention parallelization:
+
+| Case | Prompt/output tokens | Before | After | First token before/after |
+| --- | --- | --- | --- | --- |
+| C repair | 1496 / 72 | 7.36 tokens/s | 10.95 tokens/s | 148.05 / 119.95 s |
+| Python trial | 899 / 530 | 8.13 tokens/s | 11.27 tokens/s | 82.48 / 67.39 s |
+
+Manifests: `20261208T063237802969Z-8814.json` and
+`20261208T063845849922Z-9040.json`. The C repair passed 13 executable cases.
+The paired localized Python trial is timing evidence only: its output failed
+quality checks and localized Python prompting was rejected. The accepted
+whole-source Python repair and its 14 cases are documented above. A separate
+logit comparison remains outside its provisional 0.02 relative-RMS threshold
+(actual 0.025956); matching generated tokens and behavioral cases do not close
+that numerical comparison.
+
+The installed integration reserves the previous maximum coding weight window
+and arena, loading one pinned engine at a time. Boot prefers the packaged P6
+Qwen payload. Bonsai P3 remains packaged and loads on selection through bounded
+native FAT reads, incremental SHA-256, an idle-execution barrier and a finite
+deadline. No model is advertised ready before artifact verification. Failed
+selection does not silently execute another coding engine. Switching does not
+replace an active coding job. Existing UI indices and durable tags are preserved;
+Qwen appends index 6 with a new durable tag. The existing selector displays actual
+loading progress and the editor names its actual inference model.
+
+Focused FAT reader, attention batch and worker checks passed in
+`20261208T071051638149Z-10485.json`; that aggregate stopped at the original
+selection compatibility failure. Corrected saved selection and remount checks,
+and the ARM bootloader build, passed in
+`20261208T071559410492Z-11719.json`. The unoptimized aggregate initially exceeded
+the host main-thread stack; focused optimized preference checks passed. Installed
+throughput, model switching and the new ARM ISO remain pending at this checkpoint.
+
+Final preference coverage was consolidated to reuse its existing identity fixture;
+the normal unoptimized host contract now also passes:
+`20261208T072158248691Z-12471.json`. Updated installed ARM kernel build:
+`20261208T071851323492Z-12089.json`; the frozen audio object matches its accepted
+baseline. Installed acceptance is running against that immutable kernel.

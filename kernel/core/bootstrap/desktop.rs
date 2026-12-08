@@ -5574,7 +5574,12 @@ impl super::DisplayDevice {
             return;
         }
         let model = chat.selected_model_descriptor();
-        self.ai_widget_model(geometry.model,model.name,scale);
+        let mut coding_label=[0u8;64];
+        #[cfg(target_os="none")]
+        let coding_label_len=crate::runtime::ai::coding_status_label(model.id,&mut coding_label);
+        #[cfg(not(target_os="none"))]
+        let coding_label_len=0;
+        self.ai_widget_model(geometry.model,if coding_label_len==0 {model.name}else{&coding_label[..coding_label_len]},scale);
         if !chat.selected_model_ready() {
             let loading_left = geometry.timeline.x.max(0) as usize;
             let loading_top = geometry.timeline.y.max(0) as usize;

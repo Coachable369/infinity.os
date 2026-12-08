@@ -6,6 +6,7 @@ use super::{
 };
 // Engines retain independent caches; Hermes continues using its accepted worker path.
 enum NativeEngine {
+    Coder(Engine<'static, 'static>),
     Hermes(Engine<'static, 'static>),
     Bonsai(super::bonsai::Engine<'static, 'static>),
 }
@@ -15,84 +16,84 @@ impl NativeEngine {
     // DESC: Clears only the selected model cache.
     // ------------------=
     fn reset(&mut self) {
-        match self { Self::Hermes(engine) => engine.reset(), Self::Bonsai(engine) => engine.reset() }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.reset(), Self::Bonsai(engine) => engine.reset() }
     }
     // ------------------------=
     // FUNC: cancel
     // DESC: Cancels the selected engine without touching another model.
     // ------------------=
     fn cancel(&mut self) {
-        match self { Self::Hermes(engine) => engine.cancel(), Self::Bonsai(engine) => engine.cancel() }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.cancel(), Self::Bonsai(engine) => engine.cancel() }
     }
     // ------------------------=
     // FUNC: rewind_prefix
     // DESC: Rewinds the selected model to its supported reusable prefix.
     // ------------------=
     fn rewind_prefix(&mut self, position: usize) {
-        match self { Self::Hermes(engine) => engine.rewind_prefix(position), Self::Bonsai(engine) => engine.rewind_prefix(position) }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.rewind_prefix(position), Self::Bonsai(engine) => engine.rewind_prefix(position) }
     }
     // ------------------------=
     // FUNC: resume_prefix
     // DESC: Returns the committed prefix safe to reuse for this engine.
     // ------------------=
     fn resume_prefix(&mut self) -> usize {
-        match self { Self::Hermes(engine) => engine.resume_prefix(), Self::Bonsai(engine) => engine.resume_prefix() }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.resume_prefix(), Self::Bonsai(engine) => engine.resume_prefix() }
     }
     // ------------------------=
     // FUNC: begin
     // DESC: Begins one bounded model token.
     // ------------------=
     fn begin(&mut self, token: u32) -> Result<Progress, Error> {
-        match self { Self::Hermes(engine) => engine.begin(token), Self::Bonsai(engine) => engine.begin(token) }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.begin(token), Self::Bonsai(engine) => engine.begin(token) }
     }
     // ------------------------=
     // FUNC: begin_with_prediction
     // DESC: Begins prefill or decoding without redundant vocabulary projections.
     // ------------------=
     fn begin_with_prediction(&mut self, token: u32, predict: bool) -> Result<Progress, Error> {
-        match self { Self::Hermes(engine) => engine.begin_with_prediction(token, predict), Self::Bonsai(engine) => engine.begin_with_prediction(token, predict) }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.begin_with_prediction(token, predict), Self::Bonsai(engine) => engine.begin_with_prediction(token, predict) }
     }
     // ------------------------=
     // FUNC: begin_prefill
     // DESC: Admits a bounded coding-only prompt batch; other model paths retain their existing single-token execution.
     // ------------------=
     fn begin_prefill(&mut self, tokens: &[u32]) -> Result<usize, Error> {
-        match self { Self::Bonsai(engine) => engine.begin_prefill(tokens), Self::Hermes(_) => Ok(0) }
+        match self { Self::Bonsai(engine) => engine.begin_prefill(tokens), Self::Hermes(_) | Self::Coder(_) => Ok(0) }
     }
     // ------------------------=
     // FUNC: processed_prefix
     // DESC: Reports committed coding work without counting an uncommitted prompt batch as completed progress.
     // ------------------=
     fn processed_prefix(&self, consumed: usize) -> usize {
-        match self { Self::Bonsai(engine) => engine.committed_prefix(), Self::Hermes(_) => consumed }
+        match self { Self::Bonsai(engine) => engine.committed_prefix(), Self::Hermes(_) | Self::Coder(_) => consumed }
     }
     // ------------------------=
     // FUNC: step
     // DESC: Advances one cooperative inference slice.
     // ------------------=
     fn step(&mut self) -> Result<Progress, Error> {
-        match self { Self::Hermes(engine) => engine.step(), Self::Bonsai(engine) => engine.step() }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.step(), Self::Bonsai(engine) => engine.step() }
     }
     // ------------------------=
     // FUNC: constrained_token
     // DESC: Selects a token permitted by the application protocol.
     // ------------------=
     fn constrained_token(&self, permitted: impl FnMut(u32) -> bool) -> Option<u32> {
-        match self { Self::Hermes(engine) => engine.constrained_token(permitted), Self::Bonsai(engine) => engine.constrained_token(permitted) }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.constrained_token(permitted), Self::Bonsai(engine) => engine.constrained_token(permitted) }
     }
     // ------------------------=
     // FUNC: capacity
     // DESC: Returns the selected engine's bounded context size.
     // ------------------=
     fn capacity(&self) -> usize {
-        match self { Self::Hermes(engine) => engine.capacity, Self::Bonsai(engine) => engine.capacity }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.capacity, Self::Bonsai(engine) => engine.capacity }
     }
     // ------------------------=
     // FUNC: profile
     // DESC: Reads the selected engine's timing counters.
     // ------------------=
     fn profile(&self) -> super::metrics::Profile {
-        match self { Self::Hermes(engine) => engine.profile, Self::Bonsai(engine) => engine.profile }
+        match self { Self::Hermes(engine) | Self::Coder(engine) => engine.profile, Self::Bonsai(engine) => engine.profile }
     }
     // ------------------------=
     // FUNC: clear_profile
@@ -100,7 +101,7 @@ impl NativeEngine {
     // ------------------=
     fn clear_profile(&mut self) {
         match self {
-            Self::Hermes(engine) => engine.profile = super::metrics::Profile::new(),
+            Self::Hermes(engine) | Self::Coder(engine) => engine.profile = super::metrics::Profile::new(),
             Self::Bonsai(engine) => engine.profile = super::metrics::Profile::new(),
         }
     }
@@ -108,6 +109,7 @@ impl NativeEngine {
 pub struct Service {
     spare: &'static mut [u8],
     hermes: bool,
+    model_kind: u8,
     engine: NativeEngine,
     tokenizer: Tokenizer<'static, 'static>,
     prompt: [u32; CONTEXT],
@@ -140,6 +142,7 @@ pub struct Service {
 }
 pub struct Conversation {
     hermes: bool,
+    model_kind: u8,
     prompt: [u32; CONTEXT],
     count: usize,
     desktop_context: bool,
@@ -199,6 +202,7 @@ impl Service {
         }
         let saved = Conversation {
             hermes: self.hermes,
+            model_kind: self.model_kind,
             prompt: self.prompt,
             count: self.prompt_count,
             desktop_context: self.desktop_context,
@@ -214,7 +218,7 @@ impl Service {
     // ------------------=
     pub fn restore_conversation(&mut self, saved: Conversation) {
         self.clear_conversation();
-        if saved.hermes != self.hermes { return; }
+        if saved.model_kind != self.model_kind || saved.hermes != self.hermes { return; }
         self.prompt = saved.prompt;
         self.prompt_count = saved.count;
         self.desktop_context = saved.desktop_context;
@@ -226,15 +230,36 @@ impl Service {
     // DESC: Loads the pinned coding model into an exclusively owned boot-reserved arena.
     // ------------------=
     pub fn load_bonsai(bytes: &'static [u8], arena: &'static mut [u8]) -> Result<Self, Error> {
-        Self::load_checked(bytes, arena, false)
+        Self::load_checked(bytes, arena, false, false, None)
     }
     // ------------------------=
     // FUNC: load_hermes
     // DESC: Loads Hermes through its dedicated pinned-artifact entry point.
     // ------------------=
     pub fn load_hermes(bytes: &'static [u8], arena: &'static mut [u8]) -> Result<Self, Error> {
-        Self::load_checked(bytes, arena, true)
+        Self::load_checked(bytes, arena, true, false, None)
     }
+    // ------------------------=
+    // FUNC: load_coder
+    // DESC: Admits the pinned Qwen coding artifact into an exclusively owned native arena.
+    // ------------------=
+    pub fn load_coder(bytes: &'static [u8], arena: &'static mut [u8]) -> Result<Self, Error> {
+        Self::load_checked(bytes,arena,false,true,None)
+    }
+    // ------------------------=
+    // FUNC: load_verified_coding
+    // DESC: Admits a coding image already hashed incrementally by its exclusive memory-slot owner, without a second blocking multi-gigabyte hash.
+    // ------------------=
+    /// Safety: digest must be computed from exactly bytes, which must remain
+    /// immutable until this service and all its native readers have been dropped.
+    pub(crate) unsafe fn load_verified_coding(bytes:&'static [u8],arena:&'static mut [u8],coder:bool,digest:[u8;32])->Result<Self,Error> {
+        Self::load_checked(bytes,arena,false,coder,Some(digest))
+    }
+    // ------------------------=
+    // FUNC: is_coder
+    // DESC: Identifies the actual coding engine independently of the widget selection.
+    // ------------------=
+    pub fn is_coder(&self)->bool {self.model_kind==3}
     // ------------------------=
     // FUNC: load_checked
     // DESC: Binds isolated persistent model memory after exact artifact validation.
@@ -243,9 +268,11 @@ impl Service {
         bytes: &'static [u8],
         arena: &'static mut [u8],
         hermes: bool,
+        coder: bool,
+        verified_digest: Option<[u8;32]>,
     ) -> Result<Self, Error> {
         use sha2::{Digest, Sha256};
-        let expected = if hermes {
+        let expected = if coder { [0x50,0x92,0x87,0xf7,0x8c,0xb4,0xd4,0xcf,0x6b,0x38,0x43,0x73,0x47,0x33,0xb9,0x14,0xb2,0xc1,0x58,0xe4,0x3e,0x22,0xa7,0xf4,0xbf,0x5e,0x96,0x38,0x0,0x89,0x4d,0x3c] } else if hermes {
             [
                 0x91, 0x77, 0x6f, 0xe0, 0xf6, 0xcd, 0x74, 0x83, 0xd9, 0xd5, 0xe0, 0x61, 0x62, 0xfd,
                 0xd1, 0xf8, 0xf0, 0x26, 0x2c, 0x15, 0xce, 0xd2, 0x69, 0x79, 0x1b, 0x4d, 0x96, 0xa6,
@@ -255,8 +282,8 @@ impl Service {
             [0x39,0x07,0xdc,0x16,0x58,0xdb,0x1f,0x78,0xa9,0x82,0x6b,0xf8,0xd5,0xbc,0xb8,0xdc,
              0x65,0xdb,0x0d,0x46,0x63,0x88,0x93,0x7a,0xf5,0x7f,0x22,0x94,0xfa,0xe6,0x2e,0xc1]
         };
-        let expected_len = if hermes { 2_019_373_888 } else { 7_206_168_928 };
-        if bytes.len() != expected_len || Sha256::digest(bytes).as_slice() != expected {
+        let expected_len = if coder { 4_683_073_536 } else if hermes { 2_019_373_888 } else { 7_206_168_928 };
+        if bytes.len() != expected_len || verified_digest.map_or_else(||Sha256::digest(bytes).as_slice() != expected, |digest|digest != expected) {
             return Err(Error::Format);
         }
         let model = Model::parse(bytes)?;
@@ -269,7 +296,8 @@ impl Service {
         };
         let tokens = count(b"tokenizer.ggml.tokens")?;
         let merges = count(b"tokenizer.ggml.merges")?;
-        let floats = if hermes { KV_FLOATS + WORK_FLOATS } else { super::bonsai::required_floats() };
+        let coder_kv=28*CONTEXT*512*2;
+        let floats = if coder {coder_kv+WORK_FLOATS} else if hermes { KV_FLOATS + WORK_FLOATS } else { super::bonsai::required_floats() };
         let required = floats
             .checked_mul(4)
             .and_then(|n| n.checked_add((tokens + merges) * core::mem::size_of::<Entry>()))
@@ -294,7 +322,10 @@ impl Service {
         let merge_index = unsafe { core::slice::from_raw_parts_mut(entries.add(tokens), merges) };
         let tokenizer = Tokenizer::load(model, vocabulary, merge_index)?;
         let memory = unsafe { core::slice::from_raw_parts_mut(pointer.cast::<f32>(), floats) };
-        let engine = if hermes {
+        let engine = if coder {
+            let (kv,work)=memory.split_at_mut(coder_kv);
+            NativeEngine::Coder(Engine::new(Weights::load_coder(model)?,kv,work)?)
+        } else if hermes {
             let (kv, work) = memory.split_at_mut(KV_FLOATS);
             NativeEngine::Hermes(Engine::new(Weights::load_hermes(model)?, kv, work)?)
         } else {
@@ -309,6 +340,7 @@ impl Service {
     fn from_engine(hermes: bool, engine: NativeEngine, tokenizer: Tokenizer<'static, 'static>, spare: &'static mut [u8], allocated: usize) -> Self {
         Self {
             spare,
+            model_kind:match &engine {NativeEngine::Hermes(_)=>0,NativeEngine::Bonsai(_)=>1,NativeEngine::Coder(_)=>3},
             hermes,
             engine,
             tokenizer,
@@ -583,7 +615,14 @@ impl Service {
     // DESC: Retains prior turns as tokens and bounds the complete conversation to the context window.
     // ------------------=
     fn append_turn(&mut self, text: &str, preferences: Option<&str>) -> Result<(), Error> {
-        if self.prompt_count != 0 {
+        if self.prompt_count == 0 && self.model_kind == 3 {
+            // Qwen2.5-Coder's pinned chat template supplies this system turn
+            // when the caller has not supplied one. Other models are unchanged.
+            self.control(b"<|im_start|>")?;
+            self.text("system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.")?;
+            self.control(b"<|im_end|>")?;
+            self.text("\n")?;
+        } else if self.prompt_count != 0 {
             self.control(b"<|im_end|>")?;
             self.text("\n")?;
         }
@@ -599,7 +638,7 @@ impl Service {
         self.text("\n")?;
         self.control(b"<|im_start|>")?;
         self.text("assistant\n")?;
-        if !self.hermes {
+        if !self.hermes && self.model_kind!=3 {
             // Official Qwen35 template with enable_thinking=false for source output.
             self.control(b"<think>")?;
             self.text("\n\n")?;
@@ -856,7 +895,7 @@ impl Service {
                 record[..current.len()].copy_from_slice(current);
                 record[current.len()..current.len() + length].copy_from_slice(&candidate[..length]);
                 if decision || record[..current.len() + length].trim_ascii_start().starts_with(b"OS_") {
-                    let end = if self.hermes { 128039 } else { 248046 };
+                    let end = if self.hermes { 128039 } else if self.model_kind==3 {151645} else { 248046 };
                     let tokenizer = &self.tokenizer;
                     let mut permitted = |token| {
                         if token == end {
@@ -879,11 +918,13 @@ impl Service {
         if decision && self.decision_trace_len<self.decision_trace.len() {
             self.decision_trace[self.decision_trace_len]=(predicted,next);self.decision_trace_len+=1;
         }
-        if (!self.hermes && (next == 248046 || next == 248044))
+        if (!self.hermes && self.model_kind!=3 && (next == 248046 || next == 248044))
+            || (self.model_kind==3 && (next==151645 || next==151643))
             || (self.hermes && next == 128039)
             || self.prompt_count >= self.engine.capacity()
         {
-            self.completed = (!self.hermes && (next == 248046 || next == 248044)) || (self.hermes && next == 128039);
+            self.completed = (!self.hermes && self.model_kind!=3 && (next == 248046 || next == 248044))
+            || (self.model_kind==3 && (next==151645 || next==151643)) || (self.hermes && next == 128039);
             self.stop_reason = if self.completed { StopReason::EndToken } else { StopReason::ContextLimit };
             self.busy = false;
             return Ok(false);

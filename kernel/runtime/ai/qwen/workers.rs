@@ -7,13 +7,14 @@ use core::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 const COUNT: usize = 64;
 #[cfg(test)]
 const ROWS: usize = 4096;
-const WIDTH: usize = 12288;
+const WIDTH: usize = 18944;
 const BONSAI_WIDTH: usize = 17408;
 const BONSAI_ROWS: usize = 248320;
-const CACHE_FLOATS: usize = (BONSAI_WIDTH + BONSAI_WIDTH / 256 * 9 * 4) / 4;
-const MATRIX_ROWS: usize = 131072;
+const CACHE_FLOATS: usize = (WIDTH + WIDTH / 256 * 9 * 4) / 4;
+const MATRIX_ROWS: usize = 152064;
 // Smaller claims bound straggler/cancellation latency without changing row math.
 const CHUNK_ROWS: usize = 32;
+pub(crate) const BONSAI_CHUNK_ROWS: usize = 128;
 const RESERVED: usize = 5;
 const PURE_MATH: usize = 6;
 const MAX_PURE_HELPERS: usize = 5;
@@ -66,7 +67,7 @@ struct Job {
     outputs_per_row: usize,
     finished: u64,
     elapsed: u64,
-    input: [f32; BONSAI_WIDTH],
+    input: [f32; WIDTH],
     cache: [f32; CACHE_FLOATS],
 }
 struct PureJob {
@@ -101,7 +102,7 @@ impl Slot {
                 outputs_per_row: 1,
                 finished: 0,
                 elapsed: 0,
-                input: [0.0; BONSAI_WIDTH],
+                input: [0.0; WIDTH],
                 cache: [0.0; CACHE_FLOATS],
             }),
         }
@@ -679,7 +680,12 @@ unsafe extern "efiapi" fn worker_entry(argument: *mut u8) {
                 let stride = if job.kind == 142 { job.width / 128 * 34 }
                     else { job.width / 256 * if job.kind == 12 { 144 } else { 210 } };
                 let mut refresh = 1;
-                let chunk_rows = if job.outputs_per_row == 3 { 8 } else { CHUNK_ROWS };
+                // Bonsai rows share one prepared activation cache. Larger AP-only
+                // claims amortize queue traffic without lengthening the BSP slice.
+                // Leave other model kernels and the three-token ABI unchanged.
+                let chunk_rows = if job.outputs_per_row == 3 { 8 }
+                    else if job.kind == 142 && job.kernel.is_some() { BONSAI_CHUNK_ROWS }
+                    else { CHUNK_ROWS };
                 while !CANCELLED.load(Ordering::Acquire) {
                     let at = NEXT_ROW.fetch_add(chunk_rows, Ordering::Relaxed);
                     if at >= job.rows {
@@ -870,7 +876,7 @@ unsafe fn matrix_rows_shaped(kind: u32, data: &[u8], input: &[f32], width: usize
         let ready = READY.load(Ordering::Acquire);
         if ready == 0
             || input.is_empty()
-            || input.len() > BONSAI_WIDTH
+            || input.len() > WIDTH
             || width > max_width
             || width % 256 != 0
             || *cursor >= output.len()

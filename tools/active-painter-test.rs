@@ -11,7 +11,7 @@ mod runtime { pub use super::{font_faces,font_preferences,font,face_setup};
         pub use crate::image_service;
         pub mod chat {
             type ModelId=u64;
-            pub const BONSAI_MODEL_ID:u64=0x4149_1006; pub const HERMES_MODEL_ID:u64=0x4149_1005;
+            pub const CODER_MODEL_ID:u64=0x4149_1008; pub const BONSAI_MODEL_ID:u64=0x4149_1006; pub const HERMES_MODEL_ID:u64=0x4149_1005;
             const SYSTEM_ASSISTANT_MODEL_ID:u64=0x4149_1001;const CREATIVE_MODEL_ID:u64=0x4149_1002;
             const INTENT_ASSISTANT_MODEL_ID:u64=0;const IMAGE_MODEL_ID:u64=0x4149_1007;
             include!("../kernel/runtime/ai/chat_catalog.rs");

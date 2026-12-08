@@ -13,6 +13,7 @@ pub const INTENT_ASSISTANT_MODEL_ID: ModelId = super::model::LOCAL_INTENT_MODEL_
 pub const MINISTRAL_MODEL_ID: ModelId = 0x4149_1004;
 pub const HERMES_MODEL_ID: ModelId = 0x4149_1005;
 pub const BONSAI_MODEL_ID: ModelId = 0x4149_1006;
+pub const CODER_MODEL_ID: ModelId = 0x4149_1008;
 pub const IMAGE_MODEL_ID: ModelId = 0x4149_1007;
 
 // ------------------------=
@@ -277,7 +278,7 @@ impl ChatRuntime {
     // DESC: Keeps Hermes as the conversational engine while a coding or image specialist is selected in the widget.
     // ------------------=
     pub const fn communication_model(&self) -> ModelId {
-        match self.selected_model { BONSAI_MODEL_ID | IMAGE_MODEL_ID => HERMES_MODEL_ID, other => other }
+        match self.selected_model { BONSAI_MODEL_ID | CODER_MODEL_ID | IMAGE_MODEL_ID => HERMES_MODEL_ID, other => other }
     }
 
     // ------------------------=
@@ -637,7 +638,7 @@ impl ChatRuntime {
     // ------------------=
     pub fn submit(&mut self, input: &[u8]) -> bool {
         if !self.selected_model_ready()
-            || matches!(self.selected_model, HERMES_MODEL_ID | BONSAI_MODEL_ID | IMAGE_MODEL_ID)
+            || matches!(self.selected_model, HERMES_MODEL_ID | BONSAI_MODEL_ID | CODER_MODEL_ID | IMAGE_MODEL_ID)
         {
             return false;
         }

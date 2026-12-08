@@ -23,9 +23,11 @@ case "$arch" in
 esac
 case "$machine" in native) ;; qemu) test "$arch" = aarch64 || exit 2 ;; *) exit 2 ;; esac
 bonsai=model-cache/Ternary-Bonsai-2-27B-PQ2_0.gguf
+coder=model-cache/qwen2.5-coder-7b-instruct-q4_k_m.gguf
 hermes=${INFINITY_HERMES_MODEL:-}
 if test -z "$hermes"; then exec sh tools/build-hermes.sh --target "$arch" --machine "$machine"; fi
 test -f "$hermes"
+python3 tools/coding-model.py ensure
 python3 tools/image-model.py ensure
 image_model=model-cache/sdxl-lightning-4step-unet-q4_0.gguf
 mkdir -p model-cache build/qwen build/hermes build/tools builds
@@ -80,8 +82,9 @@ if source != target:
 PY
 model_bytes=$(wc -c < "$hermes")
 secondary_bytes=$(wc -c < "$bonsai")
+coder_bytes=$(wc -c < "$coder")
 image_bytes=$(wc -c < "$image_model")
-python3 tools/iso-staging.py check build "$((2 * (model_bytes + secondary_bytes + image_bytes) + 3221225472))"
+python3 tools/iso-staging.py check build "$((2 * (model_bytes + secondary_bytes + coder_bytes + image_bytes) + 3221225472))"
 # The canonical ISO must never inherit an installed kernel accepted only because
 # a timestamp or incomplete dependency list left an older Make product in place.
 # Remove only this architecture's disposable kernel products; durable toolchains,
@@ -105,6 +108,7 @@ mkdir -p ${payload_build}/iso/EFI/BOOT
 cp build/$arch/$boot ${payload_build}/iso/EFI/BOOT/
 cp -R "$installed_fat/EFI/." ${payload_build}/installed/EFI/
 build/behavior-harness/release/qwen-pack bonsai "$bonsai" ${payload_build}/installed/EFI/INFINITY/PAYLOAD
+python3 tools/coding-model.py package "${payload_build}/installed/EFI/INFINITY/PAYLOAD"
 if test -n "$hermes"; then
     build/behavior-harness/release/qwen-pack hermes "$hermes" ${payload_build}/installed/EFI/INFINITY/PAYLOAD
     cp docs/licenses/Hermes-Llama-3.2-LICENSE.txt ${payload_build}/installed/EFI/INFINITY/PAYLOAD/HERMES-LICENSE.txt
@@ -134,6 +138,7 @@ if test "${INFINITY_SKIP_VALIDATION:-0}" != 1; then
     if test -n "$hermes"; then
         CARGO_TARGET_DIR=build/behavior-harness cargo run --quiet --release --manifest-path tools/behavior-harness/Cargo.toml --bin hermes-install-parity -- ${payload_build}/installed-esp.img
     fi
+    python3 tools/coding-model.py verify-esp "${payload_build}/installed-esp.img"
     python3 tools/image-model.py verify-esp "${payload_build}/installed-esp.img" --model "$image_model"
 fi
 python3 tools/iso-staging.py check "$payload_build" "$((esp_size + 1073741824))"

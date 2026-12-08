@@ -16,6 +16,7 @@ pub struct Tokenizer<'a, 'b> {
     tekken: bool,
     llama: bool,
     qwen35: bool,
+    qwen2: bool,
 }
 impl<'a, 'b> Tokenizer<'a, 'b> {
     // ------------------------=
@@ -49,7 +50,7 @@ impl<'a, 'b> Tokenizer<'a, 'b> {
         }
         let (_, mut pre) = model.metadata(b"tokenizer.ggml.pre")?;
         let pre = pre.string()?;
-        if pre != b"tekken" && pre != b"llama-bpe" && pre != b"qwen35" {
+        if pre != b"tekken" && pre != b"llama-bpe" && pre != b"qwen35" && pre != b"qwen2" {
             return Err(Error::Unsupported);
         }
         Ok(Self {
@@ -58,6 +59,7 @@ impl<'a, 'b> Tokenizer<'a, 'b> {
             tekken: pre == b"tekken",
             llama: pre == b"llama-bpe",
             qwen35: pre == b"qwen35",
+            qwen2: pre == b"qwen2",
         })
     }
     // ------------------------=
@@ -85,8 +87,8 @@ impl<'a, 'b> Tokenizer<'a, 'b> {
         let mut used = 0;
         let mut remaining = text;
         while !remaining.is_empty() {
-            let length = if self.qwen35 {
-                qwen35_piece_length(remaining)
+            let length = if self.qwen35 || self.qwen2 {
+                qwen_piece_length(remaining,self.qwen35)
             } else if self.tekken {
                 tekken_piece_length(remaining)?
             } else if self.llama && remaining.chars().next().is_some_and(char::is_numeric) {
@@ -309,7 +311,12 @@ fn piece_length(text: &str) -> usize {
 // FUNC: qwen35_piece_length
 // DESC: Implements the official Qwen35 Unicode-aware pretokenizer without changing Hermes segmentation.
 // ------------------=
-fn qwen35_piece_length(text: &str) -> usize {
+fn qwen35_piece_length(text: &str) -> usize { qwen_piece_length(text,true) }
+// ------------------------=
+// FUNC: qwen_piece_length
+// DESC: Selects the official Qwen2 or Qwen35 Unicode letter class without changing Hermes.
+// ------------------=
+fn qwen_piece_length(text: &str, marks:bool) -> usize {
     let mut chars = text.char_indices();
     let (_, first) = chars.next().unwrap();
     if first == '\'' {
@@ -322,7 +329,7 @@ fn qwen35_piece_length(text: &str) -> usize {
             }
         }
     }
-    let letter = |c: char| matches!(unicode::category(c), 1 | 2);
+    let letter = |c: char| unicode::category(c)==1 || marks && unicode::category(c)==2;
     let number = |c: char| unicode::category(c) == 3;
     let mut length = first.len_utf8();
     let second = chars.clone().next().map(|(_, c)| c);
@@ -435,6 +442,7 @@ mod tests {
                 tekken,
                 llama: !tekken,
                 qwen35: false,
+                qwen2: false,
             };
             let mut ids = [u32::MAX; 4];
             assert_eq!(tokenizer.encode("');", &mut ids), Ok(1));

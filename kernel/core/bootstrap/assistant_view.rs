@@ -58,6 +58,7 @@ impl super::DisplayDevice {
                 crate::runtime::ai::with_ai_runtime(|ai| {
                     if ai.app_turn_owner() != Some(id) { return b"Local / App context".as_slice(); }
                     match ai.app_generation_model() {
+                        Some(crate::runtime::ai::chat::CODER_MODEL_ID) => b"Qwen2.5-Coder 7B / Coding".as_slice(),
                         Some(crate::runtime::ai::chat::BONSAI_MODEL_ID) => b"Bonsai 2 27B / Coding".as_slice(),
                         Some(crate::runtime::ai::chat::HERMES_MODEL_ID) => b"Hermes 3 / App context".as_slice(),
                         _ => b"Local / App context".as_slice(),

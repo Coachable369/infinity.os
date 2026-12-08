@@ -236,7 +236,7 @@ fn initialize_kernel(info: *const BootInfo) {
         // SAFETY: the boot ABI owns these dedicated non-overlapping allocations;
         // firmware reserves them and they are handed to the AI service once.
         let model = unsafe {
-            core::slice::from_raw_parts(info.model_address as *const u8, info.model_bytes as usize)
+            core::slice::from_raw_parts_mut(info.model_address as *mut u8, info.model_bytes as usize)
         };
         let arena = unsafe {
             core::slice::from_raw_parts_mut(
@@ -245,16 +245,16 @@ fn initialize_kernel(info: *const BootInfo) {
             )
         };
         let ready = runtime::ai::with_ai_runtime(|ai| {
-            let (hermes, second) = model.split_at(2_019_373_888);
+            let (hermes, second) = model.split_at_mut(2_019_373_888);
             let first_arena_bytes = if second.is_empty() { arena.len() } else { 1600 * 1024 * 1024 };
             let (hermes_arena, second_arena) = arena.split_at_mut(first_arena_bytes);
             let ready = ai.load_hermes(hermes, hermes_arena);
             if second.len() == 7_206_168_928 {
-                let bonsai_ready = ai.load_bonsai(second, &mut second_arena[..1280 * 1024 * 1024]);
+                let bonsai_ready = ai.load_coding_bank(second, &mut second_arena[..1280 * 1024 * 1024]);
                 output_text(if bonsai_ready {
-                    b"[AI] native Bonsai verified and ready\n"
+                    b"[AI] native coding model verified and ready\n"
                 } else {
-                    b"[AI] native Bonsai verification failed\n"
+                    b"[AI] native coding model verification failed\n"
                 });
             }
             ready

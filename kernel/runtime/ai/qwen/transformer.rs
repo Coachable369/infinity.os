@@ -4,12 +4,13 @@ use super::{
     quant,
 };
 mod hermes;
+mod coder;
 pub const CONTEXT: usize = 4096;
 pub const WIDTH: usize = 4096;
-pub const HIDDEN: usize = 9216;
+pub const HIDDEN: usize = 18944;
 pub const KV_WIDTH: usize = 1024;
 pub const LAYERS: usize = 28;
-pub const VOCAB: usize = 131072;
+pub const VOCAB: usize = 152064;
 pub const KV_FLOATS: usize = LAYERS * CONTEXT * KV_WIDTH * 2;
 pub const WORK_FLOATS: usize = WIDTH * 4 + KV_WIDTH * 2 + HIDDEN * 3 + CONTEXT + VOCAB;
 
@@ -34,6 +35,7 @@ extern "C" {
 
 #[derive(Clone, Copy)]
 struct Layer<'a> {
+    biases: Option<[Tensor<'a>; 3]>,
     norm: Tensor<'a>,
     q: Tensor<'a>,
     k: Tensor<'a>,
@@ -52,6 +54,8 @@ pub struct Weights<'a> {
     layers: [Layer<'a>; LAYERS],
     ministral: bool,
     hermes: bool,
+    coder: bool,
+    kv_width: usize,
     heads: usize,
     width: usize,
     hidden: usize,
@@ -127,6 +131,8 @@ impl<'a> Weights<'a> {
             layers,
             ministral,
             hermes: false,
+            coder: false,
+            kv_width: KV_WIDTH,
             heads: 32,
             width,
             hidden,
@@ -173,6 +179,7 @@ fn load_layer(
         checked(model.tensor(&name[..n + suffix.len()])?, width, rows)
     };
     Ok(Layer {
+        biases: None,
         norm: find(b"attn_norm.weight", width, 1)?,
         q: find(b"attn_q.weight", width, WIDTH)?,
         k: find(b"attn_k.weight", width, KV_WIDTH)?,
@@ -240,16 +247,17 @@ impl<'a, 'b> Engine<'a, 'b> {
         kv: &'b mut [f32],
         work: &'b mut [f32],
     ) -> Result<Self, Error> {
-        let capacity = kv.len() / (LAYERS * KV_WIDTH * 2);
-        if capacity == 0 || capacity > CONTEXT || kv.len() != capacity * LAYERS * KV_WIDTH * 2 || work.len() != WORK_FLOATS {
+        let cache_stride=weights.layer_count * weights.kv_width * 2;
+        let capacity = kv.len() / cache_stride;
+        if capacity == 0 || capacity > CONTEXT || kv.len() != capacity * cache_stride || work.len() != WORK_FLOATS {
             return Err(Error::Format);
         }
         let (x, tail) = work.split_at_mut(weights.width);
         let (normalized, tail) = tail.split_at_mut(weights.width);
         let (q, tail) = tail.split_at_mut(weights.heads * 128);
         let (attention, tail) = tail.split_at_mut(weights.heads * 128);
-        let (k, tail) = tail.split_at_mut(KV_WIDTH);
-        let (v, tail) = tail.split_at_mut(KV_WIDTH);
+        let (k, tail) = tail.split_at_mut(weights.kv_width);
+        let (v, tail) = tail.split_at_mut(weights.kv_width);
         let (gate, tail) = tail.split_at_mut(weights.hidden);
         let (up, tail) = tail.split_at_mut(weights.hidden);
         let (row, tail) = tail.split_at_mut(HIDDEN);
@@ -320,6 +328,12 @@ impl<'a, 'b> Engine<'a, 'b> {
     }
 
     // ------------------------=
+    // FUNC: acceptance_logits
+    // DESC: Exposes completed logits only to host qualification against an independent implementation.
+    // ------------------=
+    #[cfg(not(target_os="none"))]
+    pub fn acceptance_logits(&self)->&[f32] {self.logits}
+    // ------------------------=
     // FUNC: constrained_token
     // DESC: Chooses the highest-scoring permitted token from existing logits without repeating inference.
     // ------------------=
@@ -366,7 +380,7 @@ impl<'a, 'b> Engine<'a, 'b> {
         // Every layer and Q/K head uses the same angles at this position.
         // Compute 64 pairs once, rather than 92,160 soft-float trig calls.
         for (i, pair) in self.rotary.iter_mut().enumerate() {
-            let angle = if self.weights.hermes || self.weights.ministral {
+            let angle = if self.weights.hermes || self.weights.ministral || self.weights.coder {
                 self.position as f32 * self.rotary_frequencies[i]
             } else {
                 self.position as f32 / libm::powf(1_000_000.0, i as f32 / 64.0)
@@ -421,16 +435,19 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             1 => {
                 if mat_rows(self.capacity == CONTEXT, layer.q, self.normalized, self.q, self.row, &mut self.cursor)? {
+                    if let Some(biases)=layer.biases { projection_bias(self.q,biases[0],self.row)?; }
                     self.phase = 2;
                 }
             }
             2 => {
                 if mat_rows(self.capacity == CONTEXT, layer.k, self.normalized, self.k, self.row, &mut self.cursor)? {
+                    if let Some(biases)=layer.biases { projection_bias(self.k,biases[1],self.row)?; }
                     self.phase = 3;
                 }
             }
             3 => {
                 if mat_rows(self.capacity == CONTEXT, layer.v, self.normalized, self.v, self.row, &mut self.cursor)? {
+                    if let Some(biases)=layer.biases { projection_bias(self.v,biases[2],self.row)?; }
                     self.phase = 4;
                 }
             }
@@ -439,20 +456,34 @@ impl<'a, 'b> Engine<'a, 'b> {
                     adjacent_rope(self.q, &self.rotary);
                     adjacent_rope(self.k, &self.rotary);
                 }
-                let offset = (self.layer * self.capacity + self.position) * KV_WIDTH * 2;
-                self.kv[offset..offset + KV_WIDTH].copy_from_slice(self.k);
-                self.kv[offset + KV_WIDTH..offset + KV_WIDTH * 2].copy_from_slice(self.v);
+                if self.weights.coder {
+                    neox_rope(self.q,&self.rotary);neox_rope(self.k,&self.rotary);
+                }
+                let width=self.weights.kv_width;
+                let offset = (self.layer * self.capacity + self.position) * width * 2;
+                self.kv[offset..offset + width].copy_from_slice(self.k);
+                self.kv[offset + width..offset + width * 2].copy_from_slice(self.v);
                 self.phase = 5;
             }
             5 => {
-                attend(
+                if self.weights.coder && self.position>=32 && super::workers::online()>1 {
+                    let end=(self.cursor+6).min(self.weights.heads);
+                    attend_coder_batch(self.q,
+                        &self.kv[self.layer*self.capacity*self.weights.kv_width*2..],
+                        self.attention,self.position,self.cursor,end,self.weights.kv_width);
+                    self.cursor=end;
+                    if self.cursor==self.weights.heads {self.cursor=0;self.phase=6;}
+                    return Ok(Progress::Working);
+                }
+                attend_grouped(
                     self.q,
-                    &self.kv[self.layer * self.capacity * KV_WIDTH * 2..],
+                    &self.kv[self.layer * self.capacity * self.weights.kv_width * 2..],
                     self.scores,
                     self.attention,
                     0,
                     self.position,
                     self.cursor,
+                    self.weights.kv_width,
                 );
                 self.cursor += 1;
                 if self.cursor == self.weights.heads {
@@ -757,7 +788,14 @@ fn residual_add(values: &mut [f32], residual: &[f32]) {
 // FUNC: attend
 // DESC: Computes one causal grouped-query attention head against initialized KV positions only.
 // ------------------=
-fn attend(
+fn attend(query:&[f32],kv:&[f32],scores:&mut[f32],output:&mut[f32],layer:usize,position:usize,head:usize) {
+    attend_grouped(query,kv,scores,output,layer,position,head,KV_WIDTH);
+}
+// ------------------------=
+// FUNC: attend_grouped
+// DESC: Uses the model's actual KV grouping and stride with the shared bounded causal-attention kernels.
+// ------------------=
+fn attend_grouped(
     query: &[f32],
     kv: &[f32],
     scores: &mut [f32],
@@ -765,16 +803,58 @@ fn attend(
     layer: usize,
     position: usize,
     head: usize,
+    kv_width:usize,
 ) {
     let q = &query[head * 128..head * 128 + 128];
-    let kv_head = head / (query.len() / KV_WIDTH);
-    let base = layer * CONTEXT * KV_WIDTH * 2 + kv_head * 128;
+    let kv_head = head / (query.len() / kv_width);
+    let base = layer * CONTEXT * kv_width * 2 + kv_head * 128;
+    attend_head(q,&kv[base..],scores,&mut output[head*128..head*128+128],position,kv_width);
+}
+
+// ------------------------=
+// FUNC: attend_coder_batch
+// DESC: Joins at most six independent coding-model heads on the existing bounded LLM pool, with disjoint outputs and no pending matrix or speech-policy changes.
+// ------------------=
+fn attend_coder_batch(query:&[f32],kv:&[f32],output:&mut [f32],position:usize,start:usize,end:usize,kv_width:usize) {
+    use core::sync::atomic::{AtomicUsize,Ordering};
+    struct Heads<'a> {
+        query:&'a [f32],kv:&'a [f32],output:*mut f32,
+        next:AtomicUsize,end:usize,position:usize,kv_width:usize,
+    }
+    // ------------------------=
+    // FUNC: head_task
+    // DESC: Claims unique head indices and keeps its temporary score buffer private until the joined callback returns.
+    // ------------------=
+    unsafe extern "C" fn head_task(context:*mut core::ffi::c_void) {
+        let job=&*(context as *const Heads<'_>);
+        let mut scores=[0.0f32;CONTEXT];
+        loop {
+            let head=job.next.fetch_add(1,Ordering::Relaxed);
+            if head>=job.end {return;}
+            let base=head/(job.query.len()/job.kv_width)*128;
+            let out=core::slice::from_raw_parts_mut(job.output.add(head*128),128);
+            attend_head(&job.query[head*128..head*128+128],&job.kv[base..],&mut scores,out,job.position,job.kv_width);
+        }
+    }
+    assert!(start<end && end-start<=6 && end*128<=query.len() && end*128<=output.len() && position<CONTEXT);
+    let mut job=Heads{query,kv,output:output.as_mut_ptr(),next:AtomicUsize::new(start),end,position,kv_width};
+    // Matrix phases have already joined before attention starts. The pool joins
+    // every callback before returning; no pointer survives this stack frame.
+    unsafe {super::workers::bonsai_parallel(head_task,(&mut job as *mut Heads<'_>).cast());}
+}
+
+// ------------------------=
+// FUNC: attend_head
+// DESC: Computes one causal head using private scores and an exclusive output slice with the established numerical order.
+// ------------------=
+fn attend_head(q:&[f32],kv:&[f32],scores:&mut [f32],out:&mut [f32],position:usize,kv_width:usize) {
+    let base=0;
     let mut max = f32::NEG_INFINITY;
     #[cfg(target_arch = "aarch64")]
     {
         // Validate the last causal value before crossing the pointer-only ABI.
         // One head remains one cooperative step; no allocation or history reset.
-        let causal = &kv[base..base + position * KV_WIDTH * 2 + KV_WIDTH + 128];
+        let causal = &kv[base..base + position * kv_width * 2 + kv_width + 128];
         let scores = &mut scores[..=position];
         unsafe {
             extern "C" {
@@ -791,7 +871,7 @@ fn attend(
                 q.as_ptr(),
                 causal.as_ptr(),
                 scores.len(),
-                KV_WIDTH * 2,
+                kv_width * 2,
                 scores.as_mut_ptr(),
                 &mut max,
             );
@@ -799,7 +879,7 @@ fn attend(
     }
     #[cfg(not(target_arch = "aarch64"))]
     for time in 0..=position {
-        let start = base + time * KV_WIDTH * 2;
+        let start = base + time * kv_width * 2;
         scores[time] = q
             .iter()
             .zip(&kv[start..start + 128])
@@ -822,7 +902,6 @@ fn attend(
         *score = libm::expf(*score - max);
         sum += *score;
     }
-    let out = &mut output[head * 128..head * 128 + 128];
     #[cfg(target_arch = "aarch64")]
     unsafe {
         extern "C" {
@@ -836,11 +915,11 @@ fn attend(
             );
         }
         infinity_attention_values(
-            kv.as_ptr().add(base + KV_WIDTH),
+            kv.as_ptr().add(base + kv_width),
             scores.as_ptr(),
             &sum,
             position + 1,
-            KV_WIDTH * 2,
+            kv_width * 2,
             out.as_mut_ptr(),
         );
     }
@@ -848,7 +927,7 @@ fn attend(
     {
         out.fill(0.0);
         for time in 0..=position {
-            let start = base + time * KV_WIDTH * 2 + KV_WIDTH;
+            let start = base + time * kv_width * 2 + kv_width;
             let weight = scores[time] / sum;
             for i in 0..128 {
                 out[i] += weight * kv[start + i];
@@ -860,6 +939,28 @@ fn attend(
 #[cfg(test)]
 mod attention_tests {
     use super::*;
+    // ------------------------=
+    // FUNC: coding_head_batches_preserve_causal_outputs
+    // DESC: Compares bounded coding batches against individual heads at both supported KV geometries, including partial tails and untouched output guards.
+    // ------------------=
+    #[test]
+    fn coding_head_batches_preserve_causal_outputs() {
+        for (heads,kv_width) in [(12,256),(28,512)] {
+            let mut kv=vec![0.0;CONTEXT*kv_width*2];
+            for (index,value) in kv.iter_mut().enumerate(){*value=((index*17%251) as f32-125.0)/127.0;}
+            let query:Vec<f32>=(0..heads*128).map(|i|((i*31%127) as f32-63.0)/63.0).collect();
+            for position in [0,31,32,255,1023,4095] {
+                for start in [0,6,heads-2] {
+                    let end=(start+6).min(heads);
+                    let mut expected=vec![12345.0;heads*128+1];let mut actual=expected.clone();
+                    let mut scores=vec![0.0;CONTEXT];
+                    for head in start..end {attend_grouped(&query,&kv,&mut scores,&mut expected,0,position,head,kv_width);}
+                    attend_coder_batch(&query,&kv,&mut actual,position,start,end,kv_width);
+                    for (a,b) in actual.iter().zip(&expected){assert_eq!(a.to_bits(),b.to_bits());}
+                }
+            }
+        }
+    }
     // ------------------------=
     // FUNC: reference
     // DESC: Retains the original scalar causal attention as an independent numerical oracle.
@@ -1114,6 +1215,32 @@ mod activation_tests {
         for (actual, expected) in gate.iter().zip(expected) {
             assert!(actual.is_finite());
             assert!((*actual - expected).abs() <= 2e-6 * expected.abs().max(1e-30));
+        }
+    }
+}
+
+// ------------------------=
+// FUNC: projection_bias
+// DESC: Adds a validated Qwen2 bias with existing native residual arithmetic and caller-owned scratch.
+// ------------------=
+fn projection_bias(values:&mut[f32],bias:Tensor<'_>,scratch:&mut[f32])->Result<(),Error> {
+    quant::row(bias,0,&mut scratch[..values.len()])?;
+    residual_add(values,&scratch[..values.len()]);Ok(())
+}
+// ------------------------=
+// FUNC: neox_rope
+// DESC: Rotates split head halves in Qwen2 order without changing Hermes' adjacent-pair convention.
+// ------------------=
+fn neox_rope(values:&mut[f32],rotary:&[[f32;2];64]) {
+    #[cfg(target_arch="aarch64")]
+    unsafe {
+        extern "C" {fn infinity_transformer_rope_neox(values:*mut f32,count:usize,rotary:*const f32);}
+        infinity_transformer_rope_neox(values.as_mut_ptr(),values.len(),rotary.as_ptr().cast());
+    }
+    #[cfg(not(target_arch="aarch64"))]
+    for head in values.chunks_exact_mut(128) {
+        for (i,&[s,c]) in rotary.iter().enumerate() {
+            let (a,b)=(head[i],head[i+64]);head[i]=a*c-b*s;head[i+64]=a*s+b*c;
         }
     }
 }

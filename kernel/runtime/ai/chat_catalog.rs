@@ -13,7 +13,7 @@ pub const BONSAI_MODEL: ChatModel = ChatModel {
     description: b"Coding only - native editor source generation, updates and repair",
 };
 
-pub const CHAT_MODELS: [ChatModel; 6] = [
+pub const CHAT_MODELS: [ChatModel; 7] = [
     ChatModel {
         id: SYSTEM_ASSISTANT_MODEL_ID,
         name: b"Infinity Dialogue v1",
@@ -40,4 +40,5 @@ pub const CHAT_MODELS: [ChatModel; 6] = [
         name: b"SDXL-Lightning (Images)",
         description: b"Local image generation - saves to your Documents folder",
     },
+    ChatModel {id:CODER_MODEL_ID,name:b"Qwen Coder 7B (Fast)",description:b"Default local coding model - source, updates and repair"},
 ];

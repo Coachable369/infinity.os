@@ -676,7 +676,7 @@ fn desktop_chat() {
         chat.last_response_kind(),
         Some(runtime::ai::generation::ResponseKind::Comparison)
     );
-    assert_eq!(CHAT_MODELS.len(), 6);
+    assert_eq!(CHAT_MODELS.len(), 7);
     assert!(!CHAT_MODELS.iter().any(|model| matches!(model.id,
         runtime::ai::chat::MINISTRAL_MODEL_ID)));
     assert!(!chat.select_model_index(CHAT_MODELS.len() + 1));
@@ -687,18 +687,14 @@ fn desktop_chat() {
     assert!(!chat.submit(b"hello"));
     assert_eq!(chat.message_count(), before);
     assert_eq!(chat.select_next_model(), 4);
-    // Specialist selections must use native dispatch rather than canned text.
-    assert!(chat.select_model_index(4));
-    assert_eq!(chat.selected_model(), runtime::ai::chat::BONSAI_MODEL_ID);
-    assert_eq!(chat.communication_model(), HERMES_MODEL_ID);
-    assert_eq!(chat.selected_model_index(), 4);
-    assert!(!chat.submit(b"hello"));
-    assert_eq!(chat.message_count(), before);
-    assert_eq!(chat.select_next_model(), 5);
-    assert_eq!(chat.selected_model(), IMAGE_MODEL_ID);
-    assert_eq!(chat.communication_model(), HERMES_MODEL_ID);
-    assert!(!chat.submit(b"an image of a lake"));
-    assert_eq!(chat.message_count(), before);
+    // Each specialist selection retains Hermes communication and refuses canned output.
+    for id in [CODER_MODEL_ID,BONSAI_MODEL_ID,IMAGE_MODEL_ID] {
+        let index=CHAT_MODELS.iter().position(|model|model.id==id).unwrap();
+        assert!(chat.select_model_index(index));assert_eq!(chat.selected_model(),id);
+        assert_eq!(chat.communication_model(),HERMES_MODEL_ID);
+        assert_eq!(chat.selected_model_index(),index);
+        assert!(!chat.submit(b"hello"));assert_eq!(chat.message_count(),before);
+    }
     assert!(chat.select_model_index(3));
     chat.set_hermes_ready(true);
     assert!(chat.selected_model_ready());
@@ -777,12 +773,16 @@ fn desktop_chat() {
     identities.update_ai_chat_preferences(user.id, user.id, true, 4).unwrap();
     let restored = runtime::identity::IdentitySystem::decode(&identities.encode()).unwrap();
     assert_eq!(restored.ai_profile(user.id).unwrap().chat_model_index, 4);
-    identities.update_ai_chat_preferences(user.id, user.id, true, 5).unwrap();
-    let restored = runtime::identity::IdentitySystem::decode(&identities.encode()).unwrap();
-    assert_eq!(restored.ai_profile(user.id).unwrap().chat_model_index, 5);
-    assert!(restored_chat.select_model_index(restored.ai_profile(user.id).unwrap().chat_model_index as usize));
-    assert_eq!(restored_chat.selected_model(), runtime::ai::chat::IMAGE_MODEL_ID);
-    assert_eq!(restored_chat.communication_model(), runtime::ai::chat::HERMES_MODEL_ID);
+    for (index, model) in [(5, runtime::ai::chat::IMAGE_MODEL_ID), (6, runtime::ai::chat::CODER_MODEL_ID)] {
+        identities.update_ai_chat_preferences(user.id, user.id, true, index).unwrap();
+        let restored = runtime::identity::IdentitySystem::decode(&identities.encode()).unwrap();
+        assert_eq!(restored.ai_profile(user.id).unwrap().chat_model_index, index);
+        assert!(restored_chat.select_model_index(restored.ai_profile(user.id).unwrap().chat_model_index as usize));
+        assert_eq!(restored_chat.selected_model(), model);
+        assert_eq!(restored_chat.communication_model(), runtime::ai::chat::HERMES_MODEL_ID);
+        assert!(restored.ai_profile(user.id).unwrap().speech_output_enabled);
+        assert!(!restored.voice_profile(user.id).unwrap().enabled);
+    }
     let other = identities
         .create_user(b"other-user", b"Other User", 2)
         .unwrap();

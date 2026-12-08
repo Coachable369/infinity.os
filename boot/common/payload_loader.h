@@ -9,7 +9,7 @@ static uint32_t payload_kind = UINT32_MAX, payload_part = UINT32_MAX;
 // DESC: Reads a bounded logical payload range across independently seekable shards.
 // ------------------=
 static uint64_t EFIAPI payload_read(uint32_t kind, uint64_t offset, size_t length, void *destination) {
-    if (!payload_root || kind > 5 || length > 1024 * 1024) return 1;
+    if (!payload_root || kind > 6 || length > 1024 * 1024) return 1;
     uint8_t *out = destination;
     while (length) {
         uint64_t part64 = offset / UINT64_C(536870912);
@@ -105,7 +105,10 @@ static void prepare_payloads(EFI_HANDLE image, EFI_SYSTEM_TABLE *system, Infinit
     if (!installed || payload_read(4, 0, sizeof(probe), probe) != 0) return;
     if (!equal_bytes(probe, (const uint8_t *)"GGUF", 4))
         fail(system, L"Invalid native model payload\r\n", "Invalid native model payload\n");
-    const uint8_t second_model = payload_read(3, 0, sizeof(probe), probe) == 0;
+    const uint8_t fast_coder = payload_read(6, 0, sizeof(probe), probe) == 0;
+    if (fast_coder && !equal_bytes(probe, (const uint8_t *)"GGUF", 4))
+        fail(system, L"Invalid coding model payload\r\n", "Invalid coding model payload\n");
+    const uint8_t second_model = fast_coder || payload_read(3, 0, sizeof(probe), probe) == 0;
     if (second_model && !equal_bytes(probe, (const uint8_t *)"GGUF", 4))
         fail(system, L"Invalid Bonsai model payload\r\n", "Invalid Bonsai model payload\n");
     const uint64_t primary_bytes = UINT64_C(2019373888);
@@ -124,11 +127,14 @@ static void prepare_payloads(EFI_HANDLE image, EFI_SYSTEM_TABLE *system, Infinit
             (size_t)(work_bytes / PAGE_SIZE), &work) != EFI_SUCCESS)
         fail(system, L"Native models require more available RAM\r\n", "Native model arena allocation failed\n");
     serial_write("[BOOT] loading native Hermes and optional Bonsai payloads\n");
-    for (uint64_t offset = 0; offset < model_bytes;) {
+    /* Keep one maximum-sized coding window for safe on-demand model changes.
+       Only the selected model is read; no second resident coding artifact. */
+    const uint64_t loaded_bytes = primary_bytes + (second_model ? (fast_coder ? UINT64_C(4683073536) : UINT64_C(7206168928)) : 0);
+    for (uint64_t offset = 0; offset < loaded_bytes;) {
         size_t count = 1024 * 1024;
-        uint32_t kind = offset < primary_bytes ? 4 : 3;
+        uint32_t kind = offset < primary_bytes ? 4 : (fast_coder ? 6 : 3);
         uint64_t source_offset = kind == 4 ? offset : offset - primary_bytes;
-        uint64_t remaining = kind == 4 ? primary_bytes - offset : model_bytes - offset;
+        uint64_t remaining = kind == 4 ? primary_bytes - offset : loaded_bytes - offset;
         if (count > remaining) count = (size_t)remaining;
         if (payload_read(kind, source_offset, count, (void *)(uintptr_t)(model + offset)) != 0)
             fail(system, L"Native model payload is incomplete\r\n", "Native model payload read failed\n");

@@ -528,6 +528,37 @@ impl<D: BlockDevice> ObjectStore<D> {
         disk_directory::visit(&mut self.device,first,bytes,file)
     }
     // ------------------------=
+    // FUNC: open_coding_payload
+    // DESC: Validates the installed GPT before opening a fixed-slot model in the installer's ESP.
+    // ------------------=
+    #[cfg(target_os="none")]
+    pub(crate) fn open_coding_payload(&mut self,slot:u8,length:u64)->Result<super::coding_payload::Reader,ObjectError> {
+        // Validate the complete GPT before selecting its unique EFI partition.
+        // Private installed fixtures and migrated installations may relocate it.
+        self.visit_partitions(|_,_,_,_|{})?;
+        let mut sector=[0;512];
+        if !self.device.read_sector(1,&mut sector){return Err(ObjectError::SpaceUnavailable);}
+        let table=get64(&sector,72);let count=get32(&sector,80)as usize;let mut esp=None;
+        for index in 0..count {
+            if index%4==0 && !self.device.read_sector(table+(index/4)as u64,&mut sector){return Err(ObjectError::SpaceUnavailable);}
+            let entry=&sector[index%4*128..index%4*128+128];
+            if entry[..16]!=[0x28,0x73,0x2a,0xc1,0x1f,0xf8,0xd2,0x11,0xba,0x4b,0x00,0xa0,0xc9,0x3e,0xc9,0x3b]{continue;}
+            if esp.is_some(){return Err(ObjectError::CorruptMetadata);}
+            let first=get64(entry,32);let last=get64(entry,40);esp=Some((first,(last-first+1)*512));
+        }
+        let (first,bytes)=esp.ok_or(ObjectError::NotFound)?;
+        super::coding_payload::Reader::open(&mut self.device,first,bytes,slot,length)
+            .map_err(|_|ObjectError::CorruptMetadata)
+    }
+    // ------------------------=
+    // FUNC: read_coding_payload
+    // DESC: Reads one model range while retaining the mounted device's exclusive storage ownership.
+    // ------------------=
+    #[cfg(target_os="none")]
+    pub(crate) fn read_coding_payload(&mut self,reader:&mut super::coding_payload::Reader,out:&mut[u8])->Result<(),ObjectError> {
+        reader.read(&mut self.device,out).map_err(|_|ObjectError::CorruptMetadata)
+    }
+    // ------------------------=
     // FUNC: visit_partitions
     // DESC: Reads bounded GPT extents from the mounted device without issuing writes.
     // ------------------=

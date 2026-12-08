@@ -46,6 +46,8 @@ impl<'a> Weights<'a> {
             layers,
             ministral: false,
             hermes: true,
+            coder:false,
+            kv_width:KV_WIDTH,
             heads: 24,
             width: 3072,
             hidden: 8192,
@@ -77,6 +79,7 @@ fn layer(model: Model<'_>, index: usize) -> Result<Layer<'_>, Error> {
     };
     let norm = find(b"attn_norm.weight", 3072, 1)?;
     Ok(Layer {
+        biases:None,
         norm,
         q: find(b"attn_q.weight", 3072, 3072)?,
         k: find(b"attn_k.weight", 3072, 1024)?,

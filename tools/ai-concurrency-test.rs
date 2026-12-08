@@ -10,7 +10,7 @@ pub fn contract() {
     keyed_child_progress_contract();
     for origin in [RequestOrigin::DesktopChat,RequestOrigin::Voice] {
         let mut ai=Box::new(AiRuntime::new());ai.bind_chat_owner([61;16]);ai.load_hermes_memory([62;16],None);
-        ai.chat.select_model_index(5);
+        ai.chat.select_model_index(chat::CHAT_MODELS.iter().position(|model|model.id==chat::IMAGE_MODEL_ID).unwrap());
         assert_eq!(ai.acceptance_route_request(b"Generate an image of a cat riding a horse",origin).unwrap(),crate::runtime::ai::kit::RequestRoute::Control(Command::ImageGenerate));
         assert!(ai.take_image_request().is_none());
         assert_eq!(ai.pending_control_origin(),Some(origin));

@@ -26,7 +26,7 @@ const METRICS: &[u8] = include_bytes!("../../assets/fonts/InfinityUI-Regular-16.
 const KERN: &[u8] = include_bytes!("../../assets/fonts/InfinityUI-Regular-16.kern");
 static MENU: AtomicU8 = AtomicU8::new(0);
 static MODEL_MENU: AtomicU8 = AtomicU8::new(0);
-pub const MODEL_CHOICES: usize = 6;
+pub const MODEL_CHOICES: usize = 7;
 static PROMPT_START: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
