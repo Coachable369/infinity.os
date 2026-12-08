@@ -10,4 +10,4 @@ Acceptance: `builds/manifests/20261208T204700707377Z-32097.json` passed. Behavio
 
 VirtualBox inventory at delivery preparation contained no running VM; `infinityos-4` was no longer registered. No VM was stopped, replaced or re-provisioned by this change. Live VirtualBox microphone acceptance remains for user testing.
 
-ARM delivery pending.
+ARM delivery: `/opt/codebase/infinity.os/builds/InfinityOS-aarch64.iso`, 30,300,063,744 bytes. Manifest `builds/manifests/20261208T204852906008Z-32397.json` passed; source `b8aedc39`; finished `2026-12-08T21:00:58.247169+00:00`. Command: `./build-kit incremental --build-only --target aarch64`. Release tests/checksums were skipped; x86 runtime and real microphone acceptance remain unverified.
