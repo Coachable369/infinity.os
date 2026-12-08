@@ -391,7 +391,7 @@ fn panels() {
 // ------------------=
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    if args.get(1).is_some_and(|v| v == "--export-python-repair" || v == "--export-c-repair" || v == "--export-python-runtime-repair") {
+    if args.get(1).is_some_and(|v| v == "--export-python-repair" || v == "--export-c-repair" || v == "--export-python-runtime-repair" || v == "--export-c-runtime-repair" || v == "--export-c-runtime-noop") {
         assert_eq!(args.len(),6);
         let source=std::fs::read(&args[2]).unwrap();
         let diagnostics=std::fs::read(&args[3]).unwrap();
@@ -401,13 +401,20 @@ fn main() {
             panel.request[..request.len()].copy_from_slice(request);panel.request_len=request.len();
             panel.argument[..source.len()].copy_from_slice(&source);panel.argument_len=source.len();
             panel.generation=ai::GenerationStatus::Complete;
-            if args[1]=="--export-python-runtime-repair" {
+            if matches!(args[1].as_str(), "--export-python-runtime-repair" | "--export-c-runtime-repair" | "--export-c-runtime-noop") {
                 panel.source_binding=Some(([0x72;16],1));
                 assert!(panel.queue_runtime_repair(request,1,1,&diagnostics));
                 assert!(!panel.permits_generated_launch());
+                if args[1]=="--export-c-runtime-noop" {
+                    let mut document=TextDocument::new();assert!(document.open(&source));
+                    panel.pending=Action::ReplaceCompile;panel.generation=ai::GenerationStatus::Complete;
+                    assert!(!panel.apply_existing_source(&mut document,1,None));
+                    assert!(panel.runtime_repair_noop);assert_eq!(panel.repair_attempts,2);
+                    assert_eq!(document.bytes(),source);
+                }
             } else { assert!(panel.queue_compiler_repair(request,1,1,&diagnostics)); }
         } else { assert!(panel.queue_user_repair(request,1,&source,&diagnostics)); }
-        if args[1]!="--export-c-repair" { panel.source_language=ai::editor_compile_intent::SourceLanguage::Python; }
+        if !args[1].starts_with("--export-c-") { panel.source_language=ai::editor_compile_intent::SourceLanguage::Python; }
         let mut prompt=[0u8;32768];
         let n=panel.compiler_repair_prompt(&source,&mut prompt).unwrap();
         std::fs::write(&args[5],&prompt[..n]).unwrap();return;
@@ -420,6 +427,20 @@ fn main() {
         let response=std::fs::read(&args[2]).unwrap();
         assert!(panel.accept_for_owner(2,&response,true));
         std::fs::write(&args[3],&panel.argument[..panel.argument_len]).unwrap();return;
+    }
+    if args.get(1).is_some_and(|v| v == "--accept-runtime-edit") {
+        assert_eq!(args.len(),5);
+        let source=std::fs::read(&args[2]).unwrap();
+        let response=std::fs::read(&args[3]).unwrap();
+        let mut panel=ai::Panel::new();
+        let request=b"Create a simple calculator application.";
+        panel.request[..request.len()].copy_from_slice(request);panel.request_len=request.len();
+        panel.argument[..source.len()].copy_from_slice(&source);panel.argument_len=source.len();
+        panel.source_binding=Some(([0x72;16],1));panel.generation=ai::GenerationStatus::Complete;
+        assert!(panel.queue_runtime_repair(request,1,1,b"Observed runtime failure"));
+        assert!(panel.accept_for_owner(2,&response,true));
+        assert!(panel.resolve_local_edit(&source).is_ok());
+        std::fs::write(&args[4],&panel.argument[..panel.argument_len]).unwrap();return;
     }
     if args.get(1).is_some_and(|v| v == "--export-source-prompt") {
         assert_eq!(args.len(), 4);
@@ -453,6 +474,7 @@ fn main() {
     current_document_repair();
     runtime_repair_requires_current_source_and_never_replays();
     runtime_repair_rejects_unchanged_source();
+    runtime_repair_local_transactions();
     assistant_controls();
     contextual_searches();
     generated_editor_actions();
@@ -467,6 +489,70 @@ fn main() {
     for id in 0..ai::PANEL_SLOTS {
         assert!(ai::read(id) == ai::Panel::new());
     }
+}
+
+// ------------------------=
+// FUNC: runtime_repair_local_transactions
+// DESC: Verifies saved-source-only patches, unique matching, stale revision refusal, atomic undo and compiler fallback without launch authority.
+// ------------------=
+fn runtime_repair_local_transactions() {
+    use ai::{Panel,GenerationStatus as S};
+    let original=b"# retain comment\nvalue = 1 / 0\nprint(value)\n";
+    let expected=b"# retain comment\nvalue = 1 / 2\nprint(value)\n";
+    let request=b"Create a Python application";
+    let mut base=Panel::new();
+    base.request[..request.len()].copy_from_slice(request);base.request_len=request.len();
+    base.argument[..original.len()].copy_from_slice(original);base.argument_len=original.len();
+    base.source_binding=Some(([7;16],2));base.generation=S::Complete;
+    assert!(base.queue_runtime_repair(request,9,9,b"ZeroDivisionError"));
+    let hunk=b"REPLACE_COMPILE\n<<<<<<< SEARCH\nvalue = 1 / 0\n=======\nvalue = 1 / 2\n>>>>>>> END\nEND_ACTION";
+    let mut panel=base;
+    assert!(panel.accept_for_owner(2,hunk,true));panel.generation=S::Complete;
+    let before=panel;
+    assert!(panel.resolve_local_edit(b"# changed\nvalue = 1 / 0\nprint(value)\n").is_err());
+    assert!(panel==before);
+    let mut unbound=panel;unbound.source_binding=None;
+    assert!(unbound.resolve_local_edit(original).is_err());
+    assert!(panel.resolve_local_edit(original).is_ok());
+    assert_eq!(&panel.argument[..panel.argument_len],expected);
+    let mut document=TextDocument::new();assert!(document.open(original));
+    assert!(!panel.apply_existing_source(&mut document,10,None));assert_eq!(document.bytes(),original);
+    assert!(panel.apply_existing_source(&mut document,9,None));assert_eq!(document.bytes(),expected);
+    assert!(!panel.permits_generated_launch());assert!(document.undo());assert_eq!(document.bytes(),original);
+    // A compiler failure on this private candidate must never patch the old editor base.
+    assert!(panel.queue_compiler_repair(request,9,9,b"Actual compiler diagnostic"));
+    assert!(panel.accept_for_owner(2,hunk,true));
+    assert!(panel.resolve_local_edit(original).is_err());
+    let mut malformed=base;
+    assert!(malformed.accept_for_owner(2,b"REPLACE_COMPILE\n<<<<<<< SEARCH\nmissing\n=======\nfixed\n>>>>>>> END\nEND_ACTION",true));
+    assert!(malformed.resolve_local_edit(original).is_err());malformed.generation=S::Complete;
+    malformed.recover_local_edit(9);assert_eq!(malformed.generation,S::Queued);
+    assert_eq!(malformed.repair_attempts,2);assert_eq!(malformed.argument_len,0);
+    assert!(malformed.accept_for_owner(2,hunk,true));assert!(malformed.resolve_local_edit(original).is_err());
+    let repeated=b"value = 1 / 0\nvalue = 1 / 0\n";
+    let mut ambiguous=base;
+    ambiguous.argument[..repeated.len()].copy_from_slice(repeated);ambiguous.argument_len=repeated.len();
+    ambiguous.generation=S::Complete;
+    assert!(ambiguous.queue_runtime_repair(request,9,9,b"ZeroDivisionError"));
+    assert!(ambiguous.accept_for_owner(2,hunk,true));assert!(ambiguous.resolve_local_edit(repeated).is_err());
+    let source=b"int main(void) {\n            bad();\n            continue;\n}\n";
+    let corrected=b"int main(void) {\n            good();\n            report();\n            continue;\n}\n";
+    let request=b"Create a C application";
+    let mut c=Panel::new();c.request[..request.len()].copy_from_slice(request);c.request_len=request.len();
+    c.argument[..source.len()].copy_from_slice(source);c.argument_len=source.len();
+    c.source_binding=Some(([8;16],1));c.generation=S::Complete;
+    assert!(c.queue_runtime_repair(request,4,4,b"Native fault"));
+    let hunk=b"REPLACE_COMPILE\n<<<<<<< SEARCH\n        bad();\n        continue;\n=======\n        good();\n        report();\n        continue;\n>>>>>>> END\nEND_ACTION";
+    assert!(c.accept_for_owner(2,hunk,true));
+    let mut partial=c;
+    assert!(partial.resolve_local_edit(b"int main(void) {\n            bad();\n           continue;\n}\n").is_err());
+    assert!(c.resolve_local_edit(source).is_ok());assert_eq!(&c.argument[..c.argument_len],corrected);
+    let duplicate=b"            bad();\n            continue;\n    bad();\n    continue;\n";
+    let mut duplicate_panel=Panel::new();duplicate_panel.request[..request.len()].copy_from_slice(request);
+    duplicate_panel.request_len=request.len();duplicate_panel.argument[..duplicate.len()].copy_from_slice(duplicate);
+    duplicate_panel.argument_len=duplicate.len();duplicate_panel.source_binding=Some(([8;16],1));duplicate_panel.generation=S::Complete;
+    assert!(duplicate_panel.queue_runtime_repair(request,4,4,b"Native fault"));
+    assert!(duplicate_panel.accept_for_owner(2,hunk,true));assert!(duplicate_panel.resolve_local_edit(duplicate).is_err());
 }
 
 // ------------------------=
