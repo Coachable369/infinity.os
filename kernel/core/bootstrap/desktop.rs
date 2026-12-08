@@ -5795,24 +5795,22 @@ impl super::DisplayDevice {
         let elapsed = crate::ui::performance::monotonic_ns().unwrap_or(0) / 1_000_000;
         let reduced = crate::console::reduced_motion();
         let previous = crate::ui::login_waves::current();
-        #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
-        let source = {
-            use crate::ui::login_voice_feedback::Stage;
-            match crate::runtime::voice_identity_host::login_feedback() {
-                Some((Stage::Listening, _)) => crate::runtime::voice_identity_host::login_display_peak()
-                    .map(|level| (Stage::Listening, level)),
-                Some((Stage::Idle, _)) | None => crate::runtime::ai::voice_conversation::login_meter_peak()
-                    .map(|level| (Stage::Listening, level)),
-                processing => processing,
-            }
-        };
-        #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
+        #[cfg(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
         let peak = {
-            use crate::ui::login_voice_feedback::{self, Stage};
-            login_voice_feedback::publish(login_voice_feedback::current().advance(source, elapsed as u32, reduced));
-            source.and_then(|(stage, level)| (stage == Stage::Listening).then_some(level))
+            use crate::ui::login_voice_feedback::{self,Stage};
+            #[cfg(feature="native-face")]
+            let biometric=crate::runtime::voice_identity_host::login_feedback();
+            #[cfg(not(feature="native-face"))] let biometric:Option<(Stage,u16)>=None;
+            #[cfg(feature="native-face")]
+            let measured=crate::runtime::voice_identity_host::login_display_peak()
+                .or_else(crate::runtime::login_microphone::peak);
+            #[cfg(not(feature="native-face"))]
+            let measured=crate::runtime::login_microphone::peak();
+            let source=measured.map(|peak|(Stage::Listening,peak)).or(biometric);
+            login_voice_feedback::publish(login_voice_feedback::current().advance(source,elapsed as u32,reduced));
+            measured
         };
-        #[cfg(not(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64"))))]
+        #[cfg(not(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64"))))]
         let peak = None;
         self.animate_login_voice_feedback();
         if self.skin_visual_mode() != 0 { return; }
