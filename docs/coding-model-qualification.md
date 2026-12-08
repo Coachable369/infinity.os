@@ -1,5 +1,12 @@
 # Coding performance and repair checkpoint
 
+Current delivery (2026-12-08): Qwen2.5-Coder 7B is the default native coding
+engine; Bonsai 27B remains selectable and Hermes remains the communication model.
+Installed ARM streaming sustained 7.35 tokens/s; initial context processing still
+takes about 74 seconds. Cancellation and both coding-model switches passed.
+The updated incremental ARM ISO is published; no GPU backend or 10x gain is claimed.
+
+
 ## Implemented behavior
 
 Saved-document runtime repairs can return a single unique SEARCH/REPLACE block.
@@ -163,3 +170,15 @@ Remaining performance limitation: 74 seconds of initial context processing is
 still substantial. The 10x performance aspiration is not met. Completed native
 application behavior beyond the documented C/Python quality cases, GPU inference,
 and x86 installed acceptance are not claimed by this delivery.
+
+## ARM delivery receipt
+
+- Canonical artifact: `builds/InfinityOS-aarch64.iso`.
+- Size: 30,300,063,744 bytes (28.22 GiB).
+- Published: 2026-12-08 07:51:32 UTC.
+- Successful manifest: `builds/manifests/20261208T074119870026Z-13795.json`.
+- Build source: `a3bb88ab9267d1a4b8c4d31d2cd7a376420b83c6`, with existing unrelated
+  working-tree Studio assets preserved and packaged normally, not committed here.
+- Command: `./build-kit incremental --build-only --target aarch64`.
+- ARM only; release tests and ISO checksums skipped. This is incremental packaging,
+  not a full release validation or a new installation into the user's VirtualBox VM.
