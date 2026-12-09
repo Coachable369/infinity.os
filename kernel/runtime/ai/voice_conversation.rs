@@ -1125,6 +1125,20 @@ unsafe fn recover_reply() {
 }
 
 // ------------------------=
+// FUNC: recover_replaced_turn
+// DESC: Retires only the old reply while preserving continuous capture and independently owned application narration.
+// ------------------=
+unsafe fn recover_replaced_turn() {
+    if !CONTINUOUS || !active_owner(OWNER) || !voice_input::prepared() {recover_reply();return;}
+    let _=voice_output::stop_request(OWNER,REPLY_OUTPUT_REQUEST);
+    duplex::clear();clear_wake_command();
+    (&mut *(&raw mut REPLY)).fill(0);REPLY_LENGTH=0;REPLY_AT=0;SYNC_VISIBLE_AT=0;
+    REPLY_COMPLETE=true;REPLY_OUTPUT_REQUEST=0;
+    report_timing();TURN_TIMING_ACTIVE=false;
+    if !listen(){recover_reply();}
+}
+
+// ------------------------=
 // FUNC: recover_dismissed_image_failure
 // DESC: Restarts existing continuous listening only for the dismissed failed image turn, preserving newer prompts and independent jobs.
 // ------------------=
@@ -1806,8 +1820,8 @@ pub fn poll() -> bool {
             let (turn, generation) = super::with_ai_runtime(|ai|
                 (ai.chat.turn_id(), ai.chat.generation_state));
             if turn != CHAT_TURN {
-                trace(b"conversation stopped replaced turn");
-                stop(OWNER);
+                trace(b"conversation recovering replaced turn");
+                recover_replaced_turn();
             } else if matches!(generation, GenerationState::Failed
                 | GenerationState::Cancelled | GenerationState::ContextFull) {
                 trace(b"conversation recovering failed turn");
@@ -2124,7 +2138,7 @@ pub fn poll() -> bool {
             }
             State::Thinking => {
                 if super::with_ai_runtime(|ai| ai.chat.turn_id() != CHAT_TURN) {
-                    stop(OWNER);
+                    recover_replaced_turn();
                     return true;
                 }
                 let generation = super::with_ai_runtime(|ai| ai.chat.generation_state);

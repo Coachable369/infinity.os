@@ -551,7 +551,7 @@ fn drain_async_button_edges(pointers:&mut FirmwarePointers) {
 // DESC: Drains up to sixteen queued absolute samples in order while the shared presentation gate keeps only the final visual position.
 // ------------------=
 fn poll_absolute(absolute_pointer: *mut AbsolutePointer) {
-    if absolute_pointer.is_null() {
+    if absolute_pointer.is_null() || unsafe { !(*(&raw const POINTER_BUTTONS)).poll_firmware_absolute() } {
         return;
     }
     pump_event(unsafe { (*absolute_pointer).wait_for_input });

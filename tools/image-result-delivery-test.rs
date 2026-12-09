@@ -91,3 +91,20 @@ fn speech_coalesces_phases_and_respects_exact_ownership() {
     assert_eq!(speech.next(u64::MAX),None); // Unmuting must not replay an old result.
 
 }
+
+#[test]
+// ------------------------=
+// FUNC: worker_completion_survives_engine_retirement
+// DESC: Announces retained worker completion once, never a foreign session or obsolete job.
+// ------------------=
+fn worker_completion_survives_engine_retirement(){
+    let actor=Actor{owner:[1;16],session:[2;16]};
+    let completed=snapshot(4,actor,Phase::Complete);
+    let mut speech=delivery::Speech::new();
+    let job=delivery::narration_snapshot(actor,None,Some(completed));assert_eq!(job,Some(completed));
+    speech.observe(job,true,1);assert_eq!(speech.next(1),Some(Phase::Complete));
+    speech.submitted(20);speech.completed(Some(20),true);speech.observe(job,true,2);assert_eq!(speech.next(2),None);
+    let newer=Snapshot{origin:Origin::Widget,..snapshot(5,actor,Phase::Loading)};
+    assert_eq!(delivery::narration_snapshot(actor,Some(newer),Some(completed)),Some(newer));
+    assert_eq!(delivery::narration_snapshot(Actor{session:[9;16],..actor},None,Some(completed)),None);
+}

@@ -213,7 +213,8 @@ impl ConsoleRuntime {
         let allowed=self.workplace_authorized(false)&&self.ai_chat_allowed()
             &&crate::runtime::with_runtime(|runtime|runtime.identity.ai_profile(self.current_user)
                 .is_some_and(|profile|profile.speech_output_enabled)).unwrap_or(false);
-        let job=service::status(actor).ok().filter(|job|matches!(job.origin,service::Origin::Widget|service::Origin::Agent));
+        let child=crate::runtime::ai::with_ai_runtime(|ai|ai.child_image_snapshot());
+        let job=routing::narration_snapshot(actor,service::status(actor).ok(),child);
         let now=crate::runtime::ai::qwen::workers::clock_ns();
         unsafe {
             let speech=&mut *(&raw mut IMAGE_SPEECH);
@@ -229,7 +230,8 @@ impl ConsoleRuntime {
                 CapabilityType::AudioOutput,0,1,0,owner,owner,
                 Some(now/1_000_000_000+voice_output::OUTPUT_LEASE_SECONDS),0).ok()).flatten();
             let Some(capability)=capability else{return;};
-            let phrase=if phase==service::Phase::Failed {b"Image generation failed. Review the image task for details.".as_slice()}
+            let phrase=if phase==service::Phase::Complete {b"Your image is ready and saved to Documents.".as_slice()}
+                else if phase==service::Phase::Failed {b"Image generation failed. Review the image task for details.".as_slice()}
                 else{image::phase_text(phase)};
             if voice_output::submit(owner,capability,phrase).is_ok() {
                 if let Some(request)=voice_output::request_id(owner){speech.submitted(request);}

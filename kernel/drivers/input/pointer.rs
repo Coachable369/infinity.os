@@ -87,6 +87,12 @@ impl PointerButtonArbiter {
     }
 
     // ------------------------=
+    // FUNC: poll_firmware_absolute
+    // DESC: Stops the firmware mirror from consuming reports after the raw tablet owns this endpoint.
+    // ------------------=
+    pub const fn poll_firmware_absolute(&self)->bool { !self.absolute_mirrored_by_usb }
+
+    // ------------------------=
     // FUNC: poll_absolute_usb
     // DESC: Keeps the authoritative raw button transport serviced even when its firmware mirror supplies fresh motion.
     // ------------------=

@@ -101,3 +101,13 @@ impl Speech {
         if self.output.is_some()&&(self.output!=current||terminal){self.output=None;}
     }
 }
+
+// ------------------------=
+// FUNC: narration_snapshot
+// DESC: Selects the newest owned widget or worker receipt, including durable agent completion after engine retirement.
+// ------------------=
+pub(super) fn narration_snapshot(actor:Actor,engine:Option<Snapshot>,child:Option<Snapshot>)->Option<Snapshot>{
+    [engine,child].into_iter().flatten().filter(|job|job.actor==actor
+        &&matches!(job.origin,crate::runtime::ai::image_service::Origin::Widget|crate::runtime::ai::image_service::Origin::Agent))
+        .max_by_key(|job|(job.id,job.phase as u8))
+}

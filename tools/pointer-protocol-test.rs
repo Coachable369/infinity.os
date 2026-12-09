@@ -122,6 +122,23 @@ fn tablet_edges_survive_burst() {
 // DESC: Verifies motion-only reports cannot release a drag owned by another pointer transport.
 // ------------------=
 fn composite_button_capture() {
+    // Model one shared firmware/raw endpoint: a firmware read consumes a report,
+    // even when its button mask is ignored. Only the selected reader may drain it.
+    let mut owned=PointerButtonArbiter::new();
+    assert!(owned.poll_firmware_absolute());
+    owned.set_usb_absolute(0,0);
+    let mut presses=0;let mut previous=0;
+    let mut reports=std::collections::VecDeque::from([BUTTON_LEFT,0,BUTTON_LEFT,0,BUTTON_LEFT,0]);
+    while !reports.is_empty() {
+        if owned.poll_firmware_absolute(){reports.pop_front();}
+        if let Some(buttons)=reports.pop_front(){
+            owned.set_usb_absolute(0,buttons);
+            presses+=usize::from(owned.combined()&BUTTON_LEFT!=0 && previous&BUTTON_LEFT==0);
+            previous=owned.combined();
+        }
+    }
+    assert_eq!(presses,3);assert_eq!(previous,0);
+
     let mut buttons = PointerButtonArbiter::new();
     assert!(!buttons.poll_absolute_usb(true));
     assert!(buttons.poll_absolute_usb(false));

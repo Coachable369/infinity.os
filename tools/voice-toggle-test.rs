@@ -1,6 +1,7 @@
 //! Executes the production conversation controller with deterministic audio and identity seams.
 #![allow(dead_code)]
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+static CURRENT_TURN:AtomicUsize=AtomicUsize::new(1);
 static BUSY: AtomicBool = AtomicBool::new(false);
 static CAPTURES: AtomicUsize = AtomicUsize::new(0);
 static CAPTURE_STATE: AtomicUsize = AtomicUsize::new(0);
@@ -252,7 +253,7 @@ mod chat {
         // FUNC: turn_id
         // DESC: Supplies a stable owned chat turn.
         // ------------------=
-        pub fn turn_id(&self)->u64{1}
+        pub fn turn_id(&self)->u64{crate::CURRENT_TURN.load(crate::Ordering::SeqCst)as u64}
         // ------------------------=
         // FUNC: set_enabled
         // DESC: Accepts the controller's chat activation.
@@ -842,6 +843,7 @@ fn toggles_restart_after_drain_without_reopening_after_revocation(){
     audio_failure_workflow_boundary_tests(owner);
     terminal_workflow_speech_isolation_tests(owner);
     background_generation_listening_tests(owner);
+    replaced_application_turn_tests(owner);
     calibrated_instruction_tail_tests(owner);
     recognition_failure_recovery_tests(owner);
     desktop_autostart_handoff_tests(owner);
@@ -2479,4 +2481,31 @@ fn dismissed_image_failure_tests(owner:runtime::execution::SecurityIdentity) {
     APP_GENERATING.store(false,Ordering::SeqCst);
     recognize_voice(b"Infinity open file navigator");assert_eq!(TURNS.load(Ordering::SeqCst),turns+1);
     conversation::stop(owner);conversation::poll();BACKGROUND_GOAL.store(false,Ordering::SeqCst);
+}
+
+// ------------------------=
+// FUNC: replaced_application_turn_tests
+// DESC: Replaces an owned voice reply with an app update, preserving its goal and narration and restoring subsequent wake input.
+// ------------------=
+fn replaced_application_turn_tests(owner:runtime::execution::SecurityIdentity){
+    assert!(conversation::start(owner));
+    recognize_voice(b"Infinity create an application");
+    assert_eq!(conversation::state().0,conversation::State::Thinking);
+    let cancels=CANCEL_CALLS.load(Ordering::SeqCst);
+    APP_GENERATING.store(true,Ordering::SeqCst);BACKGROUND_GOAL.store(true,Ordering::SeqCst);
+    OUTPUT_REQUEST.fetch_add(1,Ordering::SeqCst);OUTPUT.store(1,Ordering::SeqCst);
+    let output=voice_output::request_id(owner);let stops=OUTPUT_STOPS.load(Ordering::SeqCst);
+    let captures=CAPTURES.load(Ordering::SeqCst);
+    CURRENT_TURN.store(2,Ordering::SeqCst);
+    conversation::poll();conversation::poll();
+    assert_eq!(conversation::state().0,conversation::State::Listening);
+    assert_eq!(CANCEL_CALLS.load(Ordering::SeqCst),cancels);
+    assert_eq!(CAPTURES.load(Ordering::SeqCst),captures);
+    assert_eq!(OUTPUT_STOPS.load(Ordering::SeqCst),stops);
+    assert_eq!(voice_output::request_id(owner),output);
+    assert!(APP_GENERATING.load(Ordering::SeqCst));assert!(BACKGROUND_GOAL.load(Ordering::SeqCst));
+    let turns=TURNS.load(Ordering::SeqCst);
+    recognize_voice(b"Infinity explain the update");assert_eq!(TURNS.load(Ordering::SeqCst),turns+1);
+    complete_voice_reply();conversation::stop(owner);conversation::poll();
+    CURRENT_TURN.store(1,Ordering::SeqCst);APP_GENERATING.store(false,Ordering::SeqCst);BACKGROUND_GOAL.store(false,Ordering::SeqCst);
 }
