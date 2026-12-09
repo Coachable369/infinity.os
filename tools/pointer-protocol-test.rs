@@ -325,6 +325,10 @@ fn discovery_metadata() {
 // DESC: Runs the host-side pointer protocol and discovery regression suite.
 // ------------------=
 fn main() {
+    for idle in [0, 1, 63, 64, 65, u32::MAX] {
+        assert!(!pointer::async_pointer_needs_legacy_fallback(pointer::EXCLUSIVE_ASYNC_POINTER, idle));
+        assert_eq!(pointer::async_pointer_needs_legacy_fallback(0, idle), idle == 64);
+    }
     ps2_bounded_drain_preserves_packet_order();
     tablet_edges_survive_burst();
     ps2_protocols();

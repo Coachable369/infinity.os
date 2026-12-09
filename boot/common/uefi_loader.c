@@ -1288,6 +1288,7 @@ static EFI_STATUS EFIAPI usb_mouse_report(void *data, size_t length, void *conte
     return EFI_SUCCESS;
 }
 
+#include "pointer_transport.h"
 #include "uefi_camera.h"
 // ------------------------=
 // FUNC: gather_firmware_pointers
@@ -1373,6 +1374,13 @@ static InfinityFirmwarePointers *gather_firmware_pointers(EFI_SYSTEM_TABLE *syst
                     (endpoint.endpoint_address & 0x80) && (endpoint.attributes & 3) == 3) {
                     if ((interface.interface_protocol == 0 || interface.interface_protocol == 2) &&
                         set->usb_mouse_count < INFINITY_POINTER_PROTOCOLS) {
+                        size_t packet_size = endpoint.max_packet_size;
+                        if (packet_size > sizeof(set->usb_mouse_report))
+                            packet_size = sizeof(set->usb_mouse_report);
+                        int transport = infinity_claim_pointer_endpoint(usb,
+                            endpoint.endpoint_address, endpoint.interval, packet_size,
+                            interface.interface_protocol == 0 ? NULL : usb_mouse_report, set);
+                        if (transport < 0) break;
                         uint32_t slot = set->usb_mouse_count++;
                         set->usb_mouse[slot] = usb;
                         set->usb_endpoint[slot] = endpoint.endpoint_address;
@@ -1381,14 +1389,9 @@ static InfinityFirmwarePointers *gather_firmware_pointers(EFI_SYSTEM_TABLE *syst
                          * Keep them on the synchronous path so the kernel can
                          * decode the complete report instead of interpreting
                          * its low bytes as relative boot-mouse deltas. */
-                        if (!set->usb_mouse_absolute[slot] && usb->async_interrupt_transfer) {
-                            size_t packet_size = endpoint.max_packet_size;
-                            if (packet_size > sizeof(set->usb_mouse_report))
-                                packet_size = sizeof(set->usb_mouse_report);
-                            if (usb->async_interrupt_transfer(usb, endpoint.endpoint_address,
-                                    1, endpoint.interval, packet_size, usb_mouse_report,
-                                    set) == EFI_SUCCESS)
-                                set->usb_mouse_async = 1;
+                        if (transport == 1) {
+                            set->usb_mouse_async = 1;
+                            set->reserved = INFINITY_EXCLUSIVE_ASYNC_POINTER;
                         }
                     } else if (interface.interface_protocol == 1 &&
                         set->usb_keyboard_count < INFINITY_POINTER_PROTOCOLS) {

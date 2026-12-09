@@ -34,6 +34,15 @@ pub const FEATURE_BUTTONS_EXTENDED: u32 = 1 << 5;
 
 const MAX_BUTTON_SOURCES: usize = 8;
 
+pub const EXCLUSIVE_ASYNC_POINTER: u32 = 0x50545231;
+// ------------------------=
+// FUNC: async_pointer_needs_legacy_fallback
+// DESC: Retains a confirmed exclusive event producer while the mouse is idle; only older unclaimed handoffs use the firmware-stall workaround.
+// ------------------=
+pub const fn async_pointer_needs_legacy_fallback(handoff: u32, idle_polls: u32) -> bool {
+    handoff != EXCLUSIVE_ASYNC_POINTER && idle_polls == 64
+}
+
 /// Preserves button ownership while one physical pointer is exposed through
 /// multiple firmware and raw-HID transports. Motion reports from one source
 /// must not release a button that remains held on another source.

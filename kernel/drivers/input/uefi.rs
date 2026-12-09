@@ -472,10 +472,10 @@ fn poll_async_usb_mouse(pointers: &mut FirmwarePointers) {
         unsafe {
             USB_MOUSE_ASYNC_IDLE = idle;
         }
-        // VirtualBox ARM accepts the async transfer but may stop scheduling
-        // callbacks after control enters the kernel. Fall back to bounded
-        // synchronous polling before the user's first gesture can be lost.
-        if idle == 64 {
+        // Older loaders did not claim the firmware endpoint exclusively. Keep
+        // their workaround, but do not mistake an idle mouse for failure after
+        // the new loader has installed our own edge-preserving callback.
+        if pointer::async_pointer_needs_legacy_fallback(pointers.reserved, idle) {
             for index in 0..(pointers.usb_mouse_count as usize).min(MAX_POINTER_PROTOCOLS) {
                 let usb = pointers.usb_mouse[index];
                 let endpoint = pointers.usb_endpoint[index];
