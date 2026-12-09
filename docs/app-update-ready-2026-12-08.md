@@ -1,6 +1,6 @@
 # App update stuck at Ready — investigation
 
-Status: **reported app-update behavior accepted on installed ARM; ISO packaging pending**.
+Status: **reported app-update behavior accepted on installed ARM; updated ARM ISO published**.
 The exact follow-up saved a revised application; the generated GUI passed arithmetic,
 visible pixel updates, lifetime and cleanup checks. Evidence is composed across
 successive private disk-only boots, not one uninterrupted test.
@@ -252,3 +252,21 @@ small restored Console viewport clips the optional bottom hint; the result and
 all tested input/action controls are visible. This pre-existing viewport sizing
 constraint remains a separate layout issue. The user's VM remains powered off
 and its installed disk was not updated by these private tests.
+
+
+## ARM delivery
+
+- Implementation commit: `75ed4d99` (mainline, pushed and fast-forward pull current).
+- Command: `./build-kit incremental --build-only --target aarch64`.
+- Passed manifest: `builds/manifests/20261209T190245245757Z-58383.json`.
+- Source revision: `75ed4d997a9bb07103f5c15ef30c94a7ce3a588b`.
+- Published ISO: `/opt/codebase/infinity.os/builds/InfinityOS-aarch64.iso`.
+- Size: 30,300,063,744 bytes (28.22 GiB).
+- Publication time: 2026-12-09T19:13:00.367082+00:00.
+- ARM only; no release suite, x86 packaging or ISO release checksums. No new
+  VirtualBox installation or automatic VM restart was performed.
+- The old canonical ISO and completed disposable guest disk were removed for
+  packaging space after installed acceptance. Reports, generated source exports,
+  screenshots and current final kernel evidence remain; the user's VM disk and
+  the preserved baseline are untouched. Removal receipts are under
+  `builds/validation/app-update-dec09-{retired-captures,packaging-space}.json`.
