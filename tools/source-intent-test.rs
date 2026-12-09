@@ -214,11 +214,24 @@ pub fn contract(){
 // DESC: Sends the screenshot's follow-up through the widget classifier after a saved Python app has launched, then requires a fresh authorized update lease.
 // ------------------=
 fn completed_app_followup() {
-    use runtime::ai::intelligence::{PlanState, software::Event};
     let mut ai=Box::new(AiRuntime::new());let mut current=context(1);
     let path=b"/home/default/documents/calculator-000003928b836902.py";
     current.path.fill(0);current.path[..path.len()].copy_from_slice(path);current.path_len=path.len();
     bind(&mut ai,current);
+    let goal=complete_application(&mut ai,current);
+    let request=b"Update the application. Implement a UI.";
+    routed(&mut ai,request,RequestOrigin::DesktopChat);
+    ai.acceptance_image_intent(b"code",true);
+    let update=receipt(&mut ai,current,request);
+    assert_ne!(update.goal,goal);
+}
+
+// ------------------------=
+// FUNC: complete_application
+// DESC: Preserves a completed native plan and its separate save, compile and launch receipts before exercising a subsequent user turn.
+// ------------------=
+fn complete_application(ai:&mut AiRuntime,current:Context)->u64 {
+    use runtime::ai::intelligence::{PlanState, software::Event};
     let create=b"Create a simple Python calculator application.";
     let Ok(RequestRoute::Goal(goal))=ai.acceptance_route_request(create,RequestOrigin::DesktopChat) else {panic!("creation was not admitted")};
     for _ in 0..4 {ai.poll_qwen();}
@@ -226,15 +239,12 @@ fn completed_app_followup() {
     for event in [Event::SourceSaved{object:current.object,revision:current.version as u64},
         Event::Compiled{artifact:[4;16]},Event::Launched{context:5}] {
         assert!(ai.record_software_event(goal,current.owner,event));
+        for _ in 0..4 {ai.poll_qwen();}
     }
     for _ in 0..8 {ai.poll_qwen();}
     assert_eq!(ai.intelligence_plan(goal,current.owner).unwrap().state,PlanState::Completed);
     assert_eq!(ai.software_execution_id(),None);
-    let request=b"Add a user interface to the Calculator app.";
-    routed(&mut ai,request,RequestOrigin::DesktopChat);
-    ai.acceptance_image_intent(b"code",true);
-    let update=receipt(&mut ai,current,request);
-    assert_ne!(update.goal,goal);
+    goal
 }
 
 // ------------------------=
@@ -391,6 +401,7 @@ fn restore_without_source_ticket(){
 // ------------------=
 pub fn native(ai:&mut AiRuntime){
     let cases:&[(&[u8],Option<Command>)]=&[
+        (b"Update the application. Implement a UI.",Some(Command::SourceUpdateCurrent)),
         (b"Add a user interface to the Calculator app.",Some(Command::SourceUpdateCurrent)),
         (b"update the app. Add simple sign, cosine calculations.",Some(Command::SourceUpdateCurrent)),
         (b"Could you give this calculator sine and cosine buttons?",Some(Command::SourceUpdateCurrent)),
@@ -408,7 +419,7 @@ pub fn native(ai:&mut AiRuntime){
     for (index,(request,expected)) in cases.iter().enumerate(){
         if index<first || only.is_some_and(|selected|selected!=index){continue;}
         let current=context(index as u8+1);bind(ai,current);
-        if expected.is_some() {routed(ai,request,RequestOrigin::DesktopChat);}
+        if index==0 {complete_application(ai,current);}
         for byte in *request {assert!(ai.chat.push_input(*byte));}
         assert!(ai.submit_chat());
         let start=std::time::Instant::now();let mut command=None;let mut update=None;

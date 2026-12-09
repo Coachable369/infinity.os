@@ -71,6 +71,7 @@ def main():
     parser.add_argument('--timeout',type=int,default=600);parser.add_argument('--switch-models',action='store_true');parser.add_argument('--resume-switches',action='store_true')
     parser.add_argument('--followup-ui',action='store_true',help='Create a Python terminal app, update it via the widget, then explicitly launch and exercise the saved GUI revision')
     parser.add_argument('--resume-followup',action='store_true')
+    parser.add_argument('--followup-only',action='store_true',help='Exercise creation and update without repeating the independent throughput benchmark')
     args=parser.parse_args();assert 0<len(args.name)<=12 and all(c.isalnum() or c=='-' for c in args.name)
     kernel=args.kernel.resolve();assert kernel.is_relative_to(ROOT) and kernel.is_file()
     image.stopped(fixture.BASELINE);original=fixture.stamp(fixture.BASELINE)
@@ -97,6 +98,7 @@ def main():
     for item in stage.iterdir():item.unlink()
     stage.rmdir()
     proof=dict(baseline=str(fixture.BASELINE),baseline_stamp=original,kernel=str(kernel),
+        followup_only=args.followup_only,
         installed_acceptance=False,fresh_install=False,canonical_media=False,model_sha256=model['SHA256'],
         model_payload_verified=True,image_weights_omitted_in_private_fixture=True,audio_regression_tested=False)
     guest=image.ImageGuest(work,image.mode_configuration(True))
@@ -112,11 +114,12 @@ def main():
             time.sleep(.2)
         assert actual[3]==FAST and actual[4]==0,dict(coding_model=list(actual))
         proof['boot_model']=list(actual)
-        result=native.benchmark_generation(guest,'Create a simple calculator application.',args.timeout,
-            dict(expected_coding_model='Qwen2.5-Coder 7B Q4_K_M',runtime_coding_model_identity_verified=True,
-                 model_id=FAST,source='verified installed P6 payload'),live_draft=True)
-        proof['benchmark']=result
-        if args.followup_ui:
+        if not args.followup_only:
+            result=native.benchmark_generation(guest,'Create a simple calculator application.',args.timeout,
+                dict(expected_coding_model='Qwen2.5-Coder 7B Q4_K_M',runtime_coding_model_identity_verified=True,
+                     model_id=FAST,source='verified installed P6 payload'),live_draft=True)
+            proof['benchmark']=result
+        if args.followup_ui or args.followup_only:
             proof['followup']=followup_ui(guest,args.timeout)
         if args.switch_models:
             native.editor_window_control(guest,'minimize')
@@ -156,7 +159,7 @@ def followup_ui(guest,timeout):
     created=workflow.request(guest,native,'Create a simple Python terminal calculator application.',
         1,True,timeout,directory/'01-create',python_live=True)
     parent=native.read(guest,'INFINITY_PYTHON_SNAPSHOT',10);assert parent[3]==1
-    updated=workflow.request(guest,native,'Add a user interface to the Calculator app.',
+    updated=workflow.request(guest,native,'Update the application. Implement a UI.',
         1,False,timeout,directory/'02-update',created,intent_timeout=120,retained_terminal=parent)
     assert updated['source']==created['source'] and updated['version']>created['version']
     assert updated['editor_fingerprint']!=created['editor_fingerprint'], 'Update must change the requested app'
@@ -172,7 +175,7 @@ def followup_ui(guest,timeout):
 def retry_followup(work,kernel,original,timeout):
     before=json.loads((work/'result.json').read_text())
     assert before['baseline_stamp']==original and before['model_payload_verified']
-    assert before['benchmark']['benchmark_completed']
+    assert before.get('followup_only') or (before.get('benchmark') or {}).get('benchmark_completed')
     image.stopped(work/'node-1/installed.raw')
     evidence=work/'ui-fixed';assert not evidence.exists();(evidence/'artifacts').mkdir(parents=True)
     subprocess.run(['/bin/cp','-c',str(kernel),str(evidence/'artifacts/installed-kernel.elf')],check=True)
