@@ -56,5 +56,19 @@ Focused C/Rust tests and ARM loader/kernel compilation passed under manifest
 `20261209T012008486739Z-41290.json`. Candidate media assembly used manifest
 `20261209T012234176269Z-41449.json`. No full-ISO byte comparisons were performed.
 
-ARM delivery is pending.
+## ARM delivery
+
+`./build-kit incremental --build-only --target aarch64` passed, manifest
+`builds/manifests/20261209T012400552503Z-41708.json`, source `178d7c26`.
+Published `builds/InfinityOS-aarch64.iso`: 30,300,063,744 bytes (28.22 GiB),
+written December 8, 2026 at 7:35:58 PM America/Chicago. Packaging completed at
+7:36:03 PM. Release tests, ISO checksums, and x86 packaging were skipped under
+the standing ARM-only build-only scope. This is an incremental build, not a
+clean release. Existing unrelated Studio/assets and source edits remained in the
+working tree and were not absorbed into this commit.
+
+The diskless test VM was powered off and unregistered, preserving its evidence.
+The user's `infinityos-4` VM remains powered off and was not modified. Boot the
+updated ISO to exercise the corrected installer; publication does not update an
+already installed system.
 No x86 runtime or installed-disk acceptance is claimed by this installer test.
