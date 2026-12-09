@@ -16,4 +16,6 @@ The first voice test exposed a capture restart during replacement. The fix was n
 
 ## Delivery
 
-ARM build and VM restoration pending.
+ARM-only incremental packaging passed through `./build-kit incremental --build-only --target aarch64` with manifest `builds/manifests/20261209T002432827389Z-37118.json`, source `e44f6eb180b686dc768a906c57757c2f20f2bd88`. Canonical artifact: `builds/InfinityOS-aarch64.iso`, 30,300,063,744 bytes (28.22 GiB). Finished December 8, 2026 at 6:36 PM America/Chicago. Release tests and ISO checksums were skipped; the focused behavioral checks above ran separately. No x86 ISO was built.
+
+VirtualBox failed to save `infinityos-4` before packaging (`NS_ERROR_ABORT`, object not ready), leaving it aborted. Its disk was retained. After packaging, `VBoxManage startvm infinityos-4 --type gui` succeeded and `showvminfo` reported `VMState="running"` at 00:37:03 UTC December 9 (6:37 PM December 8 local). This was a normal restart, not recovery of the unsaved session. The installed disk was not updated from this ISO.
