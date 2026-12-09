@@ -462,12 +462,81 @@ def module_rebindings(tree):
 
 
 # ------------------------=
+# FUNC: native_ui_call_issues
+# DESC: Lints statically bound SDK calls without importing or executing the candidate; dynamic bindings remain runtime checks.
+# ------------------=
+def native_ui_call_issues(tree, filename):
+    # These are the exported bindings in infinity.py and app.c. Native C
+    # methods are positional-only; Python drawing helpers accept their real
+    # parameter names. This is an API lint, never proof of GUI behavior.
+    drawing = ("identifier", "x", "y", "width", "height", "text")
+    signatures = {
+        "window": (3, 3, ()), "state": (3, 3, ()),
+        "choice": (3, 7, ()), "text_action": (7, 7, ()),
+        "publish": (0, 0, ()), "event": (0, 0, ()),
+        "done": (2, 2, ()), "yield_native": (0, 0, ()),
+        "button": (6, 6, drawing), "label": (6, 6, drawing),
+        "display": (6, 6, drawing), "run": (2, 2, ("render", "handle")),
+        "numeric_form": (3, 3, ("title", "fields", "actions")),
+    }
+    aliases = {alias.asname or alias.name for node in tree.body
+               if isinstance(node, ast.Import) for alias in node.names
+               if alias.name == "infinity"}
+    # Avoid false positives for lexical shadowing or dynamic reassignment.
+    shadowed = {node.id for node in ast.walk(tree)
+                if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del))}
+    shadowed.update(node.arg for node in ast.walk(tree) if isinstance(node, ast.arg))
+    shadowed.update(node.name for node in ast.walk(tree)
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            shadowed.update(alias.asname or alias.name.split(".", 1)[0]
+                            for alias in node.names if alias.name != "infinity")
+        elif isinstance(node, ast.ImportFrom):
+            shadowed.update(alias.asname or alias.name for alias in node.names)
+    aliases -= shadowed
+    issues = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) \
+                or not isinstance(node.func.value, ast.Name) or node.func.value.id not in aliases:
+            continue
+        name = node.func.attr
+        signature = signatures.get(name)
+        reason = None
+        if signature is None:
+            reason = "infinity has no callable " + name + "; use the supplied native SDK"
+        elif not any(isinstance(arg, ast.Starred) for arg in node.args) \
+                and not any(keyword.arg is None for keyword in node.keywords):
+            minimum, maximum, names = signature
+            keywords = [keyword.arg for keyword in node.keywords]
+            supplied = set(names[:len(node.args)]) | set(keywords)
+            if len(node.args) > maximum or any(key not in names for key in keywords) \
+                    or any(key in names[:len(node.args)] for key in keywords) \
+                    or len(keywords) != len(set(keywords)) \
+                    or (len(supplied) < minimum if names else len(node.args) < minimum):
+                reason = ("infinity." + name + " requires " + str(minimum)
+                          + (" to " + str(maximum) if maximum != minimum else "")
+                          + " arguments" + (" (" + ", ".join(names) + ")" if names
+                                              else " supplied positionally"))
+        if reason:
+            issue = requirement_issue(node, filename, "infinity", reason)
+            issue["kind"] = "native_ui_signature"
+            issues.append(issue)
+            if len(issues) == 8:
+                break
+    return issues
+
+
+# ------------------------=
 # FUNC: validate_generated_application
-# DESC: Adds a conservative whole-placeholder lint only for AI-generated applications; this never executes source or proves functionality.
+# DESC: Lints generated placeholders and statically bound native UI calls; this never executes source or proves functionality.
 # ------------------=
 def validate_generated_application(source, filename="<generated>"):
     imports = validate_source(source, filename)
     tree = ast.parse(source, filename=filename)
+    api_issues = native_ui_call_issues(tree, filename)
+    if api_issues:
+        raise IncompleteApplicationError(api_issues)
     functions = [node for node in ast.walk(tree)
                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
     placeholders = [node for node in functions

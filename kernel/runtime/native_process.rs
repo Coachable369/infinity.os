@@ -59,6 +59,13 @@ impl<E: Executor> Process<E> {
         }
     }
     // ------------------------=
+    // FUNC: for_task
+    // DESC: Keeps bounded jobs finite while giving explicitly long-lived native apps a session-owned lifetime; each visit still executes one timer-bounded slice.
+    // ------------------=
+    pub fn for_task(executor: E, owner: SecurityIdentity, deadline: u64) -> Self {
+        Self::new(executor, owner, if deadline == u64::MAX { u64::MAX } else { 1_000_000 }, Some(deadline))
+    }
+    // ------------------------=
     // FUNC: cancel
     // DESC: Stops future execution without changing an already recorded terminal outcome.
     // ------------------=

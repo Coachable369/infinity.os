@@ -266,12 +266,7 @@ impl Task {
             space.page_tables.root_physical_address(),
             self.controller,
         );
-        self.process = Some(Process::new(
-            executor,
-            self.owner,
-            1_000_000,
-            Some(self.deadline),
-        ));
+        self.process = Some(Process::for_task(executor, self.owner, self.deadline));
         Ok(())
     }
     // ------------------------=

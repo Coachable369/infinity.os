@@ -136,9 +136,9 @@ fn profile_model_projection_validates_envelope() {
 
 // ------------------------=
 // FUNC: export_generated
-// DESC: Extracts current executables and immutable generated-source history from the stopped private disk without mutating ObjectStore state.
+// DESC: Extracts generated artifacts or application error journals from a stopped private disk without mutating ObjectStore state.
 // ------------------=
-fn export_generated<D: BlockDevice>(store: &mut ObjectStore<D>, directory: &str) {
+fn export_generated<D: BlockDevice>(store: &mut ObjectStore<D>, directory: &str, errors_only: bool) {
     use std::fmt::Write;
     let root = std::env::current_dir().unwrap().canonicalize().unwrap();
     assert!(root.join("build-kit.toml").is_file());
@@ -149,10 +149,12 @@ fn export_generated<D: BlockDevice>(store: &mut ObjectStore<D>, directory: &str)
     let mut records = Vec::new();
     for index in 0..4096 {
         let Some((path, object)) = store.namespace_entry(index) else { break; };
+        let error_log = path.starts_with(b"/Logs/") && path.ends_with(b".log");
+        if errors_only && !error_log { continue; }
         let source = path.starts_with(b"/home/default/documents/") && (path.ends_with(b".c") || path.ends_with(b".py"));
-        let extension = if path.ends_with(b".py") {"py"} else if source {"c"} else {"elf"};
+        let extension = if errors_only {"log"} else if path.ends_with(b".py") {"py"} else if source {"c"} else {"elf"};
         let executable = path.starts_with(b"/home/default/program-") && path.ends_with(b".elf");
-        if !source && !executable { continue; }
+        if !errors_only && !source && !executable { continue; }
         let path = path.to_vec();
         let metadata = store.metadata(object).expect("generated object metadata");
         assert!(metadata.logical_size > 0 && metadata.logical_size <= 16 * 1024 * 1024);
@@ -206,9 +208,9 @@ fn main() {
         inspect_profile_models(&mut store);
         return;
     }
-    if arguments.get(2).map(String::as_str) == Some("--export-generated") {
+    if matches!(arguments.get(2).map(String::as_str), Some("--export-generated" | "--export-errors")) {
         assert_eq!(arguments.len(), 4);
-        export_generated(&mut store, &arguments[3]);
+        export_generated(&mut store, &arguments[3], arguments[2] == "--export-errors");
         return;
     }
     let date_time = store.date_time_configuration().expect("installed date/time configuration");

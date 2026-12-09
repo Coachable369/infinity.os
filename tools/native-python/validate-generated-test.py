@@ -42,6 +42,26 @@ def main():
     assert [(item['kind'], item['line']) for item in missing['issues']] == [('unbound_sdk_name', 2)]
     for binding in (b'import infinity as ui\n', b'from infinity import *\n', b'ui = object()\n'):
         assert validator.validate(binding + entry, 'counter.py', inventory)['implementation_lint_valid']
+    # API lint: diagnose actual call signatures before saving a generated GUI.
+    for call in ('ui.entry(1, 0, 0, 20, 20, "x")',
+                 'ui.state(ai_turn=True, terminal=False, description="x")',
+                 'ui.display("result")', 'ui.button(id=1, x=0, y=0, w=20, h=20, text="x")',
+                 'ui.run(render)', 'ui.choice(1, "do")'):
+        result = validator.validate(('import infinity as ui\n' + call).encode(), 'api.py', inventory)
+        assert result['syntax_valid'] and result['dependencies_valid']
+        assert not result['implementation_lint_valid']
+        assert result['issues'][0]['kind'] == 'native_ui_signature'
+        assert result['issues'][0]['line'] == 2
+    for call in ('ui.state(True, False, "x")',
+                 'ui.button(identifier=1, x=0, y=0, width=20, height=20, text="x")',
+                 'ui.choice(1, "do", "Do", 1, 2, 3, 4)', 'ui.publish()',
+                 'ui.display(*dynamic_arguments)', 'ui.run(render, handle)'):
+        assert validator.validate(('import infinity as ui\n' + call).encode(), 'api.py', inventory)['implementation_lint_valid']
+    for source in ('import infinity as ui\ndef helper(ui):\n    ui.entry()\n',
+                   'import infinity as ui\nui = object()\nui.entry()\n'):
+        assert validator.validate(source.encode(), 'shadow.py', inventory)['implementation_lint_valid']
+    assert validator.validate((ROOT / 'sdk/python/examples/generation_counter.py').read_bytes(),
+                              'example.py', inventory)['implementation_lint_valid']
     inherited_stub = validator.validate(
         b'import abc\nclass Piece(abc.ABC):\n'
         b'    @abc.abstractmethod\n    def move(self):\n        pass\n'

@@ -70,4 +70,18 @@ fn main() {
     assert_eq!(process.step(0, |_, _, _| -88), State::Runnable);
     assert_eq!(process.step(0, |_, _, _| -88), State::Budget);
     assert_eq!(*visits.borrow(), 2);
+    // A normal long-lived app must survive the old cumulative syscall limit.
+    let visits = Rc::new(RefCell::new(0));
+    let mut live = Process::for_task(Fake { events: vec![], visits: visits.clone(),
+        results: Rc::new(RefCell::new(Vec::new())) }, owner, u64::MAX);
+    for now in 0..1_000_001 { assert_eq!(live.step(now, |_,_,_| 0), State::Runnable); }
+    assert_eq!(*visits.borrow(), 1_000_001);
+    live.cancel();
+    assert_eq!(live.step(1_000_002, |_,_,_| panic!("cancelled reentry")), State::Cancelled);
+    assert_eq!(*visits.borrow(), 1_000_001);
+    let mut bounded = Process::for_task(Fake { events: vec![], visits: Rc::new(RefCell::new(0)),
+        results: Rc::new(RefCell::new(Vec::new())) }, owner, 2_000_000);
+    for now in 0..1_000_000 { assert_eq!(bounded.step(now, |_,_,_| 0), State::Runnable); }
+    assert_eq!(bounded.step(1_000_000, |_,_,_| 0), State::Budget);
+
 }

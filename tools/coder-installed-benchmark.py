@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
+import struct
 import time
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -71,6 +72,8 @@ def main():
     parser.add_argument('--timeout',type=int,default=600);parser.add_argument('--switch-models',action='store_true');parser.add_argument('--resume-switches',action='store_true')
     parser.add_argument('--followup-ui',action='store_true',help='Create a Python terminal app, update it via the widget, then explicitly launch and exercise the saved GUI revision')
     parser.add_argument('--resume-followup',action='store_true')
+    parser.add_argument('--resume-launch',action='store_true',help='Reboot the stopped private disk and exercise its already generated updated GUI without regenerating source')
+    parser.add_argument('--resume-runtime',action='store_true',help='Verify remaining saved-app pixels, lifetime and cleanup using retained arithmetic evidence')
     parser.add_argument('--followup-only',action='store_true',help='Exercise creation and update without repeating the independent throughput benchmark')
     args=parser.parse_args();assert 0<len(args.name)<=12 and all(c.isalnum() or c=='-' for c in args.name)
     kernel=args.kernel.resolve();assert kernel.is_relative_to(ROOT) and kernel.is_file()
@@ -78,6 +81,8 @@ def main():
     work=ROOT/'builds/validation/coder-installed'/args.name
     if args.resume_switches:
         return retry_switches(work,kernel,original)
+    if args.resume_launch or args.resume_runtime:
+        return retry_saved_launch(work,kernel,original,args.resume_runtime)
     if args.resume_followup:
         return retry_followup(work,kernel,original,args.timeout)
     assert not work.exists()
@@ -167,6 +172,91 @@ def followup_ui(guest,timeout):
     result=dict(created=created,updated=updated,explicit_launch=launched,passed=True)
     (directory/'result.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
+
+# ------------------------=
+# FUNC: retry_saved_launch
+# DESC: Rechecks only failed installed GUI behavior against the persisted update and a corrected immutable native SDK, preserving generation evidence.
+# ------------------=
+def retry_saved_launch(work,kernel,original,runtime_only=False):
+    before=json.loads((work/'result.json').read_text())
+    assert before['baseline_stamp']==original and before['model_payload_verified']
+    stage=json.loads((work/'terminal-ui-followup/02-update/result.json').read_text())
+    assert stage['completed_tasks']==stage['tasks'] and stage['version']>=3
+    image.stopped(work/'node-1/installed.raw')
+    evidence=work/'launch-fix';assert not evidence.exists();(evidence/'artifacts').mkdir(parents=True)
+    subprocess.run(['/bin/cp','-c',str(kernel),str(evidence/'artifacts/installed-kernel.elf')],check=True)
+    subprocess.run(['python3',str(ROOT/'tools/update-installed-clone.py'),str(work/'node-1/installed.raw'),str(kernel),'--apply','--verify-write-ranges-only'],check=True)
+    spec=importlib.util.spec_from_file_location('saved_gui',ROOT/'tools/native-source-workflow-installed.py')
+    workflow=importlib.util.module_from_spec(spec);spec.loader.exec_module(workflow)
+    guest=image.ImageGuest(work,image.mode_configuration(True),evidence=evidence)
+    proof=dict(passed=False,prior_evidence=str(work/'result.json'),saved_update=stage,
+               source_regenerated=False,iso_attached=False,kernel=str(kernel))
+    try:
+        guest.boot(False);state=guest.authenticate();assert state[4]==5 and state[9]&3==3
+        guest.width,guest.height=state[11:13]
+        assert not any(d.get('removable') and d.get('inserted') for d in guest.qmp('query-block'))
+        guest.launch('command',5)
+        if runtime_only:
+            previous=work/'launch-before-progress/result.json'
+            accepted=json.loads(previous.read_text())['launch']['hooks']
+            assert len(accepted)==6 and accepted[-1]['division_by_zero_recovery']
+            proof['arithmetic_evidence']=str(previous)
+        proof['launch']=workflow.catalog_launch(guest,native,stage,
+            cold_boot=True,python_gui_verifier=verify_saved_pixels if runtime_only else workflow.calculator_cases,exact_source=True)
+        # Require the actual guest to outlive the previous cumulative slice cap.
+        deadline=time.monotonic()+90
+        while True:
+            progress=struct.unpack('<10Q',native.diagnostic_bytes(guest,'INFINITY_NATIVE_PROCESS_PROGRESS',80))
+            assert progress[0]==1
+            running=native.read(guest,'INFINITY_PYTHON_SNAPSHOT',10)
+            assert running[3]==1 and native.interaction_state(guest)['instance']
+            if progress[2]>1_000_000:break
+            assert time.monotonic()<deadline,dict(progress=list(progress))
+            time.sleep(.2)
+        proof['process_progress_beyond_old_limit']=list(progress)
+        owner=native.features(guest);x,y,width,height=owner[21:25]
+        native.adaptive_click(guest,x+width//2,y+24)
+        guest.key('ctrl','c')
+        deadline=time.monotonic()+30
+        while True:
+            stopped=native.read(guest,'INFINITY_PYTHON_SNAPSHOT',10)
+            if stopped[3]==3:break
+            assert time.monotonic()<deadline,list(stopped)
+            time.sleep(.1)
+        assert stopped[7]==stopped[8] and native.interaction_state(guest)['instance']==0
+        proof['closed_snapshot']=list(stopped);proof['passed']=True
+    except BaseException as error:
+        proof['failure']=repr(error)
+        if guest.process is not None and guest.process.poll() is None:guest.screenshot('saved-gui-failed')
+        raise
+    finally:
+        guest.stop();assert fixture.stamp(fixture.BASELINE)==original
+        (evidence/'result.json').write_text(json.dumps(proof,indent=2)+'\n')
+
+# ------------------------=
+# FUNC: verify_saved_pixels
+# DESC: Confirms saved generated controls change both numerical state and actual display pixels through native pointer input.
+# ------------------=
+def verify_saved_pixels(guest,harness):
+    owner=harness.ui.wait_feature(guest,lambda value:value[12]==1)
+    x,y,width,height=owner[21:25]
+    harness.adaptive_click(guest,x+width//2,y+24)
+    display=next(e for e in harness.native_ui_state(guest)['elements'] if e['kind']==2)
+    roi=(x+16+display['x'],y+144+display['y'],display['width'],display['height'])
+    before=guest.stable_screenshot('calculator-before-pixel-update',roi)
+    sw,sh,old=harness.desktop.read_pixels(before)
+    for token in ('7','+','5','='):
+        button=next(e for e in harness.native_ui_state(guest)['elements'] if e['kind']==3 and e['value']==token)
+        harness.click_native_element(guest,button['id'])
+    value=next(e for e in harness.native_ui_state(guest)['elements'] if e['kind']==2)['value']
+    assert float(value)==12
+    after=guest.stable_screenshot('calculator-after-pixel-update',roi)
+    aw,ah,new=harness.desktop.read_pixels(after);assert (aw,ah)==(sw,sh)
+    rx,ry,rw,rh=roi
+    changed=sum(old[(row*sw+col)*3:(row*sw+col)*3+3]!=new[(row*sw+col)*3:(row*sw+col)*3+3]
+        for row in range(ry,ry+rh) for col in range(rx,rx+rw))
+    assert changed>0
+    return dict(result=12,changed_display_pixels=changed,roi=roi,before=str(before),after=str(after))
 
 # ------------------------=
 # FUNC: retry_followup

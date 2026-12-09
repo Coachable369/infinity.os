@@ -7172,6 +7172,10 @@ fn system_content_hash(
         }
     }
     hash ^= crate::ui::command_terminal::inspect(|s|s.revision.wrapping_mul(0x85ebca6b) ^ (s.menu as u32).rotate_left(3) ^ (s.menu_row as u32).rotate_left(7) ^ (s.help_selected as u32).rotate_left(11) ^ (s.help as u32).rotate_left(17) ^ (s.help_detail as u32).rotate_left(19));
+    // Native application controls can change without terminal output or editor edits.
+    let native = crate::ui::native_uikit::presentation();
+    hash ^= (native.revision as u32 ^ (native.revision >> 32) as u32)
+        .wrapping_mul(0x9e37_79b9) ^ (native.active as u32).rotate_left(23);
     hash ^= editor_saved as u32;
     hash ^= crate::ui::editor_tools::revision().wrapping_mul(0x01000193);
     hash ^= crate::ui::app_assistant::revision().rotate_left(13);

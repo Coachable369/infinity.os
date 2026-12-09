@@ -38,6 +38,7 @@ class Controls:
     # DESC: Rejects missing, overlapping identifiers and out-of-window controls.
     # ------------------=
     def element(self, kind, identifier, x, y, width, height, text):
+        assert len(str(text).encode('utf-8')) < 32, ('native label capacity', identifier)
         assert identifier > 0 and identifier not in self.elements, ("duplicate ID", identifier)
         assert self.size and x >= 0 and y >= 0 and width > 0 and height > 0
         assert x + width <= self.size[0] and y + height <= self.size[1], ("outside window", identifier)

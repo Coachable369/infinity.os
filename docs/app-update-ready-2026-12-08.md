@@ -1,7 +1,9 @@
 # App update stuck at Ready — investigation
 
-Status: **partial; correction limit reached**. Ready-state publication is corrected;
-generated GUI behavior has not yet passed. No updated ISO is claimed.
+Status: **reported app-update behavior accepted on installed ARM; ISO packaging pending**.
+The exact follow-up saved a revised application; the generated GUI passed arithmetic,
+visible pixel updates, lifetime and cleanup checks. Evidence is composed across
+successive private disk-only boots, not one uninterrupted test.
 
 The reported request is `Update the application. Implement a UI.` after a
 generated Python calculator has launched. The user confirmed that Ready remains
@@ -86,8 +88,8 @@ reported as a passing suite.
    incorrect button-to-operand/operator mappings. Behavioral replay failed:
    `20261209T171410392507Z-49782.json`.
 
-All experimental generation-prompt edits and the unused numeric-entry example
-were removed. The original production prompt remains unchanged. Only the verified
+At the end of that earlier cycle, experimental generation-prompt edits and the
+unused numeric-entry example were removed. The production prompt was unchanged. Only the verified
 ready/running-summary fix is retained (`d1b91f7b`, pushed to mainline).
 The replay harness now uses the exact reported request and retains behavioral
 checks for generated control bounds/IDs, numeric input, arithmetic, decimals and
@@ -104,3 +106,149 @@ Final retained-code verification: `20261209T171805371448Z-49864.json` passed
 both the busy-to-running state regression and the source-intent ingress, protocol,
 exact-request, broker and context-ticket contracts after prompt experiments were
 removed. This does not change the failed generated-application acceptance above.
+
+
+## December 9 continued investigation
+
+The user explicitly overrode the six-correction limit. An independent local
+llama.cpp diagnostic used the same GGUF, complete chat prompt, greedy decoding
+and float32 KV cache. All 1,137 prompt token IDs matched the native tokenizer;
+the generated program AST also matched, including its missing SDK import.
+This identifies a reproducible generation-quality defect for this request,
+not evidence of native math/tokenization corruption. The reference executable
+is diagnostic-only and is not an InfinityOS dependency.
+
+- Reference source revision: `5e01c729d7460409158a8b3c7e97c2056106d4de`.
+- Comparison manifest: `20261209T174931857468Z-52724.json`.
+- Numeric/AST evidence: `builds/validation/qwen-reference-comparison.json`,
+  `qwen-reference-tokens.json`, and `qwen-reference-compare.log`.
+- New native SDK signature lint catches unsupported calls and bad arity/keywords
+  before source-update publication. It executes no candidate code and does not
+  claim functional correctness. Focused cases passed:
+  `20261209T175832112675Z-53055.json`.
+
+The exact-prompt generation and installed validation below supersede that earlier open state.
+
+
+## Native numeric utility composition
+
+`infinity.numeric_form(title, fields, actions)` now reuses the existing native
+UIKit controls for 1-4 numeric operands and 1-8 caller-owned computations. It
+provides bounded digit/decimal/sign editing, operand selection, Clear, Equals,
+error recovery and the existing pointer/authorized-AI event loop. It does not
+implement calculator arithmetic: the generated program retains and calls its
+own domain functions. The kit composition is documented in
+`assets/ui-design-kit/default/native-numeric-form.md`.
+
+The terminal-to-GUI update guide uses this API for an existing numerical utility
+rather than asking the model to reconstruct controls and event wiring. Other
+application updates retain the low-level SDK path. Unsupported low-level SDK
+calls receive source-located validation diagnostics; lint is not runtime proof.
+
+- `20261209T180834239829Z-53409.json`: actual native Qwen generated a complete
+  revised program in 65.27 seconds on the host runner. The generated code passed
+  real callback tests for digit entry, +, -, *, /, decimals, clear and recovery.
+  The shared SDK separately passed unary/binary callable dispatch, bounds,
+  invalid input definitions, pointer/AI event handling and repeat calculations.
+- `20261209T181030502620Z-53467.json`: editor transaction checks, SDK/validator
+  checks and immutable installed ARM kernel build passed. Direct audio native
+  object matched the preserved baseline. No new audio behavior is claimed.
+- Installed reproduction is running against this kernel under
+  `builds/validation/coder-installed/form09/`; no installed acceptance is claimed
+  until actual generated GUI interactions pass.
+
+
+## Installed update and SDK boundary correction
+
+`20261209T181358836229Z-54400.json` created and ran the terminal calculator,
+then submitted the exact reported update. The same source object advanced from
+version 2 to 3; all update tasks completed. The original process remained alive
+while isolated validation ran and reclaimed its allocation. Update admission took
+13.506 seconds, the first draft appeared at 107.647 seconds, and source publication
+completed at 141.356 seconds (prior reproduction: 269.125 seconds). This is one
+comparison for this request, not a general throughput claim.
+
+The generated source was not hand-edited. Its four registered callbacks retained
+the actual calculation functions. Launch exposed a native SDK caption-boundary
+failure. The C adapter requires a NUL terminator within its 32-byte label buffer,
+so captions now use at most 31 UTF-8 bytes; titles similarly allow 47 bytes.
+The host publication adapter now enforces this real boundary and checks UTF-8
+truncation. Saved-code relaunch uses the same private disk, patched only with the
+corrected immutable kernel. Generation and relaunch are separate evidence layers.
+
+The first saved-launch attempt queried the catalog before opening Console and
+failed before app launch; the test setup now initializes it through the normal
+Console path. The next run exposed the terminator boundary above. Both failed
+runs and their screenshots remain preserved; neither is counted as acceptance.
+
+
+## Long-lived generated application supervision
+
+The installed trace showed successful real button results (12, 6 and 42) followed
+by a stopped process with all pages reclaimed and no Python exception. Read-only
+extraction of its native `/Logs` journal identified `Budget`: the interpreter
+inherited the compiler's one-million cumulative syscall/slice budget. Idle event
+polling consumed this lifetime cap, so a working GUI disappeared during normal use.
+
+`Process::for_task` now distinguishes explicitly long-lived tasks (the existing
+`u64::MAX` deadline) from bounded compilation/validation jobs. Long-lived tasks
+retain per-visit hardware preemption, memory limits, owner/session authorization,
+monitor cancellation and cleanup; finite jobs retain the prior lifetime cap and
+deadline. A focused behavioral regression runs beyond the former cap, verifies
+continued execution and explicit cancellation, and verifies finite jobs still
+exhaust their budget. No audio scheduling or speech worker changes are included.
+
+The pointer test now focuses the existing app rather than reopening Console,
+records each event and actual numerical result, and retains the native process
+state when an interaction fails. Earlier pointer failures are not counted as
+acceptance; the corrected installed lifetime check remains pending.
+
+
+## Retained-pixel correction
+
+The installed calculator's arithmetic callbacks passed on the lifetime-fixed
+kernel (`20261209T185002006457Z-57507.json`), including decimal values and recovery
+after division by zero. That run failed only at the final diagnostic counter
+reader, which incorrectly treated a monotonic process record as a seqlock. Its
+passing arithmetic records are retained separately and are not discarded or
+reported as a whole-run pass.
+
+Manual screenshot review then found the displayed number stayed at its initial
+value despite the typed UIKit state changing. The desktop content hash omitted
+the native presentation revision, allowing retained application pixels to hide
+new values. The hash now includes the native revision and active state. A final
+installed check compares stable display-region pixels before/after real 7+5
+button input, then verifies the process remains runnable beyond one million
+visits and releases all pages on cancellation. This check does not regenerate
+source or repeat the already passing arithmetic suite.
+
+
+## Final installed acceptance
+
+- Supervisor regression and immutable ARM build passed:
+  `20261209T184707668368Z-57187.json`.
+- Final repaint-fixed immutable ARM build passed:
+  `20261209T185545526669Z-57687.json`.
+- Final installed runtime check passed:
+  `20261209T185832795536Z-58054.json`.
+- Disk-only boot authenticated normally; no installer media attached. The saved
+  generated source was reused unchanged, not regenerated or patched by the test.
+- Stable display pixels changed from 0 to 12 after real 7,+,5,= clicks (331 changed
+  pixels within the result display). The full native screenshot was reviewed.
+- The process remained runnable after 1,004,897 native visits, beyond the previous
+  one-million cap. Ctrl+C produced Cancelled, detached interaction authority, and
+  restored available pages from 33,723 to the original 65,536.
+- Arithmetic and decimal/error-recovery evidence from the same SDK and lifetime
+  fix is retained at `form09/launch-before-progress/result.json`; the final
+  repaint check references it rather than rerunning passing cases.
+- Final structured result: `builds/validation/coder-installed/form09/launch-fix/result.json`.
+  Reviewed render: `launch-fix/node-1/calculator-after-pixel-update.png`.
+
+Scope/limits: this proves the reported terminal-calculator-to-UI update, not all
+possible model-generated applications. Updates preserve a running program's state;
+explicit restart/launch runs the saved revision. No audio, VirtualBox runtime,
+x86 installed acceptance or universal 95% visual-fidelity claim is made. The
+small restored Console viewport clips the optional bottom hint; the result and
+all tested input/action controls are visible. This pre-existing viewport sizing
+constraint remains a separate layout issue. The user's VM remains powered off
+and its installed disk was not updated by these private tests.

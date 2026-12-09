@@ -477,19 +477,31 @@ def calculator_result(snapshot):
 # DESC: Uses generated controls only as input locators and verifies independent numerical arithmetic results from real pointer interactions.
 # ------------------=
 def calculator_cases(guest, harness):
-    guest.launch("command", 5)
-    harness.ui.wait_feature(guest, lambda value: value[12] == 1)
+    owner = harness.ui.wait_feature(guest, lambda value: value[12] == 1)
+    # Focus the already launched program; opening another Console replaces its view.
+    x, y, width, height = owner[21:25]
+    harness.adaptive_click(guest, x + width // 2, y + 24)
+    assert harness.native_ui_state(guest)["active"]
     # These are semantic input selectors, not success/status-copy assertions.
-    aliases = {"clear": ("C", "AC", "Clear"), "+": ("+",), "-": ("-", "−"),
-               "*": ("*", "×", "x"), "/": ("/", "÷"), "=": ("=",)}
+    aliases = {"clear": ("C", "AC", "Clear", "Reset"), "+": ("+", "Add"), "-": ("-", "−", "Subtract"),
+               "*": ("*", "×", "x", "Multiply"), "/": ("/", "÷", "Divide"), "=": ("=", "Equals")}
     results = []
-    for left, operator, right, expected in [(7, "+", 5, 12), (9, "-", 3, 6), (6, "*", 7, 42), (8, "/", 2, 4)]:
-        for token in ["clear", str(left), operator, str(right), "="]:
+    guest.screenshot("updated-calculator-open")
+    trace = guest.work / "calculator-interactions.jsonl"
+    for left, operator, right, expected in [("7", "+", "5", "12"), ("9", "-", "3", "6"),
+            ("6", "*", "7", "42"), ("8", "/", "2", "4"), ("1.5", "+", "2.25", "3.75")]:
+        for token in ["clear", *left, operator, *right, "="]:
             snapshot = harness.native_ui_state(guest)
             choices = [element for element in snapshot["elements"] if element["kind"] == 3
                        and element["value"].strip() in aliases.get(token, (token,))]
             assert len(choices) == 1, {"ambiguous_or_missing_calculator_input": token, "ui": snapshot}
-            harness.click_native_element(guest, choices[0]["id"])
+            try:
+                harness.click_native_element(guest, choices[0]["id"])
+            finally:
+                with trace.open("a") as output:
+                    output.write(json.dumps(dict(input=token, ui=harness.native_ui_state(guest),
+                        process=harness.read(guest,"INFINITY_PYTHON_SNAPSHOT",10),
+                        interaction=harness.interaction_state(guest))) + "\n")
         deadline = time.monotonic() + 10
         while True:
             snapshot = harness.native_ui_state(guest)
@@ -499,6 +511,14 @@ def calculator_cases(guest, harness):
                 break
             assert time.monotonic() < deadline, {"incorrect_arithmetic": results, "wanted": expected, "ui": snapshot}
             time.sleep(.1)
+    for token in ["clear", "8", "/", "0", "=", "clear", "7", "+", "5", "="]:
+        snapshot = harness.native_ui_state(guest)
+        choices = [element for element in snapshot["elements"] if element["kind"] == 3
+                   and element["value"].strip() in aliases.get(token, (token,))]
+        assert len(choices) == 1, {"ambiguous_input": token, "ui": snapshot}
+        harness.click_native_element(guest, choices[0]["id"])
+    assert calculator_result(harness.native_ui_state(guest)) == decimal.Decimal(12)
+    results.append({"division_by_zero_recovery": True, "subsequent_result": 12})
     guest.screenshot("updated-calculator-arithmetic")
     return results
 
@@ -509,7 +529,7 @@ def calculator_cases(guest, harness):
 # ------------------=
 def catalog_launch(guest, harness, stage, cold_boot=False, python_gui_verifier=None, exact_source=False):
     before = harness.read(guest, "INFINITY_GENERATED_APPS_SNAPSHOT", 16)
-    assert before[:2] == (0x494e4647454e4150, 1) and before[3] > 0
+    assert before[:2] == (0x494e4647454e4150, 1) and before[3] > 0, list(before)
     name = pathlib.PurePosixPath(stage["path"]).stem
     stem, separator, suffix = name.rpartition("-")
     if separator and len(suffix) >= 8 and all(c in "0123456789abcdefABCDEF" for c in suffix):

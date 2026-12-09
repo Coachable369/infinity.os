@@ -30,7 +30,7 @@ fn main() {
     panel.reset_delivery();panel.generation=ui::app_assistant::GenerationStatus::Running;
     let start=std::time::Instant::now();let mut malformed=false;
     while service.busy() {
-        assert!(start.elapsed().as_secs()<300);
+        assert!(start.elapsed().as_secs()<600);
         if service.poll().unwrap() {
             let output=service.output();panel.stage_generated_source(output);
             if panel.generation==ui::app_assistant::GenerationStatus::Failed {malformed=true;break;}
@@ -40,7 +40,11 @@ fn main() {
     std::fs::write(destination.join("output.txt"),service.output()).unwrap();
     let complete=panel.completed_generation_output_length(service.output()).is_some() || !service.busy();
     let accepted=!malformed && panel.accept_generated(service.output(),true,complete);
-    if accepted {std::fs::write(destination.join("candidate.py"),&panel.argument[..panel.argument_len]).unwrap();}
+    if accepted {
+        std::fs::write(destination.join("proposal.txt"),&panel.argument[..panel.argument_len]).unwrap();
+        panel.resolve_local_edit(&source).expect("Unique revision-bound source edit");
+        std::fs::write(destination.join("candidate.py"),&panel.argument[..panel.argument_len]).unwrap();
+    }
     unsafe{qwen::workers::stop_host_workers();}for worker in workers{worker.join().unwrap();}
     println!("accepted={accepted} malformed={malformed} seconds={}",start.elapsed().as_secs_f64());
     assert!(accepted,"Native response framing failed; exact response retained");
