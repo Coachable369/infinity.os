@@ -1737,6 +1737,8 @@ impl AiRuntime {
         let _ = self.intelligence.interrupt(id, owner, &mut executor);
         self.intelligence_summary = self.intelligence.inspect(id,owner).map(|plan|intelligence::PlanSummary{
             goal_id:id,state:plan.state,total:plan.task_count,
+            ready:plan.tasks.iter().flatten().filter(|task|task.state==intelligence::TaskState::Ready).count() as u8,
+            running:plan.tasks.iter().flatten().filter(|task|task.state==intelligence::TaskState::Running).count() as u8,
             completed:plan.tasks.iter().flatten().filter(|task|task.state==intelligence::TaskState::Succeeded).count() as u8,
             failed_task:plan.tasks.iter().flatten().find(|task|task.state==intelligence::TaskState::Failed).map(|task|task.id),
         });

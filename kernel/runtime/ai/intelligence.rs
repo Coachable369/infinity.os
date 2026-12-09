@@ -416,6 +416,8 @@ pub struct PlanSummary {
     pub goal_id: u64,
     pub state: PlanState,
     pub completed: u8,
+    pub ready: u8,
+    pub running: u8,
     pub total: u8,
     pub failed_task: Option<u16>,
 }
@@ -1412,6 +1414,8 @@ fn summary(plan: &Plan) -> PlanSummary {
     PlanSummary {
         goal_id: plan.goal.id,
         state: plan.state,
+        ready: plan.tasks.iter().flatten().filter(|task| task.state == TaskState::Ready).count() as u8,
+        running: plan.tasks.iter().flatten().filter(|task| task.state == TaskState::Running).count() as u8,
         completed: plan
             .tasks
             .iter()

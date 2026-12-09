@@ -738,10 +738,38 @@ fn completed_source_edit_fence() {
 }
 
 // ------------------------=
+// FUNC: ready_transition_progress
+// DESC: Requires observable progress when a queued source update acquires its executor, before any task has completed.
+// ------------------=
+fn ready_transition_progress() {
+    let owner=[7;16];
+    let registry=InstalledCapabilities;
+    let mut service=Service::new();
+    let limits=ExecutionLimits{maximum_tasks:8,maximum_parallel:2,maximum_replans:1,deadline:100};
+    let goal=service.propose_source_update(owner,RequestOrigin::Text,
+        b"Update the application. Implement a UI.",&registry,0,limits).unwrap();
+    service.begin(goal,owner,&registry).unwrap();
+    let mut executor=HarnessExecutor::new();
+    executor.pending=[Some((1,0));16];
+    let queued=service.poll(goal,owner,&registry,&mut executor,1).unwrap();
+    assert_eq!(service.inspect(goal,owner).unwrap().tasks[0].unwrap().state,TaskState::Ready);
+    executor.pending=[None;16];
+    let started=service.poll(goal,owner,&registry,&mut executor,2).unwrap();
+    assert_eq!(service.inspect(goal,owner).unwrap().tasks[0].unwrap().state,TaskState::Running);
+    assert_eq!(queued.completed,0);assert_eq!(started.completed,0);
+    assert_ne!(queued,started,"Executor admission must invalidate the cached Ready presentation");
+}
+
+// ------------------------=
 // FUNC: main
 // DESC: Verifies IntelligenceKit routing, discovery, DAG execution, recovery, persistence, ingress parity, and authorization.
 // ------------------=
 fn main() {
+    if std::env::args().any(|argument|argument=="--ready-transition") {
+        ready_transition_progress();
+        return;
+    }
+    ready_transition_progress();
     language_and_update_plans();
     software_receipts();
     software_runtime_failure_receipts();
