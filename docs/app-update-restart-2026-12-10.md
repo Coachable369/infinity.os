@@ -21,4 +21,11 @@ No inference, audio pipeline, driver, or installer policy changes are included. 
 
 ## ARM delivery
 
-Pending packaging of the accepted implementation.
+- Command: `./build-kit incremental --build-only --target aarch64`.
+- Result: passed; manifest `builds/manifests/20261210T223748735189Z-69932.json`.
+- Source commit: `6e29e50aa78eb43c1fd83cac450f81f077cdfadd` (pushed to mainline).
+- ISO: `/opt/codebase/infinity.os/builds/InfinityOS-aarch64.iso`.
+- Size: 30,300,063,744 bytes (28.219 GiB).
+- Written: December 10, 2026 at 4:49:58 PM America/Chicago (22:49:58 UTC).
+- Incremental ARM-only build; release tests and ISO checksums were skipped. Focused behavioral and installed-runtime checks above ran before packaging. The current user Studio edits were packaged but remain outside this commit.
+- The superseded ARM ISO was removed to provide packaging space; receipt `builds/validation/auto-restart-package-space.json`. No user VM or VM disk was modified. Building this ISO does not update the existing VM installation.
