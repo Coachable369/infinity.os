@@ -560,7 +560,7 @@ pub(super) fn generated(console: &mut ConsoleRuntime, path: &[u8], goal: Option<
         workflow_revision:crate::runtime::ai::with_ai_runtime(|ai|ai.software_execution(console.current_user.0)
             .filter(|execution|Some(execution.goal)==goal).map_or(0,|execution|execution.source_revision)) };
     unsafe {
-        if staged && !launch && panel.is_source_update() && (&*(&raw const JOB)).task.is_some() {
+        if staged && panel.is_source_update() && (&*(&raw const JOB)).task.is_some() {
             return validation::start(console, path, generated, metadata.current_version, &panel);
         }
         start_snapshot(console, path, &[b"/system/python", b"-c", workflow::VALIDATE_GENERATED_APPLICATION, path], Some(console.editor_document.bytes()),if staged{Some(&panel.argument[..panel.argument_len])}else{None})?;
@@ -1187,7 +1187,9 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
     memory_mut().monitor_limit(true,native_owner.0,u64::MAX);
     if let Some(h)=job.monitor.take(){crate::runtime::with_runtime(|r|{let _=r.task_manager.end(&mut r.execution,h);if let Some(c)=r.execution.get_mut(h){c.usage.memory_bytes=0;}});}
     if job.count>0 && &job.files[0].path[..job.files[0].path_len]==media::PLAYER{media::stop(job.owner.0);}
+    let retiring_context = job.task.as_ref().unwrap().context_id();
     let cleanup = job.task.take().unwrap().release(memory_mut()).is_ok();
+    validation::retired(retiring_context, cleanup);
     if let Some(path)=job.tool_export.take() {
         if authorized && cleanup && result==State::Exited(0) {
             let saved=export_allowed(console,path.as_bytes()) && job.filesystem.read(b"/tmp/figlet.txt").ok().is_some_and(|bytes|{

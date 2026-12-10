@@ -70,7 +70,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--kernel',type=Path,required=True);parser.add_argument('--name',required=True)
     parser.add_argument('--timeout',type=int,default=600);parser.add_argument('--switch-models',action='store_true');parser.add_argument('--resume-switches',action='store_true')
-    parser.add_argument('--followup-ui',action='store_true',help='Create a Python terminal app, update it via the widget, then explicitly launch and exercise the saved GUI revision')
+    parser.add_argument('--followup-ui',action='store_true',help='Create a Python terminal app, update it via the widget, then verify automatic restart and exercise the saved GUI revision')
     parser.add_argument('--resume-followup',action='store_true')
     parser.add_argument('--resume-launch',action='store_true',help='Reboot the stopped private disk and exercise its already generated updated GUI without regenerating source')
     parser.add_argument('--resume-runtime',action='store_true',help='Verify remaining saved-app pixels, lifetime and cleanup using retained arithmetic evidence')
@@ -165,11 +165,23 @@ def followup_ui(guest,timeout):
         1,True,timeout,directory/'01-create',python_live=True)
     parent=native.read(guest,'INFINITY_PYTHON_SNAPSHOT',10);assert parent[3]==1
     updated=workflow.request(guest,native,'Update the application. Implement a UI.',
-        1,False,timeout,directory/'02-update',created,intent_timeout=120,retained_terminal=parent)
+        1,True,timeout,directory/'02-update',created,intent_timeout=120,retained_terminal=parent)
     assert updated['source']==created['source'] and updated['version']>created['version']
     assert updated['editor_fingerprint']!=created['editor_fingerprint'], 'Update must change the requested app'
-    launched=workflow.catalog_launch(guest,native,updated,python_gui_verifier=workflow.calculator_cases,exact_source=True)
-    result=dict(created=created,updated=updated,explicit_launch=launched,passed=True)
+    assert updated['context'] and updated['context'] != created['context']
+    workflow.wait_native_ui(guest,native,updated['context'])
+    launched=dict(automatic=True,context=updated['context'],hooks=workflow.calculator_cases(guest,native))
+    assert native.features(guest)[16] == updated['editor_fingerprint']
+    guest.key('ctrl','c')
+    deadline=time.monotonic()+30
+    while True:
+        stopped=native.read(guest,'INFINITY_PYTHON_SNAPSHOT',10)
+        if stopped[3]==3:break
+        assert time.monotonic()<deadline,list(stopped)
+        time.sleep(.1)
+    assert stopped[7]==stopped[8] and native.interaction_state(guest)['instance']==0
+    result=dict(created=created,updated=updated,automatic_restart=launched,
+        closed_snapshot=list(stopped),passed=True)
     (directory/'result.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
 

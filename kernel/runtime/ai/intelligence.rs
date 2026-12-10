@@ -491,7 +491,7 @@ impl Service {
 
     // ------------------------=
     // FUNC: propose_source_update
-    // DESC: Plans an already interpreted current-source update using the exact user objective without granting launch authority.
+    // DESC: Plans an already interpreted current-source update using the exact user objective, including validated application restart.
     // ------------------=
     pub fn propose_source_update<R: CapabilityRegistry>(&mut self,owner:[u8;16],origin:RequestOrigin,
         objective:&[u8],registry:&R,now:u64,limits:ExecutionLimits)->Result<u64,ServiceError> {
@@ -516,7 +516,7 @@ impl Service {
         let goal_id = self.next_goal_id;
         self.next_goal_id = self.next_goal_id.saturating_add(1).max(1);
         let software = source_update || crate::ui::app_assistant::editor_compile_intent::software_workflow(objective);
-        let launch = !source_update && software && crate::ui::app_assistant::editor_compile_intent::requests_launch(objective);
+        let launch = source_update || (software && crate::ui::app_assistant::editor_compile_intent::requests_launch(objective));
         let interaction = !source_update && software && crate::ui::app_assistant::editor_compile_intent::requests_opponent(objective);
         let goal = Goal {
             id: goal_id,

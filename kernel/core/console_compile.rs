@@ -18,6 +18,7 @@ struct Lease {
     name:[u8;28],
     source_length:usize,
     launch:bool,
+    replacement:Option<u64>,
     compile_output_reported:bool,
     interaction_objective:[u8;512],
     interaction_length:usize,
@@ -270,14 +271,16 @@ pub(super) fn publish_verified_repair(console:&mut ConsoleRuntime,panel:&mut ass
 pub(super) fn save_generated_and_build(console:&mut ConsoleRuntime,launch_result:bool,staged:bool)->Result<(),StartError> {unsafe {
     if (&*(&raw const LEASE)).is_some() {return Err(StartError::Busy);}
     let request_panel=assistant::read(2);
-    let request=&request_panel.request[..request_panel.request_len];
     let software_goal=request_panel.workflow_goal;
-    if APP_ACTIVE && launch_result && !assistant::editor_compile_intent::may_relaunch(request,
-        &console.editor_document_path[..console.editor_document_path_length],
-        &(&*(&raw const APP_SOURCE_PATH))[..APP_SOURCE_PATH_LENGTH],
-        (&*(&raw const APP)).as_ref().is_some_and(|(owner,_)|*owner==SecurityIdentity(console.current_session.0))) {
-        return Err(StartError::Busy);
-    }
+    let replacement = if APP_ACTIVE && launch_result {
+        if !request_panel.is_source_update()
+            || console.editor_document_path[..console.editor_document_path_length]
+                != (&*(&raw const APP_SOURCE_PATH))[..APP_SOURCE_PATH_LENGTH]
+            || !(&*(&raw const APP)).as_ref().is_some_and(|(owner,_)|*owner==SecurityIdentity(console.current_session.0)) {
+            return Err(StartError::Busy);
+        }
+        Some(crate::runtime::ai::application_host::context().ok_or(StartError::Busy)?.instance)
+    } else { None };
     let (path,length)=if staged{let n=console.editor_document_path_length;let mut p=[0u8;95];if n==0||n>p.len(){return Err(StartError::SaveFailed);}p[..n].copy_from_slice(&console.editor_document_path[..n]);(p,n)}else{save_generated_source(console)?};
     {
         let snapshot:&ConsoleRuntime=console;
@@ -287,6 +290,7 @@ pub(super) fn save_generated_and_build(console:&mut ConsoleRuntime,launch_result
     open_build_transcript(console,&path[..length],28);
     if let Some(lease)=(&mut *(&raw mut LEASE)).as_mut() {
         lease.launch=launch_result && request_panel.permits_generated_launch();
+        lease.replacement=replacement;
         let panel=assistant::read(2);
         let request=&panel.request[..panel.request_len];
         lease.generated=true;lease.staged=staged;
@@ -351,7 +355,7 @@ unsafe fn start_source(console:&ConsoleRuntime,source:&[u8],source_path:&[u8],re
     let source_length=source_path.len().min(95);
     COMPILE_RECOVERY=None;
     REPLY_TARGET=reply;LEASE=Some(Lease { owner,capability,name,source_length,
-        launch:false,compile_output_reported:false,interaction_objective:[0;512],interaction_length:0,
+        launch:false,replacement:None,compile_output_reported:false,interaction_objective:[0;512],interaction_length:0,
         generated:false,staged:false,document_revision:console.assistant_revision(),request:[0;1024],request_length:0,software_goal:None,
         source_path:{let mut path=[0;95];let length=source_path.len().min(path.len());path[..length].copy_from_slice(&source_path[..length]);path},
         source_path_length:source_path.len().min(95),source_fingerprint:assistant::fingerprint(source,0,None) });
@@ -804,9 +808,10 @@ unsafe fn poll_lease(console:&mut ConsoleRuntime) {unsafe {
     let recovery=core::ptr::addr_of_mut!(COMPILE_RECOVERY).replace(None);
     crate::runtime::with_runtime(|r|{let _=r.capabilities.retire_leaf(lease.capability,lease.owner);});
     if launch_length>0 {
-        if APP_ACTIVE && assistant::editor_compile_intent::may_relaunch(&lease.request[..lease.request_length],
-            &lease.source_path[..lease.source_path_length],&(&*(&raw const APP_SOURCE_PATH))[..APP_SOURCE_PATH_LENGTH],
-            (&*(&raw const APP)).as_ref().is_some_and(|(owner,_)|*owner==lease.owner)) {
+        if APP_ACTIVE && lease.replacement.is_some_and(|instance|
+            crate::runtime::ai::application_host::context().is_some_and(|current|current.instance==instance))
+            && lease.source_path[..lease.source_path_length] == (&*(&raw const APP_SOURCE_PATH))[..APP_SOURCE_PATH_LENGTH]
+            && (&*(&raw const APP)).as_ref().is_some_and(|(owner,_)|*owner==lease.owner) {
             APP_CANCEL=true;poll_app(console);
         }
         let previous_context=crate::runtime::ai::application_host::context().map(|context|context.instance);

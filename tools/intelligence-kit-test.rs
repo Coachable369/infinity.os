@@ -769,6 +769,9 @@ fn main() {
         ready_transition_progress();
         return;
     }
+    if std::env::args().any(|argument|argument=="--update-restart") {
+        ready_transition_progress(); language_and_update_plans(); return;
+    }
     ready_transition_progress();
     language_and_update_plans();
     software_receipts();
@@ -1010,9 +1013,9 @@ fn language_and_update_plans() {
     for voice in [false,true] {
         for (request,launch) in [
             (b"Create Hello world in Python".as_slice(),true),
-            (b"update the calculator app and add numeric buttons and traditional mathematic calculator operators",false),
-            (b"Update the calculator app. Add simple algebra.",false),
-            (b"Update it. Add keyboard shortcuts.",false),
+            (b"update the calculator app and add numeric buttons and traditional mathematic calculator operators",true),
+            (b"Update the calculator app. Add simple algebra.",true),
+            (b"Update it. Add keyboard shortcuts.",true),
             (b"Update current file. Add a reset action and relaunch.",true),
             (b"update the calendar app and add weekly navigation and launch",true),
         ] {

@@ -955,7 +955,7 @@ fn python_and_existing_source_workflows() {
         (b"improve this app with keyboard shortcuts",b"this",false),
     ] {
         let update=intent::update(request).unwrap();assert_eq!(update.target,target);assert_eq!(update.launch,launch);
-        assert!(intent::source_request(request));assert!(intent::software_workflow(request));assert_eq!(intent::requests_launch(request),launch);
+        assert!(intent::source_request(request));assert!(intent::software_workflow(request));assert!(intent::requests_launch(request));
         let mut panel=ai::Panel::new();let source=b"print(1)\n";
         assert!(panel.queue_user_update(request,41,source,intent::SourceLanguage::Python,19));
         assert!(!panel.source_binding_matches([3;16],7));
@@ -989,7 +989,7 @@ fn python_and_existing_source_workflows() {
     assert!(!intent::may_relaunch(request,path,path,false));
     assert!(!intent::may_relaunch(request,path,b"/home/default/documents/calendar-01.c",true));
     assert!(!intent::may_relaunch(request,b"",b"",true));
-    assert!(!intent::may_relaunch(b"update the calculator app and add buttons",path,path,true));
+    assert!(intent::may_relaunch(b"update the calculator app and add buttons",path,path,true));
     assert!(!intent::may_relaunch(b"create a calculator app",path,path,true));
 }
 
@@ -1051,7 +1051,7 @@ fn calculator_follow_up_preserves_current_source() {
         assert!(panel.source_binding_matches(object, version));
         assert!(!panel.source_binding_matches(object, version + 1));
         assert!(!panel.source_binding_matches([0x32; 16], version));
-        assert!(!panel.permits_generated_launch());
+        assert!(panel.permits_generated_launch());
         assert_eq!(ai::generation_budget(2, request), ai::GenerationBudget::ApplicationSource);
         assert_eq!(document.bytes(), source);
         assert!(document.is_saved());
@@ -1087,7 +1087,7 @@ fn calculator_follow_up_preserves_current_source() {
         assert_eq!(document.bytes(), expected);
         assert!(document.saved_source_matches(source));
         assert_eq!(panel.source_save_target(), Some(SourceSaveTarget::Bound(object, version)));
-        assert!(!panel.permits_generated_launch());
+        assert!(panel.permits_generated_launch());
         assert!(!panel.apply_existing_source(&mut document, revision, None));
         assert!(document.undo());
         assert_eq!(document.bytes(), source);
@@ -1118,7 +1118,7 @@ fn contextual_source_update_transactions() {
     assert_eq!(panel.generation_budget(1),ai::GenerationBudget::Conversation);
     assert_eq!(panel.source_save_target(),Some(SourceSaveTarget::Bound(binding.0,binding.1)));
     let mut unbound=panel;unbound.source_binding=None;assert_eq!(unbound.source_save_target(),None);
-    assert!(!panel.permits_generated_launch());
+    assert!(panel.permits_generated_launch());
     let mut prompt=[0;16384];assert!(panel.update_prompt(original,&mut prompt).is_some());
     assert!(panel.generation_prompt(true,original,&mut prompt).is_some());
 
@@ -1155,7 +1155,7 @@ fn contextual_source_update_transactions() {
     assert!(repair.accept_for_owner(2,&framed,true));repair.generation=S::Complete;
     assert!(repair.apply_existing_source(&mut document,revision,None));assert_eq!(document.bytes(),expected);
     assert_eq!(repair.source_save_target(),Some(SourceSaveTarget::Bound(binding.0,binding.1)));
-    assert!(!repair.permits_generated_launch());assert!(document.undo());assert_eq!(document.bytes(),original);
+    assert!(repair.permits_generated_launch());assert!(document.undo());assert_eq!(document.bytes(),original);
 
     let mut runtime_repair=panel;
     assert!(runtime_repair.queue_runtime_repair(request,revision,revision,b"ValueError: observed synthetic failure"));
@@ -1224,7 +1224,7 @@ fn contextual_source_update_admission() {
     rejected.request[..3].copy_from_slice(b"why");rejected.request_len=3;assert!(!rejected.is_source_update());
     let mut launch=ai::Panel::new();
     assert!(launch.queue_contextual_update(b"Update the calculator app and add sine and launch",5,source,L::Python,2,binding));
-    assert!(!launch.permits_generated_launch());
+    assert!(launch.permits_generated_launch());
 }
 
 // ------------------------=
@@ -1710,7 +1710,7 @@ fn application_creation() {
         let update=ai::editor_compile_intent::update(request).unwrap();
         assert_eq!(update.target,b"calculator");assert_eq!(update.launch,launch);
         assert!(ai::editor_compile_intent::source_request(request));
-        assert_eq!(ai::editor_compile_intent::requests_launch(request),launch);
+        assert!(ai::editor_compile_intent::requests_launch(request));
     }
     for (output, expected) in [
         (b"REPLACE_COMPILE\nint main(void){return 0;}\nEND_ACTION".as_slice(), Some(52)),

@@ -102,17 +102,17 @@ pub fn software_workflow(input: &[u8]) -> bool { create_application(input) || up
 
 // ------------------------=
 // FUNC: requests_launch
-// DESC: Preserves creation launch behavior while requiring explicit run authority for an existing-source update.
+// DESC: Launches newly created applications and validated user-requested updates.
 // ------------------=
-pub fn requests_launch(input: &[u8]) -> bool { create_application(input) || update(input).is_some_and(|intent|intent.launch) }
+pub fn requests_launch(input: &[u8]) -> bool { create_application(input) || update(input).is_some() }
 
 // ------------------------=
 // FUNC: may_relaunch
-// DESC: Grants replacement only for an explicitly launched update of the exact same source owned by the current session.
+// DESC: Grants replacement only for a user-requested update of the exact same source owned by the current session.
 // ------------------=
 pub fn may_relaunch(request: &[u8], requested_path: &[u8], running_path: &[u8], same_owner: bool) -> bool {
     same_owner && !requested_path.is_empty() && requested_path==running_path
-        && update(request).is_some_and(|intent|intent.launch)
+        && update(request).is_some()
 }
 
 // ------------------------=

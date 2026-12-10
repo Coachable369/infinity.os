@@ -836,7 +836,10 @@ fn main() {
     if std::env::args().any(|arg|arg=="--image-intent-contract"){image_intent_tests::contract();return;}
     if std::env::args().any(|arg|arg=="--image-intent-native"){app_native();return;}
     if std::env::args().any(|arg| arg == "--source-intent-contract") {
-        source_intent_tests::contract();
+        // Host debug frames include several bounded model runtimes; use a dedicated
+        // test stack rather than relying on the platform main-thread stack limit.
+        std::thread::Builder::new().stack_size(64 * 1024 * 1024)
+            .spawn(source_intent_tests::contract).unwrap().join().unwrap();
         return;
     }
     if std::env::args().any(|arg| arg == "--source-intent-native") {

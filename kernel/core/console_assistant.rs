@@ -110,7 +110,7 @@ impl ConsoleRuntime {
             update.context.language, update.goal, (update.context.object, update.context.version));
         if queued {
             self.open_text_editor();self.ai_chat_focus=0;panel.expanded=true;panel.focused=false;
-            panel.reply(b"Updating the app open in the editor using your request and its current source. I will save and validate the changes.");
+            panel.reply(b"Updating the app open in the editor using your request and its current source. I will validate and save the changes, then restart the app.");
         } else {
             panel.reject_contextual_update(request, revision);
             panel.reply(b"The source could not accept this update in its current state. Your existing work was preserved.");

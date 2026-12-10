@@ -179,9 +179,12 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                 row["validator"] = list(harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20))
             if retained_terminal:
                 parent = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)
-                assert parent[3] == 1 and parent[7] == retained_terminal[7], parent
+                validator = harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20)
+                # The original process must remain alive until the new source is validated and committed.
+                if not launch or validator[2] <= validation_before or validator[3] != 2:
+                    assert parent[3] == 1 and parent[7] == retained_terminal[7], parent
                 row["terminal_parent"] = list(parent)
-                row["validator"] = list(harness.read(guest, "INFINITY_PYTHON_VALIDATION_SNAPSHOT", 20))
+                row["validator"] = list(validator)
             if intent_before is not None:
                 row["intent"] = intent_activity(guest, harness)
             log.write(json.dumps(row) + "\n")
@@ -252,6 +255,9 @@ def request(guest, harness, text, language, launch, timeout, directory, prior_so
                             assert native[12] == prior_source["version"] and native[13] == receipt["version"], native
                             assert native[4] != native[14] and native[14] > 0, native
                             assert native[16] == editor[16], native
+                            if launch:
+                                running = harness.read(guest, "INFINITY_PYTHON_SNAPSHOT", 10)
+                                assert running[3] == 1 and receipt["context"] != prior_source["context"], running
                         elif retained_python:
                             assert concurrent_arithmetic is not None, "No arithmetic event was delivered during the source update"
                             live_python(guest, harness, retained_python)

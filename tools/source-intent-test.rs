@@ -51,8 +51,8 @@ fn receipt(ai:&mut AiRuntime,current:Context,input:&[u8])->AdmittedUpdate {
     assert_eq!(plan.goal.owner,current.owner);
     assert_eq!(plan.goal.objective.as_bytes(),input);
     assert!(plan.tasks.iter().flatten().any(|task|task.capability==CapabilityId::DevKit));
-    assert!(!plan.tasks.iter().flatten().any(|task|matches!(task.capability,
-        CapabilityId::UiServices|CapabilityId::ApplicationInteraction)));
+    assert!(plan.tasks.iter().flatten().any(|task|task.capability==CapabilityId::UiServices));
+    assert!(!plan.tasks.iter().flatten().any(|task|task.capability==CapabilityId::ApplicationInteraction));
     assert!(ai.take_source_update().is_none());
     assert_eq!(ai.take_control(current.owner,true),None);
     update
@@ -224,6 +224,18 @@ fn completed_app_followup() {
     ai.acceptance_image_intent(b"code",true);
     let update=receipt(&mut ai,current,request);
     assert_ne!(update.goal,goal);
+    use runtime::ai::intelligence::{PlanState, software::Event};
+    ai.finish_control(Command::SourceUpdateCurrent,true);
+    assert!(ai.record_software_event(update.goal,current.owner,
+        Event::SourceSaved{object:current.object,revision:current.version as u64+1}));
+    assert!(ai.record_software_event(update.goal,current.owner,Event::Compiled{artifact:current.object}));
+    for _ in 0..4 {ai.poll_qwen();}
+    assert_eq!(ai.intelligence_plan(update.goal,current.owner).unwrap().state,PlanState::Executing);
+    assert!(!ai.record_software_event(goal,current.owner,Event::Launched{context:6}));
+    assert!(!ai.record_software_event(update.goal,[0xff;16],Event::Launched{context:6}));
+    assert!(ai.record_software_event(update.goal,current.owner,Event::Launched{context:6}));
+    for _ in 0..4 {ai.poll_qwen();}
+    assert_eq!(ai.intelligence_plan(update.goal,current.owner).unwrap().state,PlanState::Completed);
 }
 
 // ------------------------=
@@ -468,8 +480,8 @@ pub fn native(ai:&mut AiRuntime){
             assert_eq!(Some(update.goal),ai.software_execution_id());
             let plan=ai.intelligence_plan(update.goal,current.owner).unwrap();
             assert_eq!(plan.goal.objective.as_bytes(),*request);
-            assert!(!plan.tasks.iter().flatten().any(|task|matches!(task.capability,
-                CapabilityId::UiServices|CapabilityId::ApplicationInteraction)));
+            assert!(plan.tasks.iter().flatten().any(|task|task.capability==CapabilityId::UiServices));
+            assert!(!plan.tasks.iter().flatten().any(|task|task.capability==CapabilityId::ApplicationInteraction));
         }
         assert!(ai.take_source_update().is_none());
         println!("PASS semantic model case {index}: action={command:?}; elapsed_ms={}; prefill={}",

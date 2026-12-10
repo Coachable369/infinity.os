@@ -497,7 +497,7 @@ impl Panel {
     // DESC: Keeps validation-only runtime repairs from replaying possibly consequential application operations.
     // ------------------=
     pub fn permits_generated_launch(&self) -> bool {
-        !self.contextual_update && !self.runtime_repair && editor_compile_intent::requests_launch(&self.request[..self.request_len])
+        !self.runtime_repair && (self.is_source_update() || editor_compile_intent::requests_launch(&self.request[..self.request_len]))
     }
     // ------------------------=
     // FUNC: queue_user_repair

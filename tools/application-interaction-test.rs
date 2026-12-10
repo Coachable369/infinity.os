@@ -112,8 +112,8 @@ fn existing_source_updates() {
         let intent=update(request).unwrap();
         assert_eq!(intent.target,target);assert_eq!(intent.launch,launch);
         assert!(source_request(request));assert!(software_workflow(request));
-        assert_eq!(requests_launch(request),launch);
-        assert_eq!(may_relaunch(request,b"/owned/app.c",b"/owned/app.c",true),launch);
+        assert!(requests_launch(request));
+        assert!(may_relaunch(request,b"/owned/app.c",b"/owned/app.c",true));
         assert!(!may_relaunch(request,b"/owned/app.c",b"/other/app.c",true));
         assert!(!may_relaunch(request,b"/owned/app.c",b"/owned/app.c",false));
     }
