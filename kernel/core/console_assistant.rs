@@ -811,7 +811,12 @@ impl ConsoleRuntime {
                     #[cfg(not(feature="native-python"))]
                     {false}
                 }else{compiler_commands::save_generated_and_build(self,launch,true).is_ok()};
-                if result {panel.reply(b"Validating generated source before updating the editor.");}
+                if result {
+                    if panel.is_source_update() && panel.effective_language()==assistant::editor_compile_intent::SourceLanguage::Python {
+                        compiler_commands::generation_progress(self,compiler_commands::VoiceStep::Validating);
+                    }
+                    panel.reply(b"Validating generated source before updating the editor.");
+                }
                 else {panel.generation=assistant::GenerationStatus::Failed;panel.reply(b"The repair could not start validation. The editor is unchanged.");}
             }
             if panel.generation==assistant::GenerationStatus::Failed{if let Some(goal)=panel.workflow_goal{crate::runtime::ai::with_ai_runtime(|ai|ai.record_software_event(goal,self.current_user.0,crate::runtime::ai::intelligence::software::Event::Failed{code:2}));}}

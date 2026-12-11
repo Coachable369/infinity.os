@@ -9,6 +9,18 @@ use workflow_progress::{Progress, Step};
 // ------------------=
 fn main() {
     let mut progress = Progress::new();
+    for goal in [101,102] {
+        let request=b"Improve this app";
+        assert!(progress.begin_update_for(goal,request));
+        assert!(progress.retain_generation(Some(goal),request,true,true));
+        assert_eq!(progress.next(),Some(Step::Updating));
+        assert!(progress.submitted_request(Step::Updating,goal));
+        assert!(progress.observe_output(Some(goal),Some(true)));
+        assert!(progress.schedule(Step::Validating));
+        assert!(progress.schedule(Step::Running));
+        assert!(!progress.schedule(Step::Running));
+        assert!(progress.retain_generation(Some(goal),request,true,false));
+    }
     progress.begin();
     assert!(!progress.schedule(Step::CompileStarted));
     assert!(progress.schedule(Step::Linking));

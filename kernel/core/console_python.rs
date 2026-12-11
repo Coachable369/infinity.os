@@ -647,8 +647,12 @@ fn validation_failed(console: &ConsoleRuntime, panel: &mut crate::ui::app_assist
         && panel.queue_compiler_repair(&request[..panel.request_len], generated.revision,
             console.assistant_revision(), errors);
     if repairing {
+        super::compiler_commands::generation_progress(console,super::compiler_commands::VoiceStep::Repairing);
         panel.reply(b"Python source validation found syntax, dependency, or incomplete-implementation issues. Repairing this unchanged saved source using its diagnostics (maximum two attempts). Nothing has launched.");
     } else {
+        super::compiler_commands::generation_progress(console, if matches!(result,State::Cancelled) {
+            super::compiler_commands::VoiceStep::Cancelled
+        } else {super::compiler_commands::VoiceStep::Failed});
         generated_event(generated, Event::Failed { code: 2 });
         panel.generation = if matches!(result, State::Cancelled) { assistant::GenerationStatus::Cancelled }
             else { assistant::GenerationStatus::Failed };
@@ -1118,6 +1122,9 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
             if let Some(context)=job.application{
                 generated_event(generated,Event::Launched{context:context.instance});
                 generated.launched=true;job.generated=Some(generated);
+                if crate::ui::app_assistant::read(2).workflow_goal == generated.goal {
+                    super::compiler_commands::generation_progress(console,super::compiler_commands::VoiceStep::Running);
+                }
                 let mut panel=crate::ui::app_assistant::read(2);
                 panel.reply(b"Python application is running in its native process. Its source can now be edited or closed independently.");crate::ui::app_assistant::write(2,panel);
                 changed=true;

@@ -22,6 +22,8 @@ pub enum Step {
     Repairing = 16,
     SourceStreaming = 17,
     ContextPreparing = 18,
+    Updating = 19,
+    Validating = 20,
 }
 
 impl Step {
@@ -31,6 +33,8 @@ impl Step {
     // ------------------=
     pub const fn phrase(self) -> &'static [u8] {
         match self {
+            Self::Updating => b"I am updating the app using its current source.",
+            Self::Validating => b"The revised source is ready. I am validating it now.",
             Self::CompileStarted => b"Compilation started.",
             Self::Linking => b"Source compiled. Linking the application.",
             Self::ExecutableReady => b"Compilation completed. The executable is ready.",
@@ -41,15 +45,15 @@ impl Step {
             Self::LaunchFailed => b"The application could not be launched.",
             Self::Planning => b"Planning the application workflow.",
             Self::PlanReady => b"The application plan is ready.",
-            Self::Generating => b"The local coding task has started. Source will appear in the text editor.",
+            Self::Generating => b"The coding model has started working on the source.",
             Self::SourceReady => b"Source generation completed.",
             Self::Saved => b"The source file is saved.",
             Self::InteractionReady => b"Application controls are connected. I am ready to interact.",
             Self::GenerationFailed => b"Application generation failed. Your editor content is preserved.",
             Self::GenerationCancelled => b"Application generation cancelled.",
             Self::Repairing => b"The compiler found issues. Repairing the source using its diagnostics.",
-            Self::SourceStreaming => b"Code is arriving in the editor. I am continuing the implementation.",
-            Self::ContextPreparing => b"The local model is preparing the coding context. Source will appear as generation begins.",
+            Self::SourceStreaming => b"I am writing the code.",
+            Self::ContextPreparing => b"The coding model is processing the request and its context.",
         }
     }
 
@@ -78,7 +82,7 @@ struct GenerationLease {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Progress {
-    pending: [Step; 19],
+    pending: [Step; 21],
     head: usize,
     length: usize,
     scheduled: u32,
@@ -98,7 +102,7 @@ impl Progress {
     // DESC: Creates an empty milestone sequence with no retained workflow state.
     // ------------------=
     pub const fn new() -> Self {
-        Self { pending: [Step::CompileStarted; 19], head: 0, length: 0,
+        Self { pending: [Step::CompileStarted; 21], head: 0, length: 0,
             scheduled: 0, announced: 0, cycle: 0, in_flight: None, output_request: None,
             terminated: false, generation_started_ns: None, prefill_tokens: None,
             generation_lease: None }
@@ -127,10 +131,27 @@ impl Progress {
     // DESC: Binds narration to the already assigned goal and exact bounded request, not a later ambient editor turn.
     // ------------------=
     pub fn begin_generation_for(&mut self, goal:u64, request:&[u8]) -> bool {
+        self.begin_for(goal, request, Step::Planning)
+    }
+
+    // ------------------------=
+    // FUNC: begin_update_for
+    // DESC: Starts one update announcement tied to the exact revision request.
+    // ------------------=
+    pub fn begin_update_for(&mut self, goal:u64, request:&[u8]) -> bool {
+        self.begin_for(goal, request, Step::Updating)
+    }
+
+    // ------------------------=
+    // FUNC: begin_for
+    // DESC: Binds the first announcement to this workflow and its request.
+    // ------------------=
+    fn begin_for(&mut self, goal:u64, request:&[u8], first:Step) -> bool {
         if request.is_empty() || request.len()>1024 {return false;}
         let mut lease=GenerationLease {goal,request:[0;1024],length:request.len()};
         lease.request[..request.len()].copy_from_slice(request);
-        self.begin_generation();
+        *self = Self::new();
+        let _ = self.schedule(first);
         self.generation_lease=Some(lease);
         true
     }
@@ -191,8 +212,8 @@ impl Progress {
     // DESC: Identifies a live generation workflow whose compilation should retain earlier narration.
     // ------------------=
     pub const fn generating(&self) -> bool {
-        !self.terminated && self.cycle & (Step::Planning.bit() | Step::Repairing.bit()) != 0
-            && self.cycle & Step::CompileStarted.bit() == 0
+        !self.terminated && self.cycle & (Step::Planning.bit() | Step::Updating.bit() | Step::Repairing.bit()) != 0
+            && self.cycle & (Step::CompileStarted.bit() | Step::Validating.bit()) == 0
     }
 
     // ------------------------=
@@ -226,7 +247,7 @@ impl Progress {
     // DESC: Removes only an unspoken obsolete checkpoint while preserving ordered work, in-flight speech and once-per-attempt history.
     // ------------------=
     fn discard_pending(&mut self, step:Step) -> bool {
-        let mut pending=[Step::CompileStarted;19];
+        let mut pending=[Step::CompileStarted;21];
         let mut length=0;
         for index in 0..self.length {
             let current=self.pending[(self.head+index)%self.pending.len()];
@@ -262,18 +283,18 @@ impl Progress {
     // ------------------=
     pub fn schedule(&mut self, step: Step) -> bool {
         if self.terminated { return false; }
-        if matches!(step,Step::SourceStreaming|Step::SourceReady|Step::CompileStarted) {
+        if matches!(step,Step::SourceStreaming|Step::SourceReady|Step::CompileStarted|Step::Validating) {
             self.discard_pending(Step::ContextPreparing);
         }
         if step == Step::Repairing {
-            if self.cycle & Step::CompileStarted.bit() == 0 { return false; }
+            if self.cycle & (Step::CompileStarted.bit() | Step::Validating.bit()) == 0 { return false; }
             self.head = 0;
             self.length = 0;
             self.generation_started_ns = None;
             self.prefill_tokens = None;
             self.cycle &= !(Step::Generating.bit() | Step::SourceStreaming.bit() | Step::ContextPreparing.bit()
                 | Step::SourceReady.bit() | Step::Saved.bit() | Step::CompileStarted.bit()
-                | Step::Linking.bit() | Step::Repairing.bit());
+                | Step::Linking.bit() | Step::Validating.bit() | Step::Repairing.bit());
         }
         if self.cycle & step.bit() != 0 { return false; }
         if step.terminal_failure() {

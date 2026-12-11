@@ -452,11 +452,13 @@ pub(super) fn generation_progress(console:&ConsoleRuntime,step:VoiceStep) {
         let request=&panel.request[..panel.request_len.min(panel.request.len())];
         if step==VoiceStep::Planning {
             let Some(goal)=panel.workflow_goal else{return;};
-            if !assistant::editor_compile_intent::create_application(request)
+            if !(panel.is_source_update() || assistant::editor_compile_intent::create_application(request))
                 || !crate::runtime::ai::with_ai_runtime(|ai|ai.generation_workflow_current(Some(goal))) {return;}
             if let Some(request)=progress.output_request() {let _=crate::runtime::ai::voice_output::stop_request(VOICE_OWNER,request);}
             VOICE_OWNER=owner;
-            if !progress.begin_generation_for(goal,request) {return;}
+            let started = if panel.is_source_update() {progress.begin_update_for(goal,request)}
+                else {progress.begin_generation_for(goal,request)};
+            if !started {return;}
         }else if VOICE_OWNER==owner && progress.generation_matches(panel.workflow_goal,request) {
             let scheduled=if matches!(step,VoiceStep::GenerationFailed|VoiceStep::GenerationCancelled) {
                 progress.generation_terminal(panel.workflow_goal,request,
@@ -498,7 +500,7 @@ unsafe fn poll_voice_progress(console:&ConsoleRuntime) {
     let progress=&mut *(&raw mut VOICE_PROGRESS);
     let panel=assistant::read(2);
     let request=&panel.request[..panel.request_len.min(panel.request.len())];
-    let creates=assistant::editor_compile_intent::create_application(request);
+    let narrates=panel.is_source_update() || assistant::editor_compile_intent::create_application(request);
     let (current,terminal_permitted,app_owner,inference)=crate::runtime::ai::with_ai_runtime(|ai|{
         let current=ai.generation_workflow_current(panel.workflow_goal);
         let terminal_permitted=current || panel.workflow_goal.is_some_and(|goal|
@@ -512,20 +514,21 @@ unsafe fn poll_voice_progress(console:&ConsoleRuntime) {
         assistant::GenerationStatus::Cancelled=>Some(VoiceStep::GenerationCancelled),
         _=>None,
     };
-    if creates && terminal.is_some_and(|step|progress.generation_terminal(panel.workflow_goal,request,current,step)) {
+    if narrates && terminal.is_some_and(|step|progress.generation_terminal(panel.workflow_goal,request,current,step)) {
         publish_voice_progress();
     }
     let output_request=progress.output_request();
     if !progress.retain_generation_terminal(panel.workflow_goal,request,terminal_permitted)
-        || !progress.retain_generation(panel.workflow_goal,request,creates,current
+        || !progress.retain_generation(panel.workflow_goal,request,narrates,current
         && matches!(panel.generation,assistant::GenerationStatus::Queued|assistant::GenerationStatus::Running|assistant::GenerationStatus::Complete)) {
         if let Some(request)=output_request {let _=crate::runtime::ai::voice_output::stop_request(owner,request);}
         publish_voice_progress();return;
     }
-    if progress.observes_generation(app_owner,panel.workflow_goal,request,creates,current)
+    if progress.observes_generation(app_owner,panel.workflow_goal,request,narrates,current)
         && panel.generation==assistant::GenerationStatus::Running && inference.is_some() {
         let now=crate::runtime::ai::qwen::workers::clock_ns();
-        let visible_bytes=panel.editor_draft(console.assistant_revision()).map_or(panel.stream.delivered,|draft|draft.len());
+        let visible_bytes=if panel.is_source_update() {panel.argument_len}
+            else {panel.editor_draft(console.assistant_revision()).map_or(panel.stream.delivered,|draft|draft.len())};
         let prefill_changed=inference.is_some_and(|inference|progress.prefill_progress(
             inference.processed_tokens,inference.prompt_tokens,inference.generated_tokens,visible_bytes,now));
         let source_changed=progress.source_progress(visible_bytes,now);
