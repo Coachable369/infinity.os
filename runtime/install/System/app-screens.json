@@ -18066,396 +18066,324 @@
       ]
     },
     {
-      "id" : "media",
-      "screens" : [
+      "id": "media",
+      "screens": [
         {
-          "elements" : [
+          "elements": [
             {
-              "anchors" : [
+              "anchors": [
                 "left",
                 "right",
                 "top"
               ],
-              "children" : [
+              "children": [
                 {
-                  "anchors" : [
+                  "anchors": [
                     "left",
                     "top"
                   ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 32,
-                    "width" : 56,
-                    "x" : 8,
-                    "y" : 2
+                  "children": [],
+                  "fontSize": 16,
+                  "frame": {
+                    "height": 32,
+                    "width": 56,
+                    "x": 8,
+                    "y": 2
                   },
-                  "hidden" : false,
-                  "id" : "menu.file",
-                  "kind" : "button",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "",
-                  "title" : "File"
+                  "hidden": false,
+                  "id": "menu.file",
+                  "kind": "button",
+                  "locked": false,
+                  "material": 0,
+                  "text": "",
+                  "title": "File"
                 },
                 {
-                  "anchors" : [
+                  "anchors": [
                     "left",
                     "top"
                   ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 32,
-                    "width" : 104,
-                    "x" : 68,
-                    "y" : 2
+                  "children": [],
+                  "fontSize": 16,
+                  "frame": {
+                    "height": 32,
+                    "width": 104,
+                    "x": 68,
+                    "y": 2
                   },
-                  "hidden" : false,
-                  "id" : "menu.playback",
-                  "kind" : "button",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "",
-                  "title" : "Playback"
+                  "hidden": false,
+                  "id": "menu.playback",
+                  "kind": "button",
+                  "locked": false,
+                  "material": 0,
+                  "text": "",
+                  "title": "Playback"
                 },
                 {
-                  "anchors" : [
+                  "anchors": [
                     "right",
                     "top"
                   ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 32,
-                    "width" : 64,
-                    "x" : 568,
-                    "y" : 2
+                  "children": [],
+                  "fontSize": 16,
+                  "frame": {
+                    "height": 32,
+                    "width": 384,
+                    "x": 568,
+                    "y": 2
                   },
-                  "hidden" : false,
-                  "id" : "menu.help",
-                  "kind" : "button",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "",
-                  "title" : "Help"
+                  "hidden": false,
+                  "id": "menu.help",
+                  "kind": "button",
+                  "locked": false,
+                  "material": 0,
+                  "text": "",
+                  "title": "Help"
                 }
               ],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 36,
-                "width" : 640,
-                "x" : 0,
-                "y" : 0
+              "fontSize": 16,
+              "frame": {
+                "height": 36,
+                "width": 960,
+                "x": 0,
+                "y": 0
               },
-              "hidden" : false,
-              "id" : "menu",
-              "kind" : "panel",
-              "locked" : true,
-              "material" : 0,
-              "text" : "",
-              "title" : "Menu"
+              "hidden": false,
+              "id": "menu",
+              "kind": "panel",
+              "locked": true,
+              "material": 0,
+              "text": "",
+              "title": "Menu"
             },
             {
-              "anchors" : [
+              "anchors": [
                 "left",
                 "right",
                 "top"
               ],
-              "children" : [
+              "children": [
                 {
-                  "anchors" : [
+                  "anchors": [
                     "left",
                     "top"
                   ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 40,
-                    "width" : 120,
-                    "x" : 12,
-                    "y" : 4
+                  "children": [],
+                  "fontSize": 16,
+                  "frame": {
+                    "height": 40,
+                    "width": 120,
+                    "x": 12,
+                    "y": 4
                   },
-                  "hidden" : false,
-                  "id" : "search.label",
-                  "kind" : "label",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "",
-                  "title" : "Label"
+                  "hidden": false,
+                  "id": "search.label",
+                  "kind": "label",
+                  "locked": false,
+                  "material": 0,
+                  "text": "",
+                  "title": "Label"
                 },
                 {
-                  "anchors" : [
+                  "anchors": [
                     "left",
                     "right",
                     "top"
                   ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 40,
-                    "width" : 484,
-                    "x" : 144,
-                    "y" : 4
+                  "children": [],
+                  "fontSize": 16,
+                  "frame": {
+                    "height": 40,
+                    "width": 804,
+                    "x": 144,
+                    "y": 4
                   },
-                  "hidden" : false,
-                  "id" : "search.field",
-                  "kind" : "field",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "",
-                  "title" : "Field"
+                  "hidden": false,
+                  "id": "search.field",
+                  "kind": "field",
+                  "locked": false,
+                  "material": 0,
+                  "text": "",
+                  "title": "Field"
                 }
               ],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 48,
-                "width" : 640,
-                "x" : 0,
-                "y" : 36
+              "fontSize": 16,
+              "frame": {
+                "height": 48,
+                "width": 960,
+                "x": 0,
+                "y": 36
               },
-              "hidden" : false,
-              "id" : "search",
-              "kind" : "panel",
-              "locked" : true,
-              "material" : 0,
-              "text" : "",
-              "title" : "Search"
+              "hidden": false,
+              "id": "search",
+              "kind": "panel",
+              "locked": true,
+              "material": 0,
+              "text": "",
+              "title": "Search"
             },
             {
-              "anchors" : [
+              "anchors": [
                 "left",
                 "right",
-                "top"
+                "bottom"
               ],
-              "children" : [],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 38,
-                "width" : 600,
-                "x" : 20,
-                "y" : 88
+              "children": [],
+              "fontSize": 16,
+              "frame": {
+                "height": 52,
+                "width": 632,
+                "x": 304,
+                "y": 392
               },
-              "hidden" : false,
-              "id" : "track",
-              "kind" : "panel",
-              "locked" : false,
-              "material" : 0,
-              "text" : "",
-              "title" : "Track"
+              "hidden": false,
+              "id": "track",
+              "kind": "panel",
+              "locked": false,
+              "material": 0,
+              "text": "",
+              "title": "Track"
             },
             {
-              "anchors" : [
+              "anchors": [
                 "left",
                 "right",
                 "top",
                 "bottom"
               ],
-              "children" : [],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 252,
-                "width" : 592,
-                "x" : 24,
-                "y" : 134
+              "children": [],
+              "fontSize": 16,
+              "frame": {
+                "height": 276,
+                "width": 632,
+                "x": 304,
+                "y": 100
               },
-              "hidden" : false,
-              "id" : "artwork",
-              "kind" : "panel",
-              "locked" : false,
-              "material" : 0,
-              "text" : "",
-              "title" : "Artwork"
+              "hidden": false,
+              "id": "artwork",
+              "kind": "panel",
+              "locked": false,
+              "material": 0,
+              "text": "",
+              "title": "Artwork"
             },
             {
-              "anchors" : [
+              "anchors": [
                 "left",
                 "right",
                 "bottom"
               ],
-              "children" : [],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 190,
-                "width" : 592,
-                "x" : 24,
-                "y" : 394
+              "children": [],
+              "fontSize": 16,
+              "frame": {
+                "height": 156,
+                "width": 928,
+                "x": 16,
+                "y": 468
               },
-              "hidden" : false,
-              "id" : "transport",
-              "kind" : "panel",
-              "locked" : false,
-              "material" : 0,
-              "text" : "",
-              "title" : "Transport"
-            }
-          ],
-          "height" : 600,
-          "id" : "workspace",
-          "title" : "Player",
-          "width" : 640
-        },
-        {
-          "elements" : [
-            {
-              "anchors" : [
-                "left",
-                "right",
-                "top"
-              ],
-              "children" : [
-                {
-                  "anchors" : [
-                    "left",
-                    "top"
-                  ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 32,
-                    "width" : 56,
-                    "x" : 8,
-                    "y" : 2
-                  },
-                  "hidden" : false,
-                  "id" : "menu.file",
-                  "kind" : "button",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "",
-                  "title" : "File"
-                }
-              ],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 36,
-                "width" : 560,
-                "x" : 0,
-                "y" : 0
-              },
-              "hidden" : false,
-              "id" : "menu",
-              "kind" : "panel",
-              "locked" : true,
-              "material" : 0,
-              "text" : "",
-              "title" : "Menu"
+              "hidden": false,
+              "id": "transport",
+              "kind": "panel",
+              "locked": false,
+              "material": 0,
+              "text": "",
+              "title": "Transport"
             },
             {
-              "anchors" : [
+              "id": "library",
+              "kind": "panel",
+              "title": "library",
+              "text": "",
+              "fontSize": 16,
+              "material": 0,
+              "hidden": false,
+              "locked": false,
+              "frame": {
+                "x": 0,
+                "y": 84,
+                "width": 280,
+                "height": 368
+              },
+              "anchors": [
                 "left",
-                "right",
-                "top"
+                "top",
+                "bottom"
               ],
-              "children" : [
+              "children": [
                 {
-                  "anchors" : [
-                    "left",
-                    "top"
-                  ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 40,
-                    "width" : 120,
-                    "x" : 12,
-                    "y" : 4
+                  "id": "library.heading",
+                  "kind": "label",
+                  "title": "library.heading",
+                  "text": "",
+                  "fontSize": 16,
+                  "material": 0,
+                  "hidden": false,
+                  "locked": false,
+                  "frame": {
+                    "x": 16,
+                    "y": 16,
+                    "width": 248,
+                    "height": 28
                   },
-                  "hidden" : false,
-                  "id" : "search.label",
-                  "kind" : "label",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "",
-                  "title" : "Label"
-                },
-                {
-                  "anchors" : [
+                  "anchors": [
                     "left",
                     "right",
                     "top"
                   ],
-                  "children" : [],
-                  "fontSize" : 16,
-                  "frame" : {
-                    "height" : 40,
-                    "width" : 404,
-                    "x" : 144,
-                    "y" : 4
+                  "children": []
+                },
+                {
+                  "id": "library.results",
+                  "kind": "table",
+                  "title": "library.results",
+                  "text": "",
+                  "fontSize": 16,
+                  "material": 0,
+                  "hidden": false,
+                  "locked": false,
+                  "frame": {
+                    "x": 16,
+                    "y": 56,
+                    "width": 248,
+                    "height": 240
                   },
-                  "hidden" : false,
-                  "id" : "search.field",
-                  "kind" : "field",
-                  "locked" : false,
-                  "material" : 0,
-                  "text" : "",
-                  "title" : "Field"
+                  "anchors": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom"
+                  ],
+                  "children": []
+                },
+                {
+                  "id": "library.play",
+                  "kind": "button",
+                  "title": "library.play",
+                  "text": "",
+                  "fontSize": 16,
+                  "material": 0,
+                  "hidden": false,
+                  "locked": false,
+                  "frame": {
+                    "x": 16,
+                    "y": 312,
+                    "width": 248,
+                    "height": 40
+                  },
+                  "anchors": [
+                    "left",
+                    "right",
+                    "bottom"
+                  ],
+                  "children": []
                 }
-              ],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 48,
-                "width" : 560,
-                "x" : 0,
-                "y" : 36
-              },
-              "hidden" : false,
-              "id" : "search",
-              "kind" : "panel",
-              "locked" : true,
-              "material" : 0,
-              "text" : "",
-              "title" : "Search"
-            },
-            {
-              "anchors" : [
-                "left",
-                "right",
-                "top",
-                "bottom"
-              ],
-              "children" : [],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 204,
-                "width" : 536,
-                "x" : 12,
-                "y" : 92
-              },
-              "hidden" : false,
-              "id" : "results",
-              "kind" : "table",
-              "locked" : false,
-              "material" : 0,
-              "text" : "",
-              "title" : "Results"
-            },
-            {
-              "anchors" : [
-                "right",
-                "bottom"
-              ],
-              "children" : [],
-              "fontSize" : 16,
-              "frame" : {
-                "height" : 40,
-                "width" : 180,
-                "x" : 368,
-                "y" : 308
-              },
-              "hidden" : false,
-              "id" : "play",
-              "kind" : "button",
-              "locked" : false,
-              "material" : 0,
-              "text" : "",
-              "title" : "Play"
+              ]
             }
           ],
-          "height" : 360,
-          "id" : "library",
-          "title" : "Media library",
-          "width" : 560
+          "height": 640,
+          "id": "workspace",
+          "title": "Player",
+          "width": 960
         }
       ]
     }

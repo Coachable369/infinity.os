@@ -28,6 +28,7 @@ pub struct State {
     pub floating: [u16; 2],
     pub mask: u32,
     pub native: [Option<crate::ui::window::WindowId>; crate::ui::window::MAX_WINDOWS],
+    pub native_icons: [usize; crate::ui::window::MAX_WINDOWS],
     pub offset: usize,
     pub menu: Option<usize>,
     pub hover: Option<usize>,
@@ -35,6 +36,14 @@ pub struct State {
     pub selected_row: usize,
 }
 impl State {
+    // ------------------------=
+    // FUNC: icon
+    // DESC: Resolves a minimized native window's published application icon without service calls during painting.
+    // ------------------=
+    pub fn icon(&self, id: usize) -> usize {
+        if (NATIVE..COUNT).contains(&id) { self.native_icons[id-NATIVE] } else { icon(id) }
+    }
+
     // ------------------------=
     // FUNC: sync_native
     // DESC: Keeps tray identities stable across z-order changes and retires only restored or closed windows.
@@ -84,6 +93,7 @@ impl State {
             floating: [0; 2],
             mask: 0,
             native: [None; crate::ui::window::MAX_WINDOWS],
+            native_icons: [49; crate::ui::window::MAX_WINDOWS],
             offset: 0,
             menu: None,
             hover: None,

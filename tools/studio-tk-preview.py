@@ -120,10 +120,6 @@ def render(kind, index, scene, design, output, width, height):
             if kind == "media":
                 player = runpy.run_path(str(SYSTEM / "media-player.py"))["Player"](root, scene_path=scene)
                 bindings = player.workspace_scene
-                if index == 1:
-                    player.library()
-                    window = player.picker
-                    bindings = player.library_scene
             elif kind == "code" and index in range(5):
                 from infinitycode import Studio
                 ide = Studio(root, scene_path=scene)

@@ -23,6 +23,8 @@ int main(int argc,char **argv){
     if(Tcl_Init(interp)!=TCL_OK||Tk_Init(interp)!=TCL_OK){fprintf(stderr,"Tk_Init: %s\n",Tcl_GetStringResult(interp));return 3;}
     int pixels=InfinityTkImageAcceptance();if(pixels)return 100+pixels;
     pixels=InfinityTkDrawAcceptance();if(pixels)return 140+pixels;
+    if(!check_integer(interp,"wm iconname . 23; toplevel .library; wm iconname .library [wm iconname .]; wm iconname . 9; expr {[wm iconname .library] == 23 && [wm iconname .] == 9}",1))return 10;
+    if(!check_integer(interp,"destroy .library; expr {![winfo exists .library]}",1))return 11;
     if(!check_integer(interp,"wm title . {Native Tk acceptance}; wm geometry . 480x320+40+60; set clicks 0; ttk::button .b -text {Run} -command {incr clicks}; pack .b; update; .b invoke; set clicks",1))return 4;
     if(!check_integer(interp,"entry .e; pack .e; .e insert 0 {hello}; .e delete 1 3; string equal [.e get] hlo",1))return 5;
     if(!check_integer(interp,"text .t -height 3; pack .t; .t insert end {a\nb\nc}; string equal [.t get 2.0 2.end] b",1))return 6;

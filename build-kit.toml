@@ -426,3 +426,8 @@ clean = false
 [profiles.native-gpu-probe]
 command = ["python3", "tools/native-gpu-probe/run.py"]
 clean = false
+
+[profiles.media-workspace-tests]
+domain = "studio"
+command = ["sh", "tools/media-workspace-tests.sh"]
+clean = false

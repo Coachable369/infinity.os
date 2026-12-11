@@ -1304,6 +1304,17 @@ fn application_call<T:crate::runtime::native_memory::PageTable>(application:&mut
 pub(super) fn release_gui_keyboard() { unsafe { (&mut *(&raw mut JOB)).gui_keyboard=false; } }
 
 // ------------------------=
+// FUNC: gui_icon
+// DESC: Resolves a native window icon from its owning executable, independent of editable window titles.
+// ------------------=
+pub(super) fn gui_icon(owner: crate::ui::window::ContextId) -> Option<usize> {
+    let job = unsafe { &*(&raw const JOB) };
+    if job.gui.context() != Some(owner) || job.count == 0 { return None; }
+    let path = &job.files[0].path[..job.files[0].path_len];
+    Some(if path == media::PLAYER { 8 } else { 49 })
+}
+
+// ------------------------=
 // FUNC: gui_moving
 // DESC: Reports the active native window gesture without copying its surface frames.
 // ------------------=

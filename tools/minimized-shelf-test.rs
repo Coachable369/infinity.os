@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+#[path = "../kernel/runtime/ai/image_service.rs"] pub mod image_service;
+mod runtime { pub mod ai { pub use crate::image_service; } }
 #[path = "../kernel/ui/mod.rs"]
 mod ui;
 use ui::geometry;
@@ -338,4 +340,24 @@ fn hover_feedback_settles_within_ninety_ms() {
     state.row=None;publish(state);animate(200,false);
     animate(290,false);assert_eq!(bubble_state().0[2],0);
     publish(State::new());animate(300,true);
+}
+
+// ------------------------=
+// FUNC: native_media_icon_survives_reordering
+// DESC: Preserves the media icon and restore identity when native windows change their stacking order.
+// ------------------=
+#[test]
+fn native_media_icon_survives_reordering() {
+    let mut state = State::new();
+    let media = ui::window::WindowId(41);
+    let other = ui::window::WindowId(42);
+    let mut windows = [None; ui::window::MAX_WINDOWS];
+    windows[0] = Some(media); windows[1] = Some(other);
+    state.sync_native(windows);
+    state.native_icons[0] = 8;
+    windows.swap(0, 1);
+    state.sync_native(windows);
+    assert_eq!(state.native[0], Some(media));
+    assert_eq!(state.icon(NATIVE), 8);
+    assert_eq!(state.icon(NATIVE+1), 49);
 }

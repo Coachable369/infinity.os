@@ -104,7 +104,7 @@ class Codec(types.ModuleType):
         raise ValueError("Unseekable")
 
 sys.modules["tkinter"] = types.SimpleNamespace(**{name: Widget for name in
-    ("Frame", "Label", "PhotoImage", "Scale", "IntVar", "StringVar", "Button")}, ttk=types.SimpleNamespace(Button=Widget), TclError=RuntimeError)
+    ("Canvas", "Frame", "Label", "Listbox", "PhotoImage", "Scale", "IntVar", "StringVar", "Button")}, ttk=types.SimpleNamespace(Button=Widget, Scale=Widget, Style=Widget, Treeview=Widget), TclError=RuntimeError)
 codec = Codec()
 sys.modules["_infinity_media"] = codec
 with patch("infinity_uikit.workspace_header", return_value={"menu": Widget(), "search.field": Widget()}):

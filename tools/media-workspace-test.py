@@ -49,26 +49,29 @@ try:
     ), patch.object(tk, "PhotoImage", image):
         doc = json.loads((system / "app-screens.json").read_text())
         media = next(app for app in doc["apps"] if app["id"] == "media")
-        screen = next(s for s in media["screens"] if s["id"] == "library")
-        play = next(el for el in screen["elements"] if el["id"] == "play")
-        play["frame"]["x"] -= 40
+        screen = next(s for s in media["screens"] if s["id"] == "workspace")
+        library = next(el for el in screen["elements"] if el["id"] == "library")
+        play = next(el for el in library["children"] if el["id"] == "library.play")
+        play["frame"]["x"] += 4
+        play["frame"]["width"] -= 4
         scene = Path(tmp) / "scenes.json"
         scene.write_text(json.dumps(doc))
         player = runpy.run_path(str(system / "media-player.py"))["Player"](root, scene_path=scene)
         root.update()
         player.library(" NIGHT ")
         root.update()
-        assert player.workspace_scene and player.library_scene
-        assert player.library_items.size() == 1
-        assert player.library_items.get(0) == paths[0]
+        assert player.workspace_scene
+        assert not any(isinstance(w, tk.Toplevel) for w in root.winfo_children())
+        assert len(player.library_items.get_children()) == 1
+        assert player.visible_paths == [paths[0]]
         assert player.play_selection.winfo_x() == play["frame"]["x"]
-        player.picker.geometry("760x460")
+        root.geometry("1160x760")
         root.update()
-        assert player.play_selection.winfo_x() == play["frame"]["x"] + 200
+        assert player.play_selection.winfo_x() == play["frame"]["x"]
         for widget, expected in (("menu", 36), ("search", 48)):
-            assert player.library_scene.widgets[widget].winfo_height() == expected
+            assert player.workspace_scene.widgets[widget].winfo_height() == expected
         player.library_query.set("absent")
-        assert player.library_items.size() == 0 and player.play_selection.instate(["disabled"])
+        assert len(player.library_items.get_children()) == 0 and player.play_selection.instate(["disabled"])
         opened = []
         player.open = opened.append
         player.library_query.set("aurora")
@@ -76,6 +79,17 @@ try:
         assert opened == [paths[1]]
         player.library()
         root.update()
-        assert player.library_items.size() == 2
+        assert len(player.library_items.get_children()) == 2
+        for size in ("800x600", "960x640", "1280x800"):
+            root.geometry(size); root.update()
+            assert player.transport.winfo_ismapped()
+            assert player.slider.winfo_ismapped()
+            assert player.play_selection.winfo_ismapped()
+            assert not any(isinstance(w, tk.Toplevel) for w in root.winfo_children())
+        from PIL import ImageGrab
+        root.update()
+        ImageGrab.grab(bbox=(root.winfo_rootx(), root.winfo_rooty(),
+            root.winfo_rootx()+root.winfo_width(), root.winfo_rooty()+root.winfo_height())).save(
+                repo / "builds/validation/media-workspace-v2.png")
 finally:
     root.destroy()

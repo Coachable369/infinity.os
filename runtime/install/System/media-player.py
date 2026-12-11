@@ -19,6 +19,65 @@ def timestamp(seconds):
     return f"{minutes}:{seconds:02d}"
 
 
+class TransportButton(tk.Canvas):
+    # ------------------------=
+    # FUNC: __init__
+    # DESC: Implements the kit's circular primary transport with pointer and keyboard activation.
+    # ------------------=
+    def __init__(self, parent, command):
+        super().__init__(parent, width=64, height=64, bg=NAVY, highlightthickness=0, takefocus=True)
+        self.command, self.paused, self.focused = command, True, False
+        self.bind("<Button-1>", lambda e: (self.focus_set(), self.command()))
+        self.bind("<Return>", lambda e: self.activate())
+        self.bind("<space>", lambda e: self.activate())
+        self.bind("<FocusIn>", lambda e: self.highlight(True))
+        self.bind("<FocusOut>", lambda e: self.highlight(False))
+        self.bind("<Enter>", lambda e: self.highlight(True))
+        self.bind("<Leave>", lambda e: self.highlight(False))
+        self.draw()
+
+    # ------------------------=
+    # FUNC: activate
+    # DESC: Consumes keyboard activation so the root's space shortcut does not toggle twice.
+    # ------------------=
+    def activate(self):
+        self.command()
+        return "break"
+
+    # ------------------------=
+    # FUNC: highlight
+    # DESC: Applies the shared cyan focus ring without animation or layout changes.
+    # ------------------=
+    def highlight(self, active):
+        self.focused = active
+        self.draw()
+
+    # ------------------------=
+    # FUNC: configure
+    # DESC: Keeps the existing transport state contract while presenting play and pause glyphs.
+    # ------------------=
+    def configure(self, **options):
+        if "text" in options:
+            self.paused = options.pop("text") != "Pause"
+            self.draw()
+        if options:
+            super().configure(**options)
+
+    # ------------------------=
+    # FUNC: draw
+    # DESC: Renders the sapphire circular transport and a clear white playback glyph.
+    # ------------------=
+    def draw(self):
+        self.delete("all")
+        self.create_oval(2, 2, 62, 62, fill="#1263df", outline="#6ee7ff" if self.focused else "#2799ec", width=2)
+        self.create_arc(5, 5, 59, 59, start=20, extent=140, style="arc", outline="#72bfff", width=1)
+        if self.paused:
+            self.create_polygon(26, 20, 26, 44, 44, 32, fill=LIGHT, outline=LIGHT)
+        else:
+            self.create_rectangle(23, 21, 28, 43, fill=LIGHT, outline=LIGHT)
+            self.create_rectangle(36, 21, 41, 43, fill=LIGHT, outline=LIGHT)
+
+
 class Player:
     # ------------------------=
     # FUNC: __init__
@@ -29,8 +88,8 @@ class Player:
         self.scene_path = scene_path
         root.title("Media Player")
         root.configure(bg=NAVY)
-        root.geometry("640x600")
-        root.minsize(480, 500)
+        root.geometry("960x640")
+        root.minsize(800, 600)
         self.raw = self.audio = self.video = self.pending_video = None
         self.pcm = bytearray()
         self.target = self.duration = self.position = 0.0
@@ -39,7 +98,7 @@ class Player:
         self.current = None
         self.ticket = None
         self.rate = max(16000, codec.io(2, b"", 0))
-        self.title = tk.StringVar(value="Now playing")
+        self.title = tk.StringVar(value="Your next favorite sound")
         self.status = tk.StringVar(value="Choose a file from your library")
         menus = (
             ("File", (("Open library", self.library), ("Close", self.close))),
@@ -49,49 +108,72 @@ class Player:
                 "Search for a file and press Enter. Use Playback for transport controls.")),)),
         )
         self.header = workspace_header(root, menus, "Search library", self.library)
+        self.library_query = tk.StringVar(root, value="")
+        self.header["search.field"].configure(textvariable=self.library_query)
+        library = tk.Frame(root, bg=PANEL)
+        library.pack(side="left", fill="y")
+        self.library_heading = tk.Label(library, text="YOUR LIBRARY", anchor="w",
+            font=("Inter", -14, "bold"), bg=PANEL, fg=MUTED)
+        self.library_heading.pack(fill="x", padx=16, pady=16)
+        style = ttk.Style(root)
+        style.configure("Media.Treeview", background=PANEL, fieldbackground=PANEL, foreground=LIGHT,
+            rowheight=52, font=("Inter", -16), borderwidth=0)
+        style.map("Media.Treeview", background=[("selected", "#123d70")], foreground=[("selected", LIGHT)])
+        style.configure("Media.Horizontal.TScale", background=NAVY, troughcolor="#203c60",
+            bordercolor=NAVY, lightcolor=BLUE, darkcolor=BLUE, sliderlength=16, gripcount=0)
+        self.library_items = ttk.Treeview(library, style="Media.Treeview", show="tree", selectmode="browse")
+        self.library_items.column("#0", width=240, stretch=True)
+        self.library_items.pack(fill="both", expand=True, padx=16)
+        self.play_selection = self.button(library, "Play selection", self.choose, True)
+        self.play_selection.pack(fill="x", padx=16, pady=16)
+        self.library_items.bind("<Return>", self.choose)
+        self.library_items.bind("<Double-Button-1>", self.choose)
+        self.library_query.trace_add("write", lambda *_: self.filter_library(self.library_query.get()))
         head = tk.Frame(root, bg=NAVY)
         head.pack(fill="x", padx=20, pady=10)
-        tk.Label(head, textvariable=self.title, anchor="w", font=("Inter", 15, "bold"),
+        tk.Label(head, textvariable=self.title, anchor="center", font=("Inter", -24, "bold"),
                  bg=NAVY, fg=LIGHT).pack(side="left", expand=True, fill="x")
         # Reserve the transport before the expandable artwork in Tk's pack order.
         controls = tk.Frame(root, bg=NAVY)
         controls.pack(side="bottom", fill="x", padx=24, pady=(8, 16))
         self.note = tk.Label(controls, textvariable=self.status, bg=NAVY, fg=MUTED,
-                             font=("Inter", 11), wraplength=420, justify="center")
-        self.note.pack(fill="x", pady=(0, 8))
-        self.slider = tk.Scale(controls, from_=0, to=1, resolution=.1, orient="horizontal",
-                               showvalue=False, bg=NAVY, fg=LIGHT, troughcolor=PANEL,
-                               activebackground=BLUE, highlightthickness=0)
+                             font=("Inter", -13), wraplength=700, justify="center")
+        self.note.pack(fill="x", pady=(0, 4))
+        self.slider = ttk.Scale(controls, from_=0, to=1, orient="horizontal")
+        self.slider.configure(style="Media.Horizontal.TScale")
         self.slider.pack(fill="x")
         self.slider.bind("<ButtonPress-1>", lambda e: setattr(self, "dragging", True))
         self.slider.bind("<ButtonRelease-1>", self.drop_seek)
         self.volume = tk.IntVar(value=85)
         self.time = tk.Label(controls, text="0:00 / 0:00", bg=NAVY, fg=MUTED)
         self.time.pack()
-        bar = tk.Frame(controls, bg=NAVY)
-        bar.pack(pady=(4, 12))
+        transport_row = tk.Frame(controls, bg=NAVY, height=72)
+        transport_row.pack(fill="x")
+        transport_row.pack_propagate(False)
+        bar = tk.Frame(transport_row, bg=NAVY)
+        bar.place(relx=.5, y=4, anchor="n")
         self.button(bar, "Previous", lambda: self.step(-1)).pack(side="left", padx=5)
-        self.transport = self.button(bar, "Play", self.toggle, primary=True)
+        self.transport = TransportButton(bar, self.toggle)
         self.transport.pack(side="left", padx=5)
         self.button(bar, "Next", lambda: self.step(1)).pack(side="left", padx=5)
-        volume = tk.Frame(controls, bg=NAVY)
-        volume.pack(pady=(0, 8))
+        volume = tk.Frame(transport_row, bg=NAVY)
+        volume.pack(side="right", padx=8, pady=24)
         tk.Label(volume, text="Volume", fg=MUTED, bg=NAVY).pack(side="left", padx=8)
-        tk.Scale(volume, from_=0, to=100, variable=self.volume, length=140, orient="horizontal",
-                 showvalue=False, bg=NAVY, fg=LIGHT, troughcolor=PANEL, highlightthickness=0).pack(side="left")
+        ttk.Scale(volume, from_=0, to=100, variable=self.volume, length=100, orient="horizontal", style="Media.Horizontal.TScale").pack(side="left")
         viewport = tk.Frame(root, bg=NAVY, width=512, height=288)
         viewport.pack(fill="both", expand=True, padx=24, pady=8)
         viewport.pack_propagate(False)
         self.screen = tk.Label(viewport, bg=NAVY, borderwidth=0)
         self.screen.pack(fill="both", expand=True)
         original = tk.PhotoImage(file="/System/media-cover.png")
-        factor = max(1, (original.width()+287)//288, (original.height()+239)//240)
+        factor = max(1, (original.width()+319)//320, (original.height()+319)//320)
         self.art = original.subsample(factor, factor)
         self.screen.configure(image=self.art)
         root.bind("<space>", lambda e: self.toggle() if e.widget is not self.header["search.field"] else None)
         from infinity_app_design import apply
         apply(root, "media", menu=self.header["menu"], content=viewport)
-        widgets = dict(self.header, track=head, artwork=viewport, transport=controls)
+        widgets = dict(self.header, track=head, artwork=viewport, transport=controls, library=library,
+            **{"library.heading": self.library_heading, "library.results": self.library_items, "library.play": self.play_selection})
         self.workspace_scene = self.bind_screen(root, "workspace", widgets)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.scan()
@@ -109,8 +191,6 @@ class Player:
     def open_request(self):
         path = codec.io(7, b"", 0)
         if path:
-            if getattr(self, "picker", None) and self.picker.winfo_exists():
-                self.picker.destroy()
             self.open(path)
         self.root.after(160, self.open_request)
 
@@ -140,41 +220,20 @@ class Player:
     # DESC: Opens a single reusable chooser of accessible media objects.
     # ------------------=
     def library(self, query=""):
-        if getattr(self, "picker", None) and self.picker.winfo_exists():
-            self.library_query.set(query)
-            self.picker.lift()
-            return
         self.scan()
-        self.picker = win = tk.Toplevel(self.root, bg=NAVY)
-        win.title("Media Library")
-        win.geometry("560x360")
-        win.minsize(420, 280)
-        self.library_query = tk.StringVar(win, value=query)
-        # ------------------------=
-        # FUNC: choose
-        # DESC: Opens the selected visible file after filtering.
-        # ------------------=
-        def choose(event=None):
-            if items.curselection():
-                path = items.get(items.curselection()[0])
-                win.destroy()
-                self.open(path)
-        menus = (("File", (("Play selection", choose), ("Close library", win.destroy))),)
-        header = workspace_header(win, menus, "Search library", self.filter_library)
-        header["search.field"].configure(textvariable=self.library_query)
-        items = tk.Listbox(win, width=50, height=9, bg=PANEL, fg=LIGHT, selectbackground=BLUE,
-                           font=("Inter", -16), exportselection=False)
-        items.pack(fill="both", expand=True, padx=12)
-        self.library_items = items
-        self.library_query.trace_add("write", lambda *_: self.filter_library(self.library_query.get()))
-        items.bind("<Return>", choose)
-        items.bind("<Double-Button-1>", choose)
-        self.play_selection = self.button(win, "Play selection", choose, True)
-        self.play_selection.pack(pady=8)
-        self.library_scene = self.bind_screen(win, "library", dict(header, results=items, play=self.play_selection))
+        self.library_query.set(query)
         self.filter_library(query)
-        win.bind("<Escape>", lambda e: win.destroy())
-        items.focus_set()
+        self.library_items.focus_set()
+
+    # ------------------------=
+    # FUNC: choose
+    # DESC: Plays the selected authorized object by identity rather than its displayed filename.
+    # ------------------=
+    def choose(self, event=None):
+        selected = self.library_items.selection()
+        if selected and int(selected[0]) < len(self.visible_paths):
+            self.open(self.visible_paths[int(selected[0])])
+        return "break"
 
     # ------------------------=
     # FUNC: bind_screen
@@ -188,7 +247,9 @@ class Player:
         if screen == "workspace":
             registry.update({"menu.playback": ("menu", "button"), "menu.help": ("menu", "button"),
                              "track": (None, "panel"), "artwork": (None, "panel"),
-                             "transport": (None, "panel")})
+                             "transport": (None, "panel"), "library": (None, "panel"),
+                             "library.heading": ("library", "label"), "library.results": ("library", "table"),
+                             "library.play": ("library", "button")})
         else:
             registry.update({"results": (None, "table"), "play": (None, "button")})
         try:
@@ -205,14 +266,19 @@ class Player:
     # ------------------=
     def filter_library(self, query):
         items = self.library_items
-        items.delete(0, "end")
+        items.delete(*items.get_children())
         query = query.strip().casefold()
-        for path in self.paths:
-            if query in path.casefold():
-                items.insert("end", path)
-        self.play_selection.configure(state="normal" if items.size() else "disabled")
-        if items.size():
-            items.selection_set(0)
+        self.visible_paths = [path for path in self.paths if query in path.casefold()]
+        for index, path in enumerate(self.visible_paths):
+            items.insert("", "end", iid=str(index), text="  " + path.rsplit("/", 1)[-1])
+        self.library_heading.configure(text="YOUR LIBRARY  ·  " + str(len(self.visible_paths)))
+        self.play_selection.configure(state="normal" if self.visible_paths else "disabled")
+        if self.visible_paths:
+            items.selection_set("0")
+            if not self.playing:
+                self.status.set("Select a track and press Play.  Space pauses or resumes.")
+        elif not self.playing:
+            self.status.set("No matching media. Add WAV, MP3 or MP4 files to your Media folder.")
 
     # ------------------------=
     # FUNC: open
@@ -247,7 +313,7 @@ class Player:
     # ------------------=
     def play(self, fresh=False):
         if not self.audio and not self.video:
-            self.library()
+            self.choose()
             return
         self.pending_video = None
         self.pcm.clear()

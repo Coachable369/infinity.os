@@ -28,6 +28,17 @@ impl ConsoleRuntime {
         let _ = crate::runtime::with_runtime(|runtime| {
             state.sync_native(core::array::from_fn(|slot|runtime.ui.windows.ordered_window(slot)
                 .filter(|w|w.state==crate::ui::window::WindowState::Minimized).map(|w|w.id)));
+            for slot in 0..state.native.len() {
+                state.native_icons[slot] = 49;
+                #[cfg(all(feature="native-python",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
+                if let Some(id) = state.native[slot] {
+                    for index in 0..runtime.ui.windows.count() {
+                        if let Some(window) = runtime.ui.windows.ordered_window(index).filter(|w| w.id == id) {
+                            state.native_icons[slot] = python_commands::gui_icon(window.owner).unwrap_or(49);
+                        }
+                    }
+                }
+            }
             for id in 0..shelf::NAVIGATORS {
                 state.set(
                     id,

@@ -87,7 +87,7 @@ impl DisplayDevice {
                 let size = (g.base as usize * 2 / 5).max(24);
                 let cx=x+w/2;let cy=y+g.base as usize*2/3;
                 if self.clipped_render_region(cx.saturating_sub(size/2),cy.saturating_sub(size/2),size,size).is_some() {
-                    self.launcher_icon(cx,cy,shelf::icon(id),size);
+                    self.launcher_icon(cx,cy,state.icon(id),size);
                 }
             }
         }
@@ -107,7 +107,7 @@ impl DisplayDevice {
             let ty=tile.y.max(0) as usize;
             let selected=state.menu==Some(id)||state.hover==Some(id);
             self.fill_rounded_rect_alpha(tx,ty,tile.width as usize,base,base/2,174,204,238,if selected {68}else{24});
-            self.launcher_icon(tx+tile.width as usize/2,ty+base/2,shelf::icon(id),base*3/5);
+            self.launcher_icon(tx+tile.width as usize/2,ty+base/2,state.icon(id),base*3/5);
             self.fill_rounded_rect_alpha(tx+tile.width as usize-8,ty+base-10,5,5,2,63,221,174,255);
         }
         if expansion>40 && state.hover.is_some() && state.menu.is_none() {

@@ -14,7 +14,7 @@ typedef struct NativeProtocol {
 typedef struct TkWmInfo {
     TkWindow *window;
     struct TkWmInfo *nextPtr;
-    Tcl_Obj *title;
+    Tcl_Obj *title, *icon_name;
     NativeProtocol *protocols;
     int state, width, height, min_width, min_height, max_width, max_height;
     int resize_width, resize_height, grid_width, grid_height, width_step, height_step;
@@ -175,6 +175,8 @@ void TkWmNewWindow(TkWindow *window) {
     wm->width_step = wm->height_step = 1;
     wm->title = Tcl_NewStringObj(window->nameUid ? window->nameUid : "Tk", -1);
     Tcl_IncrRefCount(wm->title);
+    wm->icon_name = Tcl_NewStringObj("", 0);
+    Tcl_IncrRefCount(wm->icon_name);
     wm->nextPtr = window->dispPtr->firstWmPtr;
     window->dispPtr->firstWmPtr = wm; window->wmInfoPtr = wm;
     Tk_ManageGeometry((Tk_Window)window, &wm_manager, NULL);
@@ -191,7 +193,7 @@ static void wm_free(WmInfo *wm) {
         wm->protocols = entry->next;
         Tcl_DecrRefCount(entry->command); ckfree(entry);
     }
-    Tcl_DecrRefCount(wm->title); ckfree(wm);
+    Tcl_DecrRefCount(wm->title); Tcl_DecrRefCount(wm->icon_name); ckfree(wm);
 }
 
 // ------------------------=
@@ -364,6 +366,13 @@ int Tk_WmObjCmd(ClientData client, Tcl_Interp *interp, int objc, Tcl_Obj *const 
     if (!wm) return wm_error(interp, "window is not a native top-level");
     const char *option = Tcl_GetString(objv[1]);
     if (!strcmp(option, "protocol")) return wm_protocol(interp, window, objc, objv);
+    /* Tkinter inherits this metadata when constructing every Toplevel. */
+    if (!strcmp(option, "iconname")) {
+        if (objc == 3) { Tcl_SetObjResult(interp, wm->icon_name); return TCL_OK; }
+        if (objc != 4) goto arguments;
+        Tcl_IncrRefCount(objv[3]); Tcl_DecrRefCount(wm->icon_name);
+        wm->icon_name = objv[3]; return TCL_OK;
+    }
     if (!strcmp(option, "title")) {
         if (objc == 3) { Tcl_SetObjResult(interp, wm->title); return TCL_OK; }
         if (objc != 4) goto arguments;
