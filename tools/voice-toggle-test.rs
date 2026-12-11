@@ -635,6 +635,18 @@ fn toggles_restart_after_drain_without_reopening_after_revocation(){
         assert_eq!(conversation::state().0,State::Listening);
         assert_eq!(CAPTURES.load(Ordering::SeqCst),opened+1);
     }
+    // Simulate the coding turn delaying the first recovery poll past its deadline.
+    let now=NOW.load(Ordering::SeqCst);
+    let opened=CAPTURES.load(Ordering::SeqCst);
+    CAPTURE_STATE.store(1,Ordering::SeqCst);
+    conversation::poll();
+    NOW.store(now+3_000_000_000,Ordering::SeqCst);
+    conversation::poll();
+    assert_eq!(conversation::state().0,State::Listening);
+    assert_eq!(CAPTURES.load(Ordering::SeqCst),opened+1);
+    conversation::stop(owner);conversation::poll();
+    NOW.store(now,Ordering::SeqCst);
+    assert!(conversation::start(owner));
     // A codec may need one service interval after a finite DMA window stops.
     // Recovery must retain already accepted speech instead of cycling voice
     // autostart and clearing the utterance before Whisper can receive it.

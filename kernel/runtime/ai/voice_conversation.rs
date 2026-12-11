@@ -1511,21 +1511,23 @@ unsafe fn capture_frame(duplex: bool) -> bool {
     use crate::runtime::audio::CaptureState;
     let now = super::qwen::workers::clock_ns();
     if INPUT_CAP == 0 && CONTINUOUS {
-        if REOPEN_DEADLINE != 0 && now >= REOPEN_DEADLINE {
-            trace(match REOPEN_FAILURE {
-                1 => b"capture recovery expired grant",
-                2 => b"capture recovery expired open",
-                3 => b"capture recovery expired sample rate",
-                _ => b"capture recovery expired unknown",
-            });
-            return false;
-        }
         if now < REOPEN_AT {
             return true;
         }
         if reopen_capture() {
             trace(b"capture recovered");
         } else {
+            // A long model poll may consume the recovery window before the
+            // next capture poll. Expire only after a real, authorized attempt.
+            if REOPEN_DEADLINE != 0 && now >= REOPEN_DEADLINE {
+                trace(match REOPEN_FAILURE {
+                    1 => b"capture recovery expired grant",
+                    2 => b"capture recovery expired open",
+                    3 => b"capture recovery expired sample rate",
+                    _ => b"capture recovery expired unknown",
+                });
+                return false;
+            }
             if REOPEN_DEADLINE == 0 {
                 REOPEN_DEADLINE = now.saturating_add(2_000_000_000);
             }

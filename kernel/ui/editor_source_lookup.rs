@@ -38,8 +38,19 @@ pub(crate) fn matches(target: &[u8], path: &[u8]) -> bool {
     let name = path.rsplit(|byte| *byte == b'/').next().unwrap_or(path);
     if target.contains(&b'.') { return name.eq_ignore_ascii_case(target); }
     let stem = &name[..name.iter().rposition(|byte| *byte == b'.').unwrap_or(name.len())];
+    // A leading language qualifier describes the source extension. Keep at
+    // least one real name word, and never relax explicit paths or filenames.
+    let mut words = target.split(|byte| !byte.is_ascii_alphanumeric()).filter(|word| !word.is_empty()).peekable();
+    if let Some(first) = words.peek().copied() {
+        if first.eq_ignore_ascii_case(b"python") || first.eq_ignore_ascii_case(b"c") {
+            if words.clone().nth(1).is_some() {
+                if first.eq_ignore_ascii_case(b"python") != path.ends_with(b".py") { return false; }
+                words.next();
+            }
+        }
+    }
     let mut count = 0;
-    for word in target.split(|byte| !byte.is_ascii_alphanumeric()).filter(|word| !word.is_empty()) {
+    for word in words {
         count += 1;
         if !stem.split(|byte| !byte.is_ascii_alphanumeric()).any(|part| part.eq_ignore_ascii_case(word)) {
             return false;
