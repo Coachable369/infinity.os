@@ -659,6 +659,9 @@ impl DisplayDevice {
                 }
             }
         }
+        if configuration_state.is_some() {
+            self.configuration_circuits(&template,screen);
+        }
         true
     }
 

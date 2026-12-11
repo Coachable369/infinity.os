@@ -349,6 +349,7 @@ impl DisplayDevice {
                 self.face_alignment_guide(r.left,r.top,r.width,r.height);
             }
         }
+        self.configuration_circuits(&template,9);
         true
     }
     // ------------------------=

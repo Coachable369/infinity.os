@@ -8,6 +8,7 @@ use crate::ui::{geometry::Rect, installer_layout::{CONFIGURATION_TEMPLATE_BYTES,
     panel_recipe::{Material, Surface}};
 
 #[path="../kernel/core/bootstrap/access_style.rs"] mod access_style;
+#[path="../kernel/core/bootstrap/configuration_circuits.rs"] mod configuration_circuits;
 #[path="../kernel/core/bootstrap/access_view.rs"] mod access_view;
 #[path="../kernel/core/bootstrap/access_input_view.rs"] mod access_input_view;
 #[path="../kernel/core/bootstrap/face_setup_view.rs"] mod face_setup_view;
@@ -1222,4 +1223,70 @@ pub fn verify_button_interaction() {
     }
     assert_ne!(states[0],states[1]); assert_ne!(states[1],states[2]); assert_ne!(states[0],states[2]);
     println!("Button idle, hover, press, release and repeated repaint pixels passed");
+}
+
+// ------------------------=
+// FUNC: verify_circuits
+// DESC: Check both layouts, protected panel pixels, reduced motion, timing and drift-free restoration.
+// ------------------=
+pub(super) fn verify_circuits() {
+    use configuration_circuits::{Circuits,paint};
+    let output="builds/validation/configuration-circuits";
+    std::fs::create_dir_all(output).unwrap();
+    let mut state=Box::new(Circuits::EMPTY);
+    for (w,h) in [(1024,768),(1920,1080)] {
+        for step in 0..10 {
+            let card=crate::ui::installer_layout::configuration_template_rect(step,Role::Console,w,h).unwrap();
+            let mut pixels=vec![0x294357;w*h];
+            let mut d=display(&mut pixels,w,h);
+            state.capture(&mut d,card);
+            let first=pixels.clone();
+            assert!(!state.refresh(&mut d,20,false));
+            assert!(!state.refresh(&mut d,500,true));
+            assert!(first==pixels);
+            assert!(state.refresh(&mut d,830,false));
+            assert!(first.iter().zip(&pixels).filter(|(a,b)|a!=b).count()>200);
+            for y in card.top..card.bottom() {
+                assert!(pixels[y*w+card.left..y*w+card.right()].iter().all(|&v|v==0x294357));
+            }
+            let mut expected=vec![0x294357;w*h];
+            paint(&mut display(&mut expected,w,h),card,830,None);
+            assert!(pixels==expected);
+            assert!(state.refresh(&mut d,6000,false));
+            assert!(pixels==first);
+            configuration_circuits::PREVIEW.with(|slot|slot.replace(Some(state)));
+            pixels.fill(0);
+            access_style::animate(((step as u32+1)<<8)|1,1000,false,true);
+            assert!(match step {
+                8=>d.face_template_frame(CONFIGURATION_TEMPLATE_BYTES,b"Everyday",4,false,&crate::runtime::face_setup::Setup::new(),true),
+                9=>d.voice_template_frame(CONFIGURATION_TEMPLATE_BYTES,1,crate::ui::voice_setup_layout::Stage::Ready,0,0),
+                _=>d.configuration_template_scene_data(CONFIGURATION_TEMPLATE_BYTES,step,1,
+                    template_compositor::ConfigurationViewState{input:b"",masked:step==4,validation_error:false,network:None})
+            });
+            state=configuration_circuits::PREVIEW.with(|slot|slot.take().unwrap());
+            let initial=pixels.clone();
+            assert!(state.refresh(&mut d,330,false));
+            assert!(pixels!=initial);
+            assert!(state.refresh(&mut d,6000,false));
+            assert!(pixels==initial);
+            if step==0 && w==1920 && std::env::var_os("CIRCUIT_PREVIEW").is_some() {
+                use std::io::Write;
+                let mut pipe=std::process::Command::new("ffmpeg").args(["-loglevel","error","-y","-f","rawvideo",
+                    "-pixel_format","rgb0","-video_size","1920x1080","-framerate","30","-i","-","-pix_fmt",
+                    "yuv420p","-crf","14","-preset","fast","-movflags","+faststart",&format!("{output}/setup.mp4")])
+                    .stdin(std::process::Stdio::piped()).spawn().unwrap();
+                let mut input=pipe.stdin.take().unwrap();
+                for frame in 0..180 {
+                    if frame>0 {assert!(state.refresh(&mut d,6000+frame*1000/30,false));}
+                    let bytes=unsafe {core::slice::from_raw_parts(pixels.as_ptr().cast::<u8>(),pixels.len()*4)};
+                    input.write_all(bytes).unwrap();
+                }
+                drop(input);
+                assert!(pipe.wait().unwrap().success());
+                assert!(state.refresh(&mut d,12000,false));
+                assert!(pixels==initial);
+            }
+            if matches!(step,0|2|8|9){write_ppm(&format!("{output}/{step}-{w}.ppm"),&pixels,w,h);}
+        }
+    }
 }

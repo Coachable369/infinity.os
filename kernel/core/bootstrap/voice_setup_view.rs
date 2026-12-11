@@ -97,6 +97,7 @@ impl DisplayDevice{
     self.access_template_control_with_focus(e,None,(0,0),Some(target==Some(focus)));
    }else{self.template_element_in_rect(e,t.asset(e.image_asset),None,r);}
   }
+  self.configuration_circuits(&t,10);
   true
  }
 }

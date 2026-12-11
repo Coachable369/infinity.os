@@ -16,6 +16,9 @@ mod accounts_view;
 mod task_management_view;
 mod settings_dashboard_view;
 mod access_style;
+mod configuration_circuits;
+#[cfg(target_os="none")]
+pub use configuration_circuits::animate as configuration_animation_tick;
 mod access_scale;
 mod access_panel;
 mod access_view;

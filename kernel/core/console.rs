@@ -15498,6 +15498,11 @@ pub fn ui_animation_tick(defer_decoration: bool) -> bool {
         if !crate::ui::platform::present_interactive_tick(interactive, defer_decoration) {
             return false;
         }
+        #[cfg(target_os="none")]
+        let circuits_changed=crate::bootstrap::configuration_animation_tick(
+            runtime.mode==ConsoleMode::Onboarding,runtime.spatial.state.reduced_motion);
+        #[cfg(not(target_os="none"))]
+        let circuits_changed=false;
         #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
         if crate::bootstrap::face_scan_animation_tick(
             runtime.mode==ConsoleMode::Onboarding && runtime.system_step==7,
@@ -15652,7 +15657,7 @@ pub fn ui_animation_tick(defer_decoration: bool) -> bool {
                 runtime.redraw();
                 runtime.presenting_fast_motion_frame = false;
             }
-            return frame_changed;
+            return frame_changed || circuits_changed;
         }
         let layout = SystemLayout::new(
             runtime.system.framebuffer_width,
