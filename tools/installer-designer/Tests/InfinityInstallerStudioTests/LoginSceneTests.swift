@@ -4,6 +4,62 @@ import XCTest
 
 final class LoginSceneTests: XCTestCase {
     // ------------------------=
+    // FUNC: testRendererSelectionRejectsStaleSource
+    // DESC: Exercises real dependency files so stale bundled painters cannot mask a current repository painter.
+    // ------------------=
+    func testRendererSelectionRejectsStaleSource() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let directory = root.appending(path: "builds/.studio-work/tmp/renderer-selection-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let source = directory.appending(path: "painter.rs")
+        try Data([1]).write(to: source)
+        let attributes = try FileManager.default.attributesOfItem(atPath: source.path)
+        let modified = try XCTUnwrap(attributes[.modificationDate] as? Date).timeIntervalSince1970
+        let bundled = directory.appending(path: "bundled"), current = directory.appending(path: "current")
+        for executable in [bundled, current] {
+            try Data([0]).write(to: executable)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path)
+            let manifest = NativeRendererSources(inputs: [.init(path: source.path, size: executable == bundled ? 2 : 1, modified: modified)])
+            try JSONEncoder().encode(manifest).write(to: URL(fileURLWithPath: executable.path + ".sources.json"))
+        }
+        XCTAssertEqual(NativeRendererSources.select([bundled, current]), current)
+        try Data([1, 2, 3]).write(to: source)
+        XCTAssertNil(NativeRendererSources.select([bundled, current]))
+        try FileManager.default.removeItem(at: source)
+        XCTAssertFalse(NativeRendererSources.isCurrent(current))
+    }
+
+    // ------------------------=
+    // FUNC: testSavedLoginMatchesRuntimePayloadPixels
+    // DESC: Compares the editable login document with the actual source payload compiled into the OS at identical presentation state.
+    // ------------------=
+    @MainActor func testSavedLoginMatchesRuntimePayloadPixels() async throws {
+        let store = TemplateStore()
+        store.selectScreenCollection(.login)
+        let draft = try NativePreviewSnapshot.capture(store, width: 1280, height: 800)
+        let payload = try Data(contentsOf: draft.projectRoot.appending(path: "assets/boot/login-screens.iuit"))
+        var runtime = NativePreviewSnapshot(projectRoot: draft.projectRoot, template: payload,
+            kind: draft.kind, screen: draft.screen, width: draft.width, height: draft.height,
+            atlas: draft.atlas, glyphs: draft.glyphs, styles: draft.styles,
+            background: draft.background, assets: draft.assets)
+        runtime.tokens = draft.tokens; runtime.state = draft.state; runtime.simulation = draft.simulation
+        let runner = NativePreviewRunner(timeout: .seconds(60))
+        let preview = try await runner.render(draft)
+        let installed = try await runner.render(runtime)
+        let evidence = draft.projectRoot.appending(path: "builds/validation/login-source-parity")
+        try FileManager.default.createDirectory(at: evidence, withIntermediateDirectories: true)
+        for (name, frame) in [("studio", preview), ("runtime-payload", installed)] {
+            let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(frame.image()))
+            try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                .write(to: evidence.appending(path: name + ".png"))
+        }
+        XCTAssertEqual(preview.pixels, installed.pixels)
+    }
+
+    // ------------------------=
     // FUNC: testLoginPresentationBounds
     // DESC: Rejects invalid native presentation ranges and keeps simulation disabled without device authority.
     // ------------------=

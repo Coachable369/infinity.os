@@ -488,6 +488,38 @@ private final class NativePreviewProcess: @unchecked Sendable {
     }
 }
 
+struct NativeRendererSources: Codable {
+    struct Input: Codable {
+        var path: String
+        var size: UInt64
+        var modified: Double
+    }
+    var inputs: [Input]
+
+    // ------------------------=
+    // FUNC: isCurrent
+    // DESC: Rejects painters compiled before any of their production Rust sources changed.
+    // ------------------=
+    static func isCurrent(_ executable: URL) -> Bool {
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: executable.path + ".sources.json")),
+              let manifest = try? JSONDecoder().decode(Self.self, from: data), !manifest.inputs.isEmpty else { return false }
+        return manifest.inputs.allSatisfy { input in
+            guard let attributes = try? FileManager.default.attributesOfItem(atPath: input.path),
+                  let size = attributes[.size] as? NSNumber,
+                  let modified = attributes[.modificationDate] as? Date else { return false }
+            return size.uint64Value == input.size && abs(modified.timeIntervalSince1970 - input.modified) < 0.001
+        }
+    }
+
+    // ------------------------=
+    // FUNC: select
+    // DESC: Selects a source-current painter instead of preferring a stale bundled executable.
+    // ------------------=
+    static func select(_ candidates: [URL]) -> URL? {
+        candidates.first { FileManager.default.isExecutableFile(atPath: $0.path) && isCurrent($0) }
+    }
+}
+
 struct NativePreviewRunner: NativePreviewRunning {
     var executableOverride: URL? = nil
     var timeout: Duration = .seconds(15)
@@ -545,10 +577,10 @@ struct NativePreviewRunner: NativePreviewRunning {
                     arguments = (path == nil ? ["python3"] : []) + [root.appending(path: "tools/studio-tk-preview.py").path,
                         snapshot.kind, String(snapshot.screen), template.path, tokens.path, output.path,
                         String(snapshot.width), String(snapshot.height)]
-                } else if let renderer = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0.path) }) {
+                } else if let renderer = executableOverride ?? NativeRendererSources.select(candidates) {
                     executable = renderer
                 } else {
-                    throw NativePreviewIssue.invalid("Native renderer is not installed. Build Infinity Studio through build-kit studio.")
+                    throw NativePreviewIssue.invalid("Preview renderer is missing or older than the OS source. Run ./build-kit studio-package and reopen Studio to preview the current OS. Your edits are preserved.")
                 }
                 let process = Process(), errors = Pipe()
                 process.executableURL = executable; process.arguments = arguments; process.currentDirectoryURL = root
