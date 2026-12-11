@@ -21,6 +21,9 @@ SECTIONS
     .init_array : ALIGN(8) { KEEP(*(.init_array .init_array.*)) } :data
     .fini_array : ALIGN(8) { KEEP(*(.fini_array .fini_array.*)) } :data
     .got : ALIGN(0x1000) { *(.got .got.*) } :data
+    /* Image controls use ordinary PC-relative references, not high-arena addresses. */
+    .image_control : ALIGN(8) { *(.image_control) } :data
+    .image_init_array : ALIGN(8) { KEEP(*(.image_init_array)) } :data
     .data : ALIGN(0x1000) { *(.data .data.* .ldata .ldata.*)
         . = ALIGN(4096);
         infinity_browser_private_browser_data_start = .;
