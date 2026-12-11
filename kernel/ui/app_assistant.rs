@@ -701,12 +701,15 @@ impl Panel {
         let parts=[instruction,
             if python {b"Native CPython source only. Reuse verified libraries and compatible installed packages from the supplied directory. No downloads, shell commands or invented Python UIKit bindings. Preserve indentation.\n".as_slice()} else {C_SOURCE_RULES},
             &python_context[..python_length],
-            if numeric_ui {b"\nNATIVE NUMERIC GUI API: from infinity import numeric_form. Call numeric_form(title, fields, actions) as the entrypoint INSTEAD of terminal main. fields is a tuple of input names; actions maps operation button labels to functions taking those numeric inputs and returning a number. It supplies all digit/decimal/sign input, Clear, Equals, event handling and error recovery; do not implement them or include Clear/Reset in actions. Preserve your original computation functions and expose every operation through this mapping. Example API usage for a different app:\nfrom infinity import numeric_form\ndef centimetres_to_metres(value):\n    return value / 100\nnumeric_form(\"Units\", (\"Value\",), {\"Convert\": centimetres_to_metres})\nFor the actual app below, retain its own functions and use its operator labels (+,-,*,/ when applicable). Return the complete updated source with the real import and entrypoint; no terminal input, ui.window or ui.run.\n".as_slice()}
+            if numeric_ui {b"\nNATIVE GUI: from infinity import numeric_form. It supplies input, Clear, Equals and error recovery. Each button callback receives one number per field. Pass existing functions directly, without calling them. Example for a different app:\nfrom infinity import numeric_form\ndef area(width, height):\n    return width * height\nnumeric_form(\"Rectangle\", (\"Width\", \"Height\"), {\"Area\": area})\n".as_slice()}
             else if python_ui {b"\nNative SDK lifecycle example; preserve the existing application's behavior:\n".as_slice()}else{b"".as_slice()},
             if python_ui && !numeric_ui {include_bytes!("../../sdk/python/examples/generation_counter.py").as_slice()}else{b"".as_slice()},
             if ui {APP_GRID_USAGE} else {b"".as_slice()},
             b"\nEXISTING SOURCE:\n",source,
 
+            if numeric_ui {
+                b"\nReplace terminal main and its input loop with numeric_form. Preserve computation functions. For binary arithmetic use two fields and pass the functions directly: {\"+\": add, \"-\": subtract, \"*\": multiply, \"/\": divide}. No lambdas, input(), Clear or Reset actions.\n".as_slice()
+            } else {b""},
             b"\nUSER REQUEST:\n",request];
         let length:usize=parts.iter().map(|part|part.len()).sum();if length>output.len(){return None;}
         let mut offset=0;for part in parts {output[offset..offset+part.len()].copy_from_slice(part);offset+=part.len();}Some(length)

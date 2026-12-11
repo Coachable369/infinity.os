@@ -332,8 +332,15 @@ impl AiRuntime {
         self.lexical_source_goal=None;
         self.source_dispatch_ready=false;self.intelligence_goal=Some(goal);self.intelligence_summary=None;
         self.intelligence_checkpoint_pending=true;self.inference_request=None;self.chat_deadline_ns=None;
+        // Stage DevKit before returning from classification. The console drains
+        // the broker in this poll, before checkpointing or publishing the reply.
+        // A Ready plan alone must never finish the classifier turn.
+        self.poll_intelligence_runtime();
+        if self.software_execution_id()!=Some(goal) || !self.control_pending() {
+            self.interrupt_active_intelligence();
+            return false;
+        }
         if ticket.origin!=RequestOrigin::Application(2) {
-            if let Some(plan)=self.intelligence.inspect(goal,self.chat_owner) {self.chat.update_native_response(plan_text(plan).bytes());}
             self.chat.generation_state=chat::GenerationState::Complete;
         }
         true

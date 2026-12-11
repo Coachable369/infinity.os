@@ -164,7 +164,8 @@ def followup_ui(guest,timeout):
     created=workflow.request(guest,native,'Create a simple Python terminal calculator application.',
         1,True,timeout,directory/'01-create',python_live=True)
     parent=native.read(guest,'INFINITY_PYTHON_SNAPSHOT',10);assert parent[3]==1
-    updated=workflow.request(guest,native,'Update the application. Implement a UI.',
+    prompt=os.environ.get('INFINITY_CODER_FOLLOWUP','Update the application. Implement a UI.')
+    updated=workflow.request(guest,native,prompt,
         1,True,timeout,directory/'02-update',created,intent_timeout=120,retained_terminal=parent)
     assert updated['source']==created['source'] and updated['version']>created['version']
     assert updated['editor_fingerprint']!=created['editor_fingerprint'], 'Update must change the requested app'

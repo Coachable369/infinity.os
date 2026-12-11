@@ -101,7 +101,8 @@ fn delegated_calculator() {
 // ------------------=
 pub fn contract(){
     delegated_calculator();
-    completed_app_followup();
+    completed_app_followup(b"Update the application. Implement a UI.");
+    completed_app_followup(b"Update the Calculator app. Add a simple user interface.");
     grounded_source_targets();
     decision_record_termination();
     answer_retires_action_authority();
@@ -213,17 +214,39 @@ pub fn contract(){
 // FUNC: completed_app_followup
 // DESC: Sends the screenshot's follow-up through the widget classifier after a saved Python app has launched, then requires a fresh authorized update lease.
 // ------------------=
-fn completed_app_followup() {
+fn completed_app_followup(request:&[u8]) {
     let mut ai=Box::new(AiRuntime::new());let mut current=context(1);
     let path=b"/home/default/documents/calculator-000003928b836902.py";
     current.path.fill(0);current.path[..path.len()].copy_from_slice(path);current.path_len=path.len();
     bind(&mut ai,current);
     let goal=complete_application(&mut ai,current);
-    let request=b"Update the application. Implement a UI.";
     routed(&mut ai,request,RequestOrigin::DesktopChat);
     ai.acceptance_image_intent(b"code",true);
-    let update=receipt(&mut ai,current,request);
+    // The console consumes controls immediately after classifier completion,
+    // before checkpointing or handing a completed reply to the widget.
+    assert!(ai.control_pending());
+    assert_eq!(ai.pending_control_origin(),Some(RequestOrigin::DesktopChat));
+    assert!(ai.take_source_update().is_none());
+    assert_eq!(ai.take_control(current.owner,true),Some(Command::SourceUpdateCurrent));
+    let update=ai.take_source_update().unwrap();
+    assert_eq!(update.context,current);
+    assert_eq!(&update.request[..update.length],request);
+    assert!(ai.take_source_update().is_none());
     assert_ne!(update.goal,goal);
+    assert_eq!(ai.software_execution_id(),Some(update.goal));
+    let mut panel=ui::app_assistant::Panel::new();
+    panel.generation=ui::app_assistant::GenerationStatus::Complete;
+    panel.workflow_goal=Some(goal);
+    let source=b"def add(a,b): return a+b\nprint(add(float(input()),float(input())))";
+    assert!(panel.queue_contextual_update(request,current.revision,source,current.language,
+        update.goal,(current.object,current.version)));
+    assert!(ai.generation_workflow_current(panel.workflow_goal));
+    assert_eq!(panel.generation,ui::app_assistant::GenerationStatus::Queued);
+    assert!(panel.permits_generated_launch());
+    let mut prompt=[0;16384];
+    let length=panel.update_prompt(source,&mut prompt).unwrap();
+    assert_eq!(ui::app_assistant::python_generation_context::append_directory(
+        &mut prompt,length,request,b"math"),Some(length+4));
     use runtime::ai::intelligence::{PlanState, software::Event};
     ai.finish_control(Command::SourceUpdateCurrent,true);
     assert!(ai.record_software_event(update.goal,current.owner,
@@ -422,6 +445,7 @@ pub fn native(ai:&mut AiRuntime){
         (b"Don't change it; explain how to add cosine.",None),
         (b"Please add recurring events to my calendar application.",None),
         (b"Could you bring up Infinity's web browser?",Some(Command::Browser)),
+        (b"Update the Calculator app. Add a simple user interface.",Some(Command::SourceUpdateCurrent)),
     ];
     let only=std::env::args().find_map(|arg|arg.strip_prefix("--source-intent-case=")
         .map(|value|value.parse::<usize>().unwrap()));
@@ -431,7 +455,7 @@ pub fn native(ai:&mut AiRuntime){
     for (index,(request,expected)) in cases.iter().enumerate(){
         if index<first || only.is_some_and(|selected|selected!=index){continue;}
         let current=context(index as u8+1);bind(ai,current);
-        if index==0 {complete_application(ai,current);}
+        if index==0 || index==9 {complete_application(ai,current);}
         for byte in *request {assert!(ai.chat.push_input(*byte));}
         assert!(ai.submit_chat());
         let start=std::time::Instant::now();let mut command=None;let mut update=None;
@@ -448,6 +472,7 @@ pub fn native(ai:&mut AiRuntime){
             assert!(start.elapsed().as_secs()<180,"case {index}, prefill={}, tokens={}, output={}",
                 ai.qwen_metrics.prefill_tokens,ai.qwen_tokens,String::from_utf8_lossy(ai.acceptance_native_output()));
         }
+        if index==9 { assert_eq!(command,*expected); }
         for _ in 0..4 {
             ai.poll_qwen();
             if let Some(value)=ai.take_control(current.owner,true){

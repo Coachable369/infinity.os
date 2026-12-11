@@ -10,10 +10,10 @@ mod runtime {pub mod ai {pub use crate::image_service;}}
 // DESC: Replays a persisted native source through Qwen and the production streaming parser, retaining the exact response for failed acceptance.
 // ------------------=
 fn main() {
-    let args:Vec<_>=std::env::args().collect();assert_eq!(args.len(),3);
+    let args:Vec<_>=std::env::args().collect();assert!((3..=4).contains(&args.len()));
     let source=std::fs::read(&args[1]).unwrap();let destination=std::path::Path::new(&args[2]);
     assert!(destination.starts_with("builds/validation/"));std::fs::create_dir(destination).unwrap();
-    let request=b"Update the application. Implement a UI.";
+    let request=args.get(3).map_or(b"Update the application. Implement a UI.".as_slice(),|v|v.as_bytes());
     let mut panel=ui::app_assistant::Panel::new();
     assert!(panel.queue_contextual_update(request,1,&source,ui::app_assistant::editor_compile_intent::SourceLanguage::Python,1,([1;16],2)));
     let mut prompt=[0;6144];let length=panel.update_prompt(&source,&mut prompt[..5632]).unwrap();
