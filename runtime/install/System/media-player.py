@@ -1,6 +1,8 @@
 """InfinityOS Media Player. Media bytes and sound output belong to the signed-in session."""
 import sys
 import time
+import re
+from urllib.parse import parse_qs, urlsplit
 import tkinter as tk
 from tkinter import ttk
 import _infinity_media as codec
@@ -17,6 +19,30 @@ NAVY, PANEL, BLUE, LIGHT, MUTED = (COLORS[key] for key in ("canvas","panel","acc
 def timestamp(seconds):
     minutes, seconds = divmod(max(0, int(seconds)), 60)
     return f"{minutes}:{seconds:02d}"
+
+
+# ------------------------=
+# FUNC: stream_link
+# DESC: Converts supported share URLs to an allowlisted provider and resource identifier.
+# ------------------=
+def stream_link(text):
+    url = urlsplit(text.strip())
+    if url.scheme != "https":
+        return None
+    if url.netloc in ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"):
+        if url.netloc == "youtu.be":
+            video = url.path.lstrip("/")
+        elif url.path == "/watch":
+            video = parse_qs(url.query).get("v", [""])[0]
+        else:
+            video = url.path.removeprefix("/shorts/") if url.path.startswith("/shorts/") else ""
+        if re.fullmatch(r"[A-Za-z0-9_-]{11}", video):
+            return 0, video
+    if url.netloc == "open.spotify.com":
+        item = url.path.strip("/")
+        if re.fullmatch(r"(track|album|playlist|episode|show|artist)/[A-Za-z0-9]{22}", item):
+            return 1, item
+    return None
 
 
 class TransportButton(tk.Canvas):
@@ -95,19 +121,22 @@ class Player:
         self.target = self.duration = self.position = 0.0
         self.playing = self.dragging = self.eof = False
         self.paths = []
+        self.visible_paths = []
         self.current = None
         self.ticket = None
+        self.mini = None
         self.rate = max(16000, codec.io(2, b"", 0))
-        self.title = tk.StringVar(value="Your next favorite sound")
+        self.title = tk.StringVar(value="Media library")
         self.status = tk.StringVar(value="Choose a file from your library")
         menus = (
-            ("File", (("Open library", self.library), ("Close", self.close))),
+            ("File", (("Open library", self.library), ("YouTube web player…", lambda: self.provider(0)),
+                      ("Spotify web player…", lambda: self.provider(1)), ("Close", self.close))),
             ("Playback", (("Play or pause", self.toggle), ("Previous", lambda: self.step(-1)),
-                          ("Next", lambda: self.step(1)))),
+                          ("Next", lambda: self.step(1)), ("Minimize to desktop widget", self.compact))),
             ("Help", (("Player controls", lambda: self.status.set(
                 "Search for a file and press Enter. Use Playback for transport controls.")),)),
         )
-        self.header = workspace_header(root, menus, "Search library", self.library)
+        self.header = workspace_header(root, menus, "Search / link", self.search)
         self.library_query = tk.StringVar(root, value="")
         self.header["search.field"].configure(textvariable=self.library_query)
         library = tk.Frame(root, bg=PANEL)
@@ -131,6 +160,7 @@ class Player:
         self.library_query.trace_add("write", lambda *_: self.filter_library(self.library_query.get()))
         head = tk.Frame(root, bg=NAVY)
         head.pack(fill="x", padx=20, pady=10)
+        self.button(head, "Mini player", self.compact).pack(side="right", padx=8)
         tk.Label(head, textvariable=self.title, anchor="center", font=("Inter", -24, "bold"),
                  bg=NAVY, fg=LIGHT).pack(side="left", expand=True, fill="x")
         # Reserve the transport before the expandable artwork in Tk's pack order.
@@ -169,20 +199,103 @@ class Player:
         factor = max(1, (original.width()+319)//320, (original.height()+319)//320)
         self.art = original.subsample(factor, factor)
         self.screen.configure(image=self.art)
-        root.bind("<space>", lambda e: self.toggle() if e.widget is not self.header["search.field"] else None)
+        root.bind("<space>", self.space)
         from infinity_app_design import apply
         apply(root, "media", menu=self.header["menu"], content=viewport)
         widgets = dict(self.header, track=head, artwork=viewport, transport=controls, library=library,
             **{"library.heading": self.library_heading, "library.results": self.library_items, "library.play": self.play_selection})
         self.workspace_scene = self.bind_screen(root, "workspace", widgets)
         root.protocol("WM_DELETE_WINDOW", self.close)
-        self.scan()
         if initial:
+            self.scan()
+            self.filter_library("")
             root.after(1, lambda: self.open(initial))
         else:
             root.after(1, self.library)
 
         self.root.after(160, self.open_request)
+
+    # ------------------------=
+    # FUNC: space
+    # DESC: Leaves keyboard activation to focused interactive controls.
+    # ------------------=
+    def space(self, event):
+        if event.widget.winfo_class() not in ("Entry", "TEntry", "TButton", "TMenubutton", "TScale", "Menu"):
+            self.toggle()
+            return "break"
+
+    # ------------------------=
+    # FUNC: search
+    # DESC: Opens a supported share link or selects the first matching local track.
+    # ------------------=
+    def search(self, query):
+        if query.strip().lower().startswith(("http:", "https:")):
+            try:
+                target = stream_link(query)
+            except ValueError:
+                target = None
+            if target is None:
+                self.status.set("Paste a YouTube video or Spotify share link.")
+            else:
+                self.provider(*target)
+        else:
+            self.library(query)
+            self.choose()
+
+    # ------------------------=
+    # FUNC: provider
+    # DESC: Hands the selected official web player to the session browser.
+    # ------------------=
+    def provider(self, index, item=""):
+        if codec.io(8, item.encode("ascii"), index) != 0:
+            self.status.set("The streaming browser is unavailable.")
+        elif self.playing:
+            self.pause()
+
+    # ------------------------=
+    # FUNC: compact
+    # DESC: Shares the running transport and track metadata with a compact desktop window.
+    # ------------------=
+    def compact(self):
+        if self.mini is None:
+            win = self.mini = tk.Toplevel(self.root)
+            win.title("Media Player")
+            win.configure(bg=PANEL)
+            win.geometry("440x142")
+            win.minsize(440, 142)
+            self.sleeve = self.art.subsample(max(1, (self.art.width()+87)//88))
+            widgets = {
+                "cover": tk.Label(win, image=self.sleeve, bg=PANEL),
+                "title": tk.Label(win, textvariable=self.title, anchor="w", bg=PANEL, fg=LIGHT,
+                                  font=("Inter", -18, "bold")),
+                "status": tk.Label(win, textvariable=self.status, anchor="w", justify="left", wraplength=310, bg=PANEL, fg=MUTED),
+            }
+            for key, label, callback in (
+                ("previous", "Prev", lambda: self.step(-1)), ("toggle", "Play", self.toggle),
+                ("next", "Next", lambda: self.step(1)), ("expand", "Expand", self.expand)):
+                widgets[key] = self.button(win, label, callback, key == "toggle")
+            self.mini_toggle = widgets["toggle"]
+            from infinity_app_scene import ScreenBindings, load
+            registry = {key: (None, "label" if key in ("cover", "title", "status") else "button")
+                        for key in widgets}
+            self.compact_scene = ScreenBindings(win, load("media", "compact", registry, self.scene_path), widgets)
+            win.protocol("WM_DELETE_WINDOW", self.expand)
+            win.bind("<Escape>", lambda event: self.expand())
+        self.mini_toggle.configure(text="Pause" if self.playing else "Play")
+        self.mini.deiconify()
+        self.root.withdraw()
+        self.mini.lift()
+        self.mini_toggle.focus_set()
+
+    # ------------------------=
+    # FUNC: expand
+    # DESC: Restores the workspace without reopening media or seeking.
+    # ------------------=
+    def expand(self):
+        self.root.deiconify()
+        self.mini.withdraw()
+        self.root.lift()
+        self.transport.focus_set()
 
     # ------------------------=
     # FUNC: open_request
@@ -221,8 +334,10 @@ class Player:
     # ------------------=
     def library(self, query=""):
         self.scan()
-        self.library_query.set(query)
-        self.filter_library(query)
+        if self.library_query.get() == query:
+            self.filter_library(query)
+        else:
+            self.library_query.set(query)
         self.library_items.focus_set()
 
     # ------------------------=
@@ -274,11 +389,12 @@ class Player:
         self.library_heading.configure(text="YOUR LIBRARY  ·  " + str(len(self.visible_paths)))
         self.play_selection.configure(state="normal" if self.visible_paths else "disabled")
         if self.visible_paths:
-            items.selection_set("0")
+            index = self.visible_paths.index(self.current) if self.current in self.visible_paths else 0
+            items.selection_set(str(index))
             if not self.playing:
                 self.status.set("Select a track and press Play.  Space pauses or resumes.")
         elif not self.playing:
-            self.status.set("No matching media. Add WAV, MP3 or MP4 files to your Media folder.")
+            self.status.set("No matches. Try a different search." if self.paths else "Add an audio or video file to your library.")
 
     # ------------------------=
     # FUNC: open
@@ -288,6 +404,13 @@ class Player:
         self.pause()
         self.audio = self.video = self.raw = None
         self.current = path
+        self.position = self.target = self.duration = 0
+        self.slider.set(0)
+        self.time.configure(text="0:00 / 0:00")
+        if path in self.visible_paths:
+            row = str(self.visible_paths.index(path))
+            self.library_items.selection_set(row)
+            self.library_items.see(row)
         self.title.set(path.rsplit("/", 1)[-1])
         self.screen.configure(image=self.art)
         try:
@@ -336,6 +459,8 @@ class Player:
         self.playing = True
         self.status.set("Playing")
         self.transport.configure(text="Pause")
+        if self.mini is not None:
+            self.mini_toggle.configure(text="Pause")
         self.tick()
 
     # ------------------------=
@@ -351,6 +476,8 @@ class Player:
         self.playing = False
         codec.io(4, b"", 0)
         self.transport.configure(text="Play")
+        if self.mini is not None:
+            self.mini_toggle.configure(text="Play")
         self.status.set("Paused")
 
     # ------------------------=
@@ -365,9 +492,13 @@ class Player:
     # DESC: Opens the adjacent file in the user's sorted library.
     # ------------------=
     def step(self, delta):
-        if self.paths:
-            i = self.paths.index(self.current) if self.current in self.paths else -1
-            self.open(self.paths[(i + delta) % len(self.paths)])
+        if self.visible_paths:
+            paths = self.visible_paths
+            if self.current in paths:
+                index = (paths.index(self.current) + delta) % len(paths)
+            else:
+                index = 0 if delta > 0 else -1
+            self.open(paths[index])
 
     # ------------------------=
     # FUNC: drop_seek

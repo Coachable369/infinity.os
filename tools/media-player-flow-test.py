@@ -34,6 +34,11 @@ class Widget:
     # ------------------=
     def get(self): return self.value
     # ------------------------=
+    # FUNC: get_children
+    # DESC: Exposes an empty library for the file handoff fixture.
+    # ------------------=
+    def get_children(self): return ()
+    # ------------------------=
     # FUNC: width
     # DESC: Models the large source artwork that previously crowded out transport controls.
     # ------------------=

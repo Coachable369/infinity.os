@@ -265,3 +265,28 @@ pub fn dispatch<T: PageTable>(
     };
     Some(result)
 }
+
+// ------------------------=
+// FUNC: stream_url
+// DESC: Builds only official provider URLs from bounded, validated resource identifiers.
+// ------------------=
+pub fn stream_url(provider:u64, item:&[u8], out:&mut [u8;96])->Option<usize> {
+    let base:&[u8]=match (provider,item) {
+        (0,b"")=>b"https://www.youtube.com/",
+        (1,b"")=>b"https://open.spotify.com/",
+        (0,id) if id.len()==11 && id.iter().all(|c|c.is_ascii_alphanumeric() || matches!(c,b'-'|b'_'))
+            => b"https://www.youtube.com/watch?v=",
+        (1,path) => {
+            let slash=path.iter().position(|c|*c==b'/')?;
+            let id=&path[slash+1..];
+            if !matches!(&path[..slash],b"track"|b"album"|b"playlist"|b"episode"|b"show"|b"artist")
+                || id.len()!=22 || !id.iter().all(u8::is_ascii_alphanumeric) {return None;}
+            b"https://open.spotify.com/"
+        }
+        _=>return None,
+    };
+    let len=base.len()+item.len();
+    out[..base.len()].copy_from_slice(base);
+    out[base.len()..len].copy_from_slice(item);
+    Some(len)
+}

@@ -29,3 +29,9 @@ The disk overview positions partitions by their actual LBA extents. Its separate
 pool bar measures allocated object-store blocks, not partition reservations or
 file logical sizes. Non-pool filesystem usage is not inferred. In short windows
 the diagram collapses so partition navigation remains available.
+
+### Compact player and streaming links
+
+Choose **Mini player** to keep the current track and controls on the desktop. **Expand**, Escape or closing the compact view restores the library. The decoder, playback position and volume belong to the same player throughout.
+
+Paste a YouTube video link or Spotify track, album, playlist, artist, show or episode link into **Search / link**, then press Enter. The File menu can also open either provider's web player. Infinity Browser handles networking and provider sign-in. Local playback pauses on a successful browser handoff. Provider playback and account availability depend on the browser's media support.

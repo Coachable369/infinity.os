@@ -323,7 +323,7 @@ static PyObject *media_io(PyObject *self, PyObject *args) {
         PyErr_SetString(PyExc_OSError, "UIKit surface unavailable");
         return NULL;
     }
-    rc = (op >= 2 && op <= 5)
+    rc = ((op >= 2 && op <= 5) || op == 8)
              ? infinity_system_call(0x12e0 + op, (uintptr_t)buf.buf, buf.len, index, 0, 0, 0)
              : -22;
     PyBuffer_Release(&buf);

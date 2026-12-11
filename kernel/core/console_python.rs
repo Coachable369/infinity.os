@@ -1067,6 +1067,10 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
     // Importing Tk and constructing its first window issues many short native calls.
     // Amortize short GUI calls throughout construction, painting and interaction,
     // retaining the same strict two-millisecond scheduler slice.
+    #[cfg(feature="native-browser")]
+    let mut stream_url = [0u8;96];
+    #[cfg(feature="native-browser")]
+    let mut stream_length = None;
     let mut remaining=16u8;
     let mut slice_now=now;
     let result=loop {
@@ -1080,6 +1084,22 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
                     && &job.files[0].path[..job.files[0].path_len]==fabric_manager::PATH
                     && &job.files[0].bytes[..job.files[0].len]==fabric_manager::SOURCE,
                     console.current_user.0, console.current_session.0, tables, operation, arguments))
+                .or_else(|| {
+                    if operation != 0x12e8 {return None;}
+                    if !gui_allowed || job.count==0 || &job.files[0].path[..job.files[0].path_len]!=media::PLAYER {return Some(-13);}
+                    #[cfg(feature="native-browser")]
+                    {
+                        if arguments[1]>32 {return Some(-22);}
+                        let mut item=[0u8;32];
+                        let bytes=&mut item[..arguments[1] as usize];
+                        if !bytes.is_empty() && crate::runtime::native_memory::copy_from_user(tables,arguments[0],bytes).is_err() {return Some(-14);}
+                        let Some(len)=media::stream_url(arguments[2],bytes,&mut stream_url) else{return Some(-22);};
+                        stream_length=Some(len);
+                        Some(0)
+                    }
+                    #[cfg(not(feature="native-browser"))]
+                    {Some(-38)}
+                })
                 .or_else(||media::dispatch(gui_allowed && ((operation==0x12e6 && job.memory_browser) || (job.count>0 && &job.files[0].path[..job.files[0].path_len]==media::PLAYER)),console.current_user.0,console.current_session.0,&mut job.archive,&mut job.media_open,tables,operation,arguments))
                 .or_else(||exception_call(&mut job.exception,job.generated,&job.files[0],tables,operation,arguments))
                 .or_else(|| application_call(&mut job.application,job.pip,console.current_user.0,console.current_session.0,tables,operation,arguments))
@@ -1098,6 +1118,8 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
         if remaining==0 || next<=slice_now || next.saturating_sub(now)>=2_000_000 || !task.ready_for_resume(next) {break result;}
         slice_now=next;
     };
+    #[cfg(feature="native-browser")]
+    if let Some(len)=stream_length {super::browser_controller::request_access(console,&stream_url[..len]);}
     if let Some(h)=job.monitor {
         let timestamp=crate::runtime::ai::qwen::workers::clock_ns();
         let busy=timestamp.saturating_sub(now);

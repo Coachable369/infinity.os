@@ -1,6 +1,8 @@
 """Exercise the actual player and library Tk controls with an account-scoped media catalog."""
 import base64
 import json
+import os
+import subprocess
 from pathlib import Path
 import runpy
 import sys
@@ -42,6 +44,30 @@ def image(*args, **kwargs):
     if kwargs.get("file") == "/System/media-cover.png":
         kwargs["file"] = str(system / "media-cover.png")
     return photo(*args, **kwargs)
+
+# ------------------------=
+# FUNC: capture
+# DESC: Captures the player window itself even when another Mac app covers it.
+# ------------------=
+def capture(window, filename):
+    from PIL import ImageGrab
+    window.update()
+    painted = tk.BooleanVar(window, False)
+    window.after(700, lambda: painted.set(True))
+    window.wait_variable(painted)
+    if sys.platform == "darwin":
+        script = """ObjC.import('CoreGraphics');
+        const windows = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1, 0)));
+        windows.find(w => w.kCGWindowOwnerPID === %d && w.kCGWindowLayer === 0 &&
+            w.kCGWindowName === %s).kCGWindowNumber""" % (os.getpid(), json.dumps(window.title()))
+        wid = int(subprocess.check_output(["osascript", "-l", "JavaScript", "-e", script], text=True))
+        shot = ImageGrab.grab(window=wid)
+        assert max(shot.convert("L").getextrema()) > 100
+        shot.save(filename)
+    else:
+        x, y = window.winfo_rootx(), window.winfo_rooty()
+        ImageGrab.grab(bbox=(x,y,x+window.winfo_width(),y+window.winfo_height())).save(filename)
+
 
 try:
     with tempfile.TemporaryDirectory(dir=repo / "build/tmp") as tmp, patch.dict(
@@ -86,10 +112,24 @@ try:
             assert player.slider.winfo_ismapped()
             assert player.play_selection.winfo_ismapped()
             assert not any(isinstance(w, tk.Toplevel) for w in root.winfo_children())
-        from PIL import ImageGrab
+        capture(root, repo / "builds/validation/media-workspace-v2.png")
+        player.compact()
         root.update()
-        ImageGrab.grab(bbox=(root.winfo_rootx(), root.winfo_rooty(),
-            root.winfo_rootx()+root.winfo_width(), root.winfo_rooty()+root.winfo_height())).save(
-                repo / "builds/validation/media-workspace-v2.png")
+        assert root.state() == "withdrawn" and player.mini.winfo_viewable()
+        assert all(w.winfo_ismapped() for w in player.compact_scene.widgets.values())
+        player.position = 1.25
+        player.compact_scene.widgets["expand"].invoke()
+        root.update()
+        assert root.winfo_viewable() and not player.mini.winfo_viewable() and player.position == 1.25
+        player.compact()
+        root.update()
+        win = player.mini
+        capture(win, repo / "builds/validation/media-widget.png")
+        launches = []
+        player.provider = lambda index, item: launches.append((index, item))
+        player.search("https://youtu.be/abcdefghijk?t=2")
+        player.search("https://open.spotify.com/track/abcdefghijklmnopqrstuv?si=abc")
+        player.search("https://open.spotify.com.example.com/track/abcdefghijklmnopqrstuv")
+        assert launches == [(0, "abcdefghijk"), (1, "track/abcdefghijklmnopqrstuv")]
 finally:
     root.destroy()
