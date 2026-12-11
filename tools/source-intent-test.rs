@@ -103,6 +103,7 @@ pub fn contract(){
     delegated_calculator();
     completed_app_followup(b"Update the application. Implement a UI.");
     completed_app_followup(b"Update the Calculator app. Add a simple user interface.");
+    completed_app_followup(b"Update the calculator app. Add a simple user interface.");
     grounded_source_targets();
     decision_record_termination();
     answer_retires_action_authority();
@@ -446,6 +447,7 @@ pub fn native(ai:&mut AiRuntime){
         (b"Please add recurring events to my calendar application.",None),
         (b"Could you bring up Infinity's web browser?",Some(Command::Browser)),
         (b"Update the Calculator app. Add a simple user interface.",Some(Command::SourceUpdateCurrent)),
+        (b"Update the calculator app. Add a simple user interface.",Some(Command::SourceUpdateCurrent)),
     ];
     let only=std::env::args().find_map(|arg|arg.strip_prefix("--source-intent-case=")
         .map(|value|value.parse::<usize>().unwrap()));
@@ -455,7 +457,7 @@ pub fn native(ai:&mut AiRuntime){
     for (index,(request,expected)) in cases.iter().enumerate(){
         if index<first || only.is_some_and(|selected|selected!=index){continue;}
         let current=context(index as u8+1);bind(ai,current);
-        if index==0 || index==9 {complete_application(ai,current);}
+        if matches!(index,0|9|10) {complete_application(ai,current);}
         for byte in *request {assert!(ai.chat.push_input(*byte));}
         assert!(ai.submit_chat());
         let start=std::time::Instant::now();let mut command=None;let mut update=None;
@@ -472,7 +474,7 @@ pub fn native(ai:&mut AiRuntime){
             assert!(start.elapsed().as_secs()<180,"case {index}, prefill={}, tokens={}, output={}",
                 ai.qwen_metrics.prefill_tokens,ai.qwen_tokens,String::from_utf8_lossy(ai.acceptance_native_output()));
         }
-        if index==9 { assert_eq!(command,*expected); }
+        if matches!(index,9|10) { assert_eq!(command,*expected); }
         for _ in 0..4 {
             ai.poll_qwen();
             if let Some(value)=ai.take_control(current.owner,true){

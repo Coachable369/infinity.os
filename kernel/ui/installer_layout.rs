@@ -61,22 +61,34 @@ pub fn login_animation_regions(template: &InstallerTemplate<'_>, width: usize, h
 }
 
 // ------------------------=
-// FUNC: login_wave_regions
-// DESC: Clips ribbons away from all foreground, including the independently animated success hero.
+// FUNC: login_circuit_regions
+// DESC: Clips circuits away from all foreground, including the independently animated success hero.
 // ------------------=
-pub fn login_wave_regions(template: &InstallerTemplate<'_>, width: usize, height: usize)
+pub fn login_circuit_regions(template: &InstallerTemplate<'_>, width: usize, height: usize)
     -> ([InstallerRect; 64], usize) {
     let empty = InstallerRect { left: 0, top: 0, width: 0, height: 0 };
     let mut regions = [empty; 64];
     let Some(background) = template.element(1, InstallerTemplateRole::SceneBackground) else { return (regions, 0); };
     if background.hidden || background.opacity == 0 { return (regions, 0); }
     let rect = scale_template_rect(background.frame, width, height);
-    // All eight traces, at maximum speech excursion, fit inside 43.6–70.9%
-    // of the authored backdrop. Include glow and rounding on compact displays.
-    let top=(rect.height*43/100).saturating_sub(8);
-    let bottom=(rect.height*72/100+8).min(rect.height);
-    regions[0] = InstallerRect { top: rect.top+top, height: bottom-top, ..rect };
-    let mut count = 1;
+    let Some(panel) = template.element(1, InstallerTemplateRole::Console) else { return (regions, 0); };
+    let card = scale_template_rect(panel.frame, width, height);
+    // Bound restoration to the two banks, including the five-pixel halos.
+    let wide = width.saturating_sub(card.right()) < width / 4;
+    let left = if wide { card.left + card.width / 5 } else { card.right() + 2 };
+    let left = left.max(rect.left);
+    let mut count = 0;
+    for (top, bottom) in [
+        (if wide {0} else {card.top.saturating_sub(height * 16 / 100 + 6)}, card.top + card.height * 34 / 100 + 6),
+        (card.bottom().saturating_sub(card.height * 28 / 100 + 6), if wide {height} else {card.bottom() + height * 13 / 100 + 6}),
+    ] {
+        let top = top.max(rect.top);
+        let bottom = bottom.min(rect.bottom());
+        if bottom > top && rect.right() > left {
+            regions[count] = InstallerRect { left, top, width: rect.right()-left, height: bottom-top };
+            count += 1;
+        }
+    }
     for index in 0..template.element_count(1).unwrap_or(0) {
         let Some(element) = template.layer_at(1, index) else { continue; };
         if element.hidden || element.opacity == 0 || element.z_index <= background.z_index { continue; }

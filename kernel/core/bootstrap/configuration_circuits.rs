@@ -1,4 +1,4 @@
-//! First-boot decoration. Only the serialized display owner touches the native cache.
+//! First-boot and login decoration. Only the serialized display owner touches the native cache.
 use super::DisplayDevice;
 use crate::ui::{
     installer_layout::{scale_template_rect, InstallerRect},
@@ -156,6 +156,9 @@ pub(super) fn paint(
                     c.bottom() as isize - inside
                 };
                 let x = start + offset + i;
+                if d.render_clip.is_some_and(|clip| x < clip.left || x >= clip.right) {
+                    continue;
+                }
                 let delta = i as isize + (length / 5) as isize - head as isize;
                 let energy = if delta < 0 {
                     255usize.saturating_sub(delta.unsigned_abs() * 18)
@@ -171,6 +174,9 @@ pub(super) fn paint(
                         continue;
                     }
                     let row = row as usize;
+                    if d.render_clip.is_some_and(|clip| row < clip.top || row >= clip.bottom) {
+                        continue;
+                    }
                     if wide && row >= c.top && row < c.bottom() {
                         continue;
                     }

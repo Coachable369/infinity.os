@@ -5789,14 +5789,14 @@ impl super::DisplayDevice {
 
     // ------------------------=
     // FUNC: system_login_animation
-    // DESC: Animates authorized audio ribbons behind the authored login foreground while preserving the existing resting-orb choreography.
+    // DESC: Animates configuration circuits behind the authored login foreground while preserving the existing resting-orb choreography.
     // ------------------=
     pub(super) fn system_login_animation(&mut self, phase: usize) {
         let elapsed = crate::ui::performance::monotonic_ns().unwrap_or(0) / 1_000_000;
         let reduced = crate::console::reduced_motion();
         let previous = crate::ui::login_waves::current();
         #[cfg(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
-        let peak = {
+        {
             use crate::ui::login_voice_feedback::{self,Stage};
             #[cfg(feature="native-face")]
             let biometric=crate::runtime::voice_identity_host::login_feedback();
@@ -5808,19 +5808,15 @@ impl super::DisplayDevice {
             let measured=crate::runtime::login_microphone::peak();
             let source=measured.map(|peak|(Stage::Listening,peak)).or(biometric);
             login_voice_feedback::publish(login_voice_feedback::current().advance(source,elapsed as u32,reduced));
-            measured
-        };
-        #[cfg(not(all(target_os="none",any(target_arch="aarch64",target_arch="x86_64"))))]
-        let peak = None;
+        }
         self.animate_login_voice_feedback();
         if self.skin_visual_mode() != 0 { return; }
-        let frame = crate::ui::login_waves::advance(previous, elapsed as u32, peak, reduced);
-        crate::ui::login_waves::publish(frame);
-        if reduced {
-            if previous != frame { self.repaint_login_waves(); }
-            return;
+        let frame = crate::ui::login_waves::advance(previous, elapsed as u32, None, reduced);
+        if reduced || frame.time_ms.wrapping_sub(previous.time_ms) >= 33 {
+            crate::ui::login_waves::publish(frame);
+            if previous != frame { self.repaint_login_circuits(); }
         }
-        self.repaint_login_waves();
+        if reduced { return; }
         if self.repaint_login_motion(crate::ui::authentication_motion::idle_presentation(elapsed, false)) { return; }
         if !crate::ui::installer_layout::login_uses_legacy_animation(
             crate::ui::installer_layout::LOGIN_TEMPLATE_BYTES,

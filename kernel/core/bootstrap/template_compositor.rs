@@ -267,7 +267,7 @@ impl DisplayDevice {
             if index == 0
                 && element.role == InstallerTemplateRole::SceneBackground as u8
                 && login_wave_backdrop::restore(self, bytes) {
-                self.login_wave_layer(element);
+                self.login_circuit_layer(&template);
                 continue;
             }
             let action = crate::ui::installer_template::login_action(&element);
@@ -299,45 +299,38 @@ impl DisplayDevice {
             }
             if element.role == InstallerTemplateRole::SceneBackground as u8 {
                 login_wave_backdrop::capture(self,bytes);
-                self.login_wave_layer(element);
+                self.login_circuit_layer(&template);
             }
         }
         true
     }
 
     // ------------------------=
-    // FUNC: login_wave_layer
-    // DESC: Composites native sine ribbons immediately above the saved wallpaper and below authored controls.
+    // FUNC: login_circuit_layer
+    // DESC: Use the configuration traces behind the login controls without sharing first-boot cache state.
     // ------------------=
-    fn login_wave_layer(&mut self, element: InstallerTemplateElement<'_>) {
-        let rect = scale_template_rect(element.frame, self.width, self.height);
-        let old = self.render_clip;
-        self.intersect_render_clip(rect.left, rect.top, rect.width, rect.height);
-        let Some(clip) = self.render_clip else { return; };
-        let local = (clip.left.saturating_sub(rect.left), clip.top.saturating_sub(rect.top),
-            clip.right.saturating_sub(rect.left), clip.bottom.saturating_sub(rect.top));
-        crate::ui::login_waves::paint(crate::ui::login_waves::current(), rect.width, rect.height, local,
-            |x,y,(r,g,b),alpha| self.blend_color_unchecked(x + rect.left, y + rect.top, r,g,b,
-                (u16::from(alpha) * u16::from(element.opacity) / 100) as u8));
-        self.mark_dirty_rect(clip.left, clip.top, clip.right.saturating_sub(clip.left), clip.bottom.saturating_sub(clip.top));
-        self.render_clip = old;
+    fn login_circuit_layer(&mut self, template: &InstallerTemplate<'_>) {
+        let Some(panel) = template.element(1, InstallerTemplateRole::Console) else { return; };
+        if panel.hidden || panel.opacity == 0 || self.height < 360 || self.width < 480 { return; }
+        let card = scale_template_rect(panel.frame, self.width, self.height);
+        let time = crate::ui::login_waves::current().time_ms;
+        super::configuration_circuits::paint(self, card, u64::from(time), None);
     }
 
     // ------------------------=
-    // FUNC: repaint_login_waves
+    // FUNC: repaint_login_circuits
     // DESC: Restores exposed wallpaper only; never advances or repaints the independent success hero or controls.
     // ------------------=
-    pub(super) fn repaint_login_waves(&mut self) -> bool {
+    pub(super) fn repaint_login_circuits(&mut self) -> bool {
         let bytes = crate::ui::installer_layout::LOGIN_TEMPLATE_BYTES;
         let Ok(template) = InstallerTemplate::parse_login(bytes) else { return false; };
-        let (regions, count) = crate::ui::installer_layout::login_wave_regions(&template, self.width, self.height);
-        let Some(background)=template.element(1,InstallerTemplateRole::SceneBackground) else {return false;};
+        let (regions, count) = crate::ui::installer_layout::login_circuit_regions(&template, self.width, self.height);
         let old = self.render_clip;
         for rect in &regions[..count] {
             self.render_clip = old;
             self.intersect_render_clip(rect.left, rect.top, rect.width, rect.height);
             if login_wave_backdrop::restore(self,bytes) {
-                self.login_wave_layer(background);
+                self.login_circuit_layer(&template);
             } else {
                 self.login_template_scene_motion(bytes, b"", b"", usize::MAX, None);
             }
