@@ -3147,10 +3147,17 @@ impl ConsoleRuntime {
         }).flatten();
         let document=seed.and_then(|(name,wake)|crate::storage::hermes_memory(
             self.current_user.0,self.current_session.0,name.as_bytes(),wake.phrase(),None).ok());
-        crate::runtime::ai::with_ai_runtime(|runtime|runtime.load_hermes_memory(self.current_session.0,document));
-        let mut intelligence=[0u8;crate::runtime::ai::intelligence::MAX_STATE_BYTES];
-        if let Ok(length)=crate::storage::intelligence_state_load(self.current_user.0,self.current_session.0,&mut intelligence) {
-            let _=crate::runtime::ai::with_ai_runtime(|runtime|runtime.restore_intelligence(&intelligence[..length],self.current_user.0,&crate::runtime::ai::intelligence::InstalledCapabilities));
+        let new_session = crate::runtime::ai::with_ai_runtime(|runtime| {
+            let changed = !runtime.bound_to_session(self.current_session.0);
+            runtime.load_hermes_memory(self.current_session.0, document);
+            changed
+        });
+        if new_session {
+            let mut checkpoint = [0u8; crate::runtime::ai::intelligence::MAX_STATE_BYTES];
+            if let Ok(length) = crate::storage::intelligence_state_load(self.current_user.0, self.current_session.0, &mut checkpoint) {
+                let _ = crate::runtime::ai::with_ai_runtime(|runtime| runtime.restore_intelligence(
+                    &checkpoint[..length], self.current_user.0, &crate::runtime::ai::intelligence::InstalledCapabilities));
+            }
         }
         let preferences =
             crate::runtime::with_runtime(|runtime| runtime.identity.ai_profile(self.current_user))
@@ -15288,10 +15295,15 @@ fn poll_native_ai_inner() {
                     ai.chat.publish_native_completion(b"Please choose Save, Discard, or Cancel in the editor. The app is still open.", true);
                 }
             });
+            if command == crate::runtime::ai::control::Command::SourceUpdateCurrent && success == Some(true) {
+                // The broker has released the dispatch lease. Start this revision before
+                // repainting or returning control to the previously launched application.
+                runtime.apply_completed_editor_compile();
+            }
             if matches!(command, crate::runtime::ai::control::Command::Clock(_)) { runtime.publish_clock_receipt(origin); }
             if let Some(crate::runtime::ai::kit::RequestOrigin::Application(id)) = origin {
                 // Context actions already publish their detailed result through their original panel.
-                if !matches!(command, crate::runtime::ai::control::Command::Context(_) | crate::runtime::ai::control::Command::Clock(_)) {
+                if !matches!(command, crate::runtime::ai::control::Command::Context(_) | crate::runtime::ai::control::Command::SourceUpdateCurrent | crate::runtime::ai::control::Command::Clock(_)) {
                     let mut panel = crate::ui::app_assistant::read(id);
                     panel.reply(command.result(success == Some(true)));
                     crate::ui::app_assistant::write(id, panel);

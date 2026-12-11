@@ -811,6 +811,7 @@ impl AiRuntime {
         let prompt=intent_length.map_or(prompt,|length|&intent_prompt[..length]);
         let mut memory_prompt=[0u8;32768];
         let memory_length=self.memory_augmented_prompt(self.chat_owner,self.hermes_session,prompt,&mut memory_prompt);
+        let base_prompt=prompt;
         let prompt=memory_length.map_or(prompt,|n|&memory_prompt[..n]);
         let model = ApplicationModel::for_request(id, kind, interpreting_source || self.app_tools);
         #[cfg(target_os="none")]
@@ -840,7 +841,14 @@ impl AiRuntime {
             Some(saved)
         } else { service.clear_conversation(); None };
         let submitted=if intent_length.is_some() || self.app_tools {service.submit_desktop(prompt,b"")}
-            else {service.submit_with_kind(prompt,kind)};
+            else {
+                let result = service.submit_with_kind(prompt,kind);
+                if kind == qwen::service::SubmissionKind::ApplicationSource && memory_length.is_some()
+                    && result == Err(qwen::gguf::Error::Overflow) {
+                    service.clear_conversation();
+                    service.submit_with_kind(base_prompt,kind)
+                } else { result }
+            };
         if submitted.is_ok() && intent_length.is_some() {service.constrain_decision(source_intent::decision_grammar);}
         if submitted.is_err() {
             if let Some(saved) = self.app_saved.take() {
@@ -1319,6 +1327,14 @@ impl AiRuntime {
             self.chat_owner = owner;
         }
     }
+    // ------------------------=
+    // FUNC: bound_to_session
+    // DESC: Distinguishes desktop navigation from authentication when restoring a persisted plan.
+    // ------------------=
+    pub fn bound_to_session(&self, session: [u8;16]) -> bool {
+        self.hermes_session == session
+    }
+
     // ------------------------=
     // FUNC: load_hermes_memory
     // DESC: Publishes authenticated profile state and invalidates cached native prompts on changes.
@@ -2817,6 +2833,11 @@ impl AiRuntime {
         owner: [u8; 16],
         registry: &R,
     ) -> Result<u64, intelligence::ServiceError> {
+        // Returning to the desktop can reload the previous checkpoint while
+        // a newer editor update is already executing in this session.
+        if self.intelligence_goal.is_some() {
+            return Err(intelligence::ServiceError::Busy);
+        }
         let id=self.intelligence.restore(input, owner, registry)?;
         // Only work that was executing at shutdown should restart on login.
         // Explicitly interrupted plans remain available for an intentional resume.

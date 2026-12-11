@@ -250,6 +250,11 @@ fn completed_app_followup(request:&[u8]) {
     assert_eq!(ui::app_assistant::python_generation_context::append_directory(
         &mut prompt,length,request,b"math"),Some(length+4));
     use runtime::ai::intelligence::{PlanState, software::Event};
+    let mut checkpoint=[0;runtime::ai::intelligence::MAX_STATE_BYTES];
+    let size=ai.checkpoint_intelligence(goal,current.owner,&mut checkpoint).unwrap();
+    assert_eq!(ai.restore_intelligence(&checkpoint[..size],current.owner,
+        &runtime::ai::intelligence::InstalledCapabilities),Err(runtime::ai::intelligence::ServiceError::Busy));
+    assert!(ai.generation_workflow_current(panel.workflow_goal));
     ai.finish_control(Command::SourceUpdateCurrent,true);
     assert!(ai.record_software_event(update.goal,current.owner,
         Event::SourceSaved{object:current.object,revision:current.version as u64+1}));
