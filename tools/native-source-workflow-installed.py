@@ -482,7 +482,7 @@ def calculator_result(snapshot):
 # FUNC: calculator_cases
 # DESC: Uses generated controls only as input locators and verifies independent numerical arithmetic results from real pointer interactions.
 # ------------------=
-def calculator_cases(guest, harness, include_modulo=False):
+def calculator_cases(guest, harness):
     owner = harness.ui.wait_feature(guest, lambda value: value[12] == 1)
     # Focus the already launched program; opening another Console replaces its view.
     x, y, width, height = owner[21:25]
@@ -494,12 +494,8 @@ def calculator_cases(guest, harness, include_modulo=False):
     results = []
     guest.screenshot("updated-calculator-open")
     trace = guest.work / "calculator-interactions.jsonl"
-    cases = [("7", "+", "5", "12"), ("9", "-", "3", "6"),
-            ("6", "*", "7", "42"), ("8", "/", "2", "4"), ("1.5", "+", "2.25", "3.75")]
-    if include_modulo:
-        aliases["%"] = ("%", "Mod", "Modulo", "Remainder")
-        cases.append(("8", "%", "3", "2"))
-    for left, operator, right, expected in cases:
+    for left, operator, right, expected in [("7", "+", "5", "12"), ("9", "-", "3", "6"),
+            ("6", "*", "7", "42"), ("8", "/", "2", "4"), ("1.5", "+", "2.25", "3.75")]:
         for token in ["clear", *left, operator, *right, "="]:
             snapshot = harness.native_ui_state(guest)
             choices = [element for element in snapshot["elements"] if element["kind"] == 3

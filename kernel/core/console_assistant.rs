@@ -716,10 +716,6 @@ impl ConsoleRuntime {
             panel.length=0;panel.caret=0;
             assistant::write(2,panel);
             if matches!(panel.generation,assistant::GenerationStatus::Failed|assistant::GenerationStatus::Cancelled) {
-                if let Some(goal) = panel.workflow_goal {
-                    crate::runtime::ai::with_ai_runtime(|ai| ai.record_software_event(goal,
-                        self.current_user.0, crate::runtime::ai::intelligence::software::Event::Failed { code: 1 }));
-                }
                 compiler_commands::generation_progress(self,if panel.generation==assistant::GenerationStatus::Failed {
                     compiler_commands::VoiceStep::GenerationFailed
                 }else{compiler_commands::VoiceStep::GenerationCancelled});

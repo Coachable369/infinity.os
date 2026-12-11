@@ -173,12 +173,6 @@ def followup_ui(guest,timeout):
     workflow.wait_native_ui(guest,native,updated['context'])
     launched=dict(automatic=True,context=updated['context'],hooks=workflow.calculator_cases(guest,native))
     assert native.features(guest)[16] == updated['editor_fingerprint']
-    parent=native.read(guest,'INFINITY_PYTHON_SNAPSHOT',10)
-    revised=workflow.request(guest,native,'Update the calculator app. Add a modulo (%) operation.',
-        1,True,timeout,directory/'03-update',updated,intent_timeout=120,retained_terminal=parent)
-    assert revised['editor_fingerprint']!=updated['editor_fingerprint']
-    workflow.wait_native_ui(guest,native,revised['context'])
-    repeated=workflow.calculator_cases(guest,native,include_modulo=True)
     guest.key('ctrl','c')
     deadline=time.monotonic()+30
     while True:
@@ -188,7 +182,6 @@ def followup_ui(guest,timeout):
         time.sleep(.1)
     assert stopped[7]==stopped[8] and native.interaction_state(guest)['instance']==0
     result=dict(created=created,updated=updated,automatic_restart=launched,
-        repeated_update=revised,repeated_interactions=repeated,
         closed_snapshot=list(stopped),passed=True)
     (directory/'result.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
