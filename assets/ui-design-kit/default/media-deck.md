@@ -1,5 +1,5 @@
-# Sapphire deck
+# Vista Media Player
 
-Use the generated media-deck-source.png as the material board. The existing shared kit supplies menu, search, library and window chrome. The missing components are a photographic tape mechanism and matching hardware transport keys. Display the mechanism on the audio stage and use the same stage for decoded video. Keep all labels and time readouts live. Use a central 64 px blue glass key between brushed-metal skip keys, with white symbols, a cyan keyboard focus ring and distinct play and pause faces. Keep seek and volume accessible throughout playback.
+Reference the Windows Vista edition of Windows Media Player 11. Use its black glass task strip, bright library workspace, blue selection, aurora Now Playing stage and centered translucent playback orb. Retain the InfinityOS window frame, search field, task menus and native window sizing. Music and video share a single transport. The Library tab shows filename, type and folder. The Now Playing tab reveals decoded video or the audio artwork.
 
-ImageGen prompt: front-on premium 2000s hi-fi transport, smoked sapphire glass over brushed aluminum tape reels, graphite chassis, blue accent lighting and an amber indicator. Separate previous, glass play and next keys on the lower strip. No lettering. Runtime uses cropped faces from the source sheet, a separate pause state and native labels, hit areas and focus feedback.
+The built-in ImageGen source sheet is media-vista-source.png. Prompt: luminous Windows Vista cyan and green aurora on blue twilight above a connected Windows Media Player 11 glass transport with silver rims, blue skip wings and a round play orb. No physical mechanism, texture grain or lettering.

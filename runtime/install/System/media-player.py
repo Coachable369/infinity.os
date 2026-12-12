@@ -58,7 +58,7 @@ class TransportButton(tk.Canvas):
     # DESC: Implements the kit's circular primary transport with pointer and keyboard activation.
     # ------------------=
     def __init__(self, parent, command, skin, key):
-        self.width_px = 64 if key == "play" else 100
+        self.width_px = 64 if key == "play" else 62
         super().__init__(parent, width=self.width_px, height=64, bg=NAVY,
                          borderwidth=0, highlightthickness=0, takefocus=True)
         self.skin, self.key, self.command = skin, key, command
@@ -113,7 +113,7 @@ class TransportButton(tk.Canvas):
     # ------------------=
     def draw(self):
         self.delete("all")
-        offset = {"previous": 0, "play": 100 if self.paused else 164, "next": 228}[self.key]
+        offset = {"previous": 0, "play": 62 if self.paused else 126, "next": 190}[self.key]
         self.create_image(-offset, 0, anchor="nw", image=self.skin)
         if self.focused or self.hovered:
             self.create_line(8, 62, self.width_px-8, 62, fill="#88dfff", width=2)
@@ -156,22 +156,42 @@ class Player:
                 "Search for a file and press Enter. Use Playback for transport controls.")),)),
         )
         self.header = workspace_header(root, menus, "Search / link", self.search)
+        self.tasks = {}
+        task_strip = tk.Frame(self.header["menu"], bg="#121e31")
+        task_strip.place(x=184, rely=.5, anchor="w")
+        for name in ("Now Playing", "Library"):
+            tab = ttk.Button(task_strip, text=name, command=lambda view=name: self.show_view(view), takefocus=True)
+            tab.pack(side="left")
+            self.tasks[name] = tab
         self.library_query = tk.StringVar(root, value="")
         self.header["search.field"].configure(textvariable=self.library_query)
-        library = tk.Frame(root, bg=PANEL)
+        library = tk.Frame(root, bg="#e6eff8")
         library.pack(side="left", fill="y")
         self.library_heading = tk.Label(library, text="YOUR LIBRARY", anchor="w",
-            font=("Inter", -14, "bold"), bg=PANEL, fg=MUTED)
+            font=("Inter", -14, "bold"), bg="#e6eff8", fg="#264465")
         self.library_heading.pack(fill="x", padx=16, pady=16)
         style = ttk.Style(root)
-        style.configure("Media.Treeview", background=PANEL, fieldbackground=PANEL, foreground=LIGHT,
-            rowheight=42, font=("Inter", -16), borderwidth=0)
-        style.map("Media.Treeview", background=[("selected", "#123d70")], foreground=[("selected", LIGHT)])
+        for name, color in (("VistaSelected.TButton", "#335b82"), ("VistaTask.TButton", "#182735")):
+            style.layout(name, [("Button.border", {"sticky": "nswe", "children": [
+                ("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": ""})]})]})])
+            style.configure(name, background=color, foreground="white", bordercolor="#59728a",
+                            lightcolor="#678bab", darkcolor="#0b1926", padding=(10, 3))
+            style.map(name, background=[("active", "#386a98")])
+        style.configure("Media.Treeview", background="#f6faff", fieldbackground="#f6faff", foreground="#18354b",
+            rowheight=32, font=("Inter", -16), borderwidth=0)
+        style.map("Media.Treeview", background=[("selected", "#4277a1")], foreground=[("selected", LIGHT)])
         style.configure("Media.Horizontal.TScale", background=NAVY, troughcolor="#203c60",
             bordercolor=NAVY, lightcolor=BLUE, darkcolor=BLUE, sliderlength=16, gripcount=0)
         self.library_items = ttk.Treeview(library, style="Media.Treeview", show="tree", selectmode="browse")
         self.library_items.column("#0", width=240, stretch=True)
         self.library_items.pack(fill="both", expand=True, padx=16)
+        self.category = "All media"
+        self.navigation = ttk.Treeview(library, style="Media.Treeview", show="tree", selectmode="browse")
+        self.navigation.column("#0", width=160)
+        for name in ("All media", "Music", "Videos"):
+            self.navigation.insert("", "end", iid=name, text="   " + name)
+        self.navigation.selection_set(self.category)
+        self.navigation.bind("<<TreeviewSelect>>", self.select_category)
         self.play_selection = self.button(library, "Play selection", self.choose, True)
         self.play_selection.pack(fill="x", padx=16, pady=16)
         self.library_items.bind("<Return>", self.choose)
@@ -222,6 +242,15 @@ class Player:
         self.screen.pack(fill="both", expand=True)
         self.art = tk.PhotoImage(file="/System/media-cover.png")
         self.screen.configure(image=self.art)
+        self.catalog = ttk.Treeview(viewport, columns=("title", "type", "folder"), style="Media.Treeview",
+                                    show="headings", selectmode="browse")
+        for key, label, width in (("title", "Title", 210), ("type", "Type", 65), ("folder", "Folder", 150)):
+            self.catalog.heading(key, text=label, anchor="w")
+            self.catalog.column(key, width=width, minwidth=45, anchor="w")
+        self.catalog.bind("<Double-Button-1>", self.open_catalog)
+        self.catalog.bind("<Return>", self.open_catalog)
+        self.catalog.bind("<<TreeviewSelect>>", self.select_catalog)
+        self.show_view("Library")
         root.bind("<space>", self.space)
         from infinity_app_design import apply
         apply(root, "media", menu=self.header["menu"], content=viewport)
@@ -374,7 +403,8 @@ class Player:
             self.filter_library(query)
         else:
             self.library_query.set(query)
-        self.library_items.focus_set()
+        self.show_view("Library")
+        self.catalog.focus_set()
 
     # ------------------------=
     # FUNC: choose
@@ -412,16 +442,69 @@ class Player:
             return None
 
     # ------------------------=
+    # FUNC: show_view
+    # DESC: Switches between the browsable library and live video surface without interrupting playback.
+    # ------------------=
+    def show_view(self, name):
+        for title, button in self.tasks.items():
+            active = title == name
+            button.configure(style="VistaSelected.TButton" if active else "VistaTask.TButton")
+        if name == "Library":
+            self.navigation.place(in_=self.library_items, relwidth=1, relheight=1)
+            self.navigation.lift()
+            self.screen.pack_forget()
+            self.catalog.pack(fill="both", expand=True)
+            self.catalog.lift()
+        else:
+            self.catalog.pack_forget()
+            self.screen.pack(fill="both", expand=True)
+            self.navigation.place_forget()
+
+    # ------------------------=
+    # FUNC: select_category
+    # DESC: Applies the selected media category alongside the current search.
+    # ------------------=
+    def select_category(self, event):
+        rows = self.navigation.selection()
+        if rows and self.category != rows[0]:
+            self.category = rows[0]
+            self.filter_library(self.library_query.get())
+
+    # ------------------------=
+    # FUNC: select_catalog
+    # DESC: Keeps library playback actions pointed at the highlighted row.
+    # ------------------=
+    def select_catalog(self, event):
+        rows = self.catalog.selection()
+        if rows and self.library_items.exists(rows[0]):
+            self.library_items.selection_set(rows[0])
+
+    # ------------------------=
+    # FUNC: open_catalog
+    # DESC: Opens the selected library item through the normal decoder path.
+    # ------------------=
+    def open_catalog(self, event):
+        self.select_catalog(event)
+        return self.choose()
+
+    # ------------------------=
     # FUNC: filter_library
     # DESC: Filters authorized paths and selects the first visible match for keyboard playback.
     # ------------------=
     def filter_library(self, query):
         items = self.library_items
         items.delete(*items.get_children())
+        self.catalog.delete(*self.catalog.get_children())
         query = query.strip().casefold()
         self.visible_paths = [path for path in self.paths if query in path.casefold()]
+        if self.category != "All media":
+            music = self.category == "Music"
+            self.visible_paths = [path for path in self.visible_paths
+                                  if path.lower().endswith((".wav", ".mp3")) == music]
         filenames = [path.rsplit("/", 1)[-1] for path in self.visible_paths]
         for index, (path, filename) in enumerate(zip(self.visible_paths, filenames)):
+            folder = path.rsplit("/", 1)[0]
+            self.catalog.insert("", "end", iid=str(index), values=(filename, filename.rpartition(".")[2].upper(), folder))
             if filenames.count(filename) > 1:
                 parent = path.rsplit("/", 2)[-2]
                 filename += "  /  " + parent
@@ -431,6 +514,7 @@ class Player:
         if self.visible_paths:
             index = self.visible_paths.index(self.current) if self.current in self.visible_paths else 0
             items.selection_set(str(index))
+            self.catalog.selection_set(str(index))
             if not self.current:
                 self.status.set("Ready")
         elif not self.playing:
@@ -443,6 +527,7 @@ class Player:
     def open(self, path):
         self.pause()
         self.audio = self.video = self.raw = None
+        self.show_view("Now Playing")
         self.current = path
         self.position = self.target = self.duration = 0
         self.slider.set(0)

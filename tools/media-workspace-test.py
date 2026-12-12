@@ -106,6 +106,14 @@ try:
         player.library()
         root.update()
         assert len(player.library_items.get_children()) == 2
+        player.navigation.selection_set("Videos")
+        root.update()
+        assert not player.visible_paths
+        player.navigation.selection_set("Music")
+        root.update()
+        assert len(player.visible_paths) == 2
+        player.navigation.selection_set("All media")
+        root.update()
         for size in ("800x600", "960x640", "1280x800"):
             root.geometry(size); root.update()
             assert player.transport.winfo_ismapped()
@@ -113,6 +121,13 @@ try:
             assert player.play_selection.winfo_ismapped()
             assert not any(isinstance(w, tk.Toplevel) for w in root.winfo_children())
         capture(root, repo / "builds/validation/media-workspace-v2.png")
+        player.tasks["Now Playing"].invoke()
+        root.update()
+        assert not player.catalog.winfo_ismapped()
+        capture(root, repo / "builds/validation/media-vista-playing.png")
+        player.tasks["Library"].invoke()
+        root.update()
+        assert player.catalog.winfo_ismapped()
         player.compact()
         root.update()
         assert root.state() == "withdrawn" and player.mini.winfo_viewable()
