@@ -52,16 +52,6 @@ def stream_link(text):
     return None
 
 
-# ------------------------=
-# FUNC: glass_backing
-# DESC: Fills the available client surface with scalable glass below its interactive children.
-# ------------------=
-def glass_backing(parent):
-    backing = ttk.Label(parent, style="Vista.Surface.TLabel", takefocus=False)
-    backing.place(x=0, y=0, relwidth=1, relheight=1)
-    backing.lower()
-
-
 class TransportButton(tk.Canvas):
     # ------------------------=
     # FUNC: __init__
@@ -166,6 +156,11 @@ class Player:
                 "Search for a file and press Enter. Use Playback for transport controls.")),)),
         )
         self.header = workspace_header(root, menus, "Search / link", self.search)
+        style = ttk.Style(root)
+        self.glass = tk.PhotoImage(file="/System/media-black-glass.png")
+        style.element_create("Vista.glass", "image", self.glass, border=(4, 4), sticky="nsew")
+        style.element_create("Vista.panel", "image", self.glass, border=(1, 28, 1, 7), padding=0, sticky="nsew")
+        style.layout("Vista.TFrame", [("Vista.panel", {"sticky": "nsew"})])
         self.tasks = {}
         task_strip = tk.Frame(self.header["menu"], bg="#232425")
         task_strip.place(x=184, rely=.5, anchor="w")
@@ -174,16 +169,14 @@ class Player:
             tab.pack(side="left")
             self.tasks[name] = tab
         self.library_query = tk.StringVar(root, value="")
-        self.header["search.field"].configure(textvariable=self.library_query)
-        library = tk.Frame(root, bg="#292a2c")
+        entry = self.header["search.field"]
+        entry.configure(textvariable=self.library_query, takefocus=True)
+        entry.bind("<ButtonPress-1>", lambda event: entry.focus_set(), add="+")
+        library = ttk.Frame(root, style="Vista.TFrame")
         library.pack(side="left", fill="y")
         self.library_heading = ttk.Label(library, style="Vista.Surface.TLabel", text="YOUR LIBRARY", anchor="w",
             font=("Inter", -14, "bold"))
         self.library_heading.pack(fill="x", padx=16, pady=16)
-        style = ttk.Style(root)
-        self.glass = tk.PhotoImage(file="/System/media-black-glass.png")
-        style.element_create("Vista.glass", "image", self.glass, border=(4, 4), sticky="nsew")
-        style.element_create("Vista.panel", "image", self.glass, border=(1, 28, 1, 7), padding=0, sticky="nsew")
         style.layout("Vista.Surface.TLabel", [("Vista.panel", {"sticky": "nsew", "children": [
             ("Label.padding", {"sticky": "nsew", "children": [("Label.label", {"sticky": "w"})]})]})])
         style.configure("Vista.Surface.TLabel", foreground=LIGHT, padding=(6, 0))
@@ -191,8 +184,6 @@ class Player:
             ("Treeview.treearea", {"sticky": "nsew"})]})])
         style.layout("Media.Treeview.Heading", [("Vista.glass", {"sticky": "nsew", "children": [
             ("Treeheading.padding", {"sticky": "nsew", "children": [("Treeheading.text", {"sticky": "w"})]})]})])
-        for surface in (root, self.header["menu"], self.header["search"], library):
-            glass_backing(surface)
         for name in ("VistaSelected.TButton", "VistaTask.TButton", "Vista.TButton"):
             style.layout(name, [("Vista.glass", {"sticky": "nsew", "children": [
                 ("Button.border", {"border": 1, "sticky": "nsew", "children": [
@@ -239,14 +230,13 @@ class Player:
         self.library_items.bind("<Return>", self.choose)
         self.library_items.bind("<Double-Button-1>", self.choose)
         self.library_query.trace_add("write", lambda *_: self.filter_library(self.library_query.get()))
-        head = tk.Frame(root, bg=CANVAS)
+        head = ttk.Frame(root, style="Vista.TFrame")
         head.pack(fill="x", padx=20, pady=10)
-        glass_backing(head)
         self.button(head, "Mini player", self.compact).pack(side="right", padx=8)
         ttk.Label(head, style="Vista.Surface.TLabel", textvariable=self.title, anchor="w", font=("Inter", -24, "bold"),
                  foreground=LIGHT).pack(side="left", expand=True, fill="x")
         # Reserve the transport before the expandable artwork in Tk's pack order.
-        controls = tk.Frame(root, bg=CANVAS)
+        controls = ttk.Frame(root, style="Vista.TFrame")
         controls.pack(side="bottom", fill="x", padx=24, pady=(8, 16))
         display = tk.Frame(controls, bg="#090a0b", highlightbackground="#505153",
                            highlightthickness=1, height=34)
@@ -264,11 +254,9 @@ class Player:
         self.slider.bind("<ButtonPress-1>", lambda e: setattr(self, "dragging", True))
         self.slider.bind("<ButtonRelease-1>", self.drop_seek)
         self.volume = tk.IntVar(value=85)
-        transport_row = tk.Frame(controls, bg=CANVAS, height=72)
+        transport_row = ttk.Frame(controls, style="Vista.TFrame", height=72)
         transport_row.pack(fill="x")
         transport_row.pack_propagate(False)
-        for surface in (controls, transport_row):
-            glass_backing(surface)
         bar = tk.Frame(transport_row, bg=CANVAS)
         bar.place(relx=.5, y=4, anchor="n")
         self.key_skin = tk.PhotoImage(file="/System/media-transport.png")
@@ -336,8 +324,11 @@ class Player:
             else:
                 self.provider(*target)
         else:
-            self.library(query)
-            self.choose()
+            self.show_view("Library")
+            self.filter_library(query)
+            if self.visible_paths:
+                self.catalog.focus_set()
+                self.catalog.focus(self.catalog.selection()[0])
 
     # ------------------------=
     # FUNC: genre
@@ -373,7 +364,6 @@ class Player:
             win.configure(bg=PANEL)
             win.geometry("440x142")
             win.minsize(440, 142)
-            glass_backing(win)
             self.sleeve = self.art.subsample(max(1, (self.art.width()+87)//88))
             widgets = {
                 "cover": tk.Label(win, image=self.sleeve, bg=PANEL),

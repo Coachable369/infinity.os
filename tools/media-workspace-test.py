@@ -100,7 +100,21 @@ try:
         assert len(player.library_items.get_children()) == 0 and player.play_selection.instate(["disabled"])
         opened = []
         player.open = opened.append
-        player.library_query.set("aurora")
+        field = player.header["search.field"]
+        field.focus_force()
+        field.event_generate("<ButtonPress-1>", x=12, y=8)
+        field.event_generate("<ButtonRelease-1>", x=12, y=8)
+        field.delete(0, "end")
+        for letter in "aurora":
+            field.event_generate("<KeyPress>", keysym=letter)
+        root.update()
+        assert field.get() == "aurora" and player.visible_paths == [paths[1]]
+        field.event_generate("<Return>")
+        root.update()
+        assert player.catalog.winfo_ismapped() and player.catalog.focus() == "0"
+        player.catalog.event_generate("<Return>")
+        assert opened == [paths[1]]
+        opened.clear()
         player.play_selection.invoke()
         assert opened == [paths[1]]
         player.library()

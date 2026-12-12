@@ -58,7 +58,17 @@ impl DisplayDevice {
         let bottom=title.bottom().max(0).min(self.height as i32) as usize;
         if right>left&&bottom>top {
             self.intersect_render_clip(left,top,right-left,bottom-top);
-            self.editor_window_substrate(title, scale);
+            if app == 9 {
+                // Use the player kit's vertical glass reflection in the compositor-owned title.
+                const GLASS: &[u8; 108] = include_bytes!("../../../assets/ui-design-kit/default/media-title.rgb");
+                for y in top..bottom {
+                    let row = (y as i64 - i64::from(title.y)) as usize * 36 / title.height as usize;
+                    let color = &GLASS[row * 3..row * 3 + 3];
+                    self.fill_rect(left, y, right-left, 1, color[0], color[1], color[2]);
+                }
+            } else {
+                self.editor_window_substrate(title, scale);
+            }
             let controls=crate::ui::app_launcher::window_controls::bounds(title,title.height,scale);
             self.application_title(title, app, window.title().as_bytes(), scale);
             for (index,rect) in controls.into_iter().enumerate() {
