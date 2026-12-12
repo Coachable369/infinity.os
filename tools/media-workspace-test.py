@@ -41,8 +41,8 @@ photo = tk.PhotoImage
 # DESC: Resolves the guest cover image against its packaged location on the host.
 # ------------------=
 def image(*args, **kwargs):
-    if kwargs.get("file") == "/System/media-cover.png":
-        kwargs["file"] = str(system / "media-cover.png")
+    if kwargs.get("file") in ("/System/media-cover.png", "/System/media-transport.png"):
+        kwargs["file"] = str(system / Path(kwargs["file"]).name)
     return photo(*args, **kwargs)
 
 # ------------------------=

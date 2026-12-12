@@ -57,37 +57,48 @@ class TransportButton(tk.Canvas):
     # FUNC: __init__
     # DESC: Implements the kit's circular primary transport with pointer and keyboard activation.
     # ------------------=
-    def __init__(self, parent, command):
-        super().__init__(parent, width=64, height=64, bg=NAVY, highlightthickness=0, takefocus=True)
-        self.command, self.paused, self.focused = command, True, False
-        self.bind("<Button-1>", lambda e: (self.focus_set(), self.command()))
-        self.bind("<Return>", lambda e: self.activate())
-        self.bind("<space>", lambda e: self.activate())
-        self.bind("<FocusIn>", lambda e: self.highlight(True))
-        self.bind("<FocusOut>", lambda e: self.highlight(False))
-        self.bind("<Enter>", lambda e: self.highlight(True))
-        self.bind("<Leave>", lambda e: self.highlight(False))
+    def __init__(self, parent, command, skin, key):
+        self.width_px = 64 if key == "play" else 100
+        super().__init__(parent, width=self.width_px, height=64, bg=NAVY,
+                         borderwidth=0, highlightthickness=0, takefocus=True)
+        self.skin, self.key, self.command = skin, key, command
+        self.paused, self.hovered, self.focused = True, False, False
+        self.bind("<ButtonPress-1>", lambda event: self.focus_set())
+        self.bind("<ButtonRelease-1>", self.release)
+        self.bind("<Return>", self.activate)
+        self.bind("<space>", self.activate)
+        for event, attr, value in (("<FocusIn>", "focused", True), ("<FocusOut>", "focused", False),
+                                   ("<Enter>", "hovered", True), ("<Leave>", "hovered", False)):
+            self.bind(event, lambda e, a=attr, v=value: self.highlight(a, v))
         self.draw()
 
     # ------------------------=
-    # FUNC: activate
-    # DESC: Consumes keyboard activation so the root's space shortcut does not toggle twice.
+    # FUNC: release
+    # DESC: Activates the key when the pointer releases inside its face.
     # ------------------=
-    def activate(self):
+    def release(self, event):
+        if 0 <= event.x < self.width_px and 0 <= event.y < 64:
+            return self.activate()
+
+    # ------------------------=
+    # FUNC: activate
+    # DESC: Handles keyboard and pointer activation once.
+    # ------------------=
+    def activate(self, event=None):
         self.command()
         return "break"
 
     # ------------------------=
     # FUNC: highlight
-    # DESC: Applies the shared cyan focus ring without animation or layout changes.
+    # DESC: Retains hover and keyboard focus independently.
     # ------------------=
-    def highlight(self, active):
-        self.focused = active
+    def highlight(self, attr, value):
+        setattr(self, attr, value)
         self.draw()
 
     # ------------------------=
     # FUNC: configure
-    # DESC: Keeps the existing transport state contract while presenting play and pause glyphs.
+    # DESC: Selects the play or pause face when playback state changes.
     # ------------------=
     def configure(self, **options):
         if "text" in options:
@@ -98,17 +109,14 @@ class TransportButton(tk.Canvas):
 
     # ------------------------=
     # FUNC: draw
-    # DESC: Renders the sapphire circular transport and a clear white playback glyph.
+    # DESC: Clips the generated metal and glass faces to each key's native hit area.
     # ------------------=
     def draw(self):
         self.delete("all")
-        self.create_oval(2, 2, 62, 62, fill="#1263df", outline="#6ee7ff" if self.focused else "#2799ec", width=2)
-        self.create_arc(5, 5, 59, 59, start=20, extent=140, style="arc", outline="#72bfff", width=1)
-        if self.paused:
-            self.create_polygon(26, 20, 26, 44, 44, 32, fill=LIGHT, outline=LIGHT)
-        else:
-            self.create_rectangle(23, 21, 28, 43, fill=LIGHT, outline=LIGHT)
-            self.create_rectangle(36, 21, 41, 43, fill=LIGHT, outline=LIGHT)
+        offset = {"previous": 0, "play": 100 if self.paused else 164, "next": 228}[self.key]
+        self.create_image(-offset, 0, anchor="nw", image=self.skin)
+        if self.focused or self.hovered:
+            self.create_line(8, 62, self.width_px-8, 62, fill="#88dfff", width=2)
 
 
 class Player:
@@ -134,7 +142,7 @@ class Player:
         self.mini = None
         self.rate = max(16000, codec.io(2, b"", 0))
         self.title = tk.StringVar(value="Media library")
-        self.status = tk.StringVar(value="Choose a file from your library")
+        self.status = tk.StringVar(value="Ready")
         menus = (
             ("File", (("Open library", self.library), ("YouTube web player…", lambda: self.provider(0)),
                       ("Spotify web player…", lambda: self.provider(1)),
@@ -157,7 +165,7 @@ class Player:
         self.library_heading.pack(fill="x", padx=16, pady=16)
         style = ttk.Style(root)
         style.configure("Media.Treeview", background=PANEL, fieldbackground=PANEL, foreground=LIGHT,
-            rowheight=52, font=("Inter", -16), borderwidth=0)
+            rowheight=42, font=("Inter", -16), borderwidth=0)
         style.map("Media.Treeview", background=[("selected", "#123d70")], foreground=[("selected", LIGHT)])
         style.configure("Media.Horizontal.TScale", background=NAVY, troughcolor="#203c60",
             bordercolor=NAVY, lightcolor=BLUE, darkcolor=BLUE, sliderlength=16, gripcount=0)
@@ -172,31 +180,37 @@ class Player:
         head = tk.Frame(root, bg=NAVY)
         head.pack(fill="x", padx=20, pady=10)
         self.button(head, "Mini player", self.compact).pack(side="right", padx=8)
-        tk.Label(head, textvariable=self.title, anchor="center", font=("Inter", -24, "bold"),
+        tk.Label(head, textvariable=self.title, anchor="w", font=("Inter", -24, "bold"),
                  bg=NAVY, fg=LIGHT).pack(side="left", expand=True, fill="x")
         # Reserve the transport before the expandable artwork in Tk's pack order.
         controls = tk.Frame(root, bg=NAVY)
         controls.pack(side="bottom", fill="x", padx=24, pady=(8, 16))
-        self.note = tk.Label(controls, textvariable=self.status, bg=NAVY, fg=MUTED,
-                             font=("Inter", -13), wraplength=700, justify="center")
-        self.note.pack(fill="x", pady=(0, 4))
+        display = tk.Frame(controls, bg="#09121c", highlightbackground="#354455",
+                           highlightthickness=1, height=34)
+        display.pack(fill="x", pady=(0, 4))
+        display.pack_propagate(False)
+        self.time = tk.Label(display, text="0:00 / 0:00", bg="#09121c", fg="#d5edfa",
+                             font=("Courier", -17, "bold"))
+        self.time.pack(side="right", padx=14)
+        self.note = tk.Label(display, textvariable=self.status, bg="#09121c", fg="#9dc7dd",
+                             font=("Inter", -14), anchor="w")
+        self.note.pack(side="left", fill="x", expand=True, padx=14)
         self.slider = ttk.Scale(controls, from_=0, to=1, orient="horizontal")
         self.slider.configure(style="Media.Horizontal.TScale")
         self.slider.pack(fill="x")
         self.slider.bind("<ButtonPress-1>", lambda e: setattr(self, "dragging", True))
         self.slider.bind("<ButtonRelease-1>", self.drop_seek)
         self.volume = tk.IntVar(value=85)
-        self.time = tk.Label(controls, text="0:00 / 0:00", bg=NAVY, fg=MUTED)
-        self.time.pack()
         transport_row = tk.Frame(controls, bg=NAVY, height=72)
         transport_row.pack(fill="x")
         transport_row.pack_propagate(False)
         bar = tk.Frame(transport_row, bg=NAVY)
         bar.place(relx=.5, y=4, anchor="n")
-        self.button(bar, "Previous", lambda: self.step(-1)).pack(side="left", padx=5)
-        self.transport = TransportButton(bar, self.toggle)
-        self.transport.pack(side="left", padx=5)
-        self.button(bar, "Next", lambda: self.step(1)).pack(side="left", padx=5)
+        self.key_skin = tk.PhotoImage(file="/System/media-transport.png")
+        TransportButton(bar, lambda: self.step(-1), self.key_skin, "previous").pack(side="left")
+        self.transport = TransportButton(bar, self.toggle, self.key_skin, "play")
+        self.transport.pack(side="left")
+        TransportButton(bar, lambda: self.step(1), self.key_skin, "next").pack(side="left")
         volume = tk.Frame(transport_row, bg=NAVY)
         volume.pack(side="right", padx=8, pady=24)
         tk.Label(volume, text="Volume", fg=MUTED, bg=NAVY).pack(side="left", padx=8)
@@ -206,9 +220,7 @@ class Player:
         viewport.pack_propagate(False)
         self.screen = tk.Label(viewport, bg=NAVY, borderwidth=0)
         self.screen.pack(fill="both", expand=True)
-        original = tk.PhotoImage(file="/System/media-cover.png")
-        factor = max(1, (original.width()+319)//320, (original.height()+319)//320)
-        self.art = original.subsample(factor, factor)
+        self.art = tk.PhotoImage(file="/System/media-cover.png")
         self.screen.configure(image=self.art)
         root.bind("<space>", self.space)
         from infinity_app_design import apply
@@ -408,15 +420,19 @@ class Player:
         items.delete(*items.get_children())
         query = query.strip().casefold()
         self.visible_paths = [path for path in self.paths if query in path.casefold()]
-        for index, path in enumerate(self.visible_paths):
-            items.insert("", "end", iid=str(index), text="  " + path.rsplit("/", 1)[-1])
-        self.library_heading.configure(text="YOUR LIBRARY  ·  " + str(len(self.visible_paths)))
+        filenames = [path.rsplit("/", 1)[-1] for path in self.visible_paths]
+        for index, (path, filename) in enumerate(zip(self.visible_paths, filenames)):
+            if filenames.count(filename) > 1:
+                parent = path.rsplit("/", 2)[-2]
+                filename += "  /  " + parent
+            items.insert("", "end", iid=str(index), text="  " + filename)
+        self.library_heading.configure(text="LIBRARY   /   " + str(len(self.visible_paths)))
         self.play_selection.configure(state="normal" if self.visible_paths else "disabled")
         if self.visible_paths:
             index = self.visible_paths.index(self.current) if self.current in self.visible_paths else 0
             items.selection_set(str(index))
-            if not self.playing:
-                self.status.set("Select a track and press Play.  Space pauses or resumes.")
+            if not self.current:
+                self.status.set("Ready")
         elif not self.playing:
             self.status.set("No matches. Try a different search." if self.paths else "Add an audio or video file to your library.")
 
