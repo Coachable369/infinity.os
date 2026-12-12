@@ -171,7 +171,10 @@ class Player:
         self.library_query = tk.StringVar(root, value="")
         entry = self.header["search.field"]
         entry.configure(textvariable=self.library_query, takefocus=True)
-        entry.bind("<ButtonPress-1>", lambda event: entry.focus_set(), add="+")
+        # Native Tk requires an explicit focus claim on the user's gesture.
+        entry.bind("<ButtonPress-1>", lambda event: entry.focus_force(), add="+")
+        root.bind("<Control-f>", lambda event: entry.focus_force())
+        root.bind("<Command-f>", lambda event: entry.focus_force())
         library = ttk.Frame(root, style="Vista.TFrame")
         library.pack(side="left", fill="y")
         self.library_heading = ttk.Label(library, style="Vista.Surface.TLabel", text="YOUR LIBRARY", anchor="w",
