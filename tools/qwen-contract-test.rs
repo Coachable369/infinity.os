@@ -47,6 +47,8 @@ impl BlockDevice for Disk {
 // ------------------=
 fn main() {
     batched_installation_progress();
+    streamed_disk_verification();
+    streamed_copy_batches_source_reads();
     let mut decoded = [0f32; 256];
     let mut q4 = [0u8; 144];
     q4[0..2].copy_from_slice(&0x3c00u16.to_le_bytes());
@@ -108,4 +110,57 @@ fn batched_installation_progress(){
     assert_eq!(reported,[68,69,70,71,72,73]);
     disk.fail=true;let mut callbacks=0;
     assert!(image.transfer(&mut disk,1,false,|_|callbacks+=1).is_err());assert_eq!(callbacks,0);
+}
+
+// ------------------------=
+// FUNC: streamed_disk_verification
+// DESC: Verifies disk bytes and sector padding with the source bridge unavailable.
+// ------------------=
+fn streamed_disk_verification() {
+    use sha2::{Digest, Sha256};
+    let length: usize = 131_073;
+    let mut disk = Disk { data: vec![0; length.div_ceil(512usize) * 512], writes: 0, fail: false };
+    for (index, byte) in disk.data[..length].iter_mut().enumerate() {
+        *byte = index.wrapping_mul(17) as u8;
+    }
+    let image = payload::Image { bytes: &[], length, crc: 0, slot: 1,
+        sha256: Sha256::digest(&disk.data[..length]).into() };
+    image.transfer(&mut disk, 0, true, |_| {}).unwrap();
+    disk.data[65_536] ^= 1;
+    assert!(image.transfer(&mut disk, 0, true, |_| {}).is_err());
+    disk.data[65_536] ^= 1;
+    disk.data[length] = 1;
+    assert!(image.transfer(&mut disk, 0, true, |_| {}).is_err());
+}
+
+// ------------------------=
+// FUNC: streamed_copy_batches_source_reads
+// DESC: Counts real source calls across multiple batches and verifies readback needs none.
+// ------------------=
+fn streamed_copy_batches_source_reads() {
+    use sha2::{Digest, Sha256};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    // ------------------------=
+    // FUNC: read
+    // DESC: Supplies deterministic source bytes through the firmware bridge ABI.
+    // ------------------=
+    extern "efiapi" fn read(_: u32, offset: u64, length: usize, output: *mut u8) -> u64 {
+        assert!(length <= 1024 * 1024);
+        CALLS.fetch_add(1, Ordering::Relaxed);
+        let bytes = unsafe { std::slice::from_raw_parts_mut(output, length) };
+        for (i, b) in bytes.iter_mut().enumerate() { *b = (offset as usize + i) as u8; }
+        0
+    }
+    let length: usize = 2 * 1024 * 1024 + 37;
+    let expected: Vec<u8> = (0..length).map(|i| i as u8).collect();
+    let image = payload::Image { bytes: &[], length, crc: 0, slot: 1, sha256: Sha256::digest(&expected).into() };
+    let mut disk = Disk { data: vec![255; length.div_ceil(512)*512], writes: 0, fail: false };
+    payload::initialize(read as *const () as usize as u64);
+    image.transfer(&mut disk,0,false,|_|{}).unwrap();
+    assert_eq!(CALLS.load(Ordering::Relaxed),3);
+    assert_eq!(disk.writes,33);
+    assert_eq!(&disk.data[..length],expected);
+    payload::initialize(0);
+    image.transfer(&mut disk,0,true,|_|{}).unwrap();
 }

@@ -2,6 +2,7 @@
  * independent of total payload length and FAT's individual-file size limit. */
 static EFI_FILE_PROTOCOL *payload_root;
 static EFI_FILE_PROTOCOL *payload_file;
+static uint64_t payload_position = UINT64_MAX;
 static uint32_t payload_kind = UINT32_MAX, payload_part = UINT32_MAX;
 
 // ------------------------=
@@ -24,14 +25,21 @@ static uint64_t EFIAPI payload_read(uint32_t kind, uint64_t offset, size_t lengt
             path[26] = (CHAR16)('0' + part / 10 % 10);
             path[27] = (CHAR16)('0' + part % 10);
             if (payload_root->open(payload_root, &payload_file, path, EFI_FILE_MODE_READ, 0) != EFI_SUCCESS) return 1;
-            payload_kind = kind; payload_part = part;
+            payload_kind = kind; payload_part = part; payload_position = 0;
         }
         uint64_t within = offset % UINT64_C(536870912);
         size_t count = length;
         if (count > UINT64_C(536870912) - within) count = (size_t)(UINT64_C(536870912) - within);
         size_t actual = count;
-        if (payload_file->set_position(payload_file, within) != EFI_SUCCESS ||
-            payload_file->read(payload_file, &actual, out) != EFI_SUCCESS || actual != count) return 1;
+        if (payload_position != within && payload_file->set_position(payload_file, within) != EFI_SUCCESS) {
+            payload_position = UINT64_MAX;
+            return 1;
+        }
+        if (payload_file->read(payload_file, &actual, out) != EFI_SUCCESS || actual != count) {
+            payload_position = UINT64_MAX;
+            return 1;
+        }
+        payload_position = within + count;
         offset += count; length -= count; out += count;
     }
     return 0;

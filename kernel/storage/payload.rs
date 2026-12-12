@@ -29,6 +29,22 @@ impl TransferProgress {
         self.last=percent;Some((percent,completed))
     }
 }
+// Installer workspace lives outside the kernel stack. The lease also prevents
+// overlapping transfers from sharing firmware I/O memory.
+#[repr(align(4096))]
+struct TransferBuffer([u8; 1024 * 1024]);
+static mut TRANSFER_BUFFER: TransferBuffer = TransferBuffer([0; 1024 * 1024]);
+static TRANSFERRING: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+struct TransferLease;
+impl Drop for TransferLease {
+    // ------------------------=
+    // FUNC: drop
+    // DESC: Releases the installer workspace after success or any early I/O failure.
+    // ------------------=
+    fn drop(&mut self) {
+        TRANSFERRING.store(false, core::sync::atomic::Ordering::Release);
+    }
+}
 static mut BRIDGE: u64 = 0;
 // ------------------------=
 // FUNC: initialize
@@ -118,27 +134,40 @@ impl Image {
         if lba.checked_add(blocks).ok_or(())? > device.block_count() {
             return Err(());
         }
-        let mut source = [0u8; 65536];
-        let mut actual = [0u8; 65536];
+        use core::sync::atomic::Ordering;
+        TRANSFERRING.compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .map_err(|_| ())?;
+        let _lease = TransferLease;
+        let buffer = unsafe { &mut (*(&raw mut TRANSFER_BUFFER)).0 };
         let mut hash = Sha256::new();
         let mut offset = 0usize;
         while offset < self.length {
-            let count = (self.length - offset).min(source.len());
-            self.read(offset, &mut source[..count])?;
-            hash.update(&source[..count]);
-            let padded = (count + 511) / 512 * 512;
-            source[count..padded].fill(0);
-            if verify {
-                if !device.read_blocks(lba + offset as u64 / 512, &mut actual[..padded])
-                    || source[..padded] != actual[..padded]
-                {
+            let count = (self.length - offset).min(buffer.len());
+            let padded = count.div_ceil(512) * 512;
+            if !verify {
+                self.read(offset, &mut buffer[..count])?;
+                buffer[count..padded].fill(0);
+            }
+            // Keep target I/O and interactive-service callbacks at 64 KiB.
+            for chunk in buffer[..padded].chunks_mut(65536) {
+                let logical = chunk.len().min(self.length - offset);
+                let target = lba + offset as u64 / 512;
+                if verify {
+                    if !device.read_blocks(target, chunk) || chunk[logical..].iter().any(|&byte| byte != 0) {
+                        return Err(());
+                    }
+                    if !self.bytes.is_empty() && self.bytes[offset..offset + logical] != chunk[..logical] {
+                        return Err(());
+                    }
+                } else if !device.write_blocks(target, chunk) {
                     return Err(());
                 }
-            } else if !device.write_blocks(lba + offset as u64 / 512, &source[..padded]) {
-                return Err(());
+                if self.bytes.is_empty() {
+                    hash.update(&chunk[..logical]);
+                }
+                offset += logical;
+                progress(offset.div_ceil(512));
             }
-            offset += count;
-            progress(offset.div_ceil(512));
         }
         if self.bytes.is_empty() && hash.finalize().as_slice() != self.sha256 {
             return Err(());
