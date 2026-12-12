@@ -42,6 +42,13 @@ def stream_link(text):
         item = url.path.strip("/")
         if re.fullmatch(r"(track|album|playlist|episode|show|artist)/[A-Za-z0-9]{22}", item):
             return 1, item
+    if url.netloc == "music.amazon.com":
+        item = url.path.strip("/")
+        if re.fullmatch(r"(albums|tracks|playlists|artists)/[A-Z0-9]{10}", item):
+            track = parse_qs(url.query).get("trackAsin", [""])[0]
+            if item.startswith("albums/") and re.fullmatch(r"[A-Z0-9]{10}", track):
+                return 2, "tracks/" + track
+            return 2, item
     return None
 
 
@@ -130,7 +137,11 @@ class Player:
         self.status = tk.StringVar(value="Choose a file from your library")
         menus = (
             ("File", (("Open library", self.library), ("YouTube web player…", lambda: self.provider(0)),
-                      ("Spotify web player…", lambda: self.provider(1)), ("Close", self.close))),
+                      ("Spotify web player…", lambda: self.provider(1)),
+                      ("Amazon Music web player…", lambda: self.provider(2)),
+                      ("Search genre on YouTube…", lambda: self.genre(3)),
+                      ("Search genre on Spotify…", lambda: self.genre(4)),
+                      ("Search genre on Amazon Music…", lambda: self.genre(5)), ("Close", self.close))),
             ("Playback", (("Play or pause", self.toggle), ("Previous", lambda: self.step(-1)),
                           ("Next", lambda: self.step(1)), ("Minimize to desktop widget", self.compact))),
             ("Help", (("Player controls", lambda: self.status.set(
@@ -235,7 +246,7 @@ class Player:
             except ValueError:
                 target = None
             if target is None:
-                self.status.set("Paste a YouTube video or Spotify share link.")
+                self.status.set("Paste a YouTube, Spotify or Amazon Music link.")
             else:
                 self.provider(*target)
         else:
@@ -243,14 +254,27 @@ class Player:
             self.choose()
 
     # ------------------------=
+    # FUNC: genre
+    # DESC: Submits a genre to the selected service using the shared search field.
+    # ------------------=
+    def genre(self, provider):
+        query = self.library_query.get().strip()
+        if query and len(query.encode("utf-8")) <= 96:
+            self.provider(provider, query)
+        else:
+            self.status.set("Enter a genre in the search field (up to 96 UTF-8 bytes), then choose the service in File.")
+            self.header["search.field"].focus_set()
+
+    # ------------------------=
     # FUNC: provider
     # DESC: Hands the selected official web player to the session browser.
     # ------------------=
     def provider(self, index, item=""):
-        if codec.io(8, item.encode("ascii"), index) != 0:
+        if codec.io(8, item.encode("utf-8"), index) != 0:
             self.status.set("The streaming browser is unavailable.")
-        elif self.playing:
-            self.pause()
+        else:
+            self.status.set("Opened in Infinity Browser")
+
 
     # ------------------------=
     # FUNC: compact

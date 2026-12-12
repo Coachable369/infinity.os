@@ -1068,7 +1068,7 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
     // Amortize short GUI calls throughout construction, painting and interaction,
     // retaining the same strict two-millisecond scheduler slice.
     #[cfg(feature="native-browser")]
-    let mut stream_url = [0u8;96];
+    let mut stream_url = [0u8;384];
     #[cfg(feature="native-browser")]
     let mut stream_length = None;
     let mut remaining=16u8;
@@ -1089,8 +1089,8 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
                     if !gui_allowed || job.count==0 || &job.files[0].path[..job.files[0].path_len]!=media::PLAYER {return Some(-13);}
                     #[cfg(feature="native-browser")]
                     {
-                        if arguments[1]>32 {return Some(-22);}
-                        let mut item=[0u8;32];
+                        if arguments[1]>96 {return Some(-22);}
+                        let mut item=[0u8;96];
                         let bytes=&mut item[..arguments[1] as usize];
                         if !bytes.is_empty() && crate::runtime::native_memory::copy_from_user(tables,arguments[0],bytes).is_err() {return Some(-14);}
                         let Some(len)=media::stream_url(arguments[2],bytes,&mut stream_url) else{return Some(-22);};

@@ -270,10 +270,39 @@ pub fn dispatch<T: PageTable>(
 // FUNC: stream_url
 // DESC: Builds only official provider URLs from bounded, validated resource identifiers.
 // ------------------=
-pub fn stream_url(provider:u64, item:&[u8], out:&mut [u8;96])->Option<usize> {
+pub fn stream_url(provider:u64, item:&[u8], out:&mut [u8;384])->Option<usize> {
+    if (3..=5).contains(&provider) {
+        let query=core::str::from_utf8(item).ok()?.trim();
+        if query.is_empty() || query.len()>96 || query.chars().any(char::is_control) {return None;}
+        let base:&[u8]=match provider {
+            3=>b"https://www.youtube.com/results?search_query=",
+            4=>b"https://open.spotify.com/search/",
+            _=>b"https://music.amazon.com/search/",
+        };
+        out[..base.len()].copy_from_slice(base);
+        let mut at=base.len();
+        for byte in query.bytes() {
+            if byte.is_ascii_alphanumeric() || matches!(byte,b'-'|b'_'|b'.'|b'~') {
+                out[at]=byte; at+=1;
+            } else {
+                let hex=b"0123456789ABCDEF";
+                out[at..at+3].copy_from_slice(&[b'%',hex[(byte>>4) as usize],hex[(byte&15) as usize]]);
+                at+=3;
+            }
+        }
+        return Some(at);
+    }
     let base:&[u8]=match (provider,item) {
         (0,b"")=>b"https://www.youtube.com/",
         (1,b"")=>b"https://open.spotify.com/",
+        (2,b"")=>b"https://music.amazon.com/",
+        (2,path)=>{
+            let slash=path.iter().position(|c|*c==b'/')?;
+            let id=&path[slash+1..];
+            if !matches!(&path[..slash],b"albums"|b"tracks"|b"playlists"|b"artists") || id.len()!=10
+                || !id.iter().all(|c|c.is_ascii_digit() || c.is_ascii_uppercase()) {return None;}
+            b"https://music.amazon.com/"
+        }
         (0,id) if id.len()==11 && id.iter().all(|c|c.is_ascii_alphanumeric() || matches!(c,b'-'|b'_'))
             => b"https://www.youtube.com/watch?v=",
         (1,path) => {

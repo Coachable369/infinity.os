@@ -130,6 +130,11 @@ try:
         player.search("https://youtu.be/abcdefghijk?t=2")
         player.search("https://open.spotify.com/track/abcdefghijklmnopqrstuv?si=abc")
         player.search("https://open.spotify.com.example.com/track/abcdefghijklmnopqrstuv")
-        assert launches == [(0, "abcdefghijk"), (1, "track/abcdefghijklmnopqrstuv")]
+        player.search("https://music.amazon.com/albums/B012345678?trackAsin=B098765432")
+        player.library_query.set("rhythm & blues")
+        for provider in (3, 4, 5):
+            player.genre(provider)
+        assert launches == [(0, "abcdefghijk"), (1, "track/abcdefghijklmnopqrstuv"),
+            (2, "tracks/B098765432"), (3, "rhythm & blues"), (4, "rhythm & blues"), (5, "rhythm & blues")]
 finally:
     root.destroy()

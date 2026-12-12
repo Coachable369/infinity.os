@@ -34,4 +34,4 @@ the diagram collapses so partition navigation remains available.
 
 Choose **Mini player** to keep the current track and controls on the desktop. **Expand**, Escape or closing the compact view restores the library. The decoder, playback position and volume belong to the same player throughout.
 
-Paste a YouTube video link or Spotify track, album, playlist, artist, show or episode link into **Search / link**, then press Enter. The File menu can also open either provider's web player. Infinity Browser handles networking and provider sign-in. Local playback pauses on a successful browser handoff. Provider playback and account availability depend on the browser's media support.
+Paste a YouTube, Spotify or US Amazon Music share link into **Search / link**, then press Enter. For a genre search, enter the genre in that field and choose **File → Search genre on …** for the desired service. These actions open the official provider site in Infinity Browser. The browser currently links a dummy media backend, so successful navigation does not establish streaming audio or video playback.
