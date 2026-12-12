@@ -171,12 +171,12 @@ class Player:
             font=("Inter", -14, "bold"), bg="#e6eff8", fg="#264465")
         self.library_heading.pack(fill="x", padx=16, pady=16)
         style = ttk.Style(root)
-        for name, color in (("VistaSelected.TButton", "#335b82"), ("VistaTask.TButton", "#182735")):
+        for name, color in (("VistaSelected.TButton", "#187bc3"), ("VistaTask.TButton", "#215b91")):
             style.layout(name, [("Button.border", {"sticky": "nswe", "children": [
                 ("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": ""})]})]})])
             style.configure(name, background=color, foreground="white", bordercolor="#59728a",
                             lightcolor="#678bab", darkcolor="#0b1926", padding=(10, 3))
-            style.map(name, background=[("active", "#386a98")])
+            style.map(name, background=[("pressed", "#164579"), ("active", "#318ed1")])
         style.configure("Media.Treeview", background="#f6faff", fieldbackground="#f6faff", foreground="#18354b",
             rowheight=32, font=("Inter", -16), borderwidth=0)
         style.map("Media.Treeview", background=[("selected", "#4277a1")], foreground=[("selected", LIGHT)])
@@ -192,7 +192,7 @@ class Player:
             self.navigation.insert("", "end", iid=name, text="   " + name)
         self.navigation.selection_set(self.category)
         self.navigation.bind("<<TreeviewSelect>>", self.select_category)
-        self.play_selection = self.button(library, "Play selection", self.choose, True)
+        self.play_selection = self.button(library, "Play selection", self.choose)
         self.play_selection.pack(fill="x", padx=16, pady=16)
         self.library_items.bind("<Return>", self.choose)
         self.library_items.bind("<Double-Button-1>", self.choose)
@@ -338,7 +338,7 @@ class Player:
             for key, label, callback in (
                 ("previous", "Prev", lambda: self.step(-1)), ("toggle", "Play", self.toggle),
                 ("next", "Next", lambda: self.step(1)), ("expand", "Expand", self.expand)):
-                widgets[key] = self.button(win, label, callback, key == "toggle")
+                widgets[key] = self.button(win, label, callback)
             self.mini_toggle = widgets["toggle"]
             from infinity_app_scene import ScreenBindings, load
             registry = {key: (None, "label" if key in ("cover", "title", "status") else "button")
@@ -376,9 +376,9 @@ class Player:
     # FUNC: button
     # DESC: Creates a keyboard-accessible transport control.
     # ------------------=
-    def button(self, parent, label, action, primary=False):
+    def button(self, parent, label, action):
         return ttk.Button(parent, text=label, command=action,
-                          style="Accent.TButton" if primary else "TButton")
+                          style="Accent.TButton")
 
     # ------------------------=
     # FUNC: scan
