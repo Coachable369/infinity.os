@@ -101,9 +101,13 @@ try:
         opened = []
         player.open = opened.append
         field = player.header["search.field"]
-        field.focus_force()
+        player.catalog.focus_force()
+        root.update()
+        assert root.focus_get() is player.catalog
         field.event_generate("<ButtonPress-1>", x=12, y=8)
         field.event_generate("<ButtonRelease-1>", x=12, y=8)
+        root.update()
+        assert root.focus_get() is field
         field.delete(0, "end")
         for letter in "aurora":
             field.event_generate("<KeyPress>", keysym=letter)
