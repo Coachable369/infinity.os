@@ -15194,7 +15194,7 @@ fn poll_native_ai_inner() {
     unsafe { if let Some(runtime) = (&mut *(&raw mut RUNTIME)).as_mut() {
         let now = crate::runtime::ai::qwen::workers::clock_ns();
         let welcome_busy=runtime.poll_login_welcome(now);
-        if !welcome_busy && runtime.mode == ConsoleMode::Desktop && now >= runtime.voice_autostart_after_ns {
+        if !welcome_busy && matches!(runtime.mode, ConsoleMode::Desktop | ConsoleMode::Settings) && now >= runtime.voice_autostart_after_ns {
             let auto = crate::runtime::with_runtime(|r| r.identity.voice_profile(runtime.current_user)
                 .is_some_and(|p| p.enabled && p.activation != crate::runtime::identity::VoiceActivation::Disabled))
                 .unwrap_or(false);

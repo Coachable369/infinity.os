@@ -1120,8 +1120,8 @@ fn desktop_autostart_handoff_tests(owner:runtime::execution::SecurityIdentity) {
         assert_eq!(conversation::state().0,State::Off);
         ACTIVE.store(!revoked,Ordering::SeqCst);
         let due=deadline;
-        assert_eq!(conversation::autostart(desktop,&mut deadline,due),Some(!revoked));
-        assert_eq!(deadline,u64::MAX);
+        assert_eq!(conversation::autostart(desktop,&mut deadline,due),if revoked {None} else {Some(true)});
+        assert_ne!(deadline,u64::MAX);
         assert_eq!(CAPTURES.load(Ordering::SeqCst),captures+usize::from(!revoked));
         if !revoked {
             assert_eq!(conversation::state().0,State::Listening);
@@ -1129,7 +1129,9 @@ fn desktop_autostart_handoff_tests(owner:runtime::execution::SecurityIdentity) {
             assert!(conversation::stop(desktop));
             let mut pending=0;
             assert_eq!(conversation::autostart(desktop,&mut pending,due+1),None);
-            assert_eq!(pending,u64::MAX);
+            assert_ne!(pending,u64::MAX);
+            // Explicitly muting disables the desktop schedule.
+            pending=u64::MAX;
             BUSY.store(false,Ordering::SeqCst);
             conversation::poll();
             assert_eq!(conversation::autostart(desktop,&mut pending,due+1_000_000_000),None);
@@ -1593,7 +1595,7 @@ fn repeated_reply_wake_tests(owner: runtime::execution::SecurityIdentity) {
 
 // ------------------------=
 // FUNC: recognition_failure_recovery_tests
-// DESC: Keeps failed utterances on the same capture lease and prevents automatic reopening after fatal errors or manual stop.
+// DESC: Keeps failed utterances on the same capture lease and reopens interrupted capture while enabled and honors a disabled desktop schedule.
 // ------------------=
 fn recognition_failure_recovery_tests(owner: runtime::execution::SecurityIdentity) {
     use conversation::State;
@@ -1606,7 +1608,7 @@ fn recognition_failure_recovery_tests(owner: runtime::execution::SecurityIdentit
     let mut deadline=10;
     assert_eq!(conversation::autostart(owner,&mut deadline,9),None);
     assert_eq!(conversation::autostart(owner,&mut deadline,10),Some(true));
-    assert_eq!(deadline,u64::MAX);
+    assert_ne!(deadline,u64::MAX);
     assert_eq!(PREPARE_CALLS.load(Ordering::SeqCst),prepares+1);
     assert!(conversation::preparing());
     assert_eq!(CAPTURES.load(Ordering::SeqCst),captures_before);
@@ -1699,8 +1701,16 @@ fn recognition_failure_recovery_tests(owner: runtime::execution::SecurityIdentit
     assert_eq!(CAPTURES.load(Ordering::SeqCst),captures+1);
     conversation::stop(owner);conversation::poll();
     assert_eq!(conversation::state().0,State::Off);
+    with_ai_runtime(|ai| { assert!(ai.chat.push_input(b'x')); });
+    let captures = CAPTURES.load(Ordering::SeqCst);
+    assert_eq!(conversation::autostart(owner,&mut deadline,200_000_000_000),Some(true));
+    assert_eq!(CAPTURES.load(Ordering::SeqCst),captures+1);
+    with_ai_runtime(|ai| { assert_eq!(ai.chat.input(), b"x"); ai.chat.clear_input(); });
+    assert_eq!(conversation::state().0,State::Listening);
+    conversation::stop(owner);conversation::poll();
     let captures=CAPTURES.load(Ordering::SeqCst);
-    assert_eq!(conversation::autostart(owner,&mut deadline,200_000_000_000),None);
+    deadline=u64::MAX;
+    assert_eq!(conversation::autostart(owner,&mut deadline,201_000_000_000),None);
     assert_eq!(CAPTURES.load(Ordering::SeqCst),captures);
 }
 

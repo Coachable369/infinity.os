@@ -87,7 +87,6 @@ unsafe fn record_phase() {
 }
 static mut STATE: State = State::Off;
 static mut OWNER: SecurityIdentity = SecurityIdentity([0; 16]);
-static mut LOGIN_RESET_PENDING: bool = false;
 #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
 static mut LOGIN_USER:Option<[u8;16]>=None;
 #[cfg(all(feature="native-face",target_os="none",any(target_arch="aarch64",target_arch="x86_64")))]
@@ -924,15 +923,9 @@ pub fn start(owner: SecurityIdentity) -> bool {
         // Do not collect speech before the complete local path is able to
         // accept it.  The widget exposes this interval as STARTING instead of
         // letting users unknowingly stack transcripts behind model loading.
-        let idle = super::with_ai_runtime(|ai| {
-            ai.chat.input().is_empty() && (ai.chat.generation_state != GenerationState::Running || ai.app_turn_owner().is_some())
-        });
         let route_ready = super::with_ai_runtime(|ai| ai.chat.selected_model_ready())
             && crate::drivers::audio::capture_available()
             && crate::drivers::audio::playback_rate().is_some();
-        if !idle {
-            return false;
-        }
         // Warm speech on its existing background worker while the local model
         // and audio routes become ready. Never open capture during this work.
         if voice_input::prepare_failed() && !voice_input::recover_engine() {
@@ -973,36 +966,26 @@ pub fn start(owner: SecurityIdentity) -> bool {
 
 // ------------------------=
 // FUNC: autostart
-// DESC: Retains startup while a prior login owner drains; successful start, fatal error or same-owner manual stop consumes the schedule.
+// DESC: Supervises desktop listening while the caller retains the microphone grant; a disabled deadline is an explicit mute.
 // ------------------=
 pub fn autostart(owner: SecurityIdentity, deadline: &mut u64, now: u64) -> Option<bool> {
     if *deadline == u64::MAX || now < *deadline {
         return None;
     }
-    // Login capture shuts down asynchronously. Its cancellation is not a mute
-    // request for the newly authenticated desktop session.
-    if unsafe { STATE == State::Stopping && (OWNER != owner || LOGIN_RESET_PENDING) } {
-        *deadline = now.saturating_add(250_000_000);
-        return None;
-    }
-    *deadline = u64::MAX;
+    // Recheck active turns without restarting them. A reply, cancellation,
+    // or capture failure can finish after this poll and leave capture idle.
+    *deadline = now.saturating_add(250_000_000);
     if !matches!(state().0, State::Off | State::Failed) {
         return None;
     }
-    unsafe { LOGIN_RESET_PENDING = false; }
-    let started = start(owner);
-    if !started && state().0 == State::Failed && active_user(owner).is_some() {
-        *deadline = now.saturating_add(5_000_000_000);
-        return Some(false);
-    }
-    if !started
-        && state().0 == State::Off
-        && active_user(owner).is_some()
-        && !voice_input::prepare_failed()
-    {
-        *deadline = now.saturating_add(250_000_000);
+    if active_user(owner).is_none() {
         return None;
     }
+    let started = start(owner);
+    if !started && state().0 == State::Failed {
+        *deadline = now.saturating_add(5_000_000_000);
+    }
+    if !started && state().0 == State::Off { return None; }
     Some(started)
 }
 
@@ -1022,7 +1005,6 @@ pub fn reset_for_login(owner: SecurityIdentity) -> bool {
         let previous = OWNER;
         stop_session(previous, true, true);
         super::with_ai_runtime(|ai| ai.chat.clear_input());
-        LOGIN_RESET_PENDING = true;
         true
     }
 }

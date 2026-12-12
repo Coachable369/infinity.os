@@ -5570,6 +5570,8 @@ impl super::DisplayDevice {
                 b"Voice off".as_slice()
             } else if matches!(current,Phase::Off) && (app_progress.is_some() || chat.generation_state == crate::runtime::ai::chat::GenerationState::Running || !chat.selected_model_ready()) {
                 state
+            } else if current==Phase::Off {
+                b"Reconnecting mic".as_slice()
             } else if current==Phase::Listening {
                 if crate::runtime::ai::voice_conversation::wake_armed(){b"Go ahead".as_slice()}else{wake_prompt}
             } else {phase_label(current)}
