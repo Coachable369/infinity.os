@@ -551,7 +551,9 @@ pub fn play_resident_system_cue(
 // ------------------=
 pub fn media_output_available()->bool {
     if LOCK.swap(true,Ordering::Acquire){return false;}
-    let ready=unsafe { !INFINITY_ACTIVE && (&*(&raw const LEASE)).is_none()
+    // A prepared speech stream holds a lease even before DMA starts.
+    // The queue generation flag survives completion and cannot indicate ownership.
+    let ready=unsafe { (&*(&raw const LEASE)).is_none()
         && (&*(&raw const DEVICE)).as_ref().is_some_and(|d|!d.playing) };
     LOCK.store(false,Ordering::Release);ready
 }
