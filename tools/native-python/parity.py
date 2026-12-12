@@ -53,7 +53,7 @@ def main():
         # Whole-image byte parity below proves this package-bearing interpreter
         # reaches both kernels; execution is checked separately by build.sh.
         payloads = {name: (package / name).read_bytes() for name in ("python.elf", "infinity_native_test.so", "python-license.txt")}
-        for name in ("media-player.py", "media-cover.png", "media-transport.png"):
+        for name in ("media-player.py", "media-cover.png", "media-transport.png", "media-black-glass.png"):
             payloads[name] = (ROOT / "runtime/install/System" / name).read_bytes()
         with contextlib.ExitStack() as stack:
             live = (stack.enter_context(iso_live_kernel(args.iso)) if args.iso

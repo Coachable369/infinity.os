@@ -1,7 +1,5 @@
-# Vista Media Player
+# Vista black glass
 
-Reference the Windows Vista edition of Windows Media Player 11. Use its black glass task strip, bright library workspace, blue selection, aurora Now Playing stage and centered translucent playback orb. Retain the InfinityOS window frame, search field, task menus and native window sizing. Music and video share a single transport. The Library tab shows filename, type and folder. The Now Playing tab reveals decoded video or the audio artwork.
+The full window and 440 × 142 mini player share a graphite workspace, obsidian glass controls, silver edges and white glyphs. The Library uses a charcoal list with a lighter graphite selection. Menus, search, headings, seek and volume belong to the same neutral palette. The Now Playing stage is black behind the aurora artwork or original video. Keep the compositor's window decorations and app actions.
 
-The built-in ImageGen source sheet is media-vista-source.png. Prompt: luminous Windows Vista cyan and green aurora on blue twilight above a connected Windows Media Player 11 glass transport with silver rims, blue skip wings and a round play orb. No physical mechanism, texture grain or lettering.
-
-Library and mini-player actions use the shared sapphire primary glass surface. Task tabs use mid-blue idle, brighter selected and inset pressed faces against the dark task strip.
+The generated media-black-glass.png supplies the stretchable reflection for the task strip and the mini-player controls. The installed media-transport.png contains four faces at 62, 64, 64 and 62 pixels wide. Play and Pause occupy the same hit target. Hover and keyboard focus brighten the edge; a depressed key uses an inset edge.

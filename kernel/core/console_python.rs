@@ -388,7 +388,7 @@ unsafe fn start_system_tool(console:&ConsoleRuntime,job:&mut Job,path:&[u8],argu
     argv[..arguments.len()].copy_from_slice(arguments);
     if path==memory_browser::PATH || path==fabric_manager::PATH { return start_task(console,job,arguments); }
     if path==media::PLAYER {
-        for cover in [b"/System/media-cover.png".as_slice(), b"/System/media-transport.png"] {
+        for cover in [b"/System/media-cover.png".as_slice(), b"/System/media-transport.png", b"/System/media-black-glass.png"] {
         let (_,n)=crate::storage::object_read_path(cover,None,&mut job.archive).map_err(|_|b"Player artwork unavailable.".as_slice())?;
         job.filesystem.mount_readonly(cover,&job.archive[..n]).map_err(|_|b"Cannot mount player artwork.".as_slice())?;
         }

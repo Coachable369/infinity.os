@@ -8,9 +8,9 @@ from tkinter import ttk
 import _infinity_media as codec
 
 from infinity_uikit import workspace_header
-from infinity_uikit_artwork import COLORS
 
-NAVY, PANEL, BLUE, LIGHT, MUTED = (COLORS[key] for key in ("canvas","panel","accent","text","muted"))
+
+CANVAS, PANEL, SILVER, LIGHT, MUTED = "#101112", "#242527", "#9d9fa2", "#f6f6f6", "#c1c2c4"
 
 # ------------------------=
 # FUNC: timestamp
@@ -52,6 +52,16 @@ def stream_link(text):
     return None
 
 
+# ------------------------=
+# FUNC: glass_backing
+# DESC: Fills the available client surface with scalable glass below its interactive children.
+# ------------------=
+def glass_backing(parent):
+    backing = ttk.Label(parent, style="Vista.Surface.TLabel", takefocus=False)
+    backing.place(x=0, y=0, relwidth=1, relheight=1)
+    backing.lower()
+
+
 class TransportButton(tk.Canvas):
     # ------------------------=
     # FUNC: __init__
@@ -59,7 +69,7 @@ class TransportButton(tk.Canvas):
     # ------------------=
     def __init__(self, parent, command, skin, key):
         self.width_px = 64 if key == "play" else 62
-        super().__init__(parent, width=self.width_px, height=64, bg=NAVY,
+        super().__init__(parent, width=self.width_px, height=64, bg=CANVAS,
                          borderwidth=0, highlightthickness=0, takefocus=True)
         self.skin, self.key, self.command = skin, key, command
         self.paused, self.hovered, self.focused = True, False, False
@@ -116,7 +126,7 @@ class TransportButton(tk.Canvas):
         offset = {"previous": 0, "play": 62 if self.paused else 126, "next": 190}[self.key]
         self.create_image(-offset, 0, anchor="nw", image=self.skin)
         if self.focused or self.hovered:
-            self.create_line(8, 62, self.width_px-8, 62, fill="#88dfff", width=2)
+            self.create_line(8, 62, self.width_px-8, 62, fill="#e7e7e7", width=2)
 
 
 class Player:
@@ -128,7 +138,7 @@ class Player:
         self.root = root
         self.scene_path = scene_path
         root.title("Media Player")
-        root.configure(bg=NAVY)
+        root.configure(bg=CANVAS)
         root.geometry("960x640")
         root.minsize(800, 600)
         self.raw = self.audio = self.video = self.pending_video = None
@@ -157,7 +167,7 @@ class Player:
         )
         self.header = workspace_header(root, menus, "Search / link", self.search)
         self.tasks = {}
-        task_strip = tk.Frame(self.header["menu"], bg="#121e31")
+        task_strip = tk.Frame(self.header["menu"], bg="#232425")
         task_strip.place(x=184, rely=.5, anchor="w")
         for name in ("Now Playing", "Library"):
             tab = ttk.Button(task_strip, text=name, command=lambda view=name: self.show_view(view), takefocus=True)
@@ -165,23 +175,55 @@ class Player:
             self.tasks[name] = tab
         self.library_query = tk.StringVar(root, value="")
         self.header["search.field"].configure(textvariable=self.library_query)
-        library = tk.Frame(root, bg="#e6eff8")
+        library = tk.Frame(root, bg="#292a2c")
         library.pack(side="left", fill="y")
-        self.library_heading = tk.Label(library, text="YOUR LIBRARY", anchor="w",
-            font=("Inter", -14, "bold"), bg="#e6eff8", fg="#264465")
+        self.library_heading = ttk.Label(library, style="Vista.Surface.TLabel", text="YOUR LIBRARY", anchor="w",
+            font=("Inter", -14, "bold"))
         self.library_heading.pack(fill="x", padx=16, pady=16)
         style = ttk.Style(root)
-        for name, color in (("VistaSelected.TButton", "#187bc3"), ("VistaTask.TButton", "#215b91")):
-            style.layout(name, [("Button.border", {"sticky": "nswe", "children": [
-                ("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": ""})]})]})])
-            style.configure(name, background=color, foreground="white", bordercolor="#59728a",
-                            lightcolor="#678bab", darkcolor="#0b1926", padding=(10, 3))
-            style.map(name, background=[("pressed", "#164579"), ("active", "#318ed1")])
-        style.configure("Media.Treeview", background="#f6faff", fieldbackground="#f6faff", foreground="#18354b",
+        self.glass = tk.PhotoImage(file="/System/media-black-glass.png")
+        style.element_create("Vista.glass", "image", self.glass, border=(4, 4), sticky="nsew")
+        style.element_create("Vista.panel", "image", self.glass, border=(1, 28, 1, 7), padding=0, sticky="nsew")
+        style.layout("Vista.Surface.TLabel", [("Vista.panel", {"sticky": "nsew", "children": [
+            ("Label.padding", {"sticky": "nsew", "children": [("Label.label", {"sticky": "w"})]})]})])
+        style.configure("Vista.Surface.TLabel", foreground=LIGHT, padding=(6, 0))
+        style.layout("Media.Treeview", [("Vista.panel", {"sticky": "nsew", "children": [
+            ("Treeview.treearea", {"sticky": "nsew"})]})])
+        style.layout("Media.Treeview.Heading", [("Vista.glass", {"sticky": "nsew", "children": [
+            ("Treeheading.padding", {"sticky": "nsew", "children": [("Treeheading.text", {"sticky": "w"})]})]})])
+        for surface in (root, self.header["menu"], self.header["search"], library):
+            glass_backing(surface)
+        for name in ("VistaSelected.TButton", "VistaTask.TButton", "Vista.TButton"):
+            style.layout(name, [("Vista.glass", {"sticky": "nsew", "children": [
+                ("Button.border", {"border": 1, "sticky": "nsew", "children": [
+                    ("Button.padding", {"sticky": "nsew", "children": [("Button.label", {"sticky": ""})]})]})]})])
+            style.configure(name, foreground=LIGHT, borderwidth=1, background=PANEL,
+                            bordercolor=SILVER if name == "VistaSelected.TButton" else "#555658",
+                            padding=(10, 4))
+            style.map(name, bordercolor=[("pressed", "#222222"), ("focus", "white"), ("active", "#cdcdcd")],
+                      foreground=[("disabled", "#999999")])
+        self.header["menu"].configure(bg=PANEL)
+        self.header["search"].configure(bg=PANEL)
+        style.configure("Workspace.TMenubutton", background=PANEL, foreground=LIGHT)
+        style.map("Workspace.TMenubutton", background=[("pressed", "#171717"), ("active", "#48494a"), ("focus", "#444547")])
+        for key, control in self.header.items():
+            if key.startswith("menu."):
+                control.configure(style="Workspace.TMenubutton")
+                control.nametowidget(control.cget("menu")).configure(background=PANEL, foreground=LIGHT,
+                                                                    activebackground="#58595b")
+        self.header["search.label"].configure(background=PANEL, foreground=LIGHT)
+        style.layout("Vista.TEntry", [("Entry.field", {"sticky": "nswe", "children": [
+            ("Entry.padding", {"sticky": "nswe", "children": [("Entry.textarea", {"sticky": "nswe"})]})]})])
+        style.configure("Vista.TEntry", fieldbackground="#151617", foreground=LIGHT, insertcolor=LIGHT,
+                        bordercolor="#666769", padding=(8, 4))
+        self.header["search.field"].configure(style="Vista.TEntry")
+        style.configure("Media.Treeview.Heading", background=PANEL, foreground=LIGHT,
+                        bordercolor="#56575a", lightcolor="#656669", darkcolor=CANVAS)
+        style.configure("Media.Treeview", background="#202123", fieldbackground="#202123", foreground="#eeeeee",
             rowheight=32, font=("Inter", -16), borderwidth=0)
-        style.map("Media.Treeview", background=[("selected", "#4277a1")], foreground=[("selected", LIGHT)])
-        style.configure("Media.Horizontal.TScale", background=NAVY, troughcolor="#203c60",
-            bordercolor=NAVY, lightcolor=BLUE, darkcolor=BLUE, sliderlength=16, gripcount=0)
+        style.map("Media.Treeview", background=[("selected", "#525558")], foreground=[("selected", LIGHT)])
+        style.configure("Media.Horizontal.TScale", background=CANVAS, troughcolor="#37383a",
+            bordercolor=CANVAS, lightcolor=SILVER, darkcolor=SILVER, sliderlength=16, gripcount=0)
         self.library_items = ttk.Treeview(library, style="Media.Treeview", show="tree", selectmode="browse")
         self.library_items.column("#0", width=240, stretch=True)
         self.library_items.pack(fill="both", expand=True, padx=16)
@@ -197,22 +239,23 @@ class Player:
         self.library_items.bind("<Return>", self.choose)
         self.library_items.bind("<Double-Button-1>", self.choose)
         self.library_query.trace_add("write", lambda *_: self.filter_library(self.library_query.get()))
-        head = tk.Frame(root, bg=NAVY)
+        head = tk.Frame(root, bg=CANVAS)
         head.pack(fill="x", padx=20, pady=10)
+        glass_backing(head)
         self.button(head, "Mini player", self.compact).pack(side="right", padx=8)
-        tk.Label(head, textvariable=self.title, anchor="w", font=("Inter", -24, "bold"),
-                 bg=NAVY, fg=LIGHT).pack(side="left", expand=True, fill="x")
+        ttk.Label(head, style="Vista.Surface.TLabel", textvariable=self.title, anchor="w", font=("Inter", -24, "bold"),
+                 foreground=LIGHT).pack(side="left", expand=True, fill="x")
         # Reserve the transport before the expandable artwork in Tk's pack order.
-        controls = tk.Frame(root, bg=NAVY)
+        controls = tk.Frame(root, bg=CANVAS)
         controls.pack(side="bottom", fill="x", padx=24, pady=(8, 16))
-        display = tk.Frame(controls, bg="#09121c", highlightbackground="#354455",
+        display = tk.Frame(controls, bg="#090a0b", highlightbackground="#505153",
                            highlightthickness=1, height=34)
         display.pack(fill="x", pady=(0, 4))
         display.pack_propagate(False)
-        self.time = tk.Label(display, text="0:00 / 0:00", bg="#09121c", fg="#d5edfa",
+        self.time = tk.Label(display, text="0:00 / 0:00", bg="#090a0b", fg="#f2f2f2",
                              font=("Courier", -17, "bold"))
         self.time.pack(side="right", padx=14)
-        self.note = tk.Label(display, textvariable=self.status, bg="#09121c", fg="#9dc7dd",
+        self.note = tk.Label(display, textvariable=self.status, bg="#090a0b", fg="#c9cacc",
                              font=("Inter", -14), anchor="w")
         self.note.pack(side="left", fill="x", expand=True, padx=14)
         self.slider = ttk.Scale(controls, from_=0, to=1, orient="horizontal")
@@ -221,24 +264,26 @@ class Player:
         self.slider.bind("<ButtonPress-1>", lambda e: setattr(self, "dragging", True))
         self.slider.bind("<ButtonRelease-1>", self.drop_seek)
         self.volume = tk.IntVar(value=85)
-        transport_row = tk.Frame(controls, bg=NAVY, height=72)
+        transport_row = tk.Frame(controls, bg=CANVAS, height=72)
         transport_row.pack(fill="x")
         transport_row.pack_propagate(False)
-        bar = tk.Frame(transport_row, bg=NAVY)
+        for surface in (controls, transport_row):
+            glass_backing(surface)
+        bar = tk.Frame(transport_row, bg=CANVAS)
         bar.place(relx=.5, y=4, anchor="n")
         self.key_skin = tk.PhotoImage(file="/System/media-transport.png")
         TransportButton(bar, lambda: self.step(-1), self.key_skin, "previous").pack(side="left")
         self.transport = TransportButton(bar, self.toggle, self.key_skin, "play")
         self.transport.pack(side="left")
         TransportButton(bar, lambda: self.step(1), self.key_skin, "next").pack(side="left")
-        volume = tk.Frame(transport_row, bg=NAVY)
+        volume = tk.Frame(transport_row, bg=CANVAS)
         volume.pack(side="right", padx=8, pady=24)
-        tk.Label(volume, text="Volume", fg=MUTED, bg=NAVY).pack(side="left", padx=8)
+        tk.Label(volume, text="Volume", fg=MUTED, bg=CANVAS).pack(side="left", padx=8)
         ttk.Scale(volume, from_=0, to=100, variable=self.volume, length=100, orient="horizontal", style="Media.Horizontal.TScale").pack(side="left")
-        viewport = tk.Frame(root, bg=NAVY, width=512, height=288)
+        viewport = tk.Frame(root, bg=CANVAS, width=512, height=288)
         viewport.pack(fill="both", expand=True, padx=24, pady=8)
         viewport.pack_propagate(False)
-        self.screen = tk.Label(viewport, bg=NAVY, borderwidth=0)
+        self.screen = tk.Label(viewport, bg=CANVAS, borderwidth=0)
         self.screen.pack(fill="both", expand=True)
         self.art = tk.PhotoImage(file="/System/media-cover.png")
         self.screen.configure(image=self.art)
@@ -328,12 +373,13 @@ class Player:
             win.configure(bg=PANEL)
             win.geometry("440x142")
             win.minsize(440, 142)
+            glass_backing(win)
             self.sleeve = self.art.subsample(max(1, (self.art.width()+87)//88))
             widgets = {
                 "cover": tk.Label(win, image=self.sleeve, bg=PANEL),
-                "title": tk.Label(win, textvariable=self.title, anchor="w", bg=PANEL, fg=LIGHT,
+                "title": ttk.Label(win, style="Vista.Surface.TLabel", textvariable=self.title, anchor="w", foreground=LIGHT,
                                   font=("Inter", -18, "bold")),
-                "status": tk.Label(win, textvariable=self.status, anchor="w", justify="left", wraplength=310, bg=PANEL, fg=MUTED),
+                "status": ttk.Label(win, style="Vista.Surface.TLabel", textvariable=self.status, anchor="w", justify="left", wraplength=310, foreground=MUTED),
             }
             for key, label, callback in (
                 ("previous", "Prev", lambda: self.step(-1)), ("toggle", "Play", self.toggle),
@@ -378,7 +424,7 @@ class Player:
     # ------------------=
     def button(self, parent, label, action):
         return ttk.Button(parent, text=label, command=action,
-                          style="Accent.TButton")
+                          style="Vista.TButton")
 
     # ------------------------=
     # FUNC: scan

@@ -104,7 +104,7 @@ def render(kind, index, scene, design, output, width, height):
     # DESC: Resolves the installed cover artwork on the Studio host.
     # ------------------=
     def image(*args, **kwargs):
-        if kwargs.get("file") in ("/System/media-cover.png", "/System/media-transport.png"):
+        if kwargs.get("file") in ("/System/media-cover.png", "/System/media-transport.png", "/System/media-black-glass.png"):
             kwargs["file"] = str(SYSTEM / Path(kwargs["file"]).name)
         return original_image(*args, **kwargs)
 
