@@ -266,6 +266,7 @@ pub type OverviewBounds = (usize, usize, usize, usize);
 
 #[derive(Clone, Copy)]
 pub struct OverviewFrame {
+    pub phase: i32,
     pub bounds: [OverviewBounds; OVERVIEW_COUNT],
     pub order: [usize; OVERVIEW_COUNT],
     pub count: usize,
@@ -276,30 +277,23 @@ impl OverviewFrame {
     // DESC: Samples curved carousel geometry and sorts its cards back to front from their visible size.
     // ------------------=
     pub fn new(
-        from: Option<&[OverviewBounds; OVERVIEW_COUNT]>,
+        from: Option<i32>,
         focus: usize,
         zoom: u8,
         count: usize,
         progress: u8,
     ) -> Self {
         let count = count.min(OVERVIEW_COUNT);
+        let target = slot_angle(focus, count);
+        let start = from.unwrap_or(target);
+        let travel = (target - start + 2048).rem_euclid(4096) - 2048;
+        let phase = (start + travel * i32::from(progress) / 255).rem_euclid(4096);
         let mut frame = Self {
-            bounds: [(0, 0, 0, 0); OVERVIEW_COUNT],
-            order: [0; OVERVIEW_COUNT],
-            count,
+            phase, bounds: [(0, 0, 0, 0); OVERVIEW_COUNT],
+            order: [0; OVERVIEW_COUNT], count,
         };
-        let t = usize::from(progress);
         for i in 0..count {
-            let target = overview_bounds(i, focus, zoom, count);
-            let origin = from.map_or(target, |r| r[i]);
-            let mix = |a: usize, b: usize| (a * (255 - t) + b * t) / 255;
-            let arc = origin.0.abs_diff(target.0).min(400) * t * (255 - t) / (255 * 255 * 8);
-            frame.bounds[i] = (
-                mix(origin.0, target.0),
-                mix(origin.1, target.1).saturating_sub(arc),
-                mix(origin.2, target.2),
-                mix(origin.3, target.3),
-            );
+            frame.bounds[i] = orbit_bounds(slot_angle(i, count) - phase, zoom, count);
             frame.order[i] = i;
         }
         frame.order[..count]
@@ -441,45 +435,55 @@ pub fn carousel_slot(index: usize, focus: usize, count: usize) -> (&'static [u8]
 }
 // ------------------------=
 // FUNC: overview_bounds
-// DESC: Depth-stages small sessions and uses an accessible filmstrip for larger sessions above the action strip.
+// DESC: Projects one window onto the same ring used for animation and input.
 // ------------------=
-pub fn overview_bounds(
-    index: usize,
-    focus: usize,
-    zoom: u8,
-    count: usize,
-) -> (usize, usize, usize, usize) {
-    if count <= 5 {
-        use super::{app_scene, geometry::Rect};
-        let (key,x,y,width,height)=carousel_slot(index,focus,count);
-        let r=app_scene::geometry(key,Rect{x:0,y:0,width:1000,height:1000},1,Rect{x,y,width,height});
-        let t=if index==focus {zoom as usize}else{0};
-        let x=(r.x as usize).saturating_sub(60*t/255);
-        let y=(r.y as usize).saturating_sub(20*t/255);
-        return (x,y,(r.width as usize+120*t/255).min(1000-x),
-            (r.height as usize+20*t/255).min(1000-y));
-    }
-    // A large live foreground surface and a reachable filmstrip replace the
-    // equal-weight application grid. Even ten independent windows stay visible.
-    if index != focus {
-        let rank = if index < focus {
-            index
-        } else {
-            index.saturating_sub(1)
-        };
-        let slots = count.saturating_sub(1).max(1);
-        let width = (820 / slots).min(175);
-        let total = slots * width;
-        return (
-            90 + (820 - total) / 2 + rank * width,
-            695,
-            width.saturating_sub(10),
-            90,
-        );
-    }
-    let t = usize::from(zoom);
-    let mix = |a: usize, b: usize| (a * (255 - t) + b * t) / 255;
-    (mix(180, 130), 230, mix(640, 740), mix(425, 445))
+pub fn overview_bounds(index: usize, focus: usize, zoom: u8, count: usize) -> OverviewBounds {
+    orbit_bounds(slot_angle(index, count) - slot_angle(focus, count), zoom, count)
+}
+
+// ------------------------=
+// FUNC: slot_angle
+// DESC: Divides one fixed-point revolution evenly among open windows.
+// ------------------=
+fn slot_angle(index: usize, count: usize) -> i32 {
+    ((index % count.max(1)) * 4096 / count.max(1)) as i32
+}
+
+// ------------------------=
+// FUNC: orbit_sine
+// DESC: Samples a smooth periodic sine without floating-point kernel instructions.
+// ------------------=
+fn orbit_sine(angle: i32) -> i32 {
+    let phase = angle.rem_euclid(4096);
+    let x = phase % 2048;
+    let product = x * (2048 - x);
+    let magnitude = (16384i64 * i64::from(product) / i64::from(5 * 2048 * 2048 - 4 * product)) as i32;
+    if phase < 2048 { magnitude } else { -magnitude }
+}
+
+// ------------------------=
+// FUNC: orbit_bounds
+// DESC: Foreshortens side windows and preserves the authored card placement offsets.
+// ------------------=
+fn orbit_bounds(angle: i32, zoom: u8, count: usize) -> OverviewBounds {
+    use super::{app_scene, geometry::Rect};
+    let side = orbit_sine(angle);
+    let depth = orbit_sine(angle + 1024);
+    let near = (depth + 1024) / 2;
+    let emphasis = near * near / 1024 * near / 1024;
+    let width = (145 + (305 + i32::from(zoom) / 4) * emphasis / 1024)
+        * (550 + 474 * depth.abs() / 1024) / 1024;
+    let height = 125 + (220 + i32::from(zoom) / 12) * emphasis / 1024;
+    let cx = 500 + 335 * side / 1024;
+    let cy = 306 + 290 * near / 1024;
+    let slot = ((angle.rem_euclid(4096) as usize * count + 2048) / 4096) % count.max(1);
+    let (key,x,y,w,h) = carousel_slot(slot, 0, count);
+    let base = Rect { x, y, width:w, height:h };
+    let authored = app_scene::geometry(key, Rect { x:0,y:0,width:1000,height:1000 },1,base);
+    let left = (cx-width/2 + authored.x-x).clamp(0,999);
+    let top = (cy-height/2 + authored.y-y).clamp(0,999);
+    (left as usize, top as usize, (width+authored.width as i32-w as i32).clamp(1,1000-left) as usize,
+        (height+authored.height as i32-h as i32).clamp(1,1000-top) as usize)
 }
 // ------------------------=
 // FUNC: world_card

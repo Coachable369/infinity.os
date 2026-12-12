@@ -76,3 +76,11 @@ The user's running VM and disk were not modified by this pass.
 install-parity checks and the streamed-kernel payload comparison. Release artifacts
 are `builds/InfinityOS-aarch64.iso` (model-inclusive) and
 `builds/InfinityOS-x86_64.iso`; `builds/SHA256SUMS` records their updated hashes.
+
+## Sapphire orbit revision
+
+Use the existing spatial motion board and Sapphire glass kit. Place the selected
+window face-on at the lower center, with its actual content occupying the card.
+Compress the side profiles horizontally and lift the smaller rear windows along
+an ellipse. Advance one angular slot per shortcut, including across the seam.
+Keep the focus edge sapphire and reserve white highlights for reflected light.

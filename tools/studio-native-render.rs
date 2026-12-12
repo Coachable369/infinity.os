@@ -106,17 +106,30 @@ fn render_editor(width:usize,height:usize,screen:u8)->Vec<u8> {
 
 // ------------------------=
 // FUNC: render_carousel
-// DESC: Draws five switcher cards in native depth order using the shell's icon fallback.
+// DESC: Draws the native switcher with a rendered editor window and inactive app icons.
 // ------------------=
 fn render_carousel(width:usize,height:usize)->Vec<u8> {
-    let mut pixels=vec![0x091428u32;width*height];
+    let mut pixels=vec![0x221509u32;width*height];
     let mut display=crate::DisplayDevice{buffer:pixels.as_mut_ptr(),width,height,stride:width,format:0,
         render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
+    let editor = render_editor(960, 540, 0);
     let frame=crate::ui::spatial::OverviewFrame::new(None,2,0,5,255);
     for &i in &frame.order[..frame.count] {
         let (x,y,w,h)=frame.bounds[i];
         crate::holographic_card::paint_card(&mut display,i as u8,(x*width/1000,y*height/1000,
-            w*width/1000,h*height/1000),i==2,crate::ui::spatial::carousel_slot(i,2,5).0,|_,_|false);
+            w*width/1000,h*height/1000),i==2,crate::ui::spatial::carousel_slot(i,2,5).0,|d,(x,y,w,h)| {
+                if i != 2 { return false; }
+                let width = w.min(h * 960 / 540);
+                let height = width * 540 / 960;
+                for row in 0..height {
+                    for col in 0..width {
+                        let source = ((row * 540 / height) * 960 + col * 960 / width) * 4;
+                        let pixel = u32::from_le_bytes(editor[source..source+4].try_into().unwrap());
+                        unsafe { *d.buffer.add((y+(h-height)/2+row)*d.stride+x+(w-width)/2+col) = pixel; }
+                    }
+                }
+                true
+            });
     }
     pixels.into_iter().flat_map(|p|[p as u8,(p>>8)as u8,(p>>16)as u8,255]).collect()
 }

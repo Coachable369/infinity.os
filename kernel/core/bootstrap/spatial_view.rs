@@ -322,8 +322,7 @@ mod holographic_card;
 // ------------------=
 fn paint_card(d:&mut DisplayDevice,preview:&Preview,p:(usize,usize,usize,usize),selected:bool,key:&[u8]) {
     holographic_card::paint_card(d,preview.app,p,selected,key,|d,thumb|{
-        if preview.visible { d.spatial_preview(preview.slot,thumb); }
-        preview.visible
+        preview.visible && d.spatial_preview(preview.slot,thumb)
     });
 }
 
@@ -349,7 +348,7 @@ pub fn present(
     overflow_open: bool,
     collection_detail: Option<usize>,
     carousel_frame: Option<(
-        [crate::ui::spatial::OverviewBounds; crate::ui::spatial::OVERVIEW_COUNT],
+        i32,
         u8,
     )>,
 ) {
@@ -389,7 +388,7 @@ pub fn present(
                     255,
                     true,
                 );
-                if carousel::paint(d, previews, &from, focus, zoom, phase) {
+                if carousel::paint(d, previews, from, focus, zoom, phase) {
                     d.mark_dirty_rect(
                         d.width * 6 / 100,
                         d.height * 22 / 100,
@@ -506,7 +505,7 @@ pub fn present(
                 let footer = rect(if tab == 2 { 278 } else { 65 }, 795, if tab == 2 { 466 } else { 870 }, 82);
                 if switcher {
                     d.glass_panel_with_palette(footer.0, footer.1, footer.2, footer.3,
-                        false, (14, 40, 62), (97, 178, 224));
+                        false, (14, 28, 54), (54, 87, 116));
                 } else {
                     d.glass_panel(footer.0, footer.1, footer.2, footer.3, false);
                 }

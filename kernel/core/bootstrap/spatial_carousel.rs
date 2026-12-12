@@ -1,6 +1,6 @@
 //! Bounded card sprites for the native Holographic carousel; no app paints in motion.
 use super::*;
-use crate::ui::spatial::{OverviewBounds, OverviewFrame, OVERVIEW_COUNT};
+use crate::ui::spatial::{OverviewFrame, OVERVIEW_COUNT};
 const CAPACITY: usize = 12 * 1024 * 1024;
 static mut PIXELS: [u32; CAPACITY] = [0; CAPACITY];
 static mut SCRATCH: [u32; 3840 * 2160] = [0; 3840 * 2160];
@@ -11,7 +11,7 @@ static mut KEY: Option<(
     usize,
     usize,
     u8,
-    [OverviewBounds; OVERVIEW_COUNT],
+    i32,
 )> = None;
 
 // ------------------------=
@@ -31,12 +31,12 @@ pub(super) fn invalidate() {
 pub(super) fn paint(
     d: &mut DisplayDevice,
     previews: &[Preview],
-    from: &[OverviewBounds; OVERVIEW_COUNT],
+    from: i32,
     focus: usize,
     zoom: u8,
     progress: u8,
 ) -> bool {
-    let key = (d.width, d.height, previews.len(), focus, zoom, *from);
+    let key = (d.width, d.height, previews.len(), focus, zoom, from);
     if d.stride * d.height > 3840 * 2160 || previews.len() > OVERVIEW_COUNT {
         return false;
     }
@@ -44,10 +44,11 @@ pub(super) fn paint(
         if KEY != Some(key) {
             let mut used = 0;
             let mut sprites = [(0, 0, 0); OVERVIEW_COUNT];
+            let origin = OverviewFrame::new(Some(from), focus, zoom, previews.len(), 0);
             for (i, preview) in previews.iter().enumerate() {
                 let target = overview_bounds(i, focus, zoom, previews.len());
-                let w = (from[i].2.max(target.2) * d.width / 1000 + 24).min(d.width);
-                let h = (from[i].3.max(target.3) * d.height / 1000 + 24).min(d.height);
+                let w = (origin.bounds[i].2.max(target.2) * d.width / 1000 + 24).min(d.width);
+                let h = (origin.bounds[i].3.max(target.3) * d.height / 1000 + 24).min(d.height);
                 if w < 25 || h < 25 || used + w * h > CAPACITY {
                     return false;
                 }

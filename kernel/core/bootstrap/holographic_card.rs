@@ -26,11 +26,11 @@ pub(super) fn paint_card(
     let bounds = crate::ui::geometry::Rect { x: p.0 as i32, y: p.1 as i32, width: p.2 as u32, height: p.3 as u32 };
     if matches!(style.as_ref().map(|s| s.surface), Some(3..=5)) {
         d.precision_surface_styled(bounds, surface, crate::ui::panel_recipe::Material {
-            fill: (14,40,62), edge: (97,178,224), opacity: (220u16 * d.active_background_effects().0 as u16 / 100) as u8,
+            fill: (14,28,54), edge: (54,87,116), opacity: (220u16 * d.active_background_effects().0 as u16 / 100) as u8,
             edge_opacity: 255, focus: 0, pressed: false, scale: d.ui_scale(),
         }, recipe);
     } else {
-        d.paint_glass_panel_material(p.0,p.1,p.2,p.3,false,(14,40,62),(97,178,224),d.active_background_effects().0);
+        d.paint_glass_panel_material(p.0,p.1,p.2,p.3,false,(14,28,54),(54,87,116),d.active_background_effects().0);
     }
     // Continuous reflection falloff avoids a hard, opaque-looking cap.
     let reflection = (p.3 / 3).max(1);
@@ -59,18 +59,20 @@ pub(super) fn paint_card(
     );
     // Text is rendered at scale 1. Its container must use those same metrics,
     // including on 1440p/4K displays where the shell's ui_scale is 2.
+    let show_caption = selected || p.2 >= 210;
     let pill_h = (UI_FONT_CELL_HEIGHT + 16).min(p.3 / 3);
     let thumb = (
         p.0 + 8,
         p.1 + 12,
         p.2.saturating_sub(16),
-        p.3.saturating_sub(36 + pill_h),
+        p.3.saturating_sub(if show_caption { 22 + pill_h } else { 24 }),
     );
     if !draw_preview(d,thumb) {
         let role = [4, 25, 49, 19, 26][app.min(4) as usize];
-        let size = p.3.saturating_sub(42).min(p.2 / 2).min(160).max(24);
-        let _ = d.launcher_icon(p.0 + p.2 / 2, p.1 + p.3.saturating_sub(30) / 2, role, size);
+        let size = thumb.2.min(thumb.3).min(160);
+        let _ = d.launcher_icon(thumb.0 + thumb.2 / 2, thumb.1 + thumb.3 / 2, role, size);
     }
+    if !show_caption { return; }
     let app_name: &[u8] = match app {
         0 => b"File Navigator",
         1 => b"Command Window",
@@ -80,7 +82,7 @@ pub(super) fn paint_card(
     };
     let pill_w = (d.ui_text_width_weighted(app_name, 1, true) + 32).min(p.2.saturating_sub(32));
     let pill_x = p.0 + (p.2 - pill_w) / 2;
-    let pill_y = p.1 + p.3 - pill_h - 16;
+    let pill_y = p.1 + p.3 - pill_h - 6;
     if let Some(style) = style.filter(|s| s.caption.is_some() || s.face != 0 || s.pixels != 0) {
         let r = crate::ui::geometry::Rect { x:(p.0+8) as i32, y:pill_y as i32, width:p.2.saturating_sub(16) as u32, height:pill_h as u32 };
         d.glass_label_pill(r.x as usize,pill_y,r.width as usize,pill_h,b"",selected);
@@ -89,7 +91,7 @@ pub(super) fn paint_card(
         d.glass_label_pill(pill_x, pill_y, pill_w, pill_h, app_name, selected);
     }
     if selected {
-        d.outline_rounded_rect(p.0, p.1, p.2, p.3, 12, 110, 214, 255);
+        d.outline_rounded_rect(p.0, p.1, p.2, p.3, 12, 89, 149, 245);
         for (width, alpha) in [(80, 24), (56, 55), (32, 150)] {
             let width = width.min(p.2 / 2);
             d.fill_rounded_rect_alpha(

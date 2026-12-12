@@ -188,9 +188,9 @@ fn carousel_endpoints_retarget_depth_and_activation() {
                 let initial = OverviewFrame::new(None, first, zoom, count, 255);
                 assert_eq!(initial.order[count - 1], first);
                 for next in 0..count {
-                    let start = OverviewFrame::new(Some(&initial.bounds), next, zoom, count, 0);
+                    let start = OverviewFrame::new(Some(initial.phase), next, zoom, count, 0);
                     assert_eq!(start.bounds, initial.bounds);
-                    let end = OverviewFrame::new(Some(&initial.bounds), next, zoom, count, 255);
+                    let end = OverviewFrame::new(Some(initial.phase), next, zoom, count, 255);
                     assert_eq!(
                         end.bounds,
                         OverviewFrame::new(None, next, zoom, count, 255).bounds
@@ -198,9 +198,9 @@ fn carousel_endpoints_retarget_depth_and_activation() {
                     assert_eq!(end.order[count - 1], next);
                     for progress in [1, 64, 128, 192, 254] {
                         let frame =
-                            OverviewFrame::new(Some(&initial.bounds), next, zoom, count, progress);
+                            OverviewFrame::new(Some(initial.phase), next, zoom, count, progress);
                         let retarget =
-                            OverviewFrame::new(Some(&frame.bounds), first, zoom, count, 0);
+                            OverviewFrame::new(Some(frame.phase), first, zoom, count, 0);
                         assert_eq!(frame.bounds, retarget.bounds);
                         let front = frame.order[count - 1];
                         let (x, y, w, h) = frame.bounds[front];
@@ -324,18 +324,12 @@ fn independent_overview_fits_every_window_and_keeps_zoom_bounded() {
             let r = overview_bounds(index, 0, 0, count);
             assert!(r.0 >= 80 && r.0 + r.2 <= 920);
             assert!(r.1 >= 230 && r.1 + r.3 < 805);
-            for other in index + 1..count {
-                let s = overview_bounds(other, 0, 0, count);
-                assert!(
-                    r.0 + r.2 <= s.0 || s.0 + s.2 <= r.0 || r.1 + r.3 <= s.1 || s.1 + s.3 <= r.1
-                );
-            }
-            assert_eq!(
-                overview_bounds(index, index, 255, count),
-                (130, 230, 740, 445)
-            );
+            let frame = OverviewFrame::new(None, 0, 0, count, 255);
+            assert!((r.1..r.1+r.3).step_by(6).any(|y| (r.0..r.0+r.2).step_by(6)
+                .any(|x| frame.hit(x as i32,y as i32) == Some(index))));
+            assert!(overview_bounds(index,index,255,count).2 > overview_bounds(index,index,0,count).2);
             if index != 0 {
-                assert_eq!(overview_bounds(index, 0, 255, count), r);
+                assert!(overview_bounds(index, 0, 255, count).2 <= overview_bounds(0, 0, 255, count).2);
             }
         }
     }

@@ -168,6 +168,17 @@ pub(super) fn over(source: u32, destination: u32) -> u32 {
     channel(0) | channel(8) << 8 | channel(16) << 16
 }
 
+// ------------------------=
+// FUNC: mix_channels
+// DESC: Interpolates pairs of independent eight-bit premultiplied channels in parallel.
+// ------------------=
+#[inline]
+fn mix_channels(a: u32, b: u32, fraction: u32) -> u32 {
+    const PAIRS: u32 = 0x00ff00ff;
+    let mix = |x, y| (((x & PAIRS) * (256 - fraction) + (y & PAIRS) * fraction) >> 8) & PAIRS;
+    mix(a, b) | (mix(a >> 8, b >> 8) << 8)
+}
+
 impl DisplayDevice {
     // ------------------------=
     // FUNC: retained_application_window
@@ -263,24 +274,17 @@ impl DisplayDevice {
             let sy = ((y - top) * 256 * height / h).min((height - 1) * 256);
             for x in region.left..region.right {
                 let sx = ((x - left) * 256 * width / w).min((width - 1) * 256);
-                let (x0, y0, fx, fy) = (sx / 256, sy / 256, sx % 256, sy % 256);
-                let (x1, y1) = ((x0 + 1).min(width - 1), (y0 + 1).min(height - 1));
-                let mut sum = [0usize; 4];
-                for (px, py, weight) in [
-                    (x0, y0, (256 - fx) * (256 - fy)),
-                    (x1, y0, fx * (256 - fy)),
-                    (x0, y1, (256 - fx) * fy),
-                    (x1, y1, fx * fy),
-                ] {
-                    let pixel = pixels[py * width + px];
-                    for (i, value) in sum.iter_mut().enumerate() {
-                        *value += ((pixel >> (8 * i)) & 255) as usize * weight;
-                    }
+                let x0 = sx >> 8;
+                let y0 = sy >> 8;
+                let mut pixel = pixels[y0 * width + x0];
+                if sx & 255 != 0 || sy & 255 != 0 {
+                    let right = (x0 + 1).min(width - 1);
+                    let lower = (y0 + 1).min(height - 1) * width;
+                    let top = mix_channels(pixel, pixels[y0 * width + right], (sx & 255) as u32);
+                    let bottom = mix_channels(pixels[lower + x0], pixels[lower + right], (sx & 255) as u32);
+                    pixel = mix_channels(top, bottom, (sy & 255) as u32);
                 }
-                let mut pixel = 0u32;
-                for (i, value) in sum.iter().enumerate() {
-                    pixel |= ((value / 65536) as u32) << (8 * i);
-                }
+                if pixel >> 24 == 0 { continue; }
                 unsafe {
                     let out = self.buffer.add(y * self.stride + x);
                     let alpha = if self.recording_surface {
@@ -303,18 +307,18 @@ impl DisplayDevice {
     // FUNC: spatial_preview
     // DESC: Samples a real retained window with bilinear premultiplied filtering without calling its renderer.
     // ------------------=
-    pub(super) fn spatial_preview(&mut self, slot: usize, bounds: (usize, usize, usize, usize)) {
+    pub(super) fn spatial_preview(&mut self, slot: usize, bounds: (usize, usize, usize, usize)) -> bool {
         if slot >= SLOTS {
-            return;
+            return false;
         }
         let (left, top, width, height) = bounds;
         if width == 0 || height == 0 {
-            return;
+            return false;
         }
         unsafe {
             let cache = &(*(&raw const WINDOWS))[slot];
             if !cache.has_pixels || cache.width == 0 || cache.height == 0 {
-                return;
+                return false;
             }
             // Preserve aspect ratio; no stretched fonts in overview thumbnails.
             let factor = (width * 65536 / cache.width).min(height * 65536 / cache.height);
@@ -324,6 +328,7 @@ impl DisplayDevice {
             let top = top + (height - h) / 2;
             self.spatial_surface(&cache.pixels, cache.width, cache.height, (left, top, w, h));
         }
+        true
     }
     // ------------------------=
     // FUNC: retained_window

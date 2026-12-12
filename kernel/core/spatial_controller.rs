@@ -65,7 +65,7 @@ pub(super) struct Controller {
     pending_drop: Option<DropRequest>,
     settling: Option<(usize, usize, usize)>,
     settle: Motion,
-    carousel_from: Option<[crate::ui::spatial::OverviewBounds; OVERVIEW_COUNT]>,
+    carousel_from: Option<i32>,
     carousel: Motion,
     last_carousel: i32,
     overflow_open: bool,
@@ -1520,7 +1520,7 @@ impl ConsoleRuntime {
     // ------------------=
     fn spatial_overview_frame(&self, focus: usize) -> crate::ui::spatial::OverviewFrame {
         crate::ui::spatial::OverviewFrame::new(
-            self.spatial.carousel_from.as_ref(),
+            self.spatial.carousel_from,
             focus,
             self.spatial.zoom.value(now()).clamp(0, 255) as u8,
             self.spatial.preview_count,
@@ -1532,7 +1532,7 @@ impl ConsoleRuntime {
     // DESC: Retargets from visible card positions and starts the clock after one-time sprite preparation.
     // ------------------=
     fn spatial_start_carousel(&mut self, previous_focus: usize) {
-        let from = self.spatial_overview_frame(previous_focus).bounds;
+        let from = self.spatial_overview_frame(previous_focus).phase;
         let reduced =
             self.spatial.state.reduced_motion || crate::ui::performance::monotonic_ns().is_none();
         self.spatial.carousel_from = if reduced { None } else { Some(from) };
