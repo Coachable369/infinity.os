@@ -11,8 +11,8 @@ type Color = [u8; 3];
 pub type Bounds = (usize, usize, usize, usize);
 pub const FULL: Bounds = (0, 0, W, H);
 pub const READOUT: Bounds = (45, 372, 698, 838);
-pub const TRACE: Bounds = (680, 653, 832, 697);
-pub const TIP: Bounds = (86, 537, 675, 570);
+pub const TRACE: Bounds = (764, 646, 1612, 780);
+pub const TIP: Bounds = (86, 537, 675, 571);
 
 // ------------------------=
 // FUNC: scale
@@ -79,6 +79,34 @@ fn text(
         sx -= advance;
     }
 }
+// ------------------------=
+// FUNC: circuit_light
+// DESC: Shade twin banks of etched traces with staggered inward-travelling crests.
+// ------------------=
+fn circuit_light(x: usize, y: usize, phase: usize) -> u8 {
+    let distance = x.abs_diff(1188);
+    if !(48..420).contains(&distance) || !(646..780).contains(&y) {
+        return 0;
+    }
+    for lane in 0..5 {
+        let bend = 92 + lane * 22;
+        let center = 650 + lane * 14 + distance.saturating_sub(bend).min(56);
+        let dy = y.abs_diff(center);
+        if dy > 2 {
+            continue;
+        }
+        let edge = (distance - 48).min(420 - distance).min(32);
+        let tail = (distance + phase % 64 * 8 + lane * 87) % 512;
+        let pulse = if phase == 0 {
+            0
+        } else {
+            140usize.saturating_sub(tail * 3)
+        };
+        return ((36 + pulse) * edge / 32 / (1 + dy * 3)) as u8;
+    }
+    0
+}
+
 // ------------------------=
 // FUNC: render
 // DESC: Composes real transfer state and bounded time-based highlights at framebuffer scale.
@@ -198,7 +226,9 @@ pub fn render(
                 } else if x < end {
                     90 + (x - 90) * 320 / lit.max(1)
                 } else {
-                    if x - end < 12 {
+                    if p == 0 && x < 660 {
+                        445
+                    } else if x - end < 12 {
                         410 + x - end
                     } else if x >= 660 {
                         x
@@ -232,28 +262,26 @@ pub fn render(
                     }
                 }
             }
-            if phase != 0 {
-                let pulse = if (681..831).contains(&x) {
-                    let cx = 681 + phase % 150;
-                    let cy = if x < 716 {
-                        683
-                    } else if x < 751 {
-                        683 - (x - 716) * 22 / 35
-                    } else {
-                        661
-                    };
-                    35usize.saturating_sub(x.abs_diff(cx) * 2 + y.abs_diff(cy) * 9)
-                } else {
-                    0
-                };
-                let light = if p > 0 && x.abs_diff(end) < 9 && y.abs_diff(553) < 8 {
-                    (8 - x.abs_diff(end)).min(8 - y.abs_diff(553)) * (phase % 32).abs_diff(16) / 6
-                } else {
-                    0
-                };
-                for channel in &mut c {
-                    *channel = channel.saturating_add((pulse + light) as u8)
+            if (90..end).contains(&x) && (545..563).contains(&y) {
+                // Color only the luminous fill, preserving the track's original glass edges.
+                let depth = (y - 544).min(563 - y).min(5);
+                let teal = (end - x) * depth * 64 / (lit * 5);
+                c[1] = c[1].saturating_add(teal as u8);
+                c[2] = c[2].saturating_sub(teal as u8 / 2);
+                if phase != 0 {
+                    let crest = (phase % 96) * (lit + 96) / 96;
+                    let glow = 48usize.saturating_sub((x - 90 + 48).abs_diff(crest));
+                    let strength = glow * depth;
+                    for channel in &mut c {
+                        *channel += ((255 - usize::from(*channel)) * strength / 260) as u8;
+                    }
                 }
+            }
+            let trace = circuit_light(x, y, phase);
+            if trace > 0 {
+                c[0] = c[0].saturating_add(trace.saturating_sub(45));
+                c[1] = c[1].saturating_add((u16::from(trace) * 3 / 4) as u8);
+                c[2] = c[2].saturating_add(trace);
             }
             pixel(px, py, c)
         }

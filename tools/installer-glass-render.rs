@@ -24,7 +24,15 @@ fn main() {
     let baseline = pixels.clone();
     draw(&mut pixels, scene::TIP, 54, false, 65);
     draw(&mut pixels, scene::TRACE, 54, false, 65);
-    assert_ne!(baseline, pixels);
+    assert_ne!(
+        baseline[553 * w + 90..553 * w + 410],
+        pixels[553 * w + 90..553 * w + 410]
+    );
+    assert_eq!(
+        baseline[553 * w + 410..553 * w + 670],
+        pixels[553 * w + 410..553 * w + 670]
+    );
+    assert_ne!(baseline[646 * w..780 * w], pixels[646 * w..780 * w]);
     let mut fresh = baseline.clone();
     draw(&mut fresh, scene::FULL, 54, false, 65);
     assert_eq!(fresh.as_slice(), pixels.as_slice());
@@ -37,6 +45,23 @@ fn main() {
                 assert_eq!(pixels[553 * w + x][2] > 175, x < 90 + p * 580 / 100);
             }
         }
+    }
+    for p in [0, 1, 54, 99, 100] {
+        draw(&mut pixels, scene::TIP, p, false, 0);
+        let still = pixels[553 * w + 90..553 * w + 670].to_vec();
+        draw(&mut pixels, scene::TIP, p, false, 10);
+        let edge = if p <= 54 {
+            p * 320 / 54
+        } else {
+            320 + (p - 54) * 260 / 46
+        };
+        let moving = &pixels[553 * w + 90..553 * w + 670];
+        assert_eq!(&still[edge..], &moving[edge..]);
+        if p >= 54 {
+            assert_ne!(&still[..edge], &moving[..edge]);
+        }
+        draw(&mut pixels, scene::TIP, p, false, 0);
+        assert_eq!(still, pixels[553 * w + 90..553 * w + 670]);
     }
     for (sw, sh) in [(1024, 768), (1280, 720), (1920, 1080), (2560, 1080)] {
         let (x, y, rw, rh) = scene::scale(sw, sh);
