@@ -7,8 +7,10 @@ mod unicode;
 pub struct Entry<'a> {
     pub bytes: &'a [u8],
     pub id: u32,
+    // At array position N, this points to the sorted entry with token ID N.
+    sorted_slot: u32,
 }
-pub const EMPTY: Entry<'static> = Entry { bytes: &[], id: 0 };
+pub const EMPTY: Entry<'static> = Entry { bytes: &[], id: 0, sorted_slot: 0 };
 #[derive(Clone, Copy)]
 pub struct Tokenizer<'a, 'b> {
     vocabulary: &'b [Entry<'a>],
@@ -44,10 +46,12 @@ impl<'a, 'b> Tokenizer<'a, 'b> {
                 *entry = Entry {
                     bytes: values.string()?,
                     id: id as u32,
+                    sorted_slot: 0,
                 };
             }
             target.sort_unstable_by(|a, b| a.bytes.cmp(b.bytes));
         }
+        index_token_ids(vocabulary);
         let (_, mut pre) = model.metadata(b"tokenizer.ggml.pre")?;
         let pre = pre.string()?;
         if pre != b"tekken" && pre != b"llama-bpe" && pre != b"qwen35" && pre != b"qwen2" {
@@ -162,21 +166,32 @@ impl<'a, 'b> Tokenizer<'a, 'b> {
     // DESC: Reverses byte-level encoding; output can contain a partial UTF-8 sequence.
     // ------------------=
     pub fn decode(&self, token: u32, output: &mut [u8]) -> Result<usize, Error> {
-        let entry = self
-            .vocabulary
-            .iter()
-            .find(|e| e.id == token)
-            .ok_or(Error::Missing)?;
+        let slot = self.vocabulary.get(token as usize).ok_or(Error::Missing)?.sorted_slot;
+        let entry = &self.vocabulary[slot as usize];
         let text = core::str::from_utf8(entry.bytes).map_err(|_| Error::Format)?;
         let mut used = 0;
         for c in text.chars() {
-            let byte = (0..=255u16)
-                .find(|b| byte_character(*b as u8) == c)
-                .ok_or(Error::Format)? as u8;
+            let byte = match c as u32 {
+                33..=126 | 161..=172 | 174..=255 => c as u8,
+                256..=288 => (c as u32 - 256) as u8,
+                289..=322 => (c as u32 - 162) as u8,
+                323 => 173,
+                _ => return Err(Error::Format),
+            };
             *output.get_mut(used).ok_or(Error::Overflow)? = byte;
             used += 1;
         }
         Ok(used)
+    }
+}
+// ------------------------=
+// FUNC: index_token_ids
+// DESC: Builds a dense reverse lookup in the existing entry storage after the vocabulary is sorted.
+// ------------------=
+fn index_token_ids(vocabulary: &mut [Entry<'_>]) {
+    for slot in 0..vocabulary.len() {
+        let token = vocabulary[slot].id as usize;
+        vocabulary[token].sorted_slot = slot as u32;
     }
 }
 // ------------------------=
@@ -390,6 +405,29 @@ mod tests {
     use super::*;
 
     // ------------------------=
+    // FUNC: reverse_index_decodes_every_byte
+    // DESC: Checks every byte alphabet entry after sorting and verifies unknown token and short-buffer errors.
+    // ------------------=
+    #[test]
+    fn reverse_index_decodes_every_byte() {
+        let alphabet: Vec<String> = (0..=255).map(|b| byte_character(b).to_string()).collect();
+        let mut vocabulary: Vec<_> = alphabet.iter().enumerate().map(|(id, c)| Entry {
+            bytes: c.as_bytes(), id: id as u32, ..EMPTY
+        }).collect();
+        vocabulary.sort_unstable_by(|a, b| a.bytes.cmp(b.bytes));
+        index_token_ids(&mut vocabulary);
+        let tokenizer = Tokenizer { vocabulary: &vocabulary, merges: &[], tekken: false,
+            llama: false, qwen35: false, qwen2: true };
+        let mut output = [0];
+        for token in 0..=255 {
+            assert_eq!(tokenizer.decode(token, &mut output), Ok(1));
+            assert_eq!(output[0], token as u8);
+        }
+        assert_eq!(tokenizer.decode(256, &mut output), Err(Error::Missing));
+        assert_eq!(tokenizer.decode(160, &mut []), Err(Error::Overflow));
+    }
+
+    // ------------------------=
     // FUNC: tekken_ascii_piece_boundaries
     // DESC: Exercises Tekken punctuation suffixes and case branches without changing the other tokenizer's contractions.
     // ------------------=
@@ -423,16 +461,18 @@ mod tests {
     #[test]
     fn tekken_punctuation_token_ids() {
         let mut vocabulary = [
-            Entry { bytes: b"'", id: 1 },
-            Entry { bytes: b")", id: 2 },
-            Entry { bytes: b";", id: 3 },
-            Entry { bytes: b"')", id: 4 },
-            Entry { bytes: b"');", id: 5 },
+            EMPTY,
+            Entry { bytes: b"'", id: 1, ..EMPTY },
+            Entry { bytes: b")", id: 2, ..EMPTY },
+            Entry { bytes: b";", id: 3, ..EMPTY },
+            Entry { bytes: b"')", id: 4, ..EMPTY },
+            Entry { bytes: b"');", id: 5, ..EMPTY },
         ];
         vocabulary.sort_unstable_by(|a, b| a.bytes.cmp(b.bytes));
+        index_token_ids(&mut vocabulary);
         let mut merges = [
-            Entry { bytes: b"' )", id: 0 },
-            Entry { bytes: b"') ;", id: 1 },
+            Entry { bytes: b"' )", id: 0, ..EMPTY },
+            Entry { bytes: b"') ;", id: 1, ..EMPTY },
         ];
         merges.sort_unstable_by(|a, b| a.bytes.cmp(b.bytes));
         for tekken in [true, false] {

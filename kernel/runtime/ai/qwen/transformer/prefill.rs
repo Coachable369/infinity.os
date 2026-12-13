@@ -1,11 +1,12 @@
 //! Bounded Qwen-only prompt tiles. Every attention lane sees its own causal prefix.
 use super::*;
 use core::sync::atomic::{AtomicUsize, Ordering};
-pub(super) const TOKENS: usize = 4;
-pub(super) const WORK_FLOATS: usize = TOKENS * (WIDTH * 4 + KV_WIDTH * 2 + HIDDEN * 3);
+pub(super) const TOKENS: usize = 8;
+pub(super) const WORK_FLOATS: usize = TOKENS * (WIDTH * 4 + KV_WIDTH * 2 + HIDDEN * 3 + 128);
 
 pub(super) struct Batch<'a> {
     pub count: usize,
+    rotary: &'a mut [[[f32; 2]; 64]],
     layer: usize, phase: u8, lane: usize, cursor: usize,
     x: &'a mut [f32], norm: &'a mut [f32], q: &'a mut [f32], attention: &'a mut [f32],
     k: &'a mut [f32], v: &'a mut [f32], gate: &'a mut [f32], up: &'a mut [f32], cache: &'a mut [f32],
@@ -16,6 +17,9 @@ impl<'a> Batch<'a> {
     // DESC: Partitions caller-owned scratch once; no inference allocation or global mutable activations.
     // ------------------=
     pub fn new(work: &'a mut [f32], w: Weights<'_>) -> Self {
+        let (angles, work) = work.split_at_mut(TOKENS * 128);
+        let (pairs, _) = angles.as_chunks_mut::<2>();
+        let (rotary, _) = pairs.as_chunks_mut::<64>();
         let (x, rest)=work.split_at_mut(TOKENS*w.width);
         let (norm, rest)=rest.split_at_mut(TOKENS*w.width);
         let (q, rest)=rest.split_at_mut(TOKENS*w.heads*128);
@@ -25,15 +29,19 @@ impl<'a> Batch<'a> {
         let (gate, rest)=rest.split_at_mut(TOKENS*w.hidden);
         let (up, rest)=rest.split_at_mut(TOKENS*w.hidden);
         let (cache, _)=rest.split_at_mut(TOKENS*HIDDEN);
-        Self{count:0,layer:0,phase:0,lane:0,cursor:0,x,norm,q,attention,k,v,gate,up,cache}
+        Self{rotary,count:0,layer:0,phase:0,lane:0,cursor:0,x,norm,q,attention,k,v,gate,up,cache}
     }
     // ------------------------=
     // FUNC: begin
     // DESC: Validates all token IDs before staging one nonpredictive batch.
     // ------------------=
-    pub fn begin(&mut self,w:Weights<'_>,tokens:&[u32])->Result<(),Error> {
+    pub fn begin(&mut self,w:Weights<'_>,tokens:&[u32],position:usize,freq:&[f32;64])->Result<(),Error> {
         if tokens.len()>TOKENS || tokens.iter().any(|id|*id as usize>=w.vocabulary){return Err(Error::Format);}
         for (lane,token) in tokens.iter().enumerate() {
+            self.rotary[lane] = core::array::from_fn(|i| {
+                let angle = (position + lane) as f32 * freq[i];
+                [libm::sinf(angle), libm::cosf(angle)]
+            });
             quant::row(w.embedding,*token as usize,&mut self.x[lane*w.width..(lane+1)*w.width])?;
         }
         self.count=tokens.len();self.layer=0;self.phase=0;self.lane=0;self.cursor=0;Ok(())
@@ -42,7 +50,7 @@ impl<'a> Batch<'a> {
     // FUNC: step
     // DESC: Advances one bounded projection tile or one token-local phase; positions commit only after every layer succeeds.
     // ------------------=
-    pub fn step(&mut self,w:Weights<'_>,kv:&mut[f32],capacity:usize,position:usize,freq:&[f32;64])->Result<bool,Error> {
+    pub fn step(&mut self,w:Weights<'_>,kv:&mut[f32],capacity:usize,position:usize)->Result<bool,Error> {
         let layer=w.layers[self.layer];let lane=self.lane;
         let x=lane*w.width..(lane+1)*w.width;let h=lane*w.hidden..(lane+1)*w.hidden;
         let a=lane*w.heads*128..(lane+1)*w.heads*128;
@@ -69,10 +77,8 @@ impl<'a> Batch<'a> {
                     projection_bias(&mut self.k[k.clone()],bias[1],&mut scratch)?;
                     projection_bias(&mut self.v[k.clone()],bias[2],&mut scratch)?;
                 }
-                let rotary=core::array::from_fn(|i|{
-                    let angle=(position+lane) as f32*freq[i];[libm::sinf(angle),libm::cosf(angle)]
-                });
-                neox_rope(&mut self.q[a.clone()],&rotary);neox_rope(&mut self.k[k.clone()],&rotary);
+                neox_rope(&mut self.q[a.clone()], &self.rotary[lane]);
+                neox_rope(&mut self.k[k.clone()], &self.rotary[lane]);
                 let offset=(self.layer*capacity+position+lane)*w.kv_width*2;
                 kv[offset..offset+w.kv_width].copy_from_slice(&self.k[k.clone()]);
                 kv[offset+w.kv_width..offset+2*w.kv_width].copy_from_slice(&self.v[k]);
@@ -148,9 +154,9 @@ fn rows(t:Tensor<'_>,input:&[f32],output:&mut[f32],cache:&mut[f32],count:usize,c
                     job.input.as_ptr(),job.cache,HIDDEN,width,rows,job.count,job.output.add(row),height);
             }
             #[cfg(not(target_arch="aarch64"))]
-            for lane in 0..job.count {
-                for r in row..row+rows {
-                    quant::row(job.t,r,&mut scratch[..width]).unwrap();
+            for r in row..row+rows {
+                quant::row(job.t,r,&mut scratch[..width]).unwrap();
+                for lane in 0..job.count {
                     let value=scratch[..width].iter().zip(&job.input[lane*width..(lane+1)*width]).map(|(a,b)|a*b).sum();
                     job.output.add(lane*height+r).write(value);
                 }
@@ -173,7 +179,7 @@ fn rows(t:Tensor<'_>,input:&[f32],output:&mut[f32],cache:&mut[f32],count:usize,c
             }
         }
     }
-    let end=(*cursor+4096).min(height);
+    let end=(*cursor+4096.min(16384 / count)).min(height);
     let mut job=Job{t,input,output:output.as_mut_ptr(),cache:cache.as_mut_ptr(),count,next:AtomicUsize::new(*cursor),end};
     unsafe{super::super::workers::bonsai_parallel(tile,(&mut job as *mut Job<'_>).cast());}
     *cursor=if end==height{0}else{end};Ok(end==height)

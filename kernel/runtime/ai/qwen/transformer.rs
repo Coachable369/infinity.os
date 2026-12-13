@@ -428,7 +428,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             return Ok(Progress::Idle);
         }
         if let Some(batch) = self.batch.as_mut().filter(|batch|batch.count != 0) {
-            if batch.step(self.weights, self.kv, self.capacity, self.position, &self.rotary_frequencies)? {
+            if batch.step(self.weights, self.kv, self.capacity, self.position)? {
                 self.position += batch.count;
                 batch.count=0;
                 self.active = false;
@@ -647,14 +647,14 @@ impl<'a, 'b> Engine<'a, 'b> {
 impl Engine<'_, '_> {
     // ------------------------=
     // FUNC: begin_prefill
-    // DESC: Reuses each Qwen coding weight tile across up to four causal prompt positions; ordinary decoding and Hermes retain their original path.
+    // DESC: Reuses each Qwen coding weight tile across up to eight causal prompt positions; ordinary decoding and Hermes retain their original path.
     // ------------------=
     pub fn begin_prefill(&mut self, tokens: &[u32]) -> Result<usize, Error> {
         if !self.weights.coder || tokens.len() < 2 { return Ok(0); }
         if self.active || self.cancelled { return Err(Error::Unsupported); }
         let count = tokens.len().min(prefill::TOKENS).min(self.capacity.saturating_sub(self.position));
         if count < 2 { return Ok(0); }
-        self.batch.as_mut().ok_or(Error::Format)?.begin(self.weights, &tokens[..count])?;
+        self.batch.as_mut().ok_or(Error::Format)?.begin(self.weights, &tokens[..count], self.position, &self.rotary_frequencies)?;
         self.active = true;
         Ok(count)
     }

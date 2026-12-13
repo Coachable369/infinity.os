@@ -773,7 +773,7 @@ static void bonsai_planar_dotprod(const uint8_t *data, const int8_t *input,
         size_t count = rows - first < 4 ? rows - first : 4;
         const uint8_t *row[4];
         for (size_t r = 0; r < 4; ++r) row[r] = data + (first + (r < count ? r : 0)) * blocks * 34;
-        float total[4] = {0,0,0,0};
+        float32x4_t total = vdupq_n_f32(0.0f);
         for (size_t block = 0; block < blocks; ++block) {
             int32x4_t sum[4] = {vdupq_n_s32(0),vdupq_n_s32(0),vdupq_n_s32(0),vdupq_n_s32(0)};
             for (size_t half = 0; half < 2; ++half) {
@@ -788,13 +788,26 @@ static void bonsai_planar_dotprod(const uint8_t *data, const int8_t *input,
                     sum[r] = vdotq_s32(sum[r], vreinterpretq_s8_u8(vshrq_n_u8(bits, 6)), a3);
                 }
             }
+            // Reduce the four independent rows into four lanes and accumulate in block order.
+            int32x4_t pairs01 = vpaddq_s32(sum[0], sum[1]);
+            int32x4_t pairs23 = vpaddq_s32(sum[2], sum[3]);
+            int32x4_t integers = vsubq_s32(vpaddq_s32(pairs01, pairs23), vdupq_n_s32(bias[block]));
+            uint16_t scale_bits[4];
             for (size_t r = 0; r < 4; ++r) {
-                int32_t integer = vaddvq_s32(sum[r]) - bias[block];
-                float factor = bonsai_batch_half(row[r] + block * 34) * scales[block / 2];
-                total[r] += factor * (float)integer;
+                const uint8_t *w = row[r] + block * 34;
+                scale_bits[r] = (uint16_t)w[0] | ((uint16_t)w[1] << 8);
             }
+            float32x4_t weights = vcvt_f32_f16(vreinterpret_f16_u16(vld1_u16(scale_bits)));
+            float32x4_t factors = vmulq_n_f32(weights, scales[block / 2]);
+            total = vaddq_f32(total, vmulq_f32(factors, vcvtq_f32_s32(integers)));
         }
-        for (size_t r = 0; r < count; ++r) output[first + r] = total[r];
+        if (count == 4) {
+            bonsai_store4(output + first, total);
+        } else {
+            float tail[4];
+            vst1q_f32(tail, total);
+            for (size_t r = 0; r < count; ++r) output[first + r] = tail[r];
+        }
     }
 }
 #endif
