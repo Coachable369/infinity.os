@@ -152,7 +152,12 @@ pub fn render(
             remaining = &remaining[1..];
         }
     }
-    let end = 90 + (p * 580 + 50) / 100;
+    let end = 90
+        + if p <= 54 {
+            p * 320 / 54
+        } else {
+            320 + (p - 54) * 260 / 46
+        };
     // Reference artwork has a 320-pixel lit track and 260-pixel unlit track.
     let lit = end - 90;
     for py in rect.1..rect.3 {
@@ -193,7 +198,14 @@ pub fn render(
                 } else if x < end {
                     90 + (x - 90) * 320 / lit.max(1)
                 } else {
-                    410 + (x - end) * 260 / (670 - end).max(1)
+                    if x - end < 12 {
+                        410 + x - end
+                    } else if x >= 660 {
+                        x
+                    } else {
+                        422 + (x - end - 12) * 238 / (670 - end).saturating_sub(22).max(1)
+                    }
+                    .min(669)
                 };
                 c = artwork(source, y);
             }
