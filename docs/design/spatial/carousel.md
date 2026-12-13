@@ -1,7 +1,7 @@
 # Holographic carousel interaction
 
-Command/Super+Tab opens the Holographic view and advances one card on each press;
-Command/Super+Shift+Tab reverses. Selection uses the existing carousel animation.
+Option/Alt+Tab or Command/Super+Tab opens the Holographic view and advances one card on each press;
+Shift+Tab reverses, as does holding Shift with either shortcut. These shortcuts apply throughout the signed-in desktop, including focused applications. Selection uses the existing carousel animation.
 Release does not launch an app: click the front card or press Enter to activate.
 Plain Tab retains its original UI navigation behavior. USB HID, UEFI logo-key
 modifiers and PS/2 Windows keys feed the same shortcut. The host must forward

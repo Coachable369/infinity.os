@@ -149,6 +149,11 @@ fn native_browser_keys() {
     assert_eq!(hid(0x50,8),Some(Shortcut(b'[')));
     assert_eq!(hid(0x4f,8),Some(Shortcut(b']')));
     for alt in [0x10,0x20] {
+        for reverse in [false,true] {
+            let expected = Some(Shortcut(if reverse {SPATIAL_PREVIOUS} else {SPATIAL_NEXT}));
+            assert_eq!(hid(0x2b,8|u8::from(reverse)),expected);
+            assert_eq!(firmware_key::decode(0,9,0x8000_0000|alt|u32::from(reverse)),expected);
+        }
         assert_eq!(firmware_key::decode(4,0,0x8000_0000|alt),Some(Shortcut(b'[')));
         assert_eq!(firmware_key::decode(3,0,0x8000_0000|alt),Some(Shortcut(b']')));
     }

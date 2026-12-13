@@ -1587,7 +1587,23 @@ impl ConsoleRuntime {
         if self.mode == ConsoleMode::Settings && self.system_focus == 2 {
             if let ConsoleKey::Shortcut(code)=key {
                 if crate::drivers::input::desktop_shortcuts::desktop_action(code,!self.current_session.is_zero(),true).is_some()
-                    || matches!(code,b'j'|b'i'|b'K'|0x80|0x81) {self.accounts_cancel();}
+                    || matches!(code,b'j'|b'i'|b'K') {self.accounts_cancel();}
+            }
+        }
+        if !self.authentication_success.active() {
+            if let Some(reverse) = crate::drivers::input::desktop_shortcuts::switcher_request(
+                matches!(key, ConsoleKey::Tab(true)),
+                if let ConsoleKey::Shortcut(code) = key { Some(code) } else { None },
+                !self.current_session.is_zero(),
+                matches!(self.mode, ConsoleMode::Desktop | ConsoleMode::Settings | ConsoleMode::SystemMenu | ConsoleMode::AppLauncher),
+            ) {
+                if self.mode == ConsoleMode::Settings && self.system_focus == 2 { self.accounts_cancel(); }
+                self.cancel_account_password();
+                self.spatial_finish_arrival();
+                self.title_clicks.cancel();
+                self.session_idle.note_activity();
+                self.spatial_cycle(reverse);
+                return;
             }
         }
         if self.command_terminal_key(key) {self.redraw();return;}
@@ -1641,23 +1657,6 @@ impl ConsoleRuntime {
         self.title_clicks.cancel();
         self.session_idle.note_activity();
         self.caret_visible = true;
-        if let Some(reverse) = crate::drivers::input::desktop_shortcuts::switcher_request(
-            matches!(key,ConsoleKey::Tab(true)) && self.mode != ConsoleMode::AppLauncher
-                && !(self.mode==ConsoleMode::Desktop && self.desktop_app==DesktopAppKind::TaskManager
-                    && self.ai_chat_focus==0 && !self.spatial.open
-                    && !crate::ui::app_assistant::read(0).focused)
-                && !(matches!(self.mode,ConsoleMode::Desktop | ConsoleMode::Settings)
-                    && self.ai_chat_focus!=0 && !self.spatial.open)
-                && !(cfg!(feature="native-browser") && self.mode==ConsoleMode::Desktop
-                    && self.desktop_app==DesktopAppKind::Browser && self.ai_chat_focus==0
-                    && !self.spatial.open && !crate::ui::app_assistant::read(0).focused),
-            if let ConsoleKey::Shortcut(code)=key {Some(code)} else {None},
-            !self.current_session.is_zero(),
-            matches!(self.mode,ConsoleMode::Desktop | ConsoleMode::Settings | ConsoleMode::SystemMenu | ConsoleMode::AppLauncher),
-        ) {
-            self.spatial_cycle(reverse);
-            return;
-        }
         if self.spatial.open {
             if self.input_window_assistant(key) {crate::bootstrap::spatial_invalidate_transition();self.redraw();return;}
             self.spatial_input(key); return;

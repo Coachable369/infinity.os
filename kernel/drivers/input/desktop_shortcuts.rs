@@ -16,7 +16,7 @@ pub fn application_chord(usage: u16, modifiers: u8) -> Option<u8> {
     match usage {
         0x50 if modifiers & 8 != 0 => Some(b'['),
         0x4f if modifiers & 8 != 0 => Some(b']'),
-        0x2b if modifiers & 4 != 0 => spatial_chord(true, true, reverse),
+        0x2b if modifiers & 4 != 0 || modifiers & 10 == 8 => spatial_chord(true, true, reverse),
         0x2b if modifiers & 2 != 0 => Some(if reverse { TAB_PREVIOUS } else { TAB_NEXT }),
         0x4b if modifiers & 6 != 0 => Some(TAB_PREVIOUS),
         0x4e if modifiers & 6 != 0 => Some(TAB_NEXT),
@@ -29,7 +29,7 @@ pub fn application_chord(usage: u16, modifiers: u8) -> Option<u8> {
 
 // ------------------------=
 // FUNC: switcher_request
-// DESC: Reserves Shift-Tab and Command-Tab only within an authenticated desktop session.
+// DESC: Reserves Shift-Tab, Option-Tab and Command-Tab only within an authenticated desktop session.
 // ------------------=
 pub fn switcher_request(
     shift_tab: bool,

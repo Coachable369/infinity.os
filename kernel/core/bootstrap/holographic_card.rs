@@ -15,6 +15,9 @@ pub(super) fn paint_card(
 ) {
     if p.2 < 32 || p.3 < 40 {return;}
     let style = crate::ui::app_scene::appearance(key);
+    use crate::ui::skin::AccentSurface;
+    let panel = d.active_accent_surface(AccentSurface::Widget);
+    let edge = d.active_accent_surface(if selected { AccentSurface::Focus } else { AccentSurface::WindowOutline });
     let surface = crate::ui::panel_recipe::Surface::Panel;
     let mut recipe = crate::ui::panel_recipe::surface_style(surface);
     recipe.fill = match style.as_ref().map(|s| s.surface) {
@@ -26,37 +29,12 @@ pub(super) fn paint_card(
     let bounds = crate::ui::geometry::Rect { x: p.0 as i32, y: p.1 as i32, width: p.2 as u32, height: p.3 as u32 };
     if matches!(style.as_ref().map(|s| s.surface), Some(3..=5)) {
         d.precision_surface_styled(bounds, surface, crate::ui::panel_recipe::Material {
-            fill: (14,28,54), edge: (54,87,116), opacity: (220u16 * d.active_background_effects().0 as u16 / 100) as u8,
+            fill: panel, edge, opacity: (220u16 * d.active_background_effects().0 as u16 / 100) as u8,
             edge_opacity: 255, focus: 0, pressed: false, scale: d.ui_scale(),
         }, recipe);
     } else {
-        d.paint_glass_panel_material(p.0,p.1,p.2,p.3,false,(14,28,54),(54,87,116),d.active_background_effects().0);
+        d.paint_glass_panel_material(p.0,p.1,p.2,p.3,selected,panel,edge,d.active_background_effects().0);
     }
-    // Continuous reflection falloff avoids a hard, opaque-looking cap.
-    let reflection = (p.3 / 3).max(1);
-    for row in 0..reflection {
-        let inset = if row < 10 { 12 - row } else { 3 };
-        d.fill_rect_alpha(
-            p.0 + inset,
-            p.1 + 3 + row,
-            p.2.saturating_sub(inset * 2),
-            1,
-            159,
-            218,
-            255,
-            (30 * (reflection - row) / reflection) as u8,
-        );
-    }
-    d.outline_rounded_rect(
-        p.0 + 3,
-        p.1 + 3,
-        p.2.saturating_sub(6),
-        p.3.saturating_sub(6),
-        11,
-        43,
-        81,
-        107,
-    );
     // Text is rendered at scale 1. Its container must use those same metrics,
     // including on 1440p/4K displays where the shell's ui_scale is 2.
     let show_caption = selected || p.2 >= 210;
@@ -90,23 +68,7 @@ pub(super) fn paint_card(
     } else {
         d.glass_label_pill(pill_x, pill_y, pill_w, pill_h, app_name, selected);
     }
-    if selected {
-        d.outline_rounded_rect(p.0, p.1, p.2, p.3, 12, 89, 149, 245);
-        for (width, alpha) in [(80, 24), (56, 55), (32, 150)] {
-            let width = width.min(p.2 / 2);
-            d.fill_rounded_rect_alpha(
-                p.0 + (p.2 - width) / 2,
-                p.1 + p.3 - 5,
-                width,
-                3,
-                1,
-                122,
-                222,
-                255,
-                alpha,
-            );
-        }
-    }
+
 }
 
 impl DisplayDevice {
@@ -126,36 +88,9 @@ impl DisplayDevice {
         if width < 8 || height < 8 {
             return;
         }
-        let radius = (height / 2).min(16);
-        self.fill_rounded_rect_alpha(left, top, width, height, radius, 80, 132, 167, 125);
-        self.fill_rounded_rect_alpha(
-            left + 1,
-            top + 1,
-            width - 2,
-            height - 2,
-            radius - 1,
-            10,
-            29,
-            47,
-            245,
-        );
-        // Layer shallow, fading rounded reflections rather than a hard top cap.
-        for inset in (2..=8).rev() {
-            self.fill_rounded_rect_alpha(
-                left + inset,
-                top + 2,
-                width.saturating_sub(inset * 2),
-                height.saturating_sub(4) / 2,
-                radius.saturating_sub(inset),
-                130,
-                190,
-                229,
-                if selected { 7 } else { 4 },
-            );
-        }
-        if selected {
-            self.outline_rounded_rect(left, top, width, height, radius, 100, 172, 219);
-        }
+        self.app_button_surface(crate::ui::geometry::Rect {
+            x: left as i32, y: top as i32, width: width as u32, height: height as u32,
+        }, selected, 0, false, self.ui_scale());
         let mut shortened = [0u8; 96];
         let mut length = label.len().min(shortened.len() - 3);
         shortened[..length].copy_from_slice(&label[..length]);
