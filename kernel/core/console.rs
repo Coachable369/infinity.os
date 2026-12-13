@@ -8961,7 +8961,9 @@ impl ConsoleRuntime {
         if self.installer_work.busy() {
             #[cfg(feature="installer")]
             if buttons & 1 != 0 && self.pointer_buttons & 1 == 0 {
-                crate::bootstrap::installer_disclosure(Some((self.pointer_x,self.pointer_y)));
+                let x=self.pointer_x*self.system.framebuffer_width as i32/1000;
+                let y=self.pointer_y*self.system.framebuffer_height as i32/1000;
+                crate::bootstrap::installer_disclosure(Some((x,y)));
             }
             self.pointer_buttons = buttons;
             self.pointer_pressed = buttons & crate::drivers::input::pointer::BUTTON_LEFT != 0;
