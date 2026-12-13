@@ -117,17 +117,26 @@ impl DisplayDevice {
     // FUNC: face_image
     // DESC: Clips a camera image once and submits its visible damage after scaling the rows.
     // ------------------=
-    fn face_image(&mut self, left:usize, top:usize, width:usize, height:usize,
+    pub(super) fn face_image(&mut self, left:usize, top:usize, width:usize, height:usize,
         pixels:&[u8], source_width:usize, source_height:usize, opacity:u8) {
         let Some(region)=self.clipped_render_region(left,top,width,height) else {return;};
-        for y in region.top..region.bottom {
-            let row=(y-top)*source_height/height*source_width;
-            for x in region.left..region.right {
-                let i=(row+(x-left)*source_width/width)*3;
-                if opacity == 255 {
-                    self.write_rgb_unchecked(x,y,pixels[i],pixels[i+1],pixels[i+2]);
-                } else {
-                    self.blend_color_unchecked(x,y,pixels[i],pixels[i+1],pixels[i+2],opacity);
+        // Reuse the exact nearest-neighbour column mapping across scanlines.
+        let mut columns = [0usize; 256];
+        for left_edge in (region.left..region.right).step_by(columns.len()) {
+            let count = columns.len().min(region.right - left_edge);
+            for (dx, column) in columns[..count].iter_mut().enumerate() {
+                *column = (left_edge + dx - left) * source_width / width * 3;
+            }
+            for y in region.top..region.bottom {
+                let row = (y-top)*source_height/height*source_width*3;
+                for (dx, column) in columns[..count].iter().enumerate() {
+                    let i = row + column;
+                    let x = left_edge + dx;
+                    if opacity == 255 {
+                        self.write_rgb_unchecked(x,y,pixels[i],pixels[i+1],pixels[i+2]);
+                    } else {
+                        self.blend_color_unchecked(x,y,pixels[i],pixels[i+1],pixels[i+2],opacity);
+                    }
                 }
             }
         }
@@ -238,7 +247,7 @@ impl DisplayDevice {
         visual:crate::ui::face_scan_motion::VisualState)->bool {
         use crate::ui::installer_template::InstallerTemplate;
         use crate::ui::installer_layout::scale_template_rect;
-        let Ok(template)=InstallerTemplate::parse(bytes) else{return false;};
+        let Ok(template)=crate::ui::installer_layout::configuration_template(bytes) else{return false;};
         let Some(layers)=template.paint_order(9) else{return false;};
         let mesh_visible=crate::ui::face_setup_layout::binding(&template,b"faceMesh",self.width,self.height).is_some();
         if !mesh_visible {self.face_mask_hide();}

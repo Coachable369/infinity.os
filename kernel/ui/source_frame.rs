@@ -184,6 +184,13 @@ fn inspect_language(output: &[u8], python: bool, allow_preamble: bool) -> Option
         start += end + 1;
         fenced = true;
     }
+    // Every full or partial control line begins with one of these bytes.
+    // Without a candidate, comments and quotes cannot affect framing.
+    let body = &output[start..];
+    if !body.iter().any(|byte| matches!(byte, b'E'|b'R'|b'I'|b'A'|b'C'|b'`')) {
+        return Some(Frame { source: body.trim_ascii_end(), raw_source: body,
+            completed_end: None, malformed: fenced, continuable: true, framed });
+    }
     let mut lexical = LexicalState::default();
     let mut cursor = start;
     while cursor < output.len() {

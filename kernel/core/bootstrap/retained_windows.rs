@@ -181,6 +181,17 @@ fn mix_channels(a: u32, b: u32, fraction: u32) -> u32 {
 
 impl DisplayDevice {
     // ------------------------=
+    // FUNC: window_buffer_in_ram
+    // DESC: Allows bulk stores only to a software framebuffer, preserving volatile device writes.
+    // ------------------=
+    fn window_buffer_in_ram(&self) -> bool {
+        #[cfg(target_os = "none")]
+        { self.back_buffered }
+        #[cfg(not(target_os = "none"))]
+        { true }
+    }
+
+    // ------------------------=
     // FUNC: retained_application_window
     // DESC: Presents an application surface and reapplies OS-owned chrome on every full, cached, clipped and fallback repaint.
     // ------------------=
@@ -449,15 +460,30 @@ impl DisplayDevice {
                 if y & 31 == 0 {
                     crate::ui::input_capture::poll();
                 }
-                for x in region.left..region.right {
-                    let source = cache.pixels[(y - top + crop_y) * width + x - left + crop_x];
+                let mut x = region.left;
+                while x < region.right {
+                    let offset = (y - top + crop_y) * width + x - left + crop_x;
+                    // Most app content is opaque. Let the compiler vectorize
+                    // whole spans without a destination read or alpha branch.
+                    if self.window_buffer_in_ram() && effect_opacity == 255 && x + 16 <= region.right {
+                        let span = &cache.pixels[offset..offset+16];
+                        if span.iter().fold(u32::MAX, |a, &p| a & p) >> 24 == 255 {
+                            let dst = core::slice::from_raw_parts_mut(self.buffer.add(y*self.stride+x),16);
+                            for (out, &pixel) in dst.iter_mut().zip(span) { *out = pixel & 0xffffff; }
+                            x += 16;
+                            continue;
+                        }
+                    }
+                    let dest_x = x;
+                    x += 1;
+                    let source = cache.pixels[offset];
                     let source=if effect_opacity==255 {source} else {
                         crate::ui::desktop_effects::fade_pixel(source,effect_opacity)
                     };
                     if source >> 24 == 0 {
                         continue;
                     }
-                    let destination = self.buffer.add(y * self.stride + x);
+                    let destination = self.buffer.add(y * self.stride + dest_x);
                     let pixel = if source >> 24 == 255 {
                         source & 0xffffff
                     } else {

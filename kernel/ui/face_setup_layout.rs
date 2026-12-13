@@ -25,7 +25,7 @@ impl Layout {
     // ------------------=
     fn resolve(width:usize,height:usize)->Self {
         let mut layout=Self::fallback(width,height);
-        if let Ok(template)=super::installer_template::InstallerTemplate::parse(super::installer_layout::CONFIGURATION_TEMPLATE_BYTES) {
+        if let Ok(template)=super::installer_layout::configuration_template(super::installer_layout::CONFIGURATION_TEMPLATE_BYTES) {
             if template.element_count(9).is_some() {
                 for (id,target) in [(b"facePanel" as &[u8],&mut layout.card),(b"faceTitle",&mut layout.title),
                     (b"faceGuidance",&mut layout.guidance),(b"faceName",&mut layout.field),
@@ -77,8 +77,7 @@ impl Layout {
 // DESC: Resolves visible authored face bounds for painting, camera damage, animation and pointer routing.
 // ------------------=
 pub fn binding(template:&super::installer_template::InstallerTemplate<'_>,id:&[u8],width:usize,height:usize)->Option<Rect> {
-    for index in 0..template.element_count(9)? {
-        let e=template.element_at(9,index)?;
+    for e in template.elements(9)? {
         if e.code_identifier==id && !e.hidden && e.opacity>0 {
             let r=super::installer_layout::scale_template_rect(e.frame,width,height);
             return Some(Rect{x:r.left as i32,y:r.top as i32,width:r.width as u32,height:r.height as u32});

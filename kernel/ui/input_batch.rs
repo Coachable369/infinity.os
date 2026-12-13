@@ -11,13 +11,14 @@ pub struct ServiceFrames {
     pending: bool,
     last: Option<u64>,
     render_ns: u64,
+    draft_pending: bool,
 }
 impl ServiceFrames {
     // ------------------------=
     // FUNC: new
     // DESC: Starts a background frame limiter without delaying its first update.
     // ------------------=
-    pub const fn new() -> Self { Self { pending: false, last: None, render_ns: 0 } }
+    pub const fn new() -> Self { Self { pending: false, last: None, render_ns: 0, draft_pending: false } }
 
     // ------------------------=
     // FUNC: ready
@@ -28,19 +29,29 @@ impl ServiceFrames {
     }
 
     // ------------------------=
+    // FUNC: queue_draft
+    // DESC: Retains visible editor damage until the next cost-budgeted interactive frame.
+    // ------------------=
+    pub fn queue_draft(&mut self) {
+        self.pending = true;
+        self.draft_pending = true;
+    }
+
+    // ------------------------=
     // FUNC: ready_for_work
     // DESC: Budgets background repaint against measured frame cost during inference; source consumption and direct input are never throttled.
     // ------------------=
     pub fn ready_for_work(&mut self, dirty: bool, now: Option<u64>, inference_work: bool) -> bool {
         self.pending |= dirty;
         if !self.pending { return false; }
-        let interval = if inference_work { self.render_ns.saturating_mul(5).clamp(33_333_333, 250_000_000) }
+        let interval = if self.draft_pending { self.render_ns.saturating_mul(2).clamp(16_666_667, 100_000_000) }
+            else if inference_work { self.render_ns.saturating_mul(5).clamp(33_333_333, 250_000_000) }
             else { 16_666_667 };
         let due = match (self.last, now) {
             (Some(last), Some(now)) => now < last || now - last >= interval,
             _ => true,
         };
-        if due { self.pending = false; self.last = now; }
+        if due { self.draft_pending = false; self.pending = false; self.last = now; }
         due
     }
 
@@ -380,4 +391,21 @@ fn throttled_motion_policy_waits_for_scene_paint() {
     assert!(batch.take_fast_motion());
     assert!(!batch.take_fast_motion());
     assert!(!frames.ready_for_work(false, Some(200_000_000), false));
+}
+
+// ------------------------=
+// FUNC: source_draft_uses_interactive_frame_budget
+// DESC: Confirms a pending visible draft is flushed after 100 ms for a 50 ms paint, then restores the regular inference budget.
+// ------------------=
+#[test]
+fn source_draft_uses_interactive_frame_budget() {
+    let mut frames = ServiceFrames::new();
+    assert!(frames.ready_for_work(true, Some(0), true));
+    frames.presented(Some(50_000_000));
+    frames.queue_draft();
+    assert!(!frames.ready_for_work(false, Some(99_000_000), true));
+    assert!(frames.ready_for_work(false, Some(100_000_000), true));
+    frames.presented(Some(150_000_000));
+    assert!(!frames.ready_for_work(true, Some(200_000_000), true));
+    assert!(frames.ready_for_work(false, Some(350_000_000), true));
 }

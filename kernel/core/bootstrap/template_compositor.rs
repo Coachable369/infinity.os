@@ -541,7 +541,7 @@ impl DisplayDevice {
         live_details:Option<&[u8]>,progress:Option<(usize,&[u8])>,configuration:bool,settings:bool,
         date_time:Option<(crate::storage::DateTimeConfiguration,usize)>,
         configuration_state:Option<ConfigurationViewState<'_>>)->bool {
-        let parsed=if settings {InstallerTemplate::parse_settings(bytes)}else{InstallerTemplate::parse(bytes)};
+        let parsed=if settings {InstallerTemplate::parse_settings(bytes)}else{crate::ui::installer_layout::configuration_template(bytes)};
         let Ok(template) = parsed else {
             return false;
         };

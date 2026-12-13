@@ -74,7 +74,10 @@ pub fn bound_scene(role:u8) -> Option<u8> {
 // ------------------=
 pub fn dock_hit(point: Point, width: usize, height: usize) -> Option<usize> {
     let (slots,count)=super::app_launcher::shortcuts::current().slots();
-    slots[..count].iter().copied().find(|&slot|dock_item_bounds(slot,width,height).is_some_and(|r|r.contains(point)))
+    let panel = dock_frame(width, height);
+    if !panel.contains(point) { return None; }
+    slots[..count].iter().enumerate().find_map(|(index, &slot)|
+        dock_icon_rect(slot, index, count, panel).contains(point).then_some(slot))
 }
 
 // ------------------------=
@@ -117,12 +120,19 @@ pub fn launcher_panel(width:usize,height:usize)->Rect {
 pub fn dock_item_bounds(slot:usize,width:usize,height:usize)->Option<Rect> {
     let (slots,count)=super::app_launcher::shortcuts::current().slots();
     let index=slots[..count].iter().position(|&s|s==slot)?;
-    let panel=dock_frame(width,height);
+    Some(dock_icon_rect(slot, index, count, dock_frame(width, height)))
+}
+
+// ------------------------=
+// FUNC: dock_icon_rect
+// DESC: Uses one resolved panel for both painting and pointer hit testing.
+// ------------------=
+fn dock_icon_rect(slot:usize, index:usize, count:usize, panel:Rect)->Rect {
     let cell=panel.width as usize/count;
     let size=(panel.height as usize*46/72).min(cell*72/100).max(1);
     let icon_width=if slot==0 {(size*8/5).min(cell*92/100)}else{size};
-    Some(Rect{x:panel.x+(cell*index+(cell-icon_width)/2) as i32,
-        y:panel.y+(panel.height as usize-size) as i32/2,width:icon_width as u32,height:size as u32})
+    Rect{x:panel.x+(cell*index+(cell-icon_width)/2) as i32,
+        y:panel.y+(panel.height as usize-size) as i32/2,width:icon_width as u32,height:size as u32}
 }
 // ------------------------=
 // FUNC: dock_drop

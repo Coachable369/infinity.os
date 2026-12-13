@@ -326,6 +326,7 @@ pub struct InstallerTemplate<'a> {
     pub version: u16,
     screen_count: u16,
     asset_count: u16,
+    screen_offsets: [u32; MAX_SCREEN_COUNT as usize],
     assets_offset: usize,
     navigation_offset: usize,
 }
@@ -399,6 +400,7 @@ impl<'a> InstallerTemplate<'a> {
             return Err(InstallerTemplateError::InvalidScreenSet);
         }
 
+        let mut screen_offsets = [0; MAX_SCREEN_COUNT as usize];
         let mut seen_screens = 0u32;
         for _ in 0..screen_count {
             let screen = reader.u8()?;
@@ -411,6 +413,8 @@ impl<'a> InstallerTemplate<'a> {
             }
             seen_screens |= screen_bit;
 
+            screen_offsets[usize::from(screen - 1)] = u32::try_from(reader.offset)
+                .map_err(|_| InstallerTemplateError::InvalidScreenSet)?;
             let screen_title = reader.short_string()?;
             if screen_title.is_empty() || core::str::from_utf8(screen_title).is_err() {
                 return Err(InstallerTemplateError::InvalidScreenSet);
@@ -626,6 +630,7 @@ impl<'a> InstallerTemplate<'a> {
             data,
             screen_count,
             asset_count,
+            screen_offsets,
             assets_offset,
             navigation_offset,
         })
@@ -644,10 +649,30 @@ impl<'a> InstallerTemplate<'a> {
     // DESC: Resolves an authored scene title without relying on editable layer labels.
     // ------------------=
     pub fn screen_title(&self,target:u8)->Option<&'a[u8]> {
-        let mut reader=Reader::new(self.data);reader.offset=8;
-        for _ in 0..self.screen_count {let id=reader.u8().ok()?;let title=reader.short_string().ok()?;let count=reader.u16().ok()?;
-            if id==target{return Some(title);}for _ in 0..count{reader.element().ok()?;}
-        }None
+        let mut reader = self.screen_reader(target)?;
+        reader.short_string().ok()
+    }
+
+    // ------------------------=
+    // FUNC: screen_reader
+    // DESC: Starts at the validated screen header without decoding preceding screens.
+    // ------------------=
+    fn screen_reader(&self, screen: u8) -> Option<Reader<'a>> {
+        if screen == 0 || u16::from(screen) > self.screen_count { return None; }
+        let mut reader = Reader::new(self.data);
+        reader.offset = self.screen_offsets[usize::from(screen - 1)] as usize;
+        Some(reader)
+    }
+
+    // ------------------------=
+    // FUNC: screen_elements
+    // DESC: Opens the requested screen's element stream and returns its validated length.
+    // ------------------=
+    fn screen_elements(&self, screen: u8) -> Option<(Reader<'a>, u16)> {
+        let mut reader = self.screen_reader(screen)?;
+        reader.short_string().ok()?;
+        let count = reader.u16().ok()?;
+        Some((reader, count))
     }
 
     // ------------------------=
@@ -685,20 +710,7 @@ impl<'a> InstallerTemplate<'a> {
         target_screen: u8,
         target_role: InstallerTemplateRole,
     ) -> Option<InstallerTemplateElement<'a>> {
-        let mut reader = Reader::new(self.data);
-        reader.take(8).ok()?;
-        for _ in 0..self.screen_count {
-            let screen = reader.u8().ok()?;
-            reader.short_string().ok()?;
-            let count = reader.u16().ok()?;
-            for _ in 0..count {
-                let element = reader.element().ok()?;
-                if screen == target_screen && element.role == target_role as u8 {
-                    return Some(element);
-                }
-            }
-        }
-        None
+        self.elements(target_screen)?.find(|e| e.role == target_role as u8)
     }
 
     // ------------------------=
@@ -710,20 +722,7 @@ impl<'a> InstallerTemplate<'a> {
         target_screen: u8,
         target_identifier: &[u8],
     ) -> Option<InstallerTemplateElement<'a>> {
-        let mut reader = Reader::new(self.data);
-        reader.take(8).ok()?;
-        for _ in 0..self.screen_count {
-            let screen = reader.u8().ok()?;
-            reader.short_string().ok()?;
-            let count = reader.u16().ok()?;
-            for _ in 0..count {
-                let element = reader.element().ok()?;
-                if screen == target_screen && element.code_identifier == target_identifier {
-                    return Some(element);
-                }
-            }
-        }
-        None
+        self.elements(target_screen)?.find(|e| e.code_identifier == target_identifier)
     }
 
     // ------------------------=
@@ -731,20 +730,7 @@ impl<'a> InstallerTemplate<'a> {
     // DESC: Reports the number of saved layers in one validated screen.
     // ------------------=
     pub fn element_count(&self, target_screen: u8) -> Option<u16> {
-        let mut reader = Reader::new(self.data);
-        reader.take(8).ok()?;
-        for _ in 0..self.screen_count {
-            let screen = reader.u8().ok()?;
-            reader.short_string().ok()?;
-            let count = reader.u16().ok()?;
-            if screen == target_screen {
-                return Some(count);
-            }
-            for _ in 0..count {
-                reader.element().ok()?;
-            }
-        }
-        None
+        Some(self.screen_elements(target_screen)?.1)
     }
 
     // ------------------------=
@@ -752,16 +738,8 @@ impl<'a> InstallerTemplate<'a> {
     // DESC: Streams a scene's saved layers in document order with one forward read for native hit testing.
     // ------------------=
     pub fn elements(&self, scene:u8)->Option<impl Iterator<Item=InstallerTemplateElement<'a>> + Clone + 'a> {
-        let mut reader=Reader::new(self.data);
-        reader.take(8).ok()?;
-        for _ in 0..self.screen_count {
-            let id=reader.u8().ok()?;
-            reader.short_string().ok()?;
-            let count=reader.u16().ok()?;
-            if id==scene {return Some((0..count).map_while(move |_|reader.element().ok()));}
-            for _ in 0..count {reader.element().ok()?;}
-        }
-        None
+        let (mut reader, count) = self.screen_elements(scene)?;
+        Some((0..count).map_while(move |_| reader.element().ok()))
     }
 
     // ------------------------=
@@ -790,20 +768,7 @@ impl<'a> InstallerTemplate<'a> {
         target_screen: u8,
         target_index: u16,
     ) -> Option<InstallerTemplateElement<'a>> {
-        let mut reader = Reader::new(self.data);
-        reader.take(8).ok()?;
-        for _ in 0..self.screen_count {
-            let screen = reader.u8().ok()?;
-            reader.short_string().ok()?;
-            let count = reader.u16().ok()?;
-            for index in 0..count {
-                let element = reader.element().ok()?;
-                if screen == target_screen && index == target_index {
-                    return Some(element);
-                }
-            }
-        }
-        None
+        self.elements(target_screen)?.nth(usize::from(target_index))
     }
 
     // ------------------------=
@@ -815,17 +780,7 @@ impl<'a> InstallerTemplate<'a> {
         target_screen: u8,
         target_layer: u16,
     ) -> Option<InstallerTemplateElement<'a>> {
-        let mut reader=Reader::new(self.data);
-        reader.take(8).ok()?;
-        let mut found=None;
-        for _ in 0..self.screen_count {
-            let screen=reader.u8().ok()?;
-            reader.short_string().ok()?;
-            let count=reader.u16().ok()?;
-            if screen==target_screen {found=Some((reader,count));break;}
-            for _ in 0..count {reader.element().ok()?;}
-        }
-        let (start,count)=found?;
+        let (start, count) = self.screen_elements(target_screen)?;
         if target_layer >= count {
             return None;
         }

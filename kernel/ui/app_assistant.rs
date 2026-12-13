@@ -1801,6 +1801,16 @@ pub fn scroll_thumb(g: Geometry, offset: u32, maximum: u32) -> Rect {
         height,
     }
 }
+static EDITOR_DRAFT_DIRTY: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+// ------------------------=
+// FUNC: take_editor_draft_damage
+// DESC: Transfers new source damage to the compositor independently of model progress messages.
+// ------------------=
+pub fn take_editor_draft_damage() -> bool {
+    EDITOR_DRAFT_DIRTY.swap(false, core::sync::atomic::Ordering::Relaxed)
+}
+
 static REVISION: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 // ------------------------=
 // FUNC: reset
@@ -1832,7 +1842,11 @@ pub fn stream_window_output(id: usize, output: &[u8]) -> StreamUpdate {
     let Some(panel) = (unsafe { (&mut *(&raw mut PANELS)).get_mut(id) }) else {
         return StreamUpdate { progressed: false, redraw: false };
     };
+    let previous_length = panel.argument_len;
     let update = panel.stream_model_output(id, output);
+    if id == 2 && update.progressed && previous_length != panel.argument_len && !panel.preserves_existing_source() {
+        EDITOR_DRAFT_DIRTY.store(true, core::sync::atomic::Ordering::Relaxed);
+    }
     if update.redraw {
         REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     }

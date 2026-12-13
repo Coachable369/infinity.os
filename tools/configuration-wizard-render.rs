@@ -796,12 +796,15 @@ fn ordered_live_layer_pixels() {
         let start=bytes.windows(16).position(|id|id==cover.id).unwrap();
         let kind=start+17+usize::from(bytes[start+16]);
         bytes[kind+3]=(bytes[kind+3]&1)|(2<<2)|(1<<4);
-        bytes[kind+4..kind+6].copy_from_slice(&32767i16.to_le_bytes());
+        // Version 14 added a material byte between flags and z-order.
+        let z = kind + 4 + usize::from(template.version >= 14);
+        if template.version >= 14 { bytes[kind+4] = 2; }
+        bytes[z..z+2].copy_from_slice(&32767i16.to_le_bytes());
         for (index,value) in [field.frame.x,field.frame.y,field.frame.width,field.frame.height].iter().enumerate() {
-            bytes[kind+6+index*2..kind+8+index*2].copy_from_slice(&value.to_le_bytes());
+            bytes[z+2+index*2..z+4+index*2].copy_from_slice(&value.to_le_bytes());
         }
-        bytes[kind+14..kind+18].copy_from_slice(&[230,17,85,255]);
-        bytes[kind+18..kind+22].fill(0);bytes[kind+22]=100;bytes[kind+23]=0;
+        bytes[z+10..z+14].copy_from_slice(&[230,17,85,255]);
+        bytes[z+14..z+18].fill(0);bytes[z+18]=100;bytes[z+19]=0;
         InstallerTemplate::parse(&bytes).unwrap();
         let r=scale_template_rect(field.frame,w,h);
         let clip=Region{left:r.left,top:r.top,right:r.left+r.width,bottom:r.top+r.height};
@@ -1299,4 +1302,53 @@ pub(super) fn verify_circuits() {
             if matches!(step,0|2|8|9){write_ppm(&format!("{output}/{step}-{w}.ppm"),&pixels,w,h);}
         }
     }
+}
+
+// ------------------------=
+// FUNC: interaction_performance
+// DESC: Times production setup geometry, shell pointer routing, camera painting and streaming frame inspection on deterministic inputs.
+// ------------------=
+pub(super) fn interaction_performance() {
+    use std::{hint::black_box,time::Instant};
+    let repeats = 1000;
+    let start = Instant::now();
+    for i in 0..repeats {
+        assert!(black_box(crate::ui::installer_layout::configuration_template_rect(
+            black_box(i % 7), Role::Console, 1920, 1080)).is_some());
+    }
+    println!("Wizard control lookup ns/op {}", start.elapsed().as_nanos()/repeats as u128);
+    let start=Instant::now();
+    for i in 0..repeats {
+        black_box(crate::ui::desktop_polish::target(1920,1080,black_box((i%1000) as i32),500));
+    }
+    println!("Desktop pointer routing ns/op {}",start.elapsed().as_nanos()/repeats as u128);
+    let template=InstallerTemplate::parse(CONFIGURATION_TEMPLATE_BYTES).unwrap();
+    let start=Instant::now();
+    for _ in 0..repeats {
+        black_box(crate::ui::face_setup_layout::binding(black_box(&template),b"faceMesh",1920,1080).unwrap());
+    }
+    println!("Face screen binding ns/op {}",start.elapsed().as_nanos()/repeats as u128);
+    let (sw,sh)=(crate::runtime::face_setup::PREVIEW_WIDTH,crate::runtime::face_setup::PREVIEW_HEIGHT);
+    let rgb:Vec<_>=(0..sw*sh*3).map(|i|(i*37) as u8).collect();
+    let mut pixels=vec![0u32;640*480];
+    let mut d=display(&mut pixels,640,480);
+    let start=Instant::now();
+    for _ in 0..100 {
+        d.face_image(0,0,640,480,black_box(&rgb),sw,sh,255);
+        black_box(&pixels);
+    }
+    println!("Camera 640x480 frame us/op {}",start.elapsed().as_micros()/100);
+    for y in 0..480 { for x in 0..640 {
+        let i=((y*sh/480)*sw+x*sw/640)*3;
+        assert_eq!(pixels[y*640+x],u32::from_le_bytes([rgb[i],rgb[i+1],rgb[i+2],0]));
+    }}
+    let mut source=String::from("REPLACE_COMPILE\n");
+    for i in 0..240 {source.push_str(&format!("value_{i} = count + {i}\n"));}
+    let start=Instant::now();
+    for _ in 0..12 {
+        for end in (24..source.len()).step_by(4) {
+            black_box(crate::ui::app_assistant::source_frame::inspect_generated(black_box(&source.as_bytes()[..end]),true).unwrap());
+        }
+    }
+    println!("Stream parser ms per growing draft {:.2}",start.elapsed().as_secs_f64()*1000.0/12.0);
 }

@@ -466,6 +466,7 @@ fn spatial_stage_blurs_to_screen_edges() {
 // ------------------=
 #[cfg(not(studio_native_preview))]
 fn main() {
+    if std::env::args().any(|arg|arg=="--interaction-performance") {configuration_wizard_render::interaction_performance();return;}
     if std::env::args().any(|arg|arg=="--desktop-repaint-contract") {desktop_overlay_test::contract();desktop_cache_test::contract();return;}
     if std::env::args().any(|arg|arg=="--boot-performance-only") {configuration_wizard_render::verify_boot_performance();return;}
     if std::env::args().any(|arg|arg=="--desktop-drag-only") {desktop_drag_render_test::verify();return;}

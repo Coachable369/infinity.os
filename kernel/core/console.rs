@@ -15055,6 +15055,9 @@ pub fn poll_native_ai() {
     let inference_work=crate::runtime::ai::with_ai_runtime(|ai|
         ai.prefilling() || ai.app_turn_owner().is_some()
             || ai.chat.generation_state == crate::runtime::ai::chat::GenerationState::Running);
+    if owner && crate::ui::app_assistant::take_editor_draft_damage() {
+        unsafe { (&mut *(&raw mut SERVICE_FRAMES)).queue_draft(); }
+    }
     if owner && unsafe { (&mut *(&raw mut SERVICE_FRAMES)).ready_for_work(
         presentation == crate::ui::input_batch::Presentation::Scene,
         crate::ui::performance::monotonic_ns(), inference_work) } {

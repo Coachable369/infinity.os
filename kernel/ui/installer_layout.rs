@@ -212,7 +212,7 @@ pub fn configuration_network_row_rect(
     width: usize,
     height: usize,
 ) -> Option<InstallerRect> {
-    let template = InstallerTemplate::parse(CONFIGURATION_TEMPLATE_BYTES).ok()?;
+    let template = configuration_template(CONFIGURATION_TEMPLATE_BYTES).ok()?;
     configuration_network_row_rect_in(&template, index, width, height)
 }
 
@@ -243,8 +243,33 @@ pub fn configuration_network_row_rect_in(
         height,
     ))
 }
-pub const CONFIGURATION_TEMPLATE_BYTES: &[u8] =
+pub static CONFIGURATION_TEMPLATE_BYTES: &[u8] =
     include_bytes!("../../assets/boot/configuration-screens.iuit");
+// ------------------------=
+// FUNC: configuration_template
+// DESC: Reuses validation of the immutable bundled wizard while checking each editable Studio draft independently.
+// ------------------=
+pub fn configuration_template(bytes: &[u8]) -> Result<InstallerTemplate<'_>, super::installer_template::InstallerTemplateError> {
+    use core::sync::atomic::{AtomicU8, Ordering};
+    use super::installer_template::InstallerTemplateError;
+    static STATE: AtomicU8 = AtomicU8::new(0);
+    static mut VALUE: Result<InstallerTemplate<'static>, InstallerTemplateError> =
+        Err(InstallerTemplateError::InvalidHeader);
+    if !core::ptr::eq(bytes, CONFIGURATION_TEMPLATE_BYTES) {
+        return InstallerTemplate::parse(bytes);
+    }
+    if STATE.load(Ordering::Acquire) != 2 {
+        if STATE.compare_exchange(0, 1, Ordering::Acquire, Ordering::Relaxed).is_ok() {
+            unsafe { VALUE = InstallerTemplate::parse(CONFIGURATION_TEMPLATE_BYTES); }
+            STATE.store(2, Ordering::Release);
+        } else {
+            while STATE.load(Ordering::Acquire) != 2 { core::hint::spin_loop(); }
+        }
+    }
+    // Publication above is the only write to this immutable document.
+    unsafe { VALUE }
+}
+
 pub const SETTINGS_TEMPLATE_BYTES: &[u8] =
     include_bytes!("../../assets/boot/settings-screens.iuit");
 
@@ -489,7 +514,7 @@ pub fn configuration_template_text(
     step: usize,
     role: InstallerTemplateRole,
 ) -> Option<&'static [u8]> {
-    InstallerTemplate::parse(CONFIGURATION_TEMPLATE_BYTES)
+    configuration_template(CONFIGURATION_TEMPLATE_BYTES)
         .ok()?
         .element(step.saturating_add(1) as u8, role)
         .map(|element| element.text)
@@ -505,7 +530,7 @@ pub fn configuration_template_rect(
     display_width: usize,
     display_height: usize,
 ) -> Option<InstallerRect> {
-    let element = InstallerTemplate::parse(CONFIGURATION_TEMPLATE_BYTES)
+    let element = configuration_template(CONFIGURATION_TEMPLATE_BYTES)
         .ok()?
         .element(step.saturating_add(1) as u8, role)?;
     (!element.hidden).then(|| scale_template_rect(element.frame, display_width, display_height))
@@ -537,7 +562,7 @@ pub fn configuration_template_input_rect(
 // DESC: Resolves the saved runtime variable bound to the active first-boot input field.
 // ------------------=
 pub fn configuration_template_input_variable(step: usize) -> InstallerTemplateVariable {
-    let value = InstallerTemplate::parse(CONFIGURATION_TEMPLATE_BYTES)
+    let value = configuration_template(CONFIGURATION_TEMPLATE_BYTES)
         .ok()
         .and_then(|template| {
             template.element(step.saturating_add(1) as u8, InstallerTemplateRole::Input)
@@ -561,7 +586,7 @@ pub fn configuration_template_input_variable(step: usize) -> InstallerTemplateVa
 pub fn configuration_template_step_for_input_variable(
     variable: InstallerTemplateVariable,
 ) -> Option<usize> {
-    let template = InstallerTemplate::parse(CONFIGURATION_TEMPLATE_BYTES).ok()?;
+    let template = configuration_template(CONFIGURATION_TEMPLATE_BYTES).ok()?;
     for screen in 1..=template.screen_count() as u8 {
         if template
             .element(screen, InstallerTemplateRole::Input)
