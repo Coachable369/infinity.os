@@ -41,7 +41,7 @@ photo = tk.PhotoImage
 # DESC: Resolves the guest cover image against its packaged location on the host.
 # ------------------=
 def image(*args, **kwargs):
-    if kwargs.get("file") in ("/System/media-cover.png", "/System/media-transport.png", "/System/media-black-glass.png"):
+    if kwargs.get("file") in ("/System/media-cover.png", "/System/media-transport.png"):
         kwargs["file"] = str(system / Path(kwargs["file"]).name)
     return photo(*args, **kwargs)
 
@@ -97,7 +97,7 @@ try:
         for widget, expected in (("menu", 36), ("search", 48)):
             assert player.workspace_scene.widgets[widget].winfo_height() == expected
         player.library_query.set("absent")
-        assert len(player.library_items.get_children()) == 0 and player.play_selection.instate(["disabled"])
+        assert len(player.library_items.get_children()) == 0 and player.play_selection.instate(["!disabled"])
         opened = []
         player.open = opened.append
         field = player.header["search.field"]
@@ -120,7 +120,8 @@ try:
         assert opened == [paths[1]]
         opened.clear()
         player.play_selection.invoke()
-        assert opened == [paths[1]]
+        root.update()
+        assert player.catalog.winfo_ismapped()
         player.library()
         root.update()
         assert len(player.library_items.get_children()) == 2
@@ -139,13 +140,29 @@ try:
             assert player.play_selection.winfo_ismapped()
             assert not any(isinstance(w, tk.Toplevel) for w in root.winfo_children())
         capture(root, repo / "builds/validation/media-workspace-v2.png")
-        player.tasks["Now Playing"].invoke()
+        player.show_view("Now Playing")
         root.update()
         assert not player.catalog.winfo_ismapped()
         capture(root, repo / "builds/validation/media-vista-playing.png")
-        player.tasks["Library"].invoke()
+        player.show_view("Library")
         root.update()
         assert player.catalog.winfo_ismapped()
+        player.show_view("Now Playing")
+        root.update()
+        if sys.platform == "darwin":
+            capture_pixels = runpy.run_path(str(repo / "tools/studio-tk-preview.py"))["capture"]
+            w, h = root.winfo_width(), root.winfo_height()
+            rgba = capture_pixels(root, w, h)
+            sidebar = player.library_items.master
+            y = sidebar.winfo_y() + sidebar.winfo_height() - 24
+            x = sidebar.winfo_x()
+            row = rgba[y*w*4:(y+1)*w*4]
+            fill = row[(x+16)*4:(x+16)*4+3]
+            right = x + sidebar.winfo_width() - 1
+            for px in (x+3, x+4, x+5, right-4, right-3):
+                assert row[px*4:px*4+3] == fill
+            divider = row[right*4:right*4+3]
+            assert divider != fill and max(divider) < 100
         player.compact()
         root.update()
         assert root.state() == "withdrawn" and player.mini.winfo_viewable()

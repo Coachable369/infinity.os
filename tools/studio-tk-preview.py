@@ -62,9 +62,11 @@ def capture(window, width, height):
 # DESC: Instantiates the real application with a read-only example catalog and applies the draft bindings.
 # ------------------=
 def render(kind, index, scene, design, output, width, height):
-    if not (320 <= width <= 3840 and 240 <= height <= 2160):
+    minimum_height = 142 if kind == "media" and index == 1 else 240
+    if not (320 <= width <= 3840 and minimum_height <= height <= 2160):
         raise ValueError("Invalid preview size")
-    catalog = ("Blue Night.mp3", "Aurora.wav")
+    catalog = ("Elara Finch - Lanterns.mp3", "Marin Coast - Tidal Road.mp3", "Mira Vale - Blue Hour.mp3",
+               "Riven Hart - Afterglow.mp3", "Nora Kestrel - Glass Garden.mp3", "Vale & Wren - Still Water.wav")
 
     # ------------------------=
     # FUNC: media_io
@@ -104,7 +106,7 @@ def render(kind, index, scene, design, output, width, height):
     # DESC: Resolves the installed cover artwork on the Studio host.
     # ------------------=
     def image(*args, **kwargs):
-        if kwargs.get("file") in ("/System/media-cover.png", "/System/media-transport.png", "/System/media-black-glass.png"):
+        if kwargs.get("file") in ("/System/media-cover.png", "/System/media-transport.png"):
             kwargs["file"] = str(SYSTEM / Path(kwargs["file"]).name)
         return original_image(*args, **kwargs)
 
@@ -119,7 +121,34 @@ def render(kind, index, scene, design, output, width, height):
             document = None
             if kind == "media":
                 player = runpy.run_path(str(SYSTEM / "media-player.py"))["Player"](root, scene_path=scene)
-                bindings = player.workspace_scene
+                player.title.set("Blue Hour")
+                player.status.set("Mira Vale")
+                row = str(player.visible_paths.index(catalog[2]))
+                player.catalog.selection_set(row)
+                player.library_items.selection_set(row)
+                # Studio uses the approved board's sample library; runtime reads the account's files.
+                from PIL import Image
+                import io
+                board = Image.open(ROOT / "assets/ui-design-kit/default/media-workspace-v2-reference.png")
+                sleeves = []
+                for item, top, duration in zip(catalog, (171, 246, 320, 402, 483, 560),
+                                               ("4:21", "3:56", "3:48", "4:07", "3:33", "4:18")):
+                    thumb = board.crop((26, top, 88, top+62)).resize((40, 40), Image.Resampling.LANCZOS)
+                    png = io.BytesIO()
+                    thumb.save(png, format="PNG")
+                    sleeves.append(tk.PhotoImage(data=png.getvalue(), format="PNG"))
+                    player.library_items.item(str(player.visible_paths.index(item)), image=sleeves[-1], values=(duration,))
+
+                player.transport.configure(text="Pause")
+                player.slider.maximum = 228
+                player.slider.set(84)
+                player.time.configure(text="1:24")
+                player.end_time.configure(text="3:48")
+                if index == 1:
+                    player.compact()
+                    window, bindings = player.mini, player.compact_scene
+                else:
+                    bindings = player.workspace_scene
             elif kind == "code" and index in range(5):
                 from infinitycode import Studio
                 ide = Studio(root, scene_path=scene)
@@ -154,6 +183,10 @@ def render(kind, index, scene, design, output, width, height):
             root.update()
             if (window.winfo_width(), window.winfo_height()) != (width, view_height):
                 raise RuntimeError("Tk did not apply the requested viewport")
+            if kind == "media" and index == 0:
+                viewport = bindings.widgets["artwork"]
+                player.size_cover(viewport.winfo_width(), viewport.winfo_height())
+                root.update_idletasks()
             if document:
                 bindings.close()
                 # Present the scroll document at its authored extent in the preview window.

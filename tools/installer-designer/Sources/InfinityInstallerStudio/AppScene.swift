@@ -229,7 +229,8 @@ struct AppSceneDocument: Codable, Equatable {
                 throw UIKitIssue.invalid("Missing or duplicate screens for \(app.id)")
             }
             for screen in app.screens {
-                guard (320...4096).contains(screen.width), (200...4096).contains(screen.height) else {
+                let minimumHeight = app.id == "media" && screen.id == "compact" ? 142 : 200
+                guard (320...4096).contains(screen.width), (minimumHeight...4096).contains(screen.height) else {
                     throw UIKitIssue.invalid("Invalid viewport for \(app.id)/\(screen.id)")
                 }
                 var ids = Set<String>()

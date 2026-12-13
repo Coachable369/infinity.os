@@ -252,7 +252,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
         case ("files", "main"): return 1
         case ("files", "preview"), ("browser", "start"), ("media", "workspace"), ("memory", "workspace"), ("fabric", "overview"): return 0
         case ("browser", "navigation"): return 2
-        case ("browser", "settings"), ("media", "library"), ("fabric", "connections"): return 1
+        case ("browser", "settings"), ("media", "compact"), ("fabric", "connections"): return 1
         case ("editor", "workspace"): return searching ? 2 : 0
         case ("editor", "unsaved"): return 1
         case ("terminal", "workspace"): return searching ? 2 : 0

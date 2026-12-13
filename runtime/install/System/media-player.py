@@ -10,7 +10,7 @@ import _infinity_media as codec
 from infinity_uikit import workspace_header
 
 
-CANVAS, PANEL, SILVER, LIGHT, MUTED = "#101112", "#242527", "#9d9fa2", "#f6f6f6", "#c1c2c4"
+CANVAS, PANEL, SILVER, LIGHT, MUTED = "#0a1624", "#0b1520", "#34485d", "#edf4fb", "#a7b9cc"
 
 # ------------------------=
 # FUNC: timestamp
@@ -119,6 +119,90 @@ class TransportButton(tk.Canvas):
             self.create_line(8, 62, self.width_px-8, 62, fill="#e7e7e7", width=2)
 
 
+class MediaRail(tk.Canvas):
+    """A seek or volume rail with a six-pixel track and sapphire thumb."""
+
+    # ------------------------=
+    # FUNC: __init__
+    # DESC: Bind the rail to pointer, focus and arrow-key input.
+    # ------------------=
+    def __init__(self, parent, maximum, variable=None, commit=None, begin=None, width=100):
+        super().__init__(parent, width=width, height=24, bg=CANVAS, borderwidth=0,
+                         highlightthickness=0, takefocus=True)
+        self.maximum, self.variable = maximum, variable
+        self.commit, self.begin = commit, begin
+        self.value = variable.get() if variable is not None else 0
+        self.bind("<Configure>", self.draw)
+        self.bind("<FocusIn>", self.draw)
+        self.bind("<FocusOut>", self.draw)
+        self.bind("<ButtonPress-1>", self.press)
+        self.bind("<B1-Motion>", self.move)
+        self.bind("<ButtonRelease-1>", self.release)
+        self.bind("<Left>", lambda event: self.nudge(-1))
+        self.bind("<Right>", lambda event: self.nudge(1))
+
+    # ------------------------=
+    # FUNC: set
+    # DESC: Refresh the displayed position and any bound volume setting.
+    # ------------------=
+    def set(self, value):
+        self.value = min(self.maximum, max(0, value))
+        if self.variable is not None:
+            self.variable.set(round(self.value))
+        self.draw()
+
+    # ------------------------=
+    # FUNC: draw
+    # DESC: Draw the reference rail, filled portion and focus indicator.
+    # ------------------=
+    def draw(self, event=None):
+        right = (self.winfo_width() or 0) - 8
+        if right <= 8:
+            return
+        x = 8 + (right - 8) * self.value / max(1, self.maximum)
+        self.delete("all")
+        self.create_line(8, 12, right, 12, fill=SILVER, width=4)
+        self.create_line(8, 12, x, 12, fill="#469fee", width=4)
+        self.create_oval(x-6, 6, x+6, 18, fill="#59adfa",
+                         outline=LIGHT if self.focus_get() is self else "#67aeed")
+
+    # ------------------------=
+    # FUNC: move
+    # DESC: Map the pointer to the bounded media position.
+    # ------------------=
+    def move(self, event):
+        self.set((event.x-8) * self.maximum / max(1, self.winfo_width()-16))
+
+    # ------------------------=
+    # FUNC: press
+    # DESC: Keep periodic playback updates from overriding the drag position.
+    # ------------------=
+    def press(self, event):
+        self.focus_set()
+        if self.begin:
+            self.begin()
+        self.move(event)
+
+    # ------------------------=
+    # FUNC: release
+    # DESC: Apply the selected position on release.
+    # ------------------=
+    def release(self, event):
+        self.move(event)
+        if self.commit:
+            self.commit(event)
+
+    # ------------------------=
+    # FUNC: nudge
+    # DESC: Apply a single keyboard increment through the same seek callback.
+    # ------------------=
+    def nudge(self, direction):
+        self.set(self.value + direction * max(1, self.maximum / 100))
+        if self.commit:
+            self.commit(None)
+        return "break"
+
+
 class Player:
     # ------------------------=
     # FUNC: __init__
@@ -137,6 +221,7 @@ class Player:
         self.playing = self.dragging = self.eof = False
         self.paths = []
         self.visible_paths = []
+        self.durations = {}
         self.current = None
         self.ticket = None
         self.mini = None
@@ -152,22 +237,13 @@ class Player:
                       ("Search genre on Amazon Music…", lambda: self.genre(5)), ("Close", self.close))),
             ("Playback", (("Play or pause", self.toggle), ("Previous", lambda: self.step(-1)),
                           ("Next", lambda: self.step(1)), ("Minimize to desktop widget", self.compact))),
+            ("View", (("Now Playing", lambda: self.show_view("Now Playing")),
+                      ("Library", self.library), ("Mini player", self.compact))),
             ("Help", (("Player controls", lambda: self.status.set(
                 "Search for a file and press Enter. Use Playback for transport controls.")),)),
         )
         self.header = workspace_header(root, menus, "Search / link", self.search)
         style = ttk.Style(root)
-        self.glass = tk.PhotoImage(file="/System/media-black-glass.png")
-        style.element_create("Vista.glass", "image", self.glass, border=(4, 4), sticky="nsew")
-        style.element_create("Vista.panel", "image", self.glass, border=(1, 28, 1, 7), padding=0, sticky="nsew")
-        style.layout("Vista.TFrame", [("Vista.panel", {"sticky": "nsew"})])
-        self.tasks = {}
-        task_strip = tk.Frame(self.header["menu"], bg="#232425")
-        task_strip.place(x=184, rely=.5, anchor="w")
-        for name in ("Now Playing", "Library"):
-            tab = ttk.Button(task_strip, text=name, command=lambda view=name: self.show_view(view), takefocus=True)
-            tab.pack(side="left")
-            self.tasks[name] = tab
         self.library_query = tk.StringVar(root, value="")
         entry = self.header["search.field"]
         entry.configure(textvariable=self.library_query, takefocus=True)
@@ -175,51 +251,28 @@ class Player:
         entry.bind("<ButtonPress-1>", lambda event: entry.focus_force(), add="+")
         root.bind("<Control-f>", lambda event: entry.focus_force())
         root.bind("<Command-f>", lambda event: entry.focus_force())
-        library = ttk.Frame(root, style="Vista.TFrame")
+        library = tk.Frame(root, bg=PANEL)
         library.pack(side="left", fill="y")
-        self.library_heading = ttk.Label(library, style="Vista.Surface.TLabel", text="YOUR LIBRARY", anchor="w",
-            font=("Inter", -14, "bold"))
-        self.library_heading.pack(fill="x", padx=16, pady=16)
-        style.layout("Vista.Surface.TLabel", [("Vista.panel", {"sticky": "nsew", "children": [
-            ("Label.padding", {"sticky": "nsew", "children": [("Label.label", {"sticky": "w"})]})]})])
-        style.configure("Vista.Surface.TLabel", foreground=LIGHT, padding=(6, 0))
-        style.layout("Media.Treeview", [("Vista.panel", {"sticky": "nsew", "children": [
-            ("Treeview.treearea", {"sticky": "nsew"})]})])
-        style.layout("Media.Treeview.Heading", [("Vista.glass", {"sticky": "nsew", "children": [
-            ("Treeheading.padding", {"sticky": "nsew", "children": [("Treeheading.text", {"sticky": "w"})]})]})])
-        for name in ("VistaSelected.TButton", "VistaTask.TButton", "Vista.TButton"):
-            style.layout(name, [("Vista.glass", {"sticky": "nsew", "children": [
-                ("Button.border", {"border": 1, "sticky": "nsew", "children": [
-                    ("Button.padding", {"sticky": "nsew", "children": [("Button.label", {"sticky": ""})]})]})]})])
-            style.configure(name, foreground=LIGHT, borderwidth=1, background=PANEL,
-                            bordercolor=SILVER if name == "VistaSelected.TButton" else "#555658",
-                            padding=(10, 4))
-            style.map(name, bordercolor=[("pressed", "#222222"), ("focus", "white"), ("active", "#cdcdcd")],
-                      foreground=[("disabled", "#999999")])
+        self.library_heading = ttk.Label(library, text="Library", background=PANEL, foreground=MUTED)
+        style.configure("Workspace.TMenubutton", background=PANEL, foreground=LIGHT)
+        style.map("Workspace.TMenubutton", background=[("active", "#19314a")])
         self.header["menu"].configure(bg=PANEL)
         self.header["search"].configure(bg=PANEL)
-        style.configure("Workspace.TMenubutton", background=PANEL, foreground=LIGHT)
-        style.map("Workspace.TMenubutton", background=[("pressed", "#171717"), ("active", "#48494a"), ("focus", "#444547")])
-        for key, control in self.header.items():
-            if key.startswith("menu."):
-                control.configure(style="Workspace.TMenubutton")
-                control.nametowidget(control.cget("menu")).configure(background=PANEL, foreground=LIGHT,
-                                                                    activebackground="#58595b")
-        self.header["search.label"].configure(background=PANEL, foreground=LIGHT)
-        style.layout("Vista.TEntry", [("Entry.field", {"sticky": "nswe", "children": [
-            ("Entry.padding", {"sticky": "nswe", "children": [("Entry.textarea", {"sticky": "nswe"})]})]})])
-        style.configure("Vista.TEntry", fieldbackground="#151617", foreground=LIGHT, insertcolor=LIGHT,
-                        bordercolor="#666769", padding=(8, 4))
-        self.header["search.field"].configure(style="Vista.TEntry")
-        style.configure("Media.Treeview.Heading", background=PANEL, foreground=LIGHT,
-                        bordercolor="#56575a", lightcolor="#656669", darkcolor=CANVAS)
-        style.configure("Media.Treeview", background="#202123", fieldbackground="#202123", foreground="#eeeeee",
-            rowheight=32, font=("Inter", -16), borderwidth=0)
-        style.map("Media.Treeview", background=[("selected", "#525558")], foreground=[("selected", LIGHT)])
-        style.configure("Media.Horizontal.TScale", background=CANVAS, troughcolor="#37383a",
-            bordercolor=CANVAS, lightcolor=SILVER, darkcolor=SILVER, sliderlength=16, gripcount=0)
-        self.library_items = ttk.Treeview(library, style="Media.Treeview", show="tree", selectmode="browse")
-        self.library_items.column("#0", width=240, stretch=True)
+        self.header["search.label"].configure(text="Find", background=PANEL, foreground=MUTED)
+        style.configure("Media.TEntry", fieldbackground="#111f2d", foreground=LIGHT, insertcolor=LIGHT,
+                        bordercolor=SILVER, padding=(6, 4))
+        entry.configure(style="Media.TEntry")
+        style.configure("Media.TButton", background="#142333", foreground=LIGHT, bordercolor=SILVER)
+        style.map("Media.TButton", background=[("pressed", "#193c5b"), ("active", "#20384e")])
+        # The sidebar owns the divider. Treeview's default field draws a second frame.
+        style.layout("Media.Treeview", [("Treeview.treearea", {"sticky": "nsew"})])
+        style.configure("Media.Treeview", background=PANEL, fieldbackground=PANEL, foreground=LIGHT,
+                        rowheight=52, font=("Inter", -15), borderwidth=0)
+        style.map("Media.Treeview", background=[("selected", "#182d43")], foreground=[("selected", LIGHT)])
+        self.library_items = ttk.Treeview(library, columns=("duration",), style="Media.Treeview",
+                                          show="tree", selectmode="browse")
+        self.library_items.column("#0", width=205, minwidth=85, stretch=True)
+        self.library_items.column("duration", width=44, minwidth=36, stretch=False, anchor="e")
         self.library_items.pack(fill="both", expand=True, padx=16)
         self.category = "All media"
         self.navigation = ttk.Treeview(library, style="Media.Treeview", show="tree", selectmode="browse")
@@ -228,36 +281,33 @@ class Player:
             self.navigation.insert("", "end", iid=name, text="   " + name)
         self.navigation.selection_set(self.category)
         self.navigation.bind("<<TreeviewSelect>>", self.select_category)
-        self.play_selection = self.button(library, "Play selection", self.choose)
+        self.play_selection = self.button(library, "Open file…", self.library)
         self.play_selection.pack(fill="x", padx=16, pady=16)
         self.library_items.bind("<Return>", self.choose)
         self.library_items.bind("<Double-Button-1>", self.choose)
         self.library_query.trace_add("write", lambda *_: self.filter_library(self.library_query.get()))
-        head = ttk.Frame(root, style="Vista.TFrame")
-        head.pack(fill="x", padx=20, pady=10)
-        self.button(head, "Mini player", self.compact).pack(side="right", padx=8)
-        ttk.Label(head, style="Vista.Surface.TLabel", textvariable=self.title, anchor="w", font=("Inter", -24, "bold"),
-                 foreground=LIGHT).pack(side="left", expand=True, fill="x")
-        # Reserve the transport before the expandable artwork in Tk's pack order.
-        controls = ttk.Frame(root, style="Vista.TFrame")
-        controls.pack(side="bottom", fill="x", padx=24, pady=(8, 16))
-        display = tk.Frame(controls, bg="#090a0b", highlightbackground="#505153",
-                           highlightthickness=1, height=34)
-        display.pack(fill="x", pady=(0, 4))
-        display.pack_propagate(False)
-        self.time = tk.Label(display, text="0:00 / 0:00", bg="#090a0b", fg="#f2f2f2",
-                             font=("Courier", -17, "bold"))
-        self.time.pack(side="right", padx=14)
-        self.note = tk.Label(display, textvariable=self.status, bg="#090a0b", fg="#c9cacc",
-                             font=("Inter", -14), anchor="w")
-        self.note.pack(side="left", fill="x", expand=True, padx=14)
-        self.slider = ttk.Scale(controls, from_=0, to=1, orient="horizontal")
-        self.slider.configure(style="Media.Horizontal.TScale")
-        self.slider.pack(fill="x")
-        self.slider.bind("<ButtonPress-1>", lambda e: setattr(self, "dragging", True))
-        self.slider.bind("<ButtonRelease-1>", self.drop_seek)
+        head = tk.Frame(root, bg=CANVAS)
+        head.pack(fill="x")
+        self.caption = tk.Frame(head, bg=CANVAS)
+        self.caption.pack(anchor="w")
+        tk.Label(self.caption, textvariable=self.title, anchor="w", font=("Inter", -25, "bold"),
+                 bg=CANVAS, fg=LIGHT).pack(anchor="w")
+        self.note = tk.Label(self.caption, textvariable=self.status, bg=CANVAS, fg=MUTED,
+                             anchor="w", font=("Inter", -15))
+        self.note.pack(anchor="w")
+        controls = tk.Frame(root, bg=CANVAS, highlightbackground=SILVER, highlightthickness=1)
+        controls.pack(side="bottom", fill="x")
+        display = tk.Frame(controls, bg=CANVAS)
+        display.pack(fill="x", padx=24, pady=(10, 0))
+        self.time = tk.Label(display, text="0:00", bg=CANVAS, fg=LIGHT)
+        self.time.pack(side="left")
+        self.end_time = tk.Label(display, text="0:00", bg=CANVAS, fg=LIGHT)
+        self.end_time.pack(side="right")
+        self.slider = MediaRail(display, 1, commit=self.drop_seek,
+                                begin=lambda: setattr(self, "dragging", True))
+        self.slider.pack(fill="x", expand=True, padx=12)
         self.volume = tk.IntVar(value=85)
-        transport_row = ttk.Frame(controls, style="Vista.TFrame", height=72)
+        transport_row = tk.Frame(controls, bg=CANVAS, height=72)
         transport_row.pack(fill="x")
         transport_row.pack_propagate(False)
         bar = tk.Frame(transport_row, bg=CANVAS)
@@ -270,13 +320,16 @@ class Player:
         volume = tk.Frame(transport_row, bg=CANVAS)
         volume.pack(side="right", padx=8, pady=24)
         tk.Label(volume, text="Volume", fg=MUTED, bg=CANVAS).pack(side="left", padx=8)
-        ttk.Scale(volume, from_=0, to=100, variable=self.volume, length=100, orient="horizontal", style="Media.Horizontal.TScale").pack(side="left")
+        MediaRail(volume, 100, variable=self.volume).pack(side="left")
         viewport = tk.Frame(root, bg=CANVAS, width=512, height=288)
         viewport.pack(fill="both", expand=True, padx=24, pady=8)
         viewport.pack_propagate(False)
         self.screen = tk.Label(viewport, bg=CANVAS, borderwidth=0)
         self.screen.pack(fill="both", expand=True)
         self.art = tk.PhotoImage(file="/System/media-cover.png")
+        self.thumbnail = self.art.subsample(max(1, (self.art.width()+39)//40))
+        viewport.bind("<Configure>", self.fit_cover)
+        self.cover_display = self.art
         self.screen.configure(image=self.art)
         self.catalog = ttk.Treeview(viewport, columns=("title", "type", "folder"), style="Media.Treeview",
                                     show="headings", selectmode="browse")
@@ -286,22 +339,66 @@ class Player:
         self.catalog.bind("<Double-Button-1>", self.open_catalog)
         self.catalog.bind("<Return>", self.open_catalog)
         self.catalog.bind("<<TreeviewSelect>>", self.select_catalog)
-        self.show_view("Library")
+        self.show_view("Now Playing")
         root.bind("<space>", self.space)
         from infinity_app_design import apply
         apply(root, "media", menu=self.header["menu"], content=viewport)
         widgets = dict(self.header, track=head, artwork=viewport, transport=controls, library=library,
             **{"library.heading": self.library_heading, "library.results": self.library_items, "library.play": self.play_selection})
         self.workspace_scene = self.bind_screen(root, "workspace", widgets)
+        self.library_divider = tk.Frame(library, background="#29394b", borderwidth=0,
+                                        highlightthickness=0, takefocus=False)
+        self.library_divider.place(relx=1, rely=0, relheight=1, width=1, anchor="ne")
+        self.header["search"].lift()
         root.protocol("WM_DELETE_WINDOW", self.close)
         if initial:
             self.scan()
             self.filter_library("")
             root.after(1, lambda: self.open(initial))
         else:
-            root.after(1, self.library)
+            self.scan()
+            self.filter_library("")
 
         self.root.after(160, self.open_request)
+
+    # ------------------------=
+    # FUNC: fit_cover
+    # DESC: Center the cover and align the caption to its left edge on resize.
+    # ------------------=
+    def fit_cover(self, event):
+        if getattr(self, "fit_ticket", None):
+            self.root.after_cancel(self.fit_ticket)
+        self.fit_ticket = self.root.after(80, lambda: self.size_cover(event.width, event.height))
+
+    # ------------------------=
+    # FUNC: size_cover
+    # DESC: Fit the complete sleeve to the viewport and align the caption to its visible edge.
+    # ------------------=
+    def size_cover(self, width, height):
+        self.fit_ticket = None
+        if min(width, height) < 2:
+            return
+        sw, sh = self.art.width(), self.art.height()
+        scale = min(width / sw, height / sh, 1.0)
+        w, h = max(1, round(sw * scale)), max(1, round(sh * scale))
+        if (w, h) != getattr(self, "cover_size", None):
+            self.cover_size = (w, h)
+            if (w, h) == (sw, sh):
+                self.cover_display = self.art
+            else:
+                if not hasattr(self, "cover_rgb"):
+                    data = self.art.tk.call(str(self.art), "data", "-format", "ppm")
+                    self.cover_rgb = data.split(b"\n", 3)[3]
+                offsets = [x * sw // w * 3 for x in range(w)]
+                image = bytearray(f"P6\n{w} {h}\n255\n".encode())
+                for y in range(h):
+                    start = (y * sh // h) * sw * 3
+                    row = self.cover_rgb[start:start + sw * 3]
+                    image.extend(b"".join(row[x:x+3] for x in offsets))
+                self.cover_display = tk.PhotoImage(data=bytes(image), format="PPM")
+            if self.video is None:
+                self.screen.configure(image=self.cover_display)
+        self.caption.pack_configure(padx=max(0, (width - w)//2))
 
     # ------------------------=
     # FUNC: space
@@ -370,9 +467,9 @@ class Player:
             self.sleeve = self.art.subsample(max(1, (self.art.width()+87)//88))
             widgets = {
                 "cover": tk.Label(win, image=self.sleeve, bg=PANEL),
-                "title": ttk.Label(win, style="Vista.Surface.TLabel", textvariable=self.title, anchor="w", foreground=LIGHT,
+                "title": ttk.Label(win, background=PANEL, textvariable=self.title, anchor="w", foreground=LIGHT,
                                   font=("Inter", -18, "bold")),
-                "status": ttk.Label(win, style="Vista.Surface.TLabel", textvariable=self.status, anchor="w", justify="left", wraplength=310, foreground=MUTED),
+                "status": ttk.Label(win, background=PANEL, textvariable=self.status, anchor="w", justify="left", wraplength=310, foreground=MUTED),
             }
             for key, label, callback in (
                 ("previous", "Prev", lambda: self.step(-1)), ("toggle", "Play", self.toggle),
@@ -417,7 +514,7 @@ class Player:
     # ------------------=
     def button(self, parent, label, action):
         return ttk.Button(parent, text=label, command=action,
-                          style="Vista.TButton")
+                          style="Media.TButton")
 
     # ------------------------=
     # FUNC: scan
@@ -465,7 +562,7 @@ class Player:
                     "search": (None, "panel"), "search.label": ("search", "label"),
                     "search.field": ("search", "field")}
         if screen == "workspace":
-            registry.update({"menu.playback": ("menu", "button"), "menu.help": ("menu", "button"),
+            registry.update({"menu.view": ("menu", "button"), "menu.playback": ("menu", "button"), "menu.help": ("menu", "button"),
                              "track": (None, "panel"), "artwork": (None, "panel"),
                              "transport": (None, "panel"), "library": (None, "panel"),
                              "library.heading": ("library", "label"), "library.results": ("library", "table"),
@@ -485,9 +582,6 @@ class Player:
     # DESC: Switches between the browsable library and live video surface without interrupting playback.
     # ------------------=
     def show_view(self, name):
-        for title, button in self.tasks.items():
-            active = title == name
-            button.configure(style="VistaSelected.TButton" if active else "VistaTask.TButton")
         if name == "Library":
             self.navigation.place(in_=self.library_items, relwidth=1, relheight=1)
             self.navigation.lift()
@@ -547,9 +641,12 @@ class Player:
             if filenames.count(filename) > 1:
                 parent = path.rsplit("/", 2)[-2]
                 filename += "  /  " + parent
-            items.insert("", "end", iid=str(index), text="  " + filename)
+            artist, separator, title = filename.rsplit(".", 1)[0].partition(" - ")
+            caption = title + "\n" + artist if separator and filenames.count(path.rsplit("/", 1)[-1]) == 1 else filename
+            items.insert("", "end", iid=str(index), text=caption, image=self.thumbnail,
+                         values=(self.durations.get(path, ""),))
         self.library_heading.configure(text="LIBRARY   /   " + str(len(self.visible_paths)))
-        self.play_selection.configure(state="normal" if self.visible_paths else "disabled")
+        self.play_selection.configure(state="normal")
         if self.visible_paths:
             index = self.visible_paths.index(self.current) if self.current in self.visible_paths else 0
             items.selection_set(str(index))
@@ -570,13 +667,18 @@ class Player:
         self.current = path
         self.position = self.target = self.duration = 0
         self.slider.set(0)
-        self.time.configure(text="0:00 / 0:00")
+        self.time.configure(text="0:00")
+        self.end_time.configure(text="0:00")
         if path in self.visible_paths:
             row = str(self.visible_paths.index(path))
             self.library_items.selection_set(row)
             self.library_items.see(row)
-        self.title.set(path.rsplit("/", 1)[-1])
-        self.screen.configure(image=self.art)
+        filename = path.rsplit("/", 1)[-1]
+        stem = filename.rsplit(".", 1)[0] or filename
+        artist, separator, name = stem.partition(" - ")
+        self.track_artist = artist if separator else ""
+        self.title.set(name if separator else stem)
+        self.screen.configure(image=self.cover_display)
         try:
             self.raw = codec.io(1, path.encode(), 0)
             self.rate = max(16000, codec.io(2, b"", 0))
@@ -588,7 +690,11 @@ class Player:
             if not (a or v):
                 raise ValueError("No playable audio or video track")
             self.duration = max((a or (0,0))[1], (v or (0,0))[1])
-            self.slider.configure(to=max(1, self.duration))
+            self.durations[path] = timestamp(self.duration)
+            if path in self.visible_paths:
+                self.library_items.set(str(self.visible_paths.index(path)), "duration", self.durations[path])
+            self.end_time.configure(text=self.durations[path])
+            self.slider.maximum = max(1, self.duration)
             self.position = self.target = 0
             self.play(fresh=True)
         except (ValueError, OSError, MemoryError) as exc:
@@ -621,7 +727,7 @@ class Player:
             return
         self.clock = time.monotonic() - self.position
         self.playing = True
-        self.status.set("Playing")
+        self.status.set(self.track_artist or "Playing")
         self.transport.configure(text="Pause")
         if self.mini is not None:
             self.mini_toggle.configure(text="Pause")
@@ -672,11 +778,11 @@ class Player:
         active = self.playing
         self.pause()
         self.dragging = False
-        self.position = self.slider.get()
+        self.position = self.slider.value
         if active:
             self.play()
         else:
-            self.time.configure(text=f"{timestamp(self.position)} / {timestamp(self.duration)}")
+            self.time.configure(text=timestamp(self.position))
 
     # ------------------------=
     # FUNC: tick
@@ -741,7 +847,7 @@ class Player:
                     if pts + .15 >= self.position:
                         self.picture = tk.PhotoImage(data=pixels, format="PPM")
                         self.screen.configure(image=self.picture)
-            self.time.configure(text=f"{timestamp(self.position)} / {timestamp(self.duration)}")
+            self.time.configure(text=timestamp(self.position))
             if not self.dragging:
                 self.slider.set(self.position)
             if self.video_done and (not self.audio or self.eof and not self.pcm and not busy):
