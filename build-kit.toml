@@ -431,3 +431,8 @@ clean = false
 domain = "studio"
 command = ["sh", "tools/media-workspace-tests.sh"]
 clean = false
+
+[profiles.interaction-performance]
+command = ["sh", "tools/interaction-performance.sh"]
+clean = false
+domain = "studio"
