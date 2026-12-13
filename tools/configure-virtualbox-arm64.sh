@@ -2,6 +2,9 @@
 set -eu
 
 vm_name=${1:-}
+script_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$script_directory/resolve-vboxmanage.sh"
+vboxmanage=$(resolve_vboxmanage "${INFINITY_VBOXMANAGE:-}") || exit 1
 
 if test -z "$vm_name"; then
     echo "Usage: $0 <VirtualBox-VM-name>" >&2
@@ -9,18 +12,13 @@ if test -z "$vm_name"; then
     exit 2
 fi
 
-command -v VBoxManage >/dev/null 2>&1 || {
-    echo "ERROR: VBoxManage was not found. Install or open VirtualBox first." >&2
-    exit 1
-}
-
-machine_info=$(VBoxManage showvminfo "$vm_name" --machinereadable 2>/dev/null) || {
+machine_info=$("$vboxmanage" showvminfo "$vm_name" --machinereadable 2>/dev/null) || {
     echo "ERROR: VirtualBox VM '$vm_name' was not found." >&2
     exit 1
 }
 
 machine_state=$(printf '%s\n' "$machine_info" | sed -n 's/^VMState="\(.*\)"/\1/p')
-configured_info=$(VBoxManage showvminfo "$vm_name")
+configured_info=$("$vboxmanage" showvminfo "$vm_name")
 if printf '%s\n' "$configured_info" | grep -Fq 'Pointing Device:             USB Mouse' &&
    printf '%s\n' "$configured_info" | grep -Fq 'Keyboard Device:             USB Keyboard' &&
    printf '%s\n' "$configured_info" | grep -Fq 'xHCI USB:                    enabled' &&
@@ -29,7 +27,7 @@ if printf '%s\n' "$configured_info" | grep -Fq 'Pointing Device:             USB
     exit 0
 fi
 
-if test "$machine_state" != "poweroff"; then
+if test "$machine_state" != "poweroff" && test "$machine_state" != "aborted"; then
     echo "ERROR: '$vm_name' must be fully powered off before its input hardware can be changed." >&2
     echo "Shut the VM down, then run this command again." >&2
     exit 1
@@ -38,10 +36,10 @@ fi
 # VirtualBox ARM does not instantiate PS/2 pointer hardware even when that
 # setting is retained in machine metadata. Use its standards-compatible USB
 # HID mouse so InfinityOS receives relative motion, buttons, and wheel input.
-VBoxManage modifyvm "$vm_name" --usb off --usb-xhci on --mouse usb --keyboard usb
+"$vboxmanage" modifyvm "$vm_name" --usb off --usb-xhci on --mouse usb --keyboard usb
 
-configured_info=$(VBoxManage showvminfo "$vm_name")
-machine_info=$(VBoxManage showvminfo "$vm_name" --machinereadable)
+configured_info=$("$vboxmanage" showvminfo "$vm_name")
+machine_info=$("$vboxmanage" showvminfo "$vm_name" --machinereadable)
 printf '%s\n' "$configured_info" | grep -Fq 'Pointing Device:             USB Mouse' || {
     echo "ERROR: VirtualBox did not retain the generic USB Mouse setting." >&2
     exit 1

@@ -11,7 +11,7 @@ import tempfile
 # ------------------=
 def main():
     root = Path(__file__).resolve().parent.parent
-    with tempfile.TemporaryDirectory(prefix="infinity-tpm-provision-") as directory:
+    with tempfile.TemporaryDirectory(prefix="infinity-tpm-provision-", dir=root / "build/tmp") as directory:
         work = Path(directory).resolve()
         binary, state, vm = (work / name for name in ("bin", "state", "vm"))
         for path in (binary, state, vm):
@@ -42,7 +42,7 @@ def main():
         forward = (state / "ssh-forward").read_text().strip().split(",")
         assert forward == ["infinity-ssh", "tcp", "127.0.0.1", "22222", "", "22"]
         assert int((state / "tpm-version").read_text()) == 200
-        assert int((state / "memory").read_text()) == 22480
+        assert int((state / "memory").read_text()) == 30720
         assert int((state / "disk-size-mb").read_text()) == 65536
         assert (state / "--boot1").read_text().strip() == "disk"
         assert (state / "--boot2").read_text().strip() == "dvd"
@@ -139,6 +139,32 @@ def main():
                 assert not (state / "unregistered").exists()
                 assert not (state / "disk-size-mb").exists()
                 assert (vm / "infinityos-4.vdi").read_bytes() == previous_disk
+
+        # The repaired runtime must start the engine headless and attach the camera.
+        shutil.rmtree(state)
+        state.mkdir()
+        iso.write_bytes(b"fixture-iso")
+        for name in ("start-virtualbox-arm64.sh", "configure-virtualbox-arm64.sh"):
+            shutil.copy2(root / "tools" / name, work / "tools" / name)
+        repair = work / "repair"
+        engine = repair / "VirtualBox.app/Contents/MacOS/VBoxManage"
+        engine.parent.mkdir(parents=True)
+        shutil.copy2(binary / "VBoxManage", engine)
+        engine.with_name("VBoxDD.dylib").write_bytes(b"fixture")
+        shutil.copy2(binary / "VBoxManage", repair / "manage")
+        viewer = work / "viewer"
+        viewer.write_text("#!/bin/sh\nexit 0\n")
+        viewer.chmod(0o700)
+        for key in ("INFINITY_VBOXMANAGE", "INFINITY_VM_DISK_SIZE_MB"):
+            environment.pop(key, None)
+        environment.update(INFINITY_VBOX_HOST=str(repair), INFINITY_VBOX_VIEWER=str(viewer),
+            INFINITY_VM_WEBCAM="facetime", TEST_INITIAL_STATE="poweroff",
+            TEST_CAMERA_MISSING="0", TEST_CAMERA_FAILURE="0")
+        result = subprocess.run(["sh", str(work / "re-provision.sh"), "infinityos-4", str(iso)],
+            env=environment, capture_output=True, timeout=20)
+        assert result.returncode == 0, result.stderr.decode(errors="replace")
+        assert (state / "frontend").read_text().strip() == "headless"
+        assert (state / "camera-attached").read_text().strip() == "facetime-camera-id"
 
 if __name__ == "__main__":
     main()

@@ -10,7 +10,7 @@ import tempfile
 # ------------------=
 def main():
     root = Path(__file__).resolve().parent.parent
-    with tempfile.TemporaryDirectory() as temporary:
+    with tempfile.TemporaryDirectory(dir=root / "build/tmp") as temporary:
         work = Path(temporary)
         binary = work / "bin"
         binary.mkdir()
@@ -32,8 +32,25 @@ def main():
             result = subprocess.run(["/bin/sh", "-c",
                 '. "$1"; executable=$(resolve_vboxmanage "$2" "$3") || exit 1; "$executable"',
                 "resolve-test", str(root / "tools/resolve-vboxmanage.sh"), override, bundle],
-                env=dict(os.environ, PATH=path), capture_output=True)
+                env=dict(os.environ, PATH=path, INFINITY_VBOX_HOST=str(work / "repair")), capture_output=True)
             assert result.returncode == expected, (override, path, result.stderr)
+
+        repair = work / "repair"
+        manage = repair / "manage"
+        engine = repair / "VirtualBox.app/Contents/MacOS/VBoxManage"
+        engine.parent.mkdir(parents=True)
+        manage.write_text("#!/bin/sh\nexit 44\n")
+        manage.chmod(0o700)
+        for complete, expected in ((False, 1), (True, 44)):
+            if complete:
+                engine.write_text("#!/bin/sh\nexit 45\n")
+                engine.chmod(0o700)
+                engine.with_name("VBoxDD.dylib").write_bytes(b"fixture")
+            result = subprocess.run(["/bin/sh", "-c",
+                '. "$1"; executable=$(resolve_vboxmanage) || exit 1; "$executable"',
+                "resolve-test", str(root / "tools/resolve-vboxmanage.sh")],
+                env=dict(os.environ, PATH=str(binary), INFINITY_VBOX_HOST=str(repair)), capture_output=True)
+            assert result.returncode == expected
 
 if __name__ == "__main__":
     main()

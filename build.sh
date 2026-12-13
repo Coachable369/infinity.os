@@ -116,7 +116,7 @@ if [ "$package_only" = true ]; then
     fi
     sh tools/build-hermes.sh --target "$target"
     if [ "$target" = aarch64 ]; then
-        cp tools/configure-virtualbox-arm64.sh tools/start-virtualbox-arm64.sh "$output_dir/"
+        cp tools/resolve-vboxmanage.sh tools/configure-virtualbox-arm64.sh tools/start-virtualbox-arm64.sh "$output_dir/"
         chmod +x "$output_dir/configure-virtualbox-arm64.sh" "$output_dir/start-virtualbox-arm64.sh"
     fi
     if [ "${INFINITY_SKIP_VALIDATION:-0}" = 1 ]; then
@@ -162,6 +162,7 @@ sh tools/build-hermes.sh --target aarch64
 python3 tools/full-bundle-iso-test.py builds/InfinityOS-aarch64.iso
 cp tools/configure-virtualbox-arm64.sh builds/configure-virtualbox-arm64.sh
 cp tools/start-virtualbox-arm64.sh builds/start-virtualbox-arm64.sh
+cp tools/resolve-vboxmanage.sh builds/resolve-vboxmanage.sh
 chmod +x builds/configure-virtualbox-arm64.sh builds/start-virtualbox-arm64.sh
 tools/guard-virtualbox-arm64-input.sh
 (cd builds && shasum -a 256 InfinityOS-aarch64.iso > SHA256SUMS)
@@ -271,6 +272,7 @@ if [ "$target" != all ]; then
         python3 tools/full-bundle-iso-test.py "$output_dir/InfinityOS-aarch64.iso"
         cp tools/configure-virtualbox-arm64.sh "$output_dir/configure-virtualbox-arm64.sh"
         cp tools/start-virtualbox-arm64.sh "$output_dir/start-virtualbox-arm64.sh"
+        cp tools/resolve-vboxmanage.sh "$output_dir/resolve-vboxmanage.sh"
         chmod +x "$output_dir/configure-virtualbox-arm64.sh" "$output_dir/start-virtualbox-arm64.sh"
         tools/guard-virtualbox-arm64-input.sh
         (cd "$output_dir" && shasum -a 256 InfinityOS-aarch64.iso > SHA256SUMS)
@@ -420,6 +422,7 @@ python3 tools/sdk-parity.py build/aarch64/kernel.elf build/aarch64/installed-ker
 # Build targets publish directly into builds; there is no second installer copy.
 cp tools/configure-virtualbox-arm64.sh "$output_dir/configure-virtualbox-arm64.sh"
 cp tools/start-virtualbox-arm64.sh "$output_dir/start-virtualbox-arm64.sh"
+cp tools/resolve-vboxmanage.sh "$output_dir/resolve-vboxmanage.sh"
 chmod +x "$output_dir/configure-virtualbox-arm64.sh" "$output_dir/start-virtualbox-arm64.sh"
 
 verification_dir=$(mktemp -d "$temporary_dir/release-verification.XXXXXX")

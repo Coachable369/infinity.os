@@ -73,7 +73,12 @@ select_webcam() {
 # ------------------=
 start_with_webcam() {
     test -n "$webcam_device" || return 0
-    "$vboxmanage" startvm "$vm_name" --type gui || die "Could not start '$vm_name' for webcam attachment."
+    repaired_root=${INFINITY_VBOX_HOST:-$HOME/Library/Application Support/InfinityOS/VirtualBoxHost}
+    if test "$vboxmanage" = "$repaired_root/manage"; then
+        INFINITY_VBOXMANAGE="$vboxmanage" "$project_root/tools/start-virtualbox-arm64.sh" "$vm_name" || die "Could not start '$vm_name' with the repaired runtime."
+    else
+        "$vboxmanage" startvm "$vm_name" --type gui || die "Could not start '$vm_name' for webcam attachment."
+    fi
     camera_attempt=0
     while test "$camera_attempt" -lt 5; do
         if camera_result=$("$vboxmanage" controlvm "$vm_name" webcam attach "$webcam_device" 2>&1); then
@@ -370,6 +375,7 @@ file "$iso_path" | grep -Fq "bootable" || die "Installer ISO is not marked boota
 select_disk_capacity
 
 printf 'InfinityOS ARM64 VirtualBox reprovisioning\n'
+printf '  Runtime: %s\n' "$vboxmanage"
 printf '  VM:  %s\n' "$vm_name"
 printf '  ISO: %s\n' "$iso_path"
 printf '  Disk: %s MiB (media-based provisioning minimum: %s MiB)\n' "$disk_size_mb" "$minimum_disk_mb"
