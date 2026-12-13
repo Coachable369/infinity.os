@@ -84,6 +84,8 @@ pub use self::access_style::leave_scene as access_animation_leave;
 pub use self::crash::show_fatal_crash;
 pub use self::desktop::{system_ui_authentication_success, system_ui_authentication_opacity, system_ui_cursor, system_ui_editor_blink,
     system_ui_present, thinking_animation_tick};
+#[cfg(feature="installer")]
+pub use self::installer::{installer_disclosure,installer_highlight_tick};
 pub use self::installer::{installer_progress_update, installer_reboot_countdown};
 
 #[derive(Clone, Copy)]
@@ -465,6 +467,9 @@ struct ConsoleSurface {
     last_installer_choice: usize,
     last_installer_date_time: crate::storage::DateTimeConfiguration,
     last_installer_date_time_part: usize,
+    installer_label: [u8;128],
+    installer_label_len: usize,
+    installer_details: bool,
     installer_progress: usize,
     installer_animation_phase: usize,
     last_system_screen: u8,

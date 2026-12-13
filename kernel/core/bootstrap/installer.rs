@@ -189,6 +189,7 @@ impl super::DisplayDevice {
         pressed: bool,
         redraw_foundation: bool,
     ) {
+        if cfg!(feature="installer") && screen == 8 { return; }
         if screen != 7
             && self.installer_template_navigation(
                 screen,
@@ -352,11 +353,28 @@ impl super::DisplayDevice {
         }
     }
 
+    #[cfg(feature="installer")]
+    // ------------------------=
+    // FUNC: installer_glass_region
+    // DESC: Submits one bounded rectangle from the shared production compositor.
+    // ------------------=
+    fn installer_glass_region(&mut self, bounds:crate::ui::installer_glass::Bounds, percent:usize, label:&[u8], details:bool, phase:usize){
+        let (x,y,right,bottom)=crate::ui::installer_glass::render(self.width,self.height,bounds,percent,label,details,phase,
+            |x,y,[r,g,b]| self.write_rgb_unchecked(x,y,r,g,b));
+        self.mark_dirty_rect(x,y,right-x,bottom-y);
+    }
     // ------------------------=
     // FUNC: installer_progress_frame
     // DESC: Draws one verified installation-progress frame over the activation artwork.
     // ------------------=
     pub(super) fn installer_progress_frame(&mut self, percent: usize, label: &[u8], phase: usize) {
+        #[cfg(feature="installer")]
+        {
+            self.fill_rect(0,0,self.width,self.height,5,15,31);
+            self.installer_glass_region(crate::ui::installer_glass::FULL,percent,label,false,phase);
+            return;
+        }
+        #[allow(unreachable_code)]
         if let Ok(template) = crate::ui::installer_template::InstallerTemplate::parse(
             crate::ui::installer_layout::INSTALLER_TEMPLATE_BYTES,
         ) {
@@ -2535,6 +2553,39 @@ impl super::DisplayDevice {
 
 }
 
+#[cfg(feature="installer")]
+// ------------------------=
+// FUNC: installer_disclosure
+// DESC: Toggles the read-only installation details from a pointer press or keyboard action.
+// ------------------=
+pub fn installer_disclosure(pointer:Option<(i32,i32)>){
+    unsafe {if let Some(c)=(&mut *(&raw mut CONSOLE)).as_mut(){
+        if pointer.is_some_and(|(x,y)| !crate::ui::installer_glass::disclosure_hit(c.display.width,c.display.height,x,y)){return}
+        c.restore_cursor();
+        c.installer_details=!c.installer_details;
+        c.display.installer_glass_region(crate::ui::installer_glass::READOUT,c.installer_progress,&c.installer_label[..c.installer_label_len],c.installer_details,c.installer_animation_phase);
+        c.save_and_draw_cursor(c.cursor_x,c.cursor_y);
+        c.display.present_damage();
+    }}
+}
+#[cfg(feature="installer")]
+// ------------------------=
+// FUNC: installer_highlight_tick
+// DESC: Advances highlights on the storage heartbeat and restores their pixels for reduced motion.
+// ------------------=
+pub fn installer_highlight_tick(now:u64){
+    let phase=if crate::console::reduced_motion(){0}else{1+(now/50_000_000%2400) as usize};
+    unsafe {if let Some(c)=(&mut *(&raw mut CONSOLE)).as_mut(){
+        if phase==c.installer_animation_phase{return}
+        c.restore_cursor();
+        c.installer_animation_phase=phase;
+        for rect in [crate::ui::installer_glass::TRACE,crate::ui::installer_glass::TIP]{
+            c.display.installer_glass_region(rect,c.installer_progress,&c.installer_label[..c.installer_label_len],c.installer_details,phase);
+        }
+        c.save_and_draw_cursor(c.cursor_x,c.cursor_y);
+        c.display.present_damage();
+    }}
+}
 // Read-only debugger progress; no installer authority or input channel.
 #[used]
 #[no_mangle]
@@ -2551,8 +2602,13 @@ pub fn installer_progress_update(percent: u8, label: &[u8]) {
         if let Some(console) = (*slot).as_mut() {
             console.restore_cursor();
             let target = (percent as usize).min(100);
-            console.installer_animation_phase = (console.installer_animation_phase + 5) % 384;
-            console.display.installer_progress_frame(target, label, console.installer_animation_phase);
+            let n=label.len().min(console.installer_label.len());
+            console.installer_label[..n].copy_from_slice(&label[..n]);
+            console.installer_label_len=n;
+            #[cfg(feature="installer")]
+            console.display.installer_glass_region(crate::ui::installer_glass::READOUT,target,label,console.installer_details,console.installer_animation_phase);
+            #[cfg(not(feature="installer"))]
+            console.display.installer_progress_frame(target,label,console.installer_animation_phase);
             console.installer_progress = target;
             console.save_and_draw_cursor(console.cursor_x, console.cursor_y);
             console.display.present_damage();

@@ -754,6 +754,9 @@ fn activate_console(display: DisplayDevice) {
             last_installer_choice: usize::MAX,
             last_installer_date_time: crate::storage::DateTimeConfiguration::utc_default(),
             last_installer_date_time_part: usize::MAX,
+            installer_label: [0;128],
+            installer_label_len: 0,
+            installer_details: false,
             installer_progress: 0,
             installer_animation_phase: 0,
             last_system_screen: 0,
@@ -1154,7 +1157,7 @@ pub fn console_present(
                             || date_time_changed
                             || date_time_part_changed
                             || (focus_changed && !pointer_changed)));
-                if content_redraw {
+                if content_redraw && !(cfg!(feature="installer") && installer_screen==8) {
                     #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
                     console.display.restore_installer_panel(installer_screen);
                     console.display.installer_panel(
@@ -1174,6 +1177,8 @@ pub fn console_present(
                     );
                 }
                 if installer_screen == 8 && content_redraw {
+                    console.installer_details = false;
+                    console.installer_label_len = 0;
                     console.installer_progress = 0;
                     console.installer_animation_phase = 0;
                     console

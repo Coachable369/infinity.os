@@ -18,6 +18,8 @@ pub fn poll(mut service_input: impl FnMut()) {
         if now.zip(last_service).is_some_and(|(now, last)| now.saturating_sub(last) < 16_000_000) { return; }
         last_service = now;
         service_input();
+        #[cfg(feature="installer")]
+        if let Some(now)=now { crate::bootstrap::installer_highlight_tick(now); }
     };
     let authorized = crate::runtime::with_runtime(|runtime| runtime.installer_authorized(0)).unwrap_or(false);
     let result = if !authorized { Err(StorageError::InvalidPlan) } else {

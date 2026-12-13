@@ -8959,6 +8959,10 @@ impl ConsoleRuntime {
         let previous_system_focus=self.system_focus;
         let buttons = crate::ui::input_preferences::current().buttons(buttons);
         if self.installer_work.busy() {
+            #[cfg(feature="installer")]
+            if buttons & 1 != 0 && self.pointer_buttons & 1 == 0 {
+                crate::bootstrap::installer_disclosure(Some((self.pointer_x,self.pointer_y)));
+            }
             self.pointer_buttons = buttons;
             self.pointer_pressed = buttons & crate::drivers::input::pointer::BUTTON_LEFT != 0;
             if input_cursor_presentation(self.pointer_x, self.pointer_y) {
@@ -15412,7 +15416,13 @@ pub fn input(key: ConsoleKey) {
     unsafe {
         let slot = &raw mut RUNTIME;
         if let Some(runtime) = (*slot).as_mut() {
-            if runtime.installer_work.busy() { return; }
+            if runtime.installer_work.busy() {
+                #[cfg(feature="installer")]
+                if matches!(key,ConsoleKey::Enter|ConsoleKey::Character(b' ')){
+                    crate::bootstrap::installer_disclosure(None);
+                }
+                return;
+            }
             runtime.input(key);
             runtime.accounts_focus_guard();
             // Publish after input and its presentation, not only on the coarse
