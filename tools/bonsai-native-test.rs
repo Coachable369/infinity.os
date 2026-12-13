@@ -51,6 +51,29 @@ fn main() {
     let mut memory=vec![0.;qwen::bonsai::required_floats()];
     let mut engine=qwen::bonsai::Engine::new(model,&mut memory).unwrap();
     if args.iter().any(|a|a=="--packed") { engine.acceptance_use_packed_matvec(true).unwrap(); }
+    if args.iter().any(|a| a == "--timing") {
+        let tokens = [9419, 11, 353, 2688, 264, 5286, 303];
+        let start = std::time::Instant::now();
+        let mut cursor = 0;
+        while cursor < tokens.len() - 1 {
+            let n = engine.begin_prefill(&tokens[cursor..tokens.len()-1]).unwrap();
+            if n == 0 { engine.begin_with_prediction(tokens[cursor], false).unwrap(); }
+            finish_token(&mut engine, false);
+            cursor += n.max(1);
+        }
+        engine.begin(tokens[cursor]).unwrap();
+        let mut token = finish_token(&mut engine, true).unwrap();
+        let first = start.elapsed().as_secs_f64();
+        let start = std::time::Instant::now();
+        let mut generated = vec![token];
+        for _ in 0..16 {
+            engine.begin(token).unwrap();
+            token = finish_token(&mut engine, true).unwrap();
+            generated.push(token);
+        }
+        println!("{{\"prefill_tokens\":{},\"first_seconds\":{first},\"decode_seconds\":{},\"tokens\":{generated:?}}}", tokens.len(), start.elapsed().as_secs_f64());
+        return;
+    }
     if args.iter().any(|a| a == "--prefill-checks") { prefill_checks(&mut engine); return; }
     let tokens:Vec<u32>=option("--tokens").map(|p|std::fs::read_to_string(p).unwrap().split_whitespace().map(|s|s.parse().unwrap()).collect()).unwrap_or(vec![9419]);
     assert!(!tokens.is_empty());
@@ -143,13 +166,13 @@ fn main() {
 // FUNC: finish_token
 // DESC: Drives the cooperative engine to its expected observable boundary with a finite host deadline.
 // ------------------=
-fn finish_token(engine:&mut qwen::bonsai::Engine<'_, '_>,predict:bool) {
+fn finish_token(engine:&mut qwen::bonsai::Engine<'_, '_>,predict:bool) -> Option<u32> {
     let start=std::time::Instant::now();
     loop {
         match engine.step().unwrap() {
             qwen::transformer::Progress::Working=>(),
-            qwen::transformer::Progress::Prefilled=>{assert!(!predict);return;},
-            qwen::transformer::Progress::Token(_)=>{assert!(predict);return;},
+            qwen::transformer::Progress::Prefilled=>{assert!(!predict);return None;},
+            qwen::transformer::Progress::Token(id)=>{assert!(predict);return Some(id);},
             other=>panic!("unexpected progress {other:?}"),
         }
         assert!(start.elapsed().as_secs()<900,"state acceptance deadline");

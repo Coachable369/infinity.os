@@ -577,6 +577,17 @@ void infinity_qwen_dot_rows_cached(uint32_t kind,const uint8_t *data,const float
 }
 
 // ------------------------=
+// FUNC: infinity_coder_assist
+// DESC: Protects the bounded coding-model tile on the boot CPU while helper CPUs retain their existing register ownership.
+// ------------------=
+void infinity_coder_assist(uint32_t kind, const uint8_t *data, const float *input, size_t width,
+                          size_t rows, float *output, float *scratch, int refresh) {
+    uint64_t saved = attention_fp_enter();
+    infinity_qwen_dot_rows_cached(kind, data, input, width, rows, output, scratch, refresh);
+    attention_fp_leave(saved);
+}
+
+// ------------------------=
 // FUNC: infinity_qwen_prompt_rows
 // DESC: Reuses cache-resident weight tiles and prequantized activations across coding prompt lanes using the unchanged dot kernel.
 // ------------------=

@@ -733,8 +733,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                     &mut self.prepared,
                     self.packed_matvec,
                     &mut self.matrix,
-                    Some(signs[0]),
-                    false,
+                    ProjectionInput::Signed(signs[0], false),
                     &mut self.cursor,
                 )? {
                     self.advance(next);
@@ -752,8 +751,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                         &mut self.prepared,
                         self.packed_matvec,
                         &mut self.matrix,
-                        Some(signs[0]),
-                        false,
+                        ProjectionInput::Reuse,
                         &mut self.cursor,
                     )? {
                         self.advance(Phase::V);
@@ -774,8 +772,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                         &mut self.prepared,
                         self.packed_matvec,
                         &mut self.matrix,
-                        Some(signs[0]),
-                        false,
+                        ProjectionInput::Reuse,
                         &mut self.cursor,
                     )? {
                         self.advance(Phase::HeadNorm);
@@ -796,8 +793,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                         &mut self.prepared,
                         self.packed_matvec,
                         &mut self.matrix,
-                        Some(signs[0]),
-                        false,
+                        ProjectionInput::Reuse,
                         &mut self.cursor,
                     )? {
                         self.advance(Phase::Alpha);
@@ -818,8 +814,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                         &mut self.prepared,
                         self.packed_matvec,
                         &mut self.matrix,
-                        None,
-                        false,
+                        ProjectionInput::Plain,
                         &mut self.cursor,
                     )? {
                         self.advance(Phase::Beta);
@@ -840,8 +835,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                         &mut self.prepared,
                         self.packed_matvec,
                         &mut self.matrix,
-                        None,
-                        false,
+                        ProjectionInput::Plain,
                         &mut self.cursor,
                     )? {
                         for h in 0..48 {
@@ -1023,8 +1017,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                     &mut self.prepared,
                     self.packed_matvec,
                     &mut self.matrix,
-                    Some(signs[1]),
-                    grouped,
+                    ProjectionInput::Signed(signs[1], grouped),
                     &mut self.cursor,
                 )? {
                     self.advance(Phase::Post);
@@ -1063,8 +1056,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                     &mut self.prepared,
                     self.packed_matvec,
                     &mut self.matrix,
-                    Some(signs[0]),
-                    false,
+                    ProjectionInput::Signed(signs[0], false),
                     &mut self.cursor,
                 )? {
                     self.advance(Phase::Up);
@@ -1081,8 +1073,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                     &mut self.prepared,
                     self.packed_matvec,
                     &mut self.matrix,
-                    Some(signs[0]),
-                    false,
+                    ProjectionInput::Reuse,
                     &mut self.cursor,
                 )? {
                     self.advance(Phase::Silu);
@@ -1108,8 +1099,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                     &mut self.prepared,
                     self.packed_matvec,
                     &mut self.matrix,
-                    Some(signs[2]),
-                    false,
+                    ProjectionInput::Signed(signs[2], false),
                     &mut self.cursor,
                 )? {
                     self.advance(Phase::Residual);
@@ -1149,8 +1139,7 @@ impl<'a, 'b> Engine<'a, 'b> {
                     &mut self.prepared,
                     self.packed_matvec,
                     &mut self.matrix,
-                    Some(signs[0]),
-                    false,
+                    ProjectionInput::Signed(signs[0], false),
                     &mut self.cursor,
                 )?;
                 for i in first..self.cursor {
@@ -1244,6 +1233,13 @@ unsafe fn batch_worker_rows(data: *const u8, input: *const f32, width: usize,
     if simd::batch_rows(tensor, input, 0, output).is_err() { output.fill(f32::NAN); }
 }
 
+enum ProjectionInput<'a> {
+    Plain,
+    Signed(&'a [u8], bool),
+    // The immediately preceding projection used the same normalized input and signs.
+    Reuse,
+}
+
 // ------------------------=
 // FUNC: project
 // DESC: Polls the existing matrix queue or prepares four Q8 blocks/sixteen LUT groups or evaluates eight rows.
@@ -1258,8 +1254,7 @@ fn project(
     prepared: &mut usize,
     packed_matvec: bool,
     matrix: &mut MatrixWork,
-    signs: Option<&[u8]>,
-    grouped: bool,
+    activation: ProjectionInput,
     cursor: &mut usize,
 ) -> Result<bool, Error> {
     let width = t.dimensions[0];
@@ -1273,12 +1268,17 @@ fn project(
     }
     let transformed = &mut transformed[..width];
     if *cursor == 0 && *prepared == 0 && !matrix.pending {
-        if let Some(signs) = signs {
-            math::transform(input, transformed, signs, grouped);
-        } else {
-            transformed.copy_from_slice(input);
+        match activation {
+            ProjectionInput::Signed(signs, grouped) => {
+                math::transform(input, transformed, signs, grouped);
+                math::finite(transformed)?;
+            }
+            ProjectionInput::Plain => {
+                transformed.copy_from_slice(input);
+                math::finite(transformed)?;
+            }
+            ProjectionInput::Reuse => {}
         }
-        math::finite(transformed)?;
     }
     if t.kind == 142 && packed_matvec {
         // SAFETY: the parent service grants exclusive BSP queue ownership. The engine keeps weights alive

@@ -43,6 +43,22 @@ fn main() {
     let mut engine=Engine::new(weights,&mut kv,&mut work).unwrap();
     let threads:Vec<_>=(0..6).map(|i|std::thread::spawn(move||unsafe{qwen::workers::run_host_worker(i)})).collect();
     while qwen::workers::online()!=6 {std::thread::yield_now();}
+    if std::env::args().any(|arg| arg == "--timing") {
+        let (mut token, _, first) = run(&mut engine, &tokens[..count], true);
+        let start = Instant::now();
+        let mut generated = vec![token];
+        for _ in 0..16 {
+            engine.begin(token).unwrap();
+            let Progress::Token(next) = finish(&mut engine) else { panic!("missing prediction") };
+            generated.push(next);
+            token = next;
+        }
+        println!("{{\"prefill_tokens\":{count},\"first_seconds\":{first},\"decode_seconds\":{},\"tokens\":{generated:?}}}", start.elapsed().as_secs_f64());
+        drop(engine);
+        unsafe { qwen::workers::stop_host_workers(); }
+        for thread in threads { thread.join().unwrap(); }
+        return;
+    }
     let before=run(&mut engine,&tokens[..count],false);
     let after=run(&mut engine,&tokens[..count],true);
     assert_eq!(before.0,after.0);

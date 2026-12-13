@@ -96,7 +96,7 @@ static inline float bonsai_sqrt(float input) {
 // ------------------=
 static inline float32x4_t bonsai_load4(const float *source) {
     float32x4_t value;
-    __asm__("ld1 {%0.16b}, [%1]" : "=w"(value) : "r"(source) : "memory");
+    __asm__("ld1 {%0.16b}, [%1]" : "=w"(value) : "r"(source), "m"(*(const int8_t (*)[16])source));
     return value;
 }
 
@@ -649,7 +649,7 @@ void infinity_bonsai_q8_planar(uint8_t *packed, size_t first, size_t end) {
 // ------------------=
 static inline int8x16_t bonsai_batch_load(const int8_t *source) {
     int8x16_t value;
-    __asm__("ld1 {%0.16b}, [%1]" : "=w"(value) : "r"(source) : "memory");
+    __asm__("ld1 {%0.16b}, [%1]" : "=w"(value) : "r"(source), "m"(*(const int8_t (*)[16])source));
     return value;
 }
 
@@ -684,8 +684,7 @@ static void bonsai_batch_dotprod(const uint8_t *data, const float *packed,
             const uint8_t *weights = data + (row * width / 128 + block) * 34;
             int32x4_t sums[3] = {vdupq_n_s32(0), vdupq_n_s32(0), vdupq_n_s32(0)};
             for (size_t half = 0; half < 2; ++half) {
-                uint8x16_t bits;
-                __asm__("ld1 {%0.16b}, [%1]" : "=w"(bits) : "r"(weights + 2 + half * 16) : "memory");
+                uint8x16_t bits = vreinterpretq_u8_s8(bonsai_batch_load((const int8_t *)(weights + 2 + half * 16)));
                 int8x16_t plane0 = vreinterpretq_s8_u8(vsubq_u8(vandq_u8(bits, mask), one));
                 int8x16_t plane1 = vreinterpretq_s8_u8(vsubq_u8(vandq_u8(vshrq_n_u8(bits, 2), mask), one));
                 int8x16_t plane2 = vreinterpretq_s8_u8(vsubq_u8(vandq_u8(vshrq_n_u8(bits, 4), mask), one));

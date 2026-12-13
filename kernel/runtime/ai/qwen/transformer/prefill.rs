@@ -16,7 +16,7 @@ impl<'a> Batch<'a> {
     // FUNC: new
     // DESC: Partitions caller-owned scratch once; no inference allocation or global mutable activations.
     // ------------------=
-    pub fn new(work: &'a mut [f32], w: Weights<'_>) -> Self {
+    pub fn new(work: &'a mut [f32], w: &Weights<'_>) -> Self {
         let (angles, work) = work.split_at_mut(TOKENS * 128);
         let (pairs, _) = angles.as_chunks_mut::<2>();
         let (rotary, _) = pairs.as_chunks_mut::<64>();
@@ -35,7 +35,7 @@ impl<'a> Batch<'a> {
     // FUNC: begin
     // DESC: Validates all token IDs before staging one nonpredictive batch.
     // ------------------=
-    pub fn begin(&mut self,w:Weights<'_>,tokens:&[u32],position:usize,freq:&[f32;64])->Result<(),Error> {
+    pub fn begin(&mut self,w:&Weights<'_>,tokens:&[u32],position:usize,freq:&[f32;64])->Result<(),Error> {
         if tokens.len()>TOKENS || tokens.iter().any(|id|*id as usize>=w.vocabulary){return Err(Error::Format);}
         for (lane,token) in tokens.iter().enumerate() {
             self.rotary[lane] = core::array::from_fn(|i| {
@@ -50,7 +50,7 @@ impl<'a> Batch<'a> {
     // FUNC: step
     // DESC: Advances one bounded projection tile or one token-local phase; positions commit only after every layer succeeds.
     // ------------------=
-    pub fn step(&mut self,w:Weights<'_>,kv:&mut[f32],capacity:usize,position:usize)->Result<bool,Error> {
+    pub fn step(&mut self,w:&Weights<'_>,kv:&mut[f32],capacity:usize,position:usize)->Result<bool,Error> {
         let layer=w.layers[self.layer];let lane=self.lane;
         let x=lane*w.width..(lane+1)*w.width;let h=lane*w.hidden..(lane+1)*w.hidden;
         let a=lane*w.heads*128..(lane+1)*w.heads*128;

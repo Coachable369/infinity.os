@@ -51,6 +51,7 @@ static CANCELLED: AtomicBool = AtomicBool::new(false);
 static mut MATRIX_OUTPUT: [f32; BONSAI_ROWS] = [0.0; BONSAI_ROWS];
 // BSP-only Bonsai scratch; no worker or speech mailbox shares this storage.
 static mut BONSAI_ASSIST_CACHE:[f32;CACHE_FLOATS]=[0.0;CACHE_FLOATS];
+static mut CODER_ASSIST_REFRESH:bool=true;
 static mut BONSAI_ASSIST_REFRESH:bool=true;
 static mut BONSAI_ASSIST_INPUT_READY:bool=false;
 static mut BONSAI_ASSIST_INPUT:[f32;BONSAI_WIDTH]=[0.0;BONSAI_WIDTH];
@@ -786,6 +787,35 @@ pub unsafe fn rows(
 }
 
 // ------------------------=
+// FUNC: transformer_rows
+// DESC: Lets the coding requester compute a bounded tile while its helpers compute disjoint rows of the same matrix.
+// ------------------=
+#[cfg(target_arch = "aarch64")]
+pub(super) unsafe fn transformer_rows(kind:u32, data:&[u8], input:&[f32], output:&mut[f32],
+    cursor:&mut usize, assist:bool, scratch:&mut[f32]) -> Option<bool> {
+    let result = rows(kind, data, input, output, cursor);
+    if assist && result == Some(false) && PENDING.0 != 0 && !PENDING.2 && !CANCELLED.load(Ordering::Acquire) {
+        let row = NEXT_ROW.fetch_add(8, Ordering::Relaxed);
+        if row < output.len() {
+            extern "C" {
+                // ------------------------=
+                // FUNC: infinity_coder_assist
+                // DESC: Computes claimed rows with the requester's activation cache.
+                // ------------------=
+                fn infinity_coder_assist(kind:u32, data:*const u8, input:*const f32, width:usize,
+                    rows:usize, output:*mut f32, scratch:*mut f32, refresh:i32);
+            }
+            let stride = input.len() / 256 * if kind == 12 { 144 } else { 210 };
+            infinity_coder_assist(kind, data.as_ptr().add(row * stride), input.as_ptr(), input.len(),
+                (output.len() - row).min(8), (&raw mut MATRIX_OUTPUT).cast::<f32>().add(row),
+                scratch.as_mut_ptr(), i32::from(CODER_ASSIST_REFRESH));
+            CODER_ASSIST_REFRESH = false;
+        }
+    }
+    result
+}
+
+// ------------------------=
 // FUNC: bonsai_rows
 // DESC: Submits only the pinned PQ2 geometry through the existing matrix queue and its unchanged speech reservations.
 // ------------------=
@@ -819,11 +849,12 @@ pub unsafe fn bonsai_batch_rows(data: &[u8], packed: &[f32], width: usize,
 
 // ------------------------=
 // FUNC: bonsai_assist
-// DESC: Replaces idle BSP polling with at most eight Bonsai rows under the same atomic work claims; AP/speech reservations and queue lifecycle stay unchanged.
+// DESC: Replaces idle BSP polling with a width-bounded tile of Bonsai rows under the same atomic work claims; AP/speech reservations and queue lifecycle stay unchanged.
 // ------------------=
 unsafe fn bonsai_assist(data:&[u8],input:&[f32],width:usize,rows:usize,outputs:usize,kernel:MatrixKernel) {
     if PENDING.0==0||PENDING.2||CANCELLED.load(Ordering::Acquire) {return;}
-    let count=if outputs==3 {2}else{8};
+    let count = if outputs == 3 { (2 * BONSAI_WIDTH / width).min(8) }
+        else { (8 * BONSAI_WIDTH / width / 4).min(8) * 4 };
     if !BONSAI_ASSIST_INPUT_READY {
         BONSAI_ASSIST_INPUT_READY=true;
         core::ptr::copy_nonoverlapping(input.as_ptr(),(&raw mut BONSAI_ASSIST_INPUT).cast::<f32>(),input.len());
@@ -890,6 +921,7 @@ unsafe fn matrix_rows_shaped(kind: u32, data: &[u8], input: &[f32], width: usize
             return None;
         }
         if kind==142&&kernel.is_some() {BONSAI_ASSIST_REFRESH=true;BONSAI_ASSIST_INPUT_READY=false;}
+        CODER_ASSIST_REFRESH = true;
         NEXT_ROW.store(*cursor / outputs_per_row, Ordering::Relaxed);
         CANCELLED.store(false, Ordering::Release);
         let idle = SLOTS

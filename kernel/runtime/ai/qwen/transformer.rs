@@ -256,7 +256,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             return Err(Error::Format);
         }
         let (work, batch_work) = work.split_at_mut(WORK_FLOATS);
-        let batch = weights.coder.then(||prefill::Batch::new(batch_work, weights));
+        let batch = weights.coder.then(||prefill::Batch::new(batch_work, &weights));
         let (x, tail) = work.split_at_mut(weights.width);
         let (normalized, tail) = tail.split_at_mut(weights.width);
         let (q, tail) = tail.split_at_mut(weights.heads * 128);
@@ -428,7 +428,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             return Ok(Progress::Idle);
         }
         if let Some(batch) = self.batch.as_mut().filter(|batch|batch.count != 0) {
-            if batch.step(self.weights, self.kv, self.capacity, self.position)? {
+            if batch.step(&self.weights, self.kv, self.capacity, self.position)? {
                 self.position += batch.count;
                 batch.count=0;
                 self.active = false;
@@ -452,19 +452,19 @@ impl<'a, 'b> Engine<'a, 'b> {
                 self.phase = 1;
             }
             1 => {
-                if mat_rows(self.capacity == CONTEXT, layer.q, self.normalized, self.q, self.row, &mut self.cursor)? {
+                if mat_rows(self.capacity == CONTEXT, self.weights.coder, layer.q, self.normalized, self.q, self.row, &mut self.cursor)? {
                     if let Some(biases)=layer.biases { projection_bias(self.q,biases[0],self.row)?; }
                     self.phase = 2;
                 }
             }
             2 => {
-                if mat_rows(self.capacity == CONTEXT, layer.k, self.normalized, self.k, self.row, &mut self.cursor)? {
+                if mat_rows(self.capacity == CONTEXT, self.weights.coder, layer.k, self.normalized, self.k, self.row, &mut self.cursor)? {
                     if let Some(biases)=layer.biases { projection_bias(self.k,biases[1],self.row)?; }
                     self.phase = 3;
                 }
             }
             3 => {
-                if mat_rows(self.capacity == CONTEXT, layer.v, self.normalized, self.v, self.row, &mut self.cursor)? {
+                if mat_rows(self.capacity == CONTEXT, self.weights.coder, layer.v, self.normalized, self.v, self.row, &mut self.cursor)? {
                     if let Some(biases)=layer.biases { projection_bias(self.v,biases[2],self.row)?; }
                     self.phase = 4;
                 }
@@ -511,7 +511,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             6 => {
                 if mat_rows(
-                    self.capacity == CONTEXT,
+                    self.capacity == CONTEXT, self.weights.coder,
                     layer.attention,
                     self.attention,
                     self.normalized,
@@ -537,7 +537,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             8 => {
                 if mat_rows(
-                    self.capacity == CONTEXT,
+                    self.capacity == CONTEXT, self.weights.coder,
                     layer.gate,
                     self.normalized,
                     self.gate,
@@ -549,7 +549,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             9 => {
                 if mat_rows(
-                    self.capacity == CONTEXT,
+                    self.capacity == CONTEXT, self.weights.coder,
                     layer.up,
                     self.normalized,
                     self.up,
@@ -579,7 +579,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             11 => {
                 if mat_rows(
-                    self.capacity == CONTEXT,
+                    self.capacity == CONTEXT, self.weights.coder,
                     layer.down,
                     self.gate,
                     self.normalized,
@@ -615,7 +615,7 @@ impl<'a, 'b> Engine<'a, 'b> {
             }
             13 => {
                 if mat_rows(
-                    self.capacity == CONTEXT,
+                    self.capacity == CONTEXT, self.weights.coder,
                     self.weights.output,
                     self.normalized,
                     self.logits,
@@ -654,7 +654,7 @@ impl Engine<'_, '_> {
         if self.active || self.cancelled { return Err(Error::Unsupported); }
         let count = tokens.len().min(prefill::TOKENS).min(self.capacity.saturating_sub(self.position));
         if count < 2 { return Ok(0); }
-        self.batch.as_mut().ok_or(Error::Format)?.begin(self.weights, &tokens[..count], self.position, &self.rotary_frequencies)?;
+        self.batch.as_mut().ok_or(Error::Format)?.begin(&self.weights, &tokens[..count], self.position, &self.rotary_frequencies)?;
         self.active = true;
         Ok(count)
     }
@@ -670,6 +670,7 @@ impl Engine<'_, '_> {
 // ------------------=
 fn mat_rows(
     _shared_workers: bool,
+    _assist: bool,
     t: Tensor<'_>,
     input: &[f32],
     output: &mut [f32],
@@ -684,7 +685,7 @@ fn mat_rows(
     #[cfg(target_arch = "aarch64")]
     // SAFETY: the sole service-owned engine retains its weights until Drop drains APs.
     if _shared_workers {
-        if let Some(done) = unsafe { super::workers::rows(t.kind, t.data, input, output, cursor) } { return Ok(done); }
+        if let Some(done) = unsafe { super::workers::transformer_rows(t.kind, t.data, input, output, cursor, _assist, scratch) } { return Ok(done); }
     }
     #[cfg(target_arch = "aarch64")]
     if t.kind == 12 || t.kind == 14 {
@@ -876,6 +877,16 @@ fn attend_coder_batch(query:&[f32],kv:&[f32],output:&mut [f32],position:usize,st
         }
     }
     assert!(start<end && end-start<=6 && end*128<=query.len() && end*128<=output.len() && position<CONTEXT);
+    // For short prefixes, the six heads take less work than waking and joining helpers.
+    if position < 128 {
+        let mut scores = [0.0; 128];
+        for head in start..end {
+            let offset = head / (query.len() / kv_width) * 128;
+            attend_head(&query[head*128..(head+1)*128], &kv[offset..], &mut scores,
+                &mut output[head*128..(head+1)*128], position, kv_width);
+        }
+        return;
+    }
     let mut job=Heads{query,kv,output:output.as_mut_ptr(),next:AtomicUsize::new(start),end,position,kv_width};
     // Matrix phases have already joined before attention starts. The pool joins
     // every callback before returning; no pointer survives this stack frame.
