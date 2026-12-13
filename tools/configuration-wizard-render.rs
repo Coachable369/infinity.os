@@ -1,5 +1,7 @@
 //! Host framebuffer proof of the actual authored first-boot compositor and native Inter painters.
 use super::{DisplayDevice, Region};
+#[cfg(studio_native_preview)]
+#[path="../kernel/ui/installer_glass.rs"] mod installer_glass;
 #[path="login-waves-render-test.rs"] pub(super) mod login_wave_tests;
 #[path="login-voice-feedback-render-test.rs"] pub(super) mod login_voice_tests;
 use super::primitives::FontSize;
@@ -379,6 +381,14 @@ pub(super) fn render_draft(bytes:&[u8],kind:u8,screen:u8,width:usize,height:usiz
     let template=if kind==5 {InstallerTemplate::parse_desktop(bytes)}else if kind==4 {InstallerTemplate::parse_login(bytes)}else if kind==3 {InstallerTemplate::parse_boot(bytes)}else if kind==2 {InstallerTemplate::parse_settings(bytes)}else{InstallerTemplate::parse(bytes)}
         .map_err(|error|format!("Invalid native template: {error:?}"))?;
     if template.element_count(screen).is_none() {return Err("Unknown template screen".into());}
+    if kind==0 && screen==8 {
+        let mut rgba=[5,15,31,255].repeat(width*height);
+        installer_glass::render(width,height,installer_glass::FULL,
+            if state.simulated {usize::from(state.percent)} else {54},b"Simulated installation progress",
+            state.expanded.is_some(),phase.map_or(0,|ms|1+(ms/50%2400) as usize),
+            |x,y,[r,g,b]|rgba[4*(y*width+x)..4*(y*width+x)+3].copy_from_slice(&[r,g,b]));
+        return Ok(rgba);
+    }
     let motion_key=(u32::from(screen)<<8)|focus as u32;
     access_style::animate(motion_key,0,pressed,phase.is_none());
     access_style::animate(motion_key,phase.unwrap_or(1000),pressed,phase.is_none());
