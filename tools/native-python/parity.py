@@ -9,9 +9,12 @@ import argparse
 import contextlib
 import subprocess
 import tempfile
+import sys
 from bundled_packages import packages
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from iso_fat import fat_image
 
 # ------------------------=
 # FUNC: iso_live_kernel
@@ -21,12 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def iso_live_kernel(iso):
     with tempfile.TemporaryDirectory(prefix="python-iso-parity-", dir=ROOT / "build/tmp") as directory:
         directory = Path(directory)
-        efi = directory / "efi.img"
         kernel = directory / "live-kernel.elf"
-        subprocess.run(["xorriso", "-osirrox", "on", "-indev", str(iso.resolve()),
-                        "-extract", "/efi.img", str(efi)], check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        subprocess.run(["mcopy", "-i", str(efi), "::/EFI/INFINITY/KERNEL.ELF", str(kernel)],
+        subprocess.run(["mcopy", "-i", fat_image(iso), "::/EFI/INFINITY/KERNEL.ELF", str(kernel)],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         yield kernel
 
