@@ -23,7 +23,20 @@ if test "$vboxmanage" = "$repaired_root/manage"; then
     test -x "$viewer" || { echo "ERROR: VirtualBox viewer not found: $viewer" >&2; exit 1; }
 fi
 
-machine_info=$("$vboxmanage" showvminfo "$vm_name" --machinereadable)
+# ------------------------=
+# FUNC: read_machine_info
+# DESC: Wait for a prior GUI session to release its COM objects across a fast power cycle.
+# ------------------=
+read_machine_info() {
+    retries=0
+    until snapshot=$("$vboxmanage" showvminfo "$1" --machinereadable); do
+        retries=$((retries + 1))
+        test "$retries" -lt 6 || return 1
+        sleep 1
+    done
+    printf '%s\n' "$snapshot"
+}
+machine_info=$(read_machine_info "$vm_name")
 machine_state=$(printf '%s\n' "$machine_info" |
     sed -n 's/^VMState="\(.*\)"/\1/p')
 started=false
@@ -99,11 +112,11 @@ if test "$frontend" = headless && test -z "${INFINITY_VBOX_VIEWER:-}"; then
                 kill -0 "$gui_pid" 2>/dev/null || break
                 # A shared showvminfo session can race the GUI's initial
                 # exclusive lock. Enumerating running machines needs no lock.
-                if ! "$vboxmanage" list runningvms | awk -v uuid="{$vm_uuid}"                     '$NF==uuid {found=1} END {exit !found}'; then
+                if ! "$vboxmanage" list runningvms | awk -v uuid="{$vm_uuid}" '$NF==uuid {found=1} END {exit !found}'; then
                     sleep 1
                     continue
                 fi
-                info=$("$vboxmanage" showvminfo "$vm_uuid" --machinereadable)
+                info=$(read_machine_info "$vm_uuid") || break
                 if printf '%s\n' "$info" | grep -qx 'VMState="running"' &&
                    printf '%s\n' "$info" | grep -qx 'SessionName="GUI/Qt"'; then
                     printf "Started '%s' in the repaired GUI process.\n" "$vm_name"
