@@ -26,6 +26,7 @@ case "$command_name" in
                 power_state=$(sed -n '1p' "$TEST_STATE_PATH/power-state")
             fi
             if test "$vm_state" = new && test ! -f "$TEST_STATE_PATH/power-state"; then power_state=poweroff; fi
+            printf 'LogFldr="%s"\n' "$TEST_STATE_PATH"
             printf 'UUID="fixture-uuid"\n'
             printf 'VMState="%s"\n' "$power_state"
             printf 'CfgFile="%s/infinityos-4.vbox"\n' "$TEST_VM_DIRECTORY"

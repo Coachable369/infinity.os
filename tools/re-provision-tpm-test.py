@@ -153,7 +153,10 @@ def main():
         engine.with_name("VBoxDD.dylib").write_bytes(b"fixture")
         shutil.copy2(binary / "VBoxManage", repair / "manage")
         viewer = work / "viewer"
-        viewer.write_text("#!/bin/sh\nexit 0\n")
+        viewer.write_text("""#!/bin/sh
+printf 'Process ID: %s\\nGUI: UIFrameBufferPrivate::performResize:\\n' "$$" > "$TEST_STATE_PATH/VBoxUI.log"
+sleep 4
+""")
         viewer.chmod(0o700)
         for key in ("INFINITY_VBOXMANAGE", "INFINITY_VM_DISK_SIZE_MB"):
             environment.pop(key, None)

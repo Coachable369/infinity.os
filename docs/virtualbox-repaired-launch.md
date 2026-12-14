@@ -11,7 +11,10 @@ explicit executable override. An incomplete installed repair fails closed.
 Without an installed repair, stock VirtualBox resolution remains available.
 
 The repair uses its private registry and IPC socket. Its headless engine runs
-the VM; the stock application supplies only a separate viewer. The launcher,
+the VM. macOS launches the signed stock viewer with its own COM components and
+the engine's private IPC socket and registry. The launcher confirms that the
+viewer for the VM UUID attached its framebuffer before reporting success. A
+viewer startup failure powers off a guest started by that invocation. The launcher,
 input configurator, build-time input guard and reprovisioner use the same runtime.
 Camera-enabled reprovisioning also uses this launcher. Release packaging copies
 the resolver beside the launch helpers.
