@@ -34,6 +34,7 @@ static mut THINKING_ANIMATION: crate::ui::thinking::ThinkingAnimation =
 static mut THINKING_HEADER_DIRTY: bool = false;
 static mut LAST_BROWSER_REVISION:u64=0;
 static mut LAST_ASSISTANT_REVISION: u32 = 0;
+static mut LAST_EDITOR_DRAFT_REVISION: Option<u64> = None;
 static mut LAST_BROWSER_PAGE_KEY:Option<infinity_browser_core::damage::PageKey>=None;
 
 impl DisplayDevice {
@@ -6175,6 +6176,19 @@ pub fn system_ui_present(
                 super::retained_windows::invalidate_region(3,super::PresentRegion{left:r.x.max(0)as usize,top:r.y.max(0)as usize,right:r.right().max(0)as usize,bottom:r.bottom().max(0)as usize});
             }
             let content_changed = console.last_system_content != content || motion_settled || task_changed;
+            let draft_revision=editor_window.visible.then(|| crate::ui::app_assistant::draft_revision() as u64);
+            let editor_draft_changed=core::mem::replace(&mut *(&raw mut LAST_EDITOR_DRAFT_REVISION),draft_revision)
+                != draft_revision && draft_revision.is_some();
+            let editor_draft_rect=crate::ui::editor_chrome::Layout::new(
+                layout.desktop_app_window_geometry(editor_window.x,editor_window.y,
+                    editor_window.width,editor_window.height,editor_window.maximized).window,
+                layout.scale().max(1),crate::ui::app_assistant::expanded(2),crate::ui::editor_tools::current().field).body;
+            if editor_draft_changed {
+                let r=editor_draft_rect;
+                super::retained_windows::invalidate_region(2,super::PresentRegion {
+                    left:r.x.max(0)as usize,top:r.y.max(0)as usize,
+                    right:r.right().max(0)as usize,bottom:r.bottom().max(0)as usize});
+            }
             let assistant_revision = crate::ui::app_assistant::revision();
             let assistant_changed = crate::ui::redraw::assistant_requires_owner_damage(
                 screen,
@@ -6456,6 +6470,9 @@ pub fn system_ui_present(
                             right: rect.right().max(0) as usize, bottom: rect.bottom().max(0) as usize,
                         });
                         (rect, rect, false)
+                    } else if editor_draft_changed && !content_changed && !window_moved && !window_resized
+                        && !app_window_geometry_changed && !settings_geometry_changed {
+                        (editor_draft_rect,editor_draft_rect,false)
                     } else if browser_changed && !content_changed && !window_moved && !window_resized
                         && !app_window_geometry_changed && !settings_geometry_changed {
                         let rect=browser_damage_rect;
@@ -7186,7 +7203,7 @@ fn system_content_hash(
         .wrapping_mul(0x9e37_79b9) ^ (native.active as u32).rotate_left(23);
     hash ^= editor_saved as u32;
     hash ^= crate::ui::editor_tools::revision().wrapping_mul(0x01000193);
-    hash ^= crate::ui::app_assistant::revision().rotate_left(13);
+    hash ^= crate::ui::app_assistant::content_revision().rotate_left(13);
     for byte in editor_input.iter().chain(command_input.iter()) {
         hash ^= *byte as u32;
         hash = hash.wrapping_mul(0x0100_0193);

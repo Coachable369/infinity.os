@@ -1610,8 +1610,12 @@ fn generated_redraw_batching() {
     let mut response=prefix.to_vec();response.extend_from_slice(source);
     ai::write(2, panel);
     let revision = ai::revision();
+    let content_revision = ai::content_revision();
+    let draft_revision = ai::draft_revision();
     assert!(ai::stream_window_output(2, &response[..prefix.len()+15]).progressed);
     assert_ne!(ai::revision(), revision);
+    assert_eq!(ai::content_revision(), content_revision);
+    assert_ne!(ai::draft_revision(), draft_revision);
     let update=panel.stream_model_output(2,&response[..prefix.len()+15]);
     assert!(update.progressed && update.redraw);
     assert_eq!(panel.editor_draft(panel.document_revision),Some(&source[..panel.argument_len]));

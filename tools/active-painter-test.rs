@@ -467,6 +467,7 @@ fn spatial_stage_blurs_to_screen_edges() {
 #[cfg(not(studio_native_preview))]
 fn main() {
     if std::env::args().any(|arg|arg=="--interaction-performance") {configuration_wizard_render::interaction_performance();return;}
+    if std::env::args().any(|arg|arg=="--source-stream-damage") {source_stream_damage();generated_source_pixels();return;}
     if std::env::args().any(|arg|arg=="--desktop-repaint-contract") {desktop_overlay_test::contract();desktop_cache_test::contract();return;}
     if std::env::args().any(|arg|arg=="--boot-performance-only") {configuration_wizard_render::verify_boot_performance();return;}
     if std::env::args().any(|arg|arg=="--desktop-drag-only") {desktop_drag_render_test::verify();return;}
@@ -854,6 +855,13 @@ fn generated_source_pixels() {
     });
     assert!(differs(layout.body));
     assert!(!differs(rail));
+    let mut partial=before.clone();
+    let r=layout.body;
+    let mut display=DisplayDevice {buffer:partial.as_mut_ptr(),width,height,stride:width,format:0,
+        render_clip:Some(Region{left:r.x as usize,top:r.y as usize,right:r.right()as usize,bottom:r.bottom()as usize}),
+        fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
+    display.editor_window(window,b"",0,true,false,1);
+    assert_eq!(partial,after,"source-only viewport repaint must equal full editor pixels");
     panel.reply(&b"plan step\n".repeat(52));
     render(panel);
     panel=ai::read(2);
@@ -1738,4 +1746,35 @@ fn weather_outlook_and_chooser_render(){
         write!(f,"P6\n{width} {height}\n255\n").unwrap();
         for p in pixels{f.write_all(&[(p&255)as u8,(p>>8)as u8,(p>>16)as u8]).unwrap();}
     }
+}
+
+// ------------------------=
+// FUNC: source_stream_damage
+// DESC: Exercises real token delivery and retained pixels, proving a source-only update preserves unrelated window caches.
+// ------------------=
+fn source_stream_damage() {
+    use ui::app_assistant as ai;
+    ai::reset();retained_windows::invalidate();
+    let mut panel=ai::Panel::new();let request=b"Create a Python counter app";
+    panel.request[..request.len()].copy_from_slice(request);panel.request_len=request.len();
+    panel.generation=ai::GenerationStatus::Running;ai::write(2,panel);
+    ai::stream_window_output(2,b"REPLACE_COMPILE\n");
+    let mut pixels=vec![0u32;320*200];
+    let mut display=DisplayDevice {buffer:pixels.as_mut_ptr(),width:320,height:200,stride:320,format:0,
+        render_clip:None,fast_motion_frame:false,submissions:0,template_typography:[0;3],recording_surface:false};
+    let mut seen=None;let mut source=b"REPLACE_COMPILE\n".to_vec();
+    let mut editor_paints=0;let mut other_paints=0;
+    let content=ai::content_revision();
+    for n in 0..64 {
+        source.extend_from_slice(b"x = 1\n");
+        assert!(ai::stream_window_output(2,&source).progressed);
+        assert_eq!(content,ai::content_revision());
+        retained_windows::invalidate_revision(2,&mut seen,Some(ai::draft_revision() as u64));
+        display.retained_window(2,(20,20,100,80),|d|{editor_paints+=1;d.fill_rect(20,20,100,80,n,2,3);});
+        display.retained_window(1,(180,20,100,80),|d|{other_paints+=1;d.fill_rect(180,20,100,80,7,8,9);});
+        for y in 20..100 { for x in 20..120 {assert_eq!(pixels[y*320+x],0x030200|n as u32);} }
+        for y in 20..100 { for x in 180..280 {assert_eq!(pixels[y*320+x],0x090807);} }
+    }
+    assert_eq!(editor_paints,64);assert_eq!(other_paints,1);
+    println!("64 source updates: editor paints={editor_paints}, unrelated paints={other_paints}");
 }

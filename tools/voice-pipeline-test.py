@@ -44,7 +44,7 @@ def main():
     run("python3", "tools/voice-performance-test.py")
     run("clang", "-O3", "-ffp-contract=off", "-c", "kernel/runtime/ai/qwen/cpu_math.c",
         "-o", str(output / "qwen-worker-math.o"))
-    run("rustc", "--edition=2021", "--test", "kernel/runtime/ai/qwen/workers.rs",
+    run("rustc", "--edition=2021", "--test", "tools/qwen-workers-test.rs",
         "-C", "link-arg=" + str(output / "qwen-worker-math.o"),
         "-o", str(output / "qwen-workers-test"))
     run(str(output / "qwen-workers-test"))

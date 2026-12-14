@@ -436,3 +436,8 @@ clean = false
 command = ["sh", "tools/interaction-performance.sh"]
 clean = false
 domain = "studio"
+
+[profiles.source-stream-tests]
+command = ["sh", "tools/source-stream-test.sh"]
+clean = false
+domain = "studio"

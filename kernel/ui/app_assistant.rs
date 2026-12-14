@@ -1811,6 +1811,8 @@ pub fn take_editor_draft_damage() -> bool {
     EDITOR_DRAFT_DIRTY.swap(false, core::sync::atomic::Ordering::Relaxed)
 }
 
+static CONTENT_REVISION: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+static DRAFT_REVISION: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 static REVISION: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 // ------------------------=
 // FUNC: reset
@@ -1821,6 +1823,7 @@ pub fn reset() {
         *(&raw mut PANELS) = [Panel::new(); PANEL_SLOTS];
     }
     REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+    CONTENT_REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
 }
 // ------------------------=
 // FUNC: read
@@ -1843,12 +1846,19 @@ pub fn stream_window_output(id: usize, output: &[u8]) -> StreamUpdate {
         return StreamUpdate { progressed: false, redraw: false };
     };
     let previous_length = panel.argument_len;
+    let previous_response = fingerprint(&panel.response[..panel.response_len], 0, None);
+    let previous_generation = panel.generation;
     let update = panel.stream_model_output(id, output);
     if id == 2 && update.progressed && previous_length != panel.argument_len && !panel.preserves_existing_source() {
         EDITOR_DRAFT_DIRTY.store(true, core::sync::atomic::Ordering::Relaxed);
+        DRAFT_REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     }
     if update.redraw {
         REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        let draft_only = id == 2 && update.progressed && previous_length != panel.argument_len
+            && !panel.preserves_existing_source() && previous_generation == panel.generation
+            && previous_response == fingerprint(&panel.response[..panel.response_len], 0, None);
+        if !draft_only { CONTENT_REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed); }
     }
     update
 }
@@ -1910,6 +1920,7 @@ pub fn write(id: usize, panel: Panel) {
             if (*(&raw const PANELS))[id] != panel {
                 (*(&raw mut PANELS))[id] = panel;
                 REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+                CONTENT_REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
             }
         }
     }
@@ -1920,6 +1931,22 @@ pub fn write(id: usize, panel: Panel) {
 // ------------------=
 pub fn revision() -> u32 {
     REVISION.load(core::sync::atomic::Ordering::Relaxed)
+}
+
+// ------------------------=
+// FUNC: content_revision
+// DESC: Excludes source-only increments from the shared application-content fingerprint.
+// ------------------=
+pub fn content_revision() -> u32 {
+    CONTENT_REVISION.load(core::sync::atomic::Ordering::Relaxed)
+}
+
+// ------------------------=
+// FUNC: draft_revision
+// DESC: Identifies editor-only provisional source damage without invalidating other windows.
+// ------------------=
+pub fn draft_revision() -> u32 {
+    DRAFT_REVISION.load(core::sync::atomic::Ordering::Relaxed)
 }
 
 // ------------------------=
@@ -1939,6 +1966,7 @@ pub fn set_hovered(id: Option<usize>) -> bool {
     }
     if changed {
         REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        CONTENT_REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     }
     changed
 }
@@ -1964,6 +1992,7 @@ pub fn animation_tick() -> bool {
     }
     if changed {
         REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        CONTENT_REVISION.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     }
     changed
 }
