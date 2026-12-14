@@ -695,7 +695,9 @@ def update_iso(iso, target):
         env = {**os.environ, "RUSTC_BOOTSTRAP": "1", "CARGO_TARGET_DIR": str(cache)}
         run(["cargo", "build", "--offline", "--release", "-Z", "build-std=core", "--target", triple, "--features", "streamed-payload,native-browser"], env=env)
         live_kernel = work / "KERNEL.ELF"
-        run(["/opt/homebrew/opt/lld/bin/ld.lld", "-nostdlib", "-static", "--strip-debug", "--undefined=infinity_browser_private_infinity_browser_run", "-T", f"linker/{target}.ld", "-o", live_kernel, cache / triple / "release/libinfinity_kernel.a", ROOT / f"build/{target}/qwen-math.o", ROOT / f"build/voice-kokoro/{target}/private-native.o", ROOT / f"build/servo-platform-probe/browser-private-{target}.o"])
+        run(["/opt/homebrew/opt/lld/bin/ld.lld", "-nostdlib", "-static", "--strip-debug", "--undefined=infinity_browser_private_infinity_browser_run", "-T", f"linker/{target}.ld", "-o", live_kernel, cache / triple / "release/libinfinity_kernel.a", ROOT / f"build/{target}/qwen-math.o",
+             ROOT / f"build/{target}/bonsai-math.o", ROOT / f"build/voice-kokoro/{target}/private-native.o",
+             ROOT / f"build/native-image/{target}/private-native.o", ROOT / f"build/servo-platform-probe/browser-private-{target}.o"])
         run([sys.executable, "tools/design-kit-parity.py", "--arch", target, "--kernel", live_kernel, "--kernel", installed_kernel])
         with live_kernel.open("rb") as source:
             require_architecture(source.read(65536), target)
