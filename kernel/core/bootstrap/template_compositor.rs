@@ -29,7 +29,44 @@ pub(super) struct ConfigurationViewState<'a> {
     pub network: Option<super::onboarding_network_view::NetworkViewState<'a>>,
 }
 
+#[cfg(any(feature="installer",studio_native_preview))]
+pub(super) use super::installer_glass as glass;
+#[cfg(any(feature="installer",studio_native_preview))]
+pub(super) static INSTALL_PHASE:core::sync::atomic::AtomicUsize=core::sync::atomic::AtomicUsize::new(0);
+#[cfg(any(feature="installer",studio_native_preview))]
+pub(super) static INSTALL_DETAILS:core::sync::atomic::AtomicBool=core::sync::atomic::AtomicBool::new(false);
+
 impl DisplayDevice {
+    #[cfg(any(feature="installer",studio_native_preview))]
+    // ------------------------=
+    // FUNC: installer_effect_layer
+    // DESC: Draws the bound circuit or live progress component at its authored position in the layer stack.
+    // ------------------=
+    fn installer_effect_layer(&mut self,e:InstallerTemplateElement<'_>,progress:Option<(usize,&[u8])>)->bool {
+        let circuit=e.code_identifier==b"installerCircuitLight";
+        if !circuit && e.code_identifier!=b"sapphireReadout" {return false;}
+        let r=scale_template_rect(e.frame,self.width,self.height);
+        let (mut x,mut y,mut right,mut bottom)=(r.left,r.top,r.right().min(self.width),r.bottom().min(self.height));
+        if let Some(clip)=self.render_clip {x=x.max(clip.left);y=y.max(clip.top);right=right.min(clip.right);bottom=bottom.min(clip.bottom);}
+        if x>=right || y>=bottom {return true;}
+        let phase=INSTALL_PHASE.load(core::sync::atomic::Ordering::Relaxed);
+        let alpha=(u16::from(e.opacity)*255/100) as u8;
+        if circuit {
+            let (l,t,h,v)=glass::TRACE;
+            for py in y..bottom {for px in x..right {
+                let light=glass::circuit_light(l+(px-r.left)*(h-l)/r.width,t+(py-r.top)*(v-t)/r.height,phase);
+                if light!=0 {self.blend_color_unchecked(px,py,e.border[0],e.border[1],e.border[2],(u16::from(light)*u16::from(alpha)/255) as u8);}
+            }}
+        } else {
+            let (percent,label)=progress.unwrap_or((0,e.text));
+            glass::render_layer(glass::READOUT,(r.left,r.top,r.width,r.height),(x,y,right,bottom),percent,label,
+                INSTALL_DETAILS.load(core::sync::atomic::Ordering::Relaxed),phase,
+                |px,py,[r,g,b]|self.blend_color_unchecked(px,py,r,g,b,alpha));
+        }
+        self.mark_dirty_rect(x,y,right-x,bottom-y);
+        true
+    }
+
     // ------------------------=
     // FUNC: metric_ring
     // DESC: Draws a bounded annular metric against the UIKit track, with a fixed twelve-o'clock origin.
@@ -599,6 +636,8 @@ impl DisplayDevice {
                         continue;
                     }
                 }
+                #[cfg(any(feature="installer",studio_native_preview))]
+                if !configuration && !settings && self.installer_effect_layer(element,progress) {continue;}
                 if element.kind == 6 {
                     let (percent, label) = progress.unwrap_or((0, element.text));
                     self.template_progress_control(

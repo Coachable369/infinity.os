@@ -10708,7 +10708,7 @@ impl ConsoleRuntime {
                     None=>{},
                 }
             }
-            let popup = self.installer_step == InstallerStep::Confirm;
+            let popup = self.installer_step == InstallerStep::Confirm && !crate::ui::installer_layout::authored_confirmation();
             let confirmation_target = if popup {
                 crate::ui::installer_layout::installer_confirmation_target(
                     self.pointer_x,
@@ -15548,6 +15548,10 @@ pub fn ui_animation_tick(defer_decoration: bool) -> bool {
         let Some(runtime) = (*slot).as_mut() else {
             return false;
         };
+        #[cfg(all(feature="installer",target_os="none"))]
+        if runtime.mode==ConsoleMode::Installer && runtime.installer_screen()!=8 && !defer_decoration {
+            if let Some(now)=crate::ui::performance::monotonic_ns() {crate::bootstrap::installer_highlight_tick(now);}
+        }
         let interactive = matches!(runtime.mode, ConsoleMode::Desktop | ConsoleMode::Settings
             | ConsoleMode::AppLauncher | ConsoleMode::SystemMenu);
         if !crate::ui::platform::present_interactive_tick(interactive, defer_decoration) {

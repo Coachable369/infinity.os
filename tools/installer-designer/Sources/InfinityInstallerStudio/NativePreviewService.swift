@@ -54,6 +54,7 @@ struct NativePreviewSimulation: Equatable, Sendable {
     var enabled = true
     var confirmation = false
     var progress = 42
+    var installerPhase = 1000
     var bootPhase = 2400
     var loginPhase = 0
     var loginVoiceStage = NativePreviewLoginStage.idle
@@ -554,7 +555,7 @@ struct NativePreviewRunner: NativePreviewRunning {
                     "--screen", String(snapshot.screen), "--width", String(snapshot.width), "--height", String(snapshot.height),
                     "--output", output.path, "--background", background.path, "--atlas", atlas.path,
                     "--glyphs", glyphs.path, "--styles", styles.path, "--tokens", tokens.path,
-                    "--focus", String(snapshot.state.focus), "--phase-ms", String(snapshot.kind == "boot" ? snapshot.simulation.bootPhase : snapshot.kind == "login" ? snapshot.simulation.loginPhase : snapshot.state.milliseconds)]
+                    "--focus", String(snapshot.state.focus), "--phase-ms", String(snapshot.kind == "installer" ? snapshot.simulation.installerPhase : snapshot.kind == "boot" ? snapshot.simulation.bootPhase : snapshot.kind == "login" ? snapshot.simulation.loginPhase : snapshot.state.milliseconds)]
                 if snapshot.state.isPressed { arguments.append("--pressed") }
                 arguments += try snapshot.simulation.arguments()
                 if snapshot.kind == "login" { arguments += try snapshot.simulation.loginVoiceArguments() }

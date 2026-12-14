@@ -423,6 +423,14 @@ pub const fn installer_confirmation_button_frame(
 }
 
 // ------------------------=
+// FUNC: authored_confirmation
+// DESC: Uses the screen's editable destructive-action buttons when the warning is part of the authored scene.
+// ------------------=
+pub fn authored_confirmation()->bool {
+    bundled_installer_template().ok().and_then(|t|t.element_by_identifier(7,b"confirmEraseTitle")).is_some()
+}
+
+// ------------------------=
 // FUNC: installer_confirmation_target
 // DESC: Resolves a pointer coordinate to exactly one destructive-confirmation action.
 // ------------------=

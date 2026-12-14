@@ -83,7 +83,7 @@ fn text(
 // FUNC: circuit_light
 // DESC: Shade twin banks of etched traces with staggered inward-travelling crests.
 // ------------------=
-fn circuit_light(x: usize, y: usize, phase: usize) -> u8 {
+pub fn circuit_light(x: usize, y: usize, phase: usize) -> u8 {
     let distance = x.abs_diff(1188);
     if !(48..420).contains(&distance) || !(646..780).contains(&y) {
         return 0;
@@ -129,6 +129,18 @@ pub fn render(
         ox + (x1 * width).div_ceil(W),
         oy + (y1 * height).div_ceil(H),
     );
+    render_layer((0,0,W,H), (ox,oy,width,height), rect, percent,label,expanded,phase,&mut pixel);
+    rect
+}
+
+// ------------------------=
+// FUNC: render_layer
+// DESC: Samples a reference component into an independently editable destination, limited to its damage clip.
+// ------------------=
+pub fn render_layer(source: Bounds, frame: Bounds, rect: Bounds, percent:usize, label:&[u8],
+    expanded:bool, phase:usize, mut pixel:impl FnMut(usize,usize,Color)) {
+    let (ox,oy,width,height)=frame;
+    if width==0 || height==0 {return;}
     let p = percent.min(100);
     let digits = [
         b'0' + (p / 100) as u8,
@@ -189,9 +201,9 @@ pub fn render(
     // Reference artwork has a 320-pixel lit track and 260-pixel unlit track.
     let lit = end - 90;
     for py in rect.1..rect.3 {
-        let y = (py - oy) * H / height;
+        let y = source.1 + (py - oy) * (source.3-source.1) / height;
         for px in rect.0..rect.2 {
-            let x = (px - ox) * W / width;
+            let x = source.0 + (px - ox) * (source.2-source.0) / width;
             let mut c = artwork(x, y);
             if !(43..=55).contains(&p) && (58..690).contains(&x) && (380..420).contains(&y) {
                 c = artwork(x, 377);
@@ -286,5 +298,4 @@ pub fn render(
             pixel(px, py, c)
         }
     }
-    rect
 }

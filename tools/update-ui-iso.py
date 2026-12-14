@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
@@ -98,12 +99,12 @@ def load_tool(name):
 
 # ------------------------=
 # FUNC: checked_iso
-# DESC: Restricts publication to an existing regular ISO inside the project, resolving symlinks before use.
+# DESC: Restricts publication to an existing regular ISO selected by the user, resolving symlinks before use.
 # ------------------=
 def checked_iso(value, root=ROOT):
     path = Path(value).resolve(strict=True)
-    if not path.is_relative_to(root.resolve()) or not path.is_file() or path.suffix.lower() != ".iso":
-        raise ValueError("Select an existing .iso inside the InfinityOS repository")
+    if not path.is_file() or path.suffix.lower() != ".iso":
+        raise ValueError("Select an existing InfinityOS .iso file")
     if path.stat().st_size == 0:
         raise ValueError("The selected ISO is empty")
     return path
@@ -432,37 +433,61 @@ def atomic_publish(candidate, destination, expected_original, validator, metadat
         pending_manifest = candidate.parent / "ui-update-manifest.pending"
         pending_manifest.write_text(json.dumps(result, indent=2) + "\n")
         publications.append((pending_manifest, manifest))
-    rollback = []
-    for number, (_, target) in enumerate(publications):
-        if target.exists():
-            backup = candidate.parent / f"publication-{number}.rollback"
-            os.link(target, backup)
-        else:
-            backup = None
-        rollback.append((target, backup))
-    with candidate.open("rb") as source:
-        os.fsync(source.fileno())
-    if precommit is not None:
-        precommit()
-    cancellation_point()
-    if file_identity(destination) != original_identity or file_identity(candidate) != candidate_identity:
-        raise RuntimeError("ISO bytes changed during publication preparation; the selected ISO was not overwritten")
-    mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
-    try:
-        for pending, target in publications:
-            os.replace(pending, target)
-        # Final commit point: no filesystem work can fail after this rename.
-        os.replace(candidate, destination)
-        PUBLISHED_RESULT = metadata[1] if metadata else {"status": "passed", "iso": str(destination), "sha256": checksum}
-    except BaseException:
-        for target, backup in rollback:
-            if backup is None:
-                target.unlink(missing_ok=True)
+    with ExitStack() as stack:
+        # Stage on the receiving filesystem so every final rename remains atomic.
+        directories = {}
+        # ------------------------=
+        # FUNC: local_dir
+        # DESC: Allocates a private rollback directory next to each publication target.
+        # ------------------=
+        def local_dir(target):
+            parent = target.parent
+            if parent not in directories:
+                directories[parent] = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=parent)))
+            return directories[parent]
+        for index, (pending, target) in enumerate(publications):
+            if pending.stat().st_dev != target.parent.stat().st_dev:
+                local = local_dir(target) / f"metadata-{index}"
+                shutil.copy2(pending, local)
+                publications[index] = (local, target)
+        if candidate.stat().st_dev != destination.parent.stat().st_dev:
+            local = local_dir(destination) / "verified.iso"
+            shutil.copyfile(candidate, local)
+            if digest(local) != checksum or file_identity(candidate) != candidate_identity:
+                raise RuntimeError("ISO copy to the selected volume failed verification")
+            candidate = local
+            candidate_identity = file_identity(local)
+        rollback = []
+        for number, (_, target) in enumerate(publications):
+            if target.exists():
+                backup = local_dir(target) / f"publication-{number}.rollback"
+                shutil.copy2(target, backup)
             else:
-                os.replace(backup, target)
-        raise
-    finally:
-        signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+                backup = None
+            rollback.append((target, backup))
+        with candidate.open("rb") as source:
+            os.fsync(source.fileno())
+        if precommit is not None:
+            precommit()
+        cancellation_point()
+        if file_identity(destination) != original_identity or file_identity(candidate) != candidate_identity:
+            raise RuntimeError("ISO bytes changed during publication preparation; the selected ISO was not overwritten")
+        mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
+        try:
+            for pending, target in publications:
+                os.replace(pending, target)
+            # Final commit point: no filesystem work can fail after this rename.
+            os.replace(candidate, destination)
+            PUBLISHED_RESULT = metadata[1] if metadata else {"status": "passed", "iso": str(destination), "sha256": checksum}
+        except BaseException:
+            for target, backup in rollback:
+                if backup is None:
+                    target.unlink(missing_ok=True)
+                else:
+                    os.replace(backup, target)
+            raise
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, mask)
     return checksum
 
 

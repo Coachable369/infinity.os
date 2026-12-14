@@ -188,7 +188,7 @@ impl super::DisplayDevice {
         redraw_foundation: bool,
     ) {
         if cfg!(feature="installer") && screen == 8 { return; }
-        if screen != 7
+        if (screen != 7 || crate::ui::installer_layout::authored_confirmation())
             && self.installer_template_navigation(
                 screen,
                 focus,
@@ -349,16 +349,6 @@ impl super::DisplayDevice {
         }
     }
 
-    #[cfg(feature="installer")]
-    // ------------------------=
-    // FUNC: installer_glass_region
-    // DESC: Submits one bounded rectangle from the shared production compositor.
-    // ------------------=
-    fn installer_glass_region(&mut self, bounds:crate::ui::installer_glass::Bounds, percent:usize, label:&[u8], details:bool, phase:usize){
-        let (x,y,right,bottom)=crate::ui::installer_glass::render(self.width,self.height,bounds,percent,label,details,phase,
-            |x,y,[r,g,b]| self.write_rgb_unchecked(x,y,r,g,b));
-        self.mark_dirty_rect(x,y,right-x,bottom-y);
-    }
     // ------------------------=
     // FUNC: installer_progress_frame
     // DESC: Draws one verified installation-progress frame over the activation artwork.
@@ -366,8 +356,9 @@ impl super::DisplayDevice {
     pub(super) fn installer_progress_frame(&mut self, percent: usize, label: &[u8], phase: usize) {
         #[cfg(feature="installer")]
         {
-            self.fill_rect(0,0,self.width,self.height,5,15,31);
-            self.installer_glass_region(crate::ui::installer_glass::FULL,percent,label,false,phase);
+            super::template_compositor::INSTALL_DETAILS.store(false,core::sync::atomic::Ordering::Relaxed);
+            super::template_compositor::INSTALL_PHASE.store(phase,core::sync::atomic::Ordering::Relaxed);
+            self.installer_template_progress_screen(percent,label);
             return;
         }
         #[allow(unreachable_code)]
@@ -2548,16 +2539,51 @@ impl super::DisplayDevice {
 }
 
 #[cfg(feature="installer")]
+impl super::ConsoleSurface {
+    // ------------------------=
+    // FUNC: repaint_install_layer
+    // DESC: Reconstructs only an animated binding's rectangle in the saved layer order.
+    // ------------------=
+    fn repaint_install_layer(&mut self,page:u8,key:&[u8],crest_only:bool) {
+        let Ok(template)=crate::ui::installer_layout::bundled_installer_template() else{return};
+        let Some(e)=template.element_by_identifier(page,key).filter(|e|!e.hidden && e.opacity!=0) else{return};
+        let r=crate::ui::installer_layout::scale_template_rect(e.frame,self.display.width,self.display.height);
+        let old=self.display.render_clip;
+        if crest_only {
+            let (x,y,right,bottom)=crate::ui::installer_glass::TIP;
+            let (left,top,end,base)=crate::ui::installer_glass::READOUT;
+            self.display.intersect_render_clip(r.left+r.width*(x-left)/(end-left),r.top+r.height*(y-top)/(base-top),
+                (r.width*(right-x)).div_ceil(end-left)+1,(r.height*(bottom-y)).div_ceil(base-top)+1);
+        } else {self.display.intersect_render_clip(r.left,r.top,r.width,r.height);}
+        self.display.template_scene_data_with_date_time(crate::ui::installer_layout::INSTALLER_TEMPLATE_BYTES,page,
+            Some((self.last_installer_focus,true,Some((self.cursor_x,self.cursor_y,self.pointer_pressed)))),true,false,Some(&self.installer_live_text[..self.installer_live_text_len]),
+            Some((self.installer_progress,&self.installer_label[..self.installer_label_len])),false,false,
+            (page==5).then_some((self.last_installer_date_time,self.last_installer_date_time_part)));
+        if page==7 && !crate::ui::installer_layout::authored_confirmation() {self.display.installer_confirmation_popup(self.last_installer_focus,self.cursor_x,self.cursor_y,self.pointer_pressed);}
+        self.display.render_clip=old;
+    }
+}
+
+#[cfg(feature="installer")]
 // ------------------------=
 // FUNC: installer_disclosure
 // DESC: Toggles the read-only installation details from a pointer press or keyboard action.
 // ------------------=
 pub fn installer_disclosure(pointer:Option<(i32,i32)>){
     unsafe {if let Some(c)=(&mut *(&raw mut CONSOLE)).as_mut(){
-        if pointer.is_some_and(|(x,y)| !crate::ui::installer_glass::disclosure_hit(c.display.width,c.display.height,x,y)){return}
+        let Ok(t)=crate::ui::installer_layout::bundled_installer_template() else{return};
+        let Some(e)=t.element_by_identifier(8,b"sapphireReadout").filter(|e|!e.hidden && e.opacity!=0) else{return};
+        let r=crate::ui::installer_layout::scale_template_rect(e.frame,c.display.width,c.display.height);
+        if let Some((x,y))=pointer {
+            if x<r.left as i32 || y<r.top as i32 || r.width==0 || r.height==0 {return;}
+            let (l,t,h,b)=crate::ui::installer_glass::READOUT;
+            if !(54..265).contains(&(l+(x as usize-r.left)*(h-l)/r.width)) ||
+                !(619..680).contains(&(t+(y as usize-r.top)*(b-t)/r.height)) {return;}
+        }
         c.restore_cursor();
         c.installer_details=!c.installer_details;
-        c.display.installer_glass_region(crate::ui::installer_glass::READOUT,c.installer_progress,&c.installer_label[..c.installer_label_len],c.installer_details,c.installer_animation_phase);
+        super::template_compositor::INSTALL_DETAILS.store(c.installer_details,core::sync::atomic::Ordering::Relaxed);
+        c.repaint_install_layer(8,b"sapphireReadout",false);
         c.save_and_draw_cursor(c.cursor_x,c.cursor_y);
         c.display.present_damage();
     }}
@@ -2573,9 +2599,9 @@ pub fn installer_highlight_tick(now:u64){
         if phase==c.installer_animation_phase{return}
         c.restore_cursor();
         c.installer_animation_phase=phase;
-        for rect in [crate::ui::installer_glass::TRACE,crate::ui::installer_glass::TIP]{
-            c.display.installer_glass_region(rect,c.installer_progress,&c.installer_label[..c.installer_label_len],c.installer_details,phase);
-        }
+        super::template_compositor::INSTALL_PHASE.store(phase,core::sync::atomic::Ordering::Relaxed);
+        c.repaint_install_layer(c.last_installer_screen,b"installerCircuitLight",false);
+        if c.last_installer_screen==8 {c.repaint_install_layer(8,b"sapphireReadout",true);}
         c.save_and_draw_cursor(c.cursor_x,c.cursor_y);
         c.display.present_damage();
     }}
@@ -2600,7 +2626,7 @@ pub fn installer_progress_update(percent: u8, label: &[u8]) {
             console.installer_label[..n].copy_from_slice(&label[..n]);
             console.installer_label_len=n;
             #[cfg(feature="installer")]
-            console.display.installer_glass_region(crate::ui::installer_glass::READOUT,target,label,console.installer_details,console.installer_animation_phase);
+            {console.installer_progress=target;console.repaint_install_layer(8,b"sapphireReadout",false);}
             #[cfg(not(feature="installer"))]
             console.display.installer_progress_frame(target,label,console.installer_animation_phase);
             console.installer_progress = target;

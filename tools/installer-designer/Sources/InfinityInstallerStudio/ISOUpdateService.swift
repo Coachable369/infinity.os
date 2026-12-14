@@ -19,14 +19,14 @@ struct ISOUpdateRequest: Equatable, Sendable {
 
     // ------------------------=
     // FUNC: make
-    // DESC: Constructs an injection-safe build-kit invocation constrained to a selected existing repository-local ISO.
+    // DESC: Constructs an injection-safe build-kit invocation constrained to a selected existing InfinityOS ISO.
     // ------------------=
     static func make(projectRoot: URL, target: ISOArchitecture, isoURL: URL) throws -> Self {
         let root = projectRoot.resolvingSymlinksInPath().standardizedFileURL
         let iso = isoURL.resolvingSymlinksInPath().standardizedFileURL
-        guard iso.path.hasPrefix(root.path + "/"), iso.pathExtension.lowercased() == "iso",
+        guard iso.pathExtension.lowercased() == "iso",
               try iso.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
-            throw ISOUpdateIssue.invalid("Select an existing ISO inside this InfinityOS project")
+            throw ISOUpdateIssue.invalid("Select an existing InfinityOS installer ISO")
         }
         let cancellation = root.appending(path: "build/tmp/studio-iso-cancel-\(UUID().uuidString)").resolvingSymlinksInPath()
         guard cancellation.path.hasPrefix(root.path + "/") else {
@@ -168,7 +168,7 @@ final class ISOUpdateService: ObservableObject {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.directoryURL = projectRoot?.appending(path: "builds")
-        panel.message = "Select the repository-local installer ISO to update after saving your UI changes."
+        panel.message = "Select the InfinityOS installer ISO to update after saving your UI changes."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         selectedISO = url
     }

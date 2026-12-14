@@ -759,6 +759,8 @@ fn activate_console(display: DisplayDevice) {
             installer_details: false,
             installer_progress: 0,
             installer_animation_phase: 0,
+            installer_live_text:[0;768],
+            installer_live_text_len:0,
             last_system_screen: 0,
             last_system_step: usize::MAX,
             last_system_focus: usize::MAX,
@@ -1164,6 +1166,7 @@ pub fn console_present(
                 if content_redraw && !(cfg!(feature="installer") && installer_screen==8) {
                     #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
                     console.display.restore_installer_panel(installer_screen);
+                    (console.installer_live_text,console.installer_live_text_len)=crate::ui::installer_template::installer_live_details(lines,lengths,line_count,prompt,command);
                     console.display.installer_panel(
                         lines,
                         lengths,
@@ -1189,7 +1192,7 @@ pub fn console_present(
                         .display
                         .installer_progress_frame(0, b"PREPARING INSTALLATION", 0);
                 }
-                if installer_screen == 7 && (content_redraw || focus_changed || pressed_changed) {
+                if installer_screen == 7 && !crate::ui::installer_layout::authored_confirmation() && (content_redraw || focus_changed || pressed_changed) {
                     console.display.installer_confirmation_popup(
                         installer_focus,
                         cursor_x,

@@ -381,13 +381,9 @@ pub(super) fn render_draft(bytes:&[u8],kind:u8,screen:u8,width:usize,height:usiz
     let template=if kind==5 {InstallerTemplate::parse_desktop(bytes)}else if kind==4 {InstallerTemplate::parse_login(bytes)}else if kind==3 {InstallerTemplate::parse_boot(bytes)}else if kind==2 {InstallerTemplate::parse_settings(bytes)}else{InstallerTemplate::parse(bytes)}
         .map_err(|error|format!("Invalid native template: {error:?}"))?;
     if template.element_count(screen).is_none() {return Err("Unknown template screen".into());}
-    if kind==0 && screen==8 {
-        let mut rgba=[5,15,31,255].repeat(width*height);
-        installer_glass::render(width,height,installer_glass::FULL,
-            if state.simulated {usize::from(state.percent)} else {54},b"Simulated installation progress",
-            state.expanded.is_some(),phase.map_or(0,|ms|1+(ms/50%2400) as usize),
-            |x,y,[r,g,b]|rgba[4*(y*width+x)..4*(y*width+x)+3].copy_from_slice(&[r,g,b]));
-        return Ok(rgba);
+    if kind==0 {
+        template_compositor::INSTALL_PHASE.store(phase.map_or(0,|ms|1+(ms/50%2400) as usize),std::sync::atomic::Ordering::Relaxed);
+        template_compositor::INSTALL_DETAILS.store(state.expanded.is_some(),std::sync::atomic::Ordering::Relaxed);
     }
     let motion_key=(u32::from(screen)<<8)|focus as u32;
     access_style::animate(motion_key,0,pressed,phase.is_none());
@@ -535,7 +531,7 @@ pub(super) fn render_draft(bytes:&[u8],kind:u8,screen:u8,width:usize,height:usiz
         if state.simulated {Some((usize::from(state.percent),b"Simulated installation progress"))}else{None},kind==1,kind==2,date_time) {
         return Err("Native template composition rejected the scene".into());
     }
-    if kind==0 && screen==7 && state.simulated && state.confirmation {
+    if kind==0 && screen==7 && template.element_by_identifier(7,b"confirmEraseTitle").is_none() && state.simulated && state.confirmation {
         target.installer_confirmation_popup(focus,if pressed {700}else{-1},if pressed {568}else{-1},pressed);
     }
     if kind==1 {

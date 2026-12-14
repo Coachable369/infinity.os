@@ -16,6 +16,8 @@ mod accounts_view;
 mod task_management_view;
 mod settings_dashboard_view;
 mod access_style;
+#[cfg(feature="installer")]
+use crate::ui::installer_glass;
 mod configuration_circuits;
 #[cfg(target_os="none")]
 pub use configuration_circuits::animate as configuration_animation_tick;
@@ -472,6 +474,8 @@ struct ConsoleSurface {
     installer_details: bool,
     installer_progress: usize,
     installer_animation_phase: usize,
+    installer_live_text:[u8;768],
+    installer_live_text_len:usize,
     last_system_screen: u8,
     last_system_step: usize,
     last_system_focus: usize,

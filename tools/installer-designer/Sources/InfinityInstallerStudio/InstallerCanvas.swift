@@ -253,6 +253,7 @@ struct InstallerCanvas: View {
                 Stepper("Reveal time: \(store.nativePreviewSimulation.bootPhase) ms", value: $store.nativePreviewSimulation.bootPhase, in: 0...2400, step: 100)
             }
         } else if store.selectedCollection == .installation {
+            Stepper("Circuit animation: \(store.nativePreviewSimulation.installerPhase) ms", value: $store.nativePreviewSimulation.installerPhase, in: 0...3200, step: 100)
             switch store.selectedScreenID {
             case 5:
                 HStack(spacing: 8) {

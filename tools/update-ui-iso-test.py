@@ -243,15 +243,14 @@ class UpdateISOTests(unittest.TestCase):
             updater.require_architecture(header, "x86_64")
 
     # ------------------------=
-    # FUNC: test_iso_paths_are_contained
-    # DESC: Rejects repository escapes and invalid media while accepting paths with spaces.
+    # FUNC: test_selected_media_paths
+    # DESC: Accepts selected media outside the project and rejects empty media.
     # ------------------=
-    def test_iso_paths_are_contained(self):
+    def test_selected_media_paths(self):
         good = self.work / "selected image.iso"
         good.write_bytes(b"media")
         self.assertEqual(updater.checked_iso(good, self.work), good)
-        with self.assertRaises(ValueError):
-            updater.checked_iso(good, self.work / "child")
+        self.assertEqual(updater.checked_iso(good, self.work / "child"), good)
         empty = self.work / "empty.iso"
         empty.touch()
         with self.assertRaises(ValueError):

@@ -43,73 +43,20 @@
           },
           "hidden" : false,
           "id" : "49554954-0001-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Installer Background (includes logo)",
-          "opacity" : 0,
+          "name" : "Midnight reflection",
+          "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 0
-        },
-        {
-          "actionCaptionMode" : 0,
-          "border" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 191,
-            "red" : 32
-          },
-          "captionColor" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 255,
-            "red" : 255
-          },
-          "codeIdentifier" : "infinityOSMasthead",
-          "cornerRadius" : 10,
-          "crop" : {
-            "bottom" : 0,
-            "left" : 0,
-            "right" : 0,
-            "top" : 0
-          },
-          "fill" : {
-            "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
-          },
-          "fontFamily" : 0,
-          "fontSize" : 19,
-          "frame" : {
-            "height" : 280,
-            "width" : 380,
-            "x" : 580,
-            "y" : 460
-          },
-          "hidden" : false,
-          "id" : "49554954-0001-0001-8000-000000000001",
-          "imageAsset" : "installer-assets/ChatGPT-Image-Oct-19--2026--12_54_43-AM.png",
-          "imageFit" : 0,
-          "inputVariable" : "",
-          "kind" : 2,
-          "locked" : false,
-          "name" : "InfinityOS Masthead",
-          "opacity" : 100,
-          "role" : 1,
-          "surfaceCorners" : 0,
-          "surfaceMaterial" : 0,
-          "text" : "",
-          "textGlow" : 0,
-          "textSharpness" : 0,
-          "zIndex" : 2
+          "zIndex" : -32768
         },
         {
           "actionCaptionMode" : 0,
@@ -126,7 +73,7 @@
             "red" : 255
           },
           "codeIdentifier" : "installerConsole",
-          "cornerRadius" : 16,
+          "cornerRadius" : 20,
           "crop" : {
             "bottom" : 0,
             "left" : 0,
@@ -147,7 +94,7 @@
             "x" : 40,
             "y" : 330
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0001-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -157,8 +104,8 @@
           "name" : "Installer Console",
           "opacity" : 100,
           "role" : 2,
-          "surfaceCorners" : 0,
-          "surfaceMaterial" : 0,
+          "surfaceCorners" : 2,
+          "surfaceMaterial" : 1,
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
@@ -193,12 +140,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 60,
-            "y" : 350
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-0001-0003-8000-000000000001",
@@ -212,9 +159,9 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "WELCOME TO INFINITYOS",
+          "text" : "Welcome to InfinityOS",
           "textGlow" : 0,
-          "textSharpness" : 0,
+          "textSharpness" : 41,
           "zIndex" : 4
         },
         {
@@ -253,7 +200,7 @@
             "x" : 80,
             "y" : 420
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0001-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -301,10 +248,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0001-0006-8000-000000000001",
@@ -354,10 +301,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0001-0007-8000-000000000001",
@@ -407,10 +354,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-0001-0008-8000-000000000001",
@@ -461,9 +408,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 170,
-            "width" : 510,
-            "x" : 60,
-            "y" : 510
+            "width" : 362,
+            "x" : 31,
+            "y" : 460
           },
           "hidden" : false,
           "id" : "DAE4E260-2D01-4CF5-A32E-297B8A1985A2",
@@ -496,7 +443,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "infinityOSNeonChromeLogo",
+          "codeIdentifier" : "wovenInstallerEmblem",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -513,19 +460,19 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 203,
-            "width" : 480,
-            "x" : 260,
-            "y" : 180
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
           },
           "hidden" : false,
-          "id" : "82A8570A-00B7-4887-BBA0-CBED87C48FBD",
-          "imageAsset" : "installer-assets/Infinity-OS-Neon-Chrome-Logo.png",
-          "imageFit" : 0,
+          "id" : "D8BCA1B0-29C2-57DA-8622-7ACE42CCDDFC",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Infinity-OS-Neon-Chrome-Logo",
+          "name" : "Woven cobalt emblem",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -533,7 +480,113 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 13
+          "zIndex" : 14
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerCircuitLight",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
+          },
+          "hidden" : false,
+          "id" : "BC585A53-0167-5FDE-A3EF-E8C6B0F4B0B3",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "219A0DEF-695D-5ECA-91D2-DEC9BC7F0EB5",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "InfinityOS signature",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 12
         }
       ],
       "id" : 1,
@@ -577,14 +630,14 @@
             "x" : 0,
             "y" : 0
           },
-          "hidden" : true,
+          "hidden" : false,
           "id" : "49554954-0002-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
-          "locked" : true,
-          "name" : "Installer Background (includes logo)",
+          "locked" : false,
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -662,7 +715,7 @@
             "red" : 255
           },
           "codeIdentifier" : "installerConsole",
-          "cornerRadius" : 16,
+          "cornerRadius" : 20,
           "crop" : {
             "bottom" : 0,
             "left" : 0,
@@ -683,7 +736,7 @@
             "x" : 40,
             "y" : 330
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0002-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -693,7 +746,7 @@
           "name" : "Installer Console",
           "opacity" : 100,
           "role" : 2,
-          "surfaceCorners" : 0,
+          "surfaceCorners" : 2,
           "surfaceMaterial" : 0,
           "text" : "",
           "textGlow" : 0,
@@ -729,12 +782,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 70,
-            "y" : 350
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-0002-0003-8000-000000000001",
@@ -748,7 +801,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "INFINITY POOL",
+          "text" : "Infinity Pool",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -789,7 +842,7 @@
             "x" : 76,
             "y" : 420
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0002-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -838,9 +891,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 160,
-            "width" : 540,
-            "x" : 90,
-            "y" : 450
+            "width" : 366,
+            "x" : 52,
+            "y" : 400
           },
           "hidden" : false,
           "id" : "49554954-0002-0005-8000-000000000001",
@@ -890,10 +943,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0002-0006-8000-000000000001",
@@ -943,10 +996,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0002-0007-8000-000000000001",
@@ -996,10 +1049,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-0002-0008-8000-000000000001",
@@ -1050,9 +1103,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 150,
-            "width" : 530,
-            "x" : 90,
-            "y" : 620
+            "width" : 366,
+            "x" : 52,
+            "y" : 570
           },
           "hidden" : false,
           "id" : "151E6EC1-7CA2-424E-9500-409BF18339E0",
@@ -1085,7 +1138,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "infinityOSNeonChromeLogo",
+          "codeIdentifier" : "wovenInstallerEmblem",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -1102,19 +1155,19 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 203,
-            "width" : 480,
-            "x" : 260,
-            "y" : 180
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
           },
           "hidden" : false,
-          "id" : "DC0C439E-B904-4DC2-A1BC-DE51EE4C4CE3",
-          "imageAsset" : "installer-assets/Infinity-OS-Neon-Chrome-Logo.png",
-          "imageFit" : 0,
+          "id" : "40A31D35-897C-544F-BAF9-A94E27370343",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Infinity-OS-Neon-Chrome-Logo",
+          "name" : "Woven cobalt emblem",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -1122,7 +1175,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 13
+          "zIndex" : 14
         },
         {
           "actionCaptionMode" : 0,
@@ -1138,7 +1191,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "cobaltGlassNodeNetwork",
+          "codeIdentifier" : "installerCircuitLight",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -1155,19 +1208,72 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 560,
-            "width" : 370,
-            "x" : 600,
-            "y" : 300
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
           },
           "hidden" : false,
-          "id" : "9D215EDA-745A-4D4D-AC21-FE9A491B75D1",
-          "imageAsset" : "installer-assets/Cobalt-Glass-Node-Network.png",
+          "id" : "B1EFDABA-36D8-598B-A879-8F3823C140DB",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "EEBD76EC-78FF-5C56-BCCB-3492BFE90EBC",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
           "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Cobalt-Glass-Node-Network",
+          "name" : "InfinityOS signature",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -1175,7 +1281,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 14
+          "zIndex" : 12
         }
       ],
       "id" : 2,
@@ -1219,14 +1325,14 @@
             "x" : 0,
             "y" : 0
           },
-          "hidden" : true,
+          "hidden" : false,
           "id" : "49554954-0003-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
-          "locked" : true,
-          "name" : "Installer Background (includes logo)",
+          "locked" : false,
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -1304,7 +1410,7 @@
             "red" : 255
           },
           "codeIdentifier" : "installerConsole",
-          "cornerRadius" : 27,
+          "cornerRadius" : 20,
           "crop" : {
             "bottom" : 0,
             "left" : 0,
@@ -1325,7 +1431,7 @@
             "x" : 40,
             "y" : 330
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0003-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -1371,12 +1477,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 50,
-            "y" : 350
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-0003-0003-8000-000000000001",
@@ -1390,7 +1496,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "DISK DISCOVERY",
+          "text" : "Disk discovery",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -1431,7 +1537,7 @@
             "x" : 90,
             "y" : 420
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0003-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -1480,9 +1586,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 120,
-            "width" : 540,
-            "x" : 110,
-            "y" : 450
+            "width" : 352,
+            "x" : 66,
+            "y" : 400
           },
           "hidden" : false,
           "id" : "49554954-0003-0005-8000-000000000001",
@@ -1532,10 +1638,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0003-0006-8000-000000000001",
@@ -1585,10 +1691,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0003-0007-8000-000000000001",
@@ -1638,10 +1744,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-0003-0008-8000-000000000001",
@@ -1692,9 +1798,9 @@
           "fontSize" : 23,
           "frame" : {
             "height" : 220,
-            "width" : 500,
-            "x" : 120,
-            "y" : 540
+            "width" : 345,
+            "x" : 73,
+            "y" : 490
           },
           "hidden" : false,
           "id" : "49554954-0003-0064-8000-000000000001",
@@ -1727,7 +1833,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "infinityOSNeonChromeLogo",
+          "codeIdentifier" : "wovenInstallerEmblem",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -1744,19 +1850,19 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 203,
-            "width" : 480,
-            "x" : 260,
-            "y" : 180
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
           },
           "hidden" : false,
-          "id" : "7789A91E-2BDF-460F-8E66-98F39EFC9FC1",
-          "imageAsset" : "installer-assets/Infinity-OS-Neon-Chrome-Logo.png",
-          "imageFit" : 0,
+          "id" : "28F53EC2-4DEC-5045-AAB3-E2CFA47561E5",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Infinity-OS-Neon-Chrome-Logo",
+          "name" : "Woven cobalt emblem",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -1764,7 +1870,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 13
+          "zIndex" : 14
         },
         {
           "actionCaptionMode" : 0,
@@ -1780,7 +1886,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "futuristicGlassNVMeStorageDrive",
+          "codeIdentifier" : "installerCircuitLight",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -1797,19 +1903,72 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 510,
-            "width" : 350,
-            "x" : 600,
-            "y" : 330
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
           },
           "hidden" : false,
-          "id" : "C3FF9389-C59A-4195-91EB-63DFC99FC757",
-          "imageAsset" : "installer-assets/Futuristic-glass-NVMe-storage-drive.png",
+          "id" : "08698B9F-D2B7-5621-9606-713270313857",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "861880E3-CBA8-5D6C-A889-476DC1E83448",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
           "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Futuristic-glass-NVMe-storage-drive",
+          "name" : "InfinityOS signature",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -1817,7 +1976,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 14
+          "zIndex" : 12
         }
       ],
       "id" : 3,
@@ -1861,14 +2020,14 @@
             "x" : 0,
             "y" : 0
           },
-          "hidden" : true,
+          "hidden" : false,
           "id" : "49554954-0004-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
-          "locked" : true,
-          "name" : "Installer Background (includes logo)",
+          "locked" : false,
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -1967,7 +2126,7 @@
             "x" : 40,
             "y" : 330
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0004-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -2013,12 +2172,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 50,
-            "y" : 350
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-0004-0003-8000-000000000001",
@@ -2032,7 +2191,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "INFINITY FABRIC RESOURCES",
+          "text" : "Infinity Fabric resources",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -2073,7 +2232,7 @@
             "x" : 76,
             "y" : 420
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0004-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -2122,9 +2281,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 120,
-            "width" : 540,
-            "x" : 90,
-            "y" : 440
+            "width" : 366,
+            "x" : 52,
+            "y" : 390
           },
           "hidden" : false,
           "id" : "49554954-0004-0005-8000-000000000001",
@@ -2174,10 +2333,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0004-0006-8000-000000000001",
@@ -2227,10 +2386,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0004-0007-8000-000000000001",
@@ -2280,10 +2439,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-0004-0008-8000-000000000001",
@@ -2334,9 +2493,9 @@
           "fontSize" : 16,
           "frame" : {
             "height" : 220,
-            "width" : 500,
-            "x" : 100,
-            "y" : 560
+            "width" : 355,
+            "x" : 59,
+            "y" : 510
           },
           "hidden" : false,
           "id" : "49554954-0004-0064-8000-000000000001",
@@ -2360,59 +2519,6 @@
           "border" : {
             "alpha" : 255,
             "blue" : 255,
-            "green" : 191,
-            "red" : 32
-          },
-          "captionColor" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 255,
-            "red" : 255
-          },
-          "codeIdentifier" : "infinityosDisksFoundIcon.256",
-          "cornerRadius" : 10,
-          "crop" : {
-            "bottom" : 0,
-            "left" : 0,
-            "right" : 0,
-            "top" : 0
-          },
-          "fill" : {
-            "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
-          },
-          "fontFamily" : 0,
-          "fontSize" : 19,
-          "frame" : {
-            "height" : 420,
-            "width" : 414,
-            "x" : 530,
-            "y" : 400
-          },
-          "hidden" : false,
-          "id" : "0D3CA84F-F787-4380-A9BB-56950BF6C325",
-          "imageAsset" : "installer-assets/infinityos-disks-found-icon-256.png",
-          "imageFit" : 0,
-          "inputVariable" : "",
-          "kind" : 2,
-          "locked" : false,
-          "name" : "infinityos-disks-found-icon-256",
-          "opacity" : 100,
-          "role" : 6,
-          "surfaceCorners" : 0,
-          "surfaceMaterial" : 0,
-          "text" : "",
-          "textGlow" : 0,
-          "textSharpness" : 0,
-          "zIndex" : 11
-        },
-        {
-          "actionCaptionMode" : 0,
-          "border" : {
-            "alpha" : 255,
-            "blue" : 255,
             "green" : 199,
             "red" : 134
           },
@@ -2422,7 +2528,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "infinityOSNeonChromeLogo",
+          "codeIdentifier" : "wovenInstallerEmblem",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -2439,19 +2545,19 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 203,
-            "width" : 480,
-            "x" : 260,
-            "y" : 180
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
           },
           "hidden" : false,
-          "id" : "5C1CA306-2FF7-4CA2-B5DD-F6B9A3417D48",
-          "imageAsset" : "installer-assets/Infinity-OS-Neon-Chrome-Logo.png",
-          "imageFit" : 0,
+          "id" : "38A7F2CD-8485-5CD5-B5C1-86FD3D83B403",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Infinity-OS-Neon-Chrome-Logo",
+          "name" : "Woven cobalt emblem",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -2459,7 +2565,113 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 13
+          "zIndex" : 14
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerCircuitLight",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
+          },
+          "hidden" : false,
+          "id" : "543A7D59-9E9E-5780-BBC4-BD61BE1C8B58",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "28E764DE-223A-526F-A4B5-99210D297A21",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "InfinityOS signature",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 12
         }
       ],
       "id" : 4,
@@ -2503,14 +2715,14 @@
             "x" : 0,
             "y" : 0
           },
-          "hidden" : true,
+          "hidden" : false,
           "id" : "49554954-0005-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
-          "locked" : true,
-          "name" : "Installer Background (includes logo)",
+          "locked" : false,
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -2588,7 +2800,7 @@
             "red" : 255
           },
           "codeIdentifier" : "installerConsole",
-          "cornerRadius" : 16,
+          "cornerRadius" : 20,
           "crop" : {
             "bottom" : 0,
             "left" : 0,
@@ -2604,12 +2816,12 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 660,
-            "width" : 960,
-            "x" : 20,
-            "y" : 320
+            "height" : 580,
+            "width" : 930,
+            "x" : 40,
+            "y" : 330
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0005-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -2619,7 +2831,7 @@
           "name" : "Installer Console",
           "opacity" : 100,
           "role" : 2,
-          "surfaceCorners" : 0,
+          "surfaceCorners" : 2,
           "surfaceMaterial" : 0,
           "text" : "",
           "textGlow" : 0,
@@ -2655,12 +2867,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 40,
-            "y" : 342
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-0005-0003-8000-000000000001",
@@ -2674,7 +2886,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "SETUP DATE & TIME",
+          "text" : "Date & time",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -2715,7 +2927,7 @@
             "x" : 38,
             "y" : 396
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0005-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -2723,7 +2935,7 @@
           "kind" : 1,
           "locked" : false,
           "name" : "Content Panel",
-          "opacity" : 100,
+          "opacity" : 0,
           "role" : 3,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
@@ -2764,9 +2976,9 @@
           "fontSize" : 14,
           "frame" : {
             "height" : 28,
-            "width" : 520,
-            "x" : 70,
-            "y" : 400
+            "width" : 369,
+            "x" : 38,
+            "y" : 350
           },
           "hidden" : false,
           "id" : "49554954-0005-0005-8000-000000000001",
@@ -2816,10 +3028,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0005-0006-8000-000000000001",
@@ -2869,10 +3081,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0005-0007-8000-000000000001",
@@ -2922,10 +3134,10 @@
           "fontFamily" : 0,
           "fontSize" : 16,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-0005-0008-8000-000000000001",
@@ -2976,9 +3188,9 @@
           "fontSize" : 14,
           "frame" : {
             "height" : 20,
-            "width" : 250,
-            "x" : 70,
-            "y" : 438
+            "width" : 178,
+            "x" : 38,
+            "y" : 388
           },
           "hidden" : false,
           "id" : "49554954-0005-0009-8000-000000000001",
@@ -3029,9 +3241,9 @@
           "fontSize" : 18,
           "frame" : {
             "height" : 58,
-            "width" : 250,
-            "x" : 70,
-            "y" : 462
+            "width" : 178,
+            "x" : 38,
+            "y" : 412
           },
           "hidden" : false,
           "id" : "49554954-0005-000A-8000-000000000001",
@@ -3082,9 +3294,9 @@
           "fontSize" : 14,
           "frame" : {
             "height" : 20,
-            "width" : 250,
-            "x" : 340,
-            "y" : 438
+            "width" : 178,
+            "x" : 227,
+            "y" : 388
           },
           "hidden" : false,
           "id" : "49554954-0005-000B-8000-000000000001",
@@ -3135,9 +3347,9 @@
           "fontSize" : 18,
           "frame" : {
             "height" : 58,
-            "width" : 250,
-            "x" : 340,
-            "y" : 462
+            "width" : 178,
+            "x" : 227,
+            "y" : 412
           },
           "hidden" : false,
           "id" : "49554954-0005-000C-8000-000000000001",
@@ -3188,9 +3400,9 @@
           "fontSize" : 14,
           "frame" : {
             "height" : 20,
-            "width" : 520,
-            "x" : 70,
-            "y" : 548
+            "width" : 369,
+            "x" : 38,
+            "y" : 498
           },
           "hidden" : false,
           "id" : "49554954-0005-000D-8000-000000000001",
@@ -3241,9 +3453,9 @@
           "fontSize" : 18,
           "frame" : {
             "height" : 58,
-            "width" : 520,
-            "x" : 70,
-            "y" : 572
+            "width" : 369,
+            "x" : 38,
+            "y" : 522
           },
           "hidden" : false,
           "id" : "49554954-0005-000E-8000-000000000001",
@@ -3294,9 +3506,9 @@
           "fontSize" : 14,
           "frame" : {
             "height" : 20,
-            "width" : 180,
-            "x" : 70,
-            "y" : 658
+            "width" : 128,
+            "x" : 38,
+            "y" : 608
           },
           "hidden" : false,
           "id" : "49554954-0005-000F-8000-000000000001",
@@ -3347,9 +3559,9 @@
           "fontSize" : 15,
           "frame" : {
             "height" : 40,
-            "width" : 155,
-            "x" : 70,
-            "y" : 682
+            "width" : 110,
+            "x" : 38,
+            "y" : 632
           },
           "hidden" : false,
           "id" : "49554954-0005-0010-8000-000000000001",
@@ -3404,7 +3616,7 @@
             "x" : 620,
             "y" : 410
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0005-0011-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -3420,59 +3632,6 @@
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 13
-        },
-        {
-          "actionCaptionMode" : 0,
-          "border" : {
-            "alpha" : 255,
-            "blue" : 95,
-            "green" : 72,
-            "red" : 40
-          },
-          "captionColor" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 255,
-            "red" : 255
-          },
-          "codeIdentifier" : "timeZoneMap",
-          "cornerRadius" : 12,
-          "crop" : {
-            "bottom" : 0,
-            "left" : 0,
-            "right" : 0,
-            "top" : 0
-          },
-          "fill" : {
-            "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
-          },
-          "fontFamily" : 0,
-          "fontSize" : 19,
-          "frame" : {
-            "height" : 250,
-            "width" : 310,
-            "x" : 620,
-            "y" : 438
-          },
-          "hidden" : false,
-          "id" : "49554954-0005-0012-8000-000000000001",
-          "imageAsset" : "infinity-time-zone-map-v1.png",
-          "imageFit" : 0,
-          "inputVariable" : "",
-          "kind" : 2,
-          "locked" : false,
-          "name" : "Time Zone Map",
-          "opacity" : 100,
-          "role" : 16,
-          "surfaceCorners" : 0,
-          "surfaceMaterial" : 0,
-          "text" : "",
-          "textGlow" : 0,
-          "textSharpness" : 0,
-          "zIndex" : 14
         },
         {
           "actionCaptionMode" : 0,
@@ -3505,10 +3664,10 @@
           "fontFamily" : 0,
           "fontSize" : 14,
           "frame" : {
-            "height" : 44,
-            "width" : 310,
-            "x" : 620,
-            "y" : 704
+            "height" : 51,
+            "width" : 380,
+            "x" : 38,
+            "y" : 720
           },
           "hidden" : false,
           "id" : "49554954-0005-0013-8000-000000000001",
@@ -3532,59 +3691,6 @@
           "border" : {
             "alpha" : 255,
             "blue" : 255,
-            "green" : 191,
-            "red" : 32
-          },
-          "captionColor" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 255,
-            "red" : 255
-          },
-          "codeIdentifier" : "infinityOSMasthead.copy1",
-          "cornerRadius" : 10,
-          "crop" : {
-            "bottom" : 0,
-            "left" : 0,
-            "right" : 0,
-            "top" : 0
-          },
-          "fill" : {
-            "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
-          },
-          "fontFamily" : 0,
-          "fontSize" : 19,
-          "frame" : {
-            "height" : 340,
-            "width" : 540,
-            "x" : 230,
-            "y" : 60
-          },
-          "hidden" : false,
-          "id" : "945D4F5C-4C6E-4F66-903C-1331DC20E576",
-          "imageAsset" : "installer-assets/ChatGPT-Image-Oct-19--2026--12_54_43-AM.png",
-          "imageFit" : 2,
-          "inputVariable" : "",
-          "kind" : 2,
-          "locked" : false,
-          "name" : "InfinityOS Masthead 2",
-          "opacity" : 100,
-          "role" : 6,
-          "surfaceCorners" : 0,
-          "surfaceMaterial" : 0,
-          "text" : "",
-          "textGlow" : 0,
-          "textSharpness" : 0,
-          "zIndex" : 2
-        },
-        {
-          "actionCaptionMode" : 0,
-          "border" : {
-            "alpha" : 255,
-            "blue" : 255,
             "green" : 199,
             "red" : 134
           },
@@ -3594,7 +3700,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "infinityOSNeonChromeLogo",
+          "codeIdentifier" : "wovenInstallerEmblem",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -3611,19 +3717,19 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 163,
-            "width" : 460,
-            "x" : 270,
-            "y" : 160
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
           },
           "hidden" : false,
-          "id" : "E436CDDA-9666-451C-8782-57C7F37A58D0",
-          "imageAsset" : "installer-assets/Infinity-OS-Neon-Chrome-Logo.png",
-          "imageFit" : 0,
+          "id" : "F8A0A15F-1B94-5299-A719-7897689292E0",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Infinity-OS-Neon-Chrome-Logo",
+          "name" : "Woven cobalt emblem",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -3631,7 +3737,113 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 13
+          "zIndex" : 14
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerCircuitLight",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
+          },
+          "hidden" : false,
+          "id" : "74877072-5AC1-5F25-8BFA-8620A9D5EB59",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "DCA7C481-9574-5AFD-B2AA-1EC6CB3C746C",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "InfinityOS signature",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 12
         }
       ],
       "id" : 5,
@@ -3675,14 +3887,14 @@
             "x" : 0,
             "y" : 0
           },
-          "hidden" : true,
+          "hidden" : false,
           "id" : "49554954-0006-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
-          "locked" : true,
-          "name" : "Installer Background (includes logo)",
+          "locked" : false,
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -3760,7 +3972,7 @@
             "red" : 255
           },
           "codeIdentifier" : "installerConsole",
-          "cornerRadius" : 16,
+          "cornerRadius" : 20,
           "crop" : {
             "bottom" : 0,
             "left" : 0,
@@ -3781,7 +3993,7 @@
             "x" : 40,
             "y" : 330
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0006-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -3791,7 +4003,7 @@
           "name" : "Installer Console",
           "opacity" : 100,
           "role" : 2,
-          "surfaceCorners" : 0,
+          "surfaceCorners" : 2,
           "surfaceMaterial" : 0,
           "text" : "",
           "textGlow" : 0,
@@ -3827,12 +4039,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 70,
-            "y" : 360
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-0006-0003-8000-000000000001",
@@ -3846,7 +4058,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "INSTALLATION PLAN",
+          "text" : "Installation plan",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -3887,7 +4099,7 @@
             "x" : 76,
             "y" : 420
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0006-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -3895,7 +4107,7 @@
           "kind" : 1,
           "locked" : false,
           "name" : "Content Panel",
-          "opacity" : 100,
+          "opacity" : 0,
           "role" : 3,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
@@ -3936,9 +4148,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 120,
-            "width" : 540,
-            "x" : 90,
-            "y" : 450
+            "width" : 366,
+            "x" : 52,
+            "y" : 400
           },
           "hidden" : false,
           "id" : "49554954-0006-0005-8000-000000000001",
@@ -3988,10 +4200,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0006-0006-8000-000000000001",
@@ -4041,10 +4253,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0006-0007-8000-000000000001",
@@ -4094,10 +4306,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-0006-0008-8000-000000000001",
@@ -4130,59 +4342,6 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "plan1",
-          "cornerRadius" : 10,
-          "crop" : {
-            "bottom" : 0,
-            "left" : 0,
-            "right" : 0,
-            "top" : 0
-          },
-          "fill" : {
-            "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
-          },
-          "fontFamily" : 0,
-          "fontSize" : 19,
-          "frame" : {
-            "height" : 400,
-            "width" : 410,
-            "x" : 590,
-            "y" : 400
-          },
-          "hidden" : false,
-          "id" : "A10183F4-66C2-4152-939C-6333CFA0F97C",
-          "imageAsset" : "installer-assets/plan1.png",
-          "imageFit" : 0,
-          "inputVariable" : "",
-          "kind" : 2,
-          "locked" : false,
-          "name" : "plan1",
-          "opacity" : 100,
-          "role" : 6,
-          "surfaceCorners" : 0,
-          "surfaceMaterial" : 0,
-          "text" : "",
-          "textGlow" : 0,
-          "textSharpness" : 0,
-          "zIndex" : 10
-        },
-        {
-          "actionCaptionMode" : 0,
-          "border" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 191,
-            "red" : 32
-          },
-          "captionColor" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 255,
-            "red" : 255
-          },
           "codeIdentifier" : "newText",
           "cornerRadius" : 10,
           "crop" : {
@@ -4200,10 +4359,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 260,
-            "width" : 480,
-            "x" : 100,
-            "y" : 500
+            "height" : 145,
+            "width" : 380,
+            "x" : 38,
+            "y" : 460
           },
           "hidden" : false,
           "id" : "962F007B-3A7E-47E1-9467-EC00BD5541DF",
@@ -4253,10 +4412,10 @@
           "fontFamily" : 0,
           "fontSize" : 16,
           "frame" : {
-            "height" : 220,
-            "width" : 500,
-            "x" : 440,
-            "y" : 530
+            "height" : 150,
+            "width" : 380,
+            "x" : 38,
+            "y" : 615
           },
           "hidden" : false,
           "id" : "49554954-0006-0064-8000-000000000001",
@@ -4280,59 +4439,6 @@
           "border" : {
             "alpha" : 255,
             "blue" : 255,
-            "green" : 191,
-            "red" : 32
-          },
-          "captionColor" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 255,
-            "red" : 255
-          },
-          "codeIdentifier" : "infinityOSMasthead.copy1",
-          "cornerRadius" : 10,
-          "crop" : {
-            "bottom" : 0,
-            "left" : 0,
-            "right" : 0,
-            "top" : 0
-          },
-          "fill" : {
-            "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
-          },
-          "fontFamily" : 0,
-          "fontSize" : 19,
-          "frame" : {
-            "height" : 340,
-            "width" : 540,
-            "x" : 230,
-            "y" : 80
-          },
-          "hidden" : false,
-          "id" : "34F8AFFF-CC8C-4904-9B2B-DFEB08016660",
-          "imageAsset" : "installer-assets/ChatGPT-Image-Oct-19--2026--12_54_43-AM.png",
-          "imageFit" : 2,
-          "inputVariable" : "",
-          "kind" : 2,
-          "locked" : false,
-          "name" : "InfinityOS Masthead 2",
-          "opacity" : 100,
-          "role" : 6,
-          "surfaceCorners" : 0,
-          "surfaceMaterial" : 0,
-          "text" : "",
-          "textGlow" : 0,
-          "textSharpness" : 0,
-          "zIndex" : 2
-        },
-        {
-          "actionCaptionMode" : 0,
-          "border" : {
-            "alpha" : 255,
-            "blue" : 255,
             "green" : 199,
             "red" : 134
           },
@@ -4342,7 +4448,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "infinityOSNeonChromeLogo",
+          "codeIdentifier" : "wovenInstallerEmblem",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -4359,19 +4465,19 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 163,
-            "width" : 460,
-            "x" : 270,
-            "y" : 160
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
           },
           "hidden" : false,
-          "id" : "B4851B2D-B8C6-4D40-83D1-2EAE434F378D",
-          "imageAsset" : "installer-assets/Infinity-OS-Neon-Chrome-Logo.png",
-          "imageFit" : 0,
+          "id" : "322B713A-2863-513E-865D-A296F513F1FF",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Infinity-OS-Neon-Chrome-Logo",
+          "name" : "Woven cobalt emblem",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -4379,7 +4485,113 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 13
+          "zIndex" : 14
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerCircuitLight",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
+          },
+          "hidden" : false,
+          "id" : "528CFA9C-117F-502C-A039-1A19FE409E1A",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "595B943E-8417-566E-A310-D2E45BB38A6E",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "InfinityOS signature",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 12
         }
       ],
       "id" : 6,
@@ -4423,14 +4635,14 @@
             "x" : 0,
             "y" : 0
           },
-          "hidden" : true,
+          "hidden" : false,
           "id" : "49554954-0007-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
-          "locked" : true,
-          "name" : "Installer Background (includes logo)",
+          "locked" : false,
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -4508,7 +4720,7 @@
             "red" : 255
           },
           "codeIdentifier" : "installerConsole",
-          "cornerRadius" : 16,
+          "cornerRadius" : 20,
           "crop" : {
             "bottom" : 0,
             "left" : 0,
@@ -4524,12 +4736,12 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 660,
-            "width" : 960,
-            "x" : 20,
-            "y" : 320
+            "height" : 580,
+            "width" : 930,
+            "x" : 40,
+            "y" : 330
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0007-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -4539,7 +4751,7 @@
           "name" : "Installer Console",
           "opacity" : 100,
           "role" : 2,
-          "surfaceCorners" : 0,
+          "surfaceCorners" : 2,
           "surfaceMaterial" : 0,
           "text" : "",
           "textGlow" : 0,
@@ -4560,7 +4772,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "screenTitle",
+          "codeIdentifier" : "confirmEraseTitle",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -4575,12 +4787,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 40,
-            "y" : 342
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-0007-0003-8000-000000000001",
@@ -4594,7 +4806,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "REVIEW INSTALLATION",
+          "text" : "Erase this disk?",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -4635,7 +4847,7 @@
             "x" : 38,
             "y" : 396
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0007-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -4643,7 +4855,7 @@
           "kind" : 1,
           "locked" : false,
           "name" : "Content Panel",
-          "opacity" : 100,
+          "opacity" : 0,
           "role" : 3,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
@@ -4684,9 +4896,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 120,
-            "width" : 540,
-            "x" : 70,
-            "y" : 430
+            "width" : 380,
+            "x" : 38,
+            "y" : 380
           },
           "hidden" : false,
           "id" : "49554954-0007-0005-8000-000000000001",
@@ -4700,7 +4912,7 @@
           "role" : 5,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "The selected disk will be erased only after explicit confirmation.",
+          "text" : "This will permanently remove all data on the selected disk and create a new Infinity Pool. This cannot be undone.",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 4
@@ -4736,10 +4948,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0007-0006-8000-000000000001",
@@ -4753,7 +4965,7 @@
           "role" : 7,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "BACK",
+          "text" : "Cancel",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 8
@@ -4789,10 +5001,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0007-0007-8000-000000000001",
@@ -4806,7 +5018,7 @@
           "role" : 8,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "CONTINUE",
+          "text" : "Erase & install",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 8
@@ -4842,10 +5054,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-0007-0008-8000-000000000001",
@@ -4869,59 +5081,6 @@
           "border" : {
             "alpha" : 255,
             "blue" : 255,
-            "green" : 191,
-            "red" : 32
-          },
-          "captionColor" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 255,
-            "red" : 255
-          },
-          "codeIdentifier" : "infinityOSMasthead.copy1",
-          "cornerRadius" : 10,
-          "crop" : {
-            "bottom" : 0,
-            "left" : 0,
-            "right" : 0,
-            "top" : 0
-          },
-          "fill" : {
-            "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
-          },
-          "fontFamily" : 0,
-          "fontSize" : 19,
-          "frame" : {
-            "height" : 340,
-            "width" : 540,
-            "x" : 230,
-            "y" : 60
-          },
-          "hidden" : false,
-          "id" : "E2E9EF6B-406A-45C5-9B7A-DB5D89A87C57",
-          "imageAsset" : "installer-assets/ChatGPT-Image-Oct-19--2026--12_54_43-AM.png",
-          "imageFit" : 2,
-          "inputVariable" : "",
-          "kind" : 2,
-          "locked" : false,
-          "name" : "InfinityOS Masthead 2",
-          "opacity" : 100,
-          "role" : 6,
-          "surfaceCorners" : 0,
-          "surfaceMaterial" : 0,
-          "text" : "",
-          "textGlow" : 0,
-          "textSharpness" : 0,
-          "zIndex" : 2
-        },
-        {
-          "actionCaptionMode" : 0,
-          "border" : {
-            "alpha" : 255,
-            "blue" : 255,
             "green" : 199,
             "red" : 134
           },
@@ -4931,7 +5090,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "infinityOSNeonChromeLogo",
+          "codeIdentifier" : "wovenInstallerEmblem",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -4948,19 +5107,19 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 163,
-            "width" : 460,
-            "x" : 270,
-            "y" : 160
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
           },
           "hidden" : false,
-          "id" : "0A66A302-9BE1-445D-AF05-7586B49025B6",
-          "imageAsset" : "installer-assets/Infinity-OS-Neon-Chrome-Logo.png",
-          "imageFit" : 0,
+          "id" : "99E47E72-FE35-59C7-9E06-E8F65EEEBE84",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Infinity-OS-Neon-Chrome-Logo",
+          "name" : "Woven cobalt emblem",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -4968,7 +5127,113 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 13
+          "zIndex" : 14
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerCircuitLight",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
+          },
+          "hidden" : false,
+          "id" : "A3F42F48-345E-598A-B199-4720DDFEBEDD",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "A70D70BC-68FF-50D7-A0EC-CCE3A5FB9FF5",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "InfinityOS signature",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 12
         }
       ],
       "id" : 7,
@@ -5014,12 +5279,12 @@
           },
           "hidden" : false,
           "id" : "49554954-0008-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Installer Background (includes logo)",
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -5065,15 +5330,15 @@
             "x" : 230,
             "y" : 0
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0008-0001-8000-000000000001",
           "imageAsset" : "infinity-installer-masthead-v2.png",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
-          "locked" : true,
+          "locked" : false,
           "name" : "InfinityOS Masthead",
-          "opacity" : 100,
+          "opacity" : 0,
           "role" : 1,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
@@ -5097,7 +5362,7 @@
             "red" : 255
           },
           "codeIdentifier" : "installerConsole",
-          "cornerRadius" : 16,
+          "cornerRadius" : 20,
           "crop" : {
             "bottom" : 0,
             "left" : 0,
@@ -5118,7 +5383,7 @@
             "x" : 20,
             "y" : 320
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0008-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -5128,7 +5393,7 @@
           "name" : "Installer Console",
           "opacity" : 100,
           "role" : 2,
-          "surfaceCorners" : 0,
+          "surfaceCorners" : 2,
           "surfaceMaterial" : 0,
           "text" : "",
           "textGlow" : 0,
@@ -5164,12 +5429,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 40,
-            "y" : 342
+            "x" : 38,
+            "y" : 318,
+            "width" : 425,
+            "height" : 70
           },
           "hidden" : false,
           "id" : "49554954-0008-0003-8000-000000000001",
@@ -5183,7 +5448,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "INSTALLING INFINITYOS",
+          "text" : "Installing InfinityOS",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -5431,10 +5696,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
-            "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902,
+            "width" : 425,
+            "height" : 45
           },
           "hidden" : false,
           "id" : "49554954-0008-0008-8000-000000000001",
@@ -5448,7 +5713,7 @@
           "role" : 9,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "INSTALLATION IN PROGRESS    PLEASE KEEP THIS DEVICE POWERED",
+          "text" : "Keep your device connected to power.",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 9
@@ -5467,7 +5732,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "installationProgress",
+          "codeIdentifier" : "sapphireReadout",
           "cornerRadius" : 15,
           "crop" : {
             "bottom" : 0,
@@ -5484,10 +5749,10 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 190,
-            "width" : 780,
-            "x" : 110,
-            "y" : 670
+            "x" : 27,
+            "y" : 395,
+            "width" : 391,
+            "height" : 496
           },
           "hidden" : false,
           "id" : "49554954-0008-000A-8000-000000000001",
@@ -5542,7 +5807,7 @@
             "x" : 30,
             "y" : 380
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0008-0009-8000-000000000001",
           "imageAsset" : "infinity-installer-progress-hero-v1.png",
           "imageFit" : 0,
@@ -5595,7 +5860,7 @@
             "x" : 110,
             "y" : 420
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "874AF8E3-6F8F-47D8-9134-E818CFA4560E",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -5603,7 +5868,7 @@
           "kind" : 1,
           "locked" : false,
           "name" : "New Panel",
-          "opacity" : 100,
+          "opacity" : 0,
           "role" : 0,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
@@ -5648,7 +5913,7 @@
             "x" : 150,
             "y" : 510
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "FEDB8703-A960-4080-8660-83EB9CADB8EE",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -5670,8 +5935,8 @@
           "border" : {
             "alpha" : 255,
             "blue" : 255,
-            "green" : 191,
-            "red" : 32
+            "green" : 199,
+            "red" : 134
           },
           "captionColor" : {
             "alpha" : 255,
@@ -5679,7 +5944,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "install1",
+          "codeIdentifier" : "wovenInstallerEmblem",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -5689,26 +5954,132 @@
           },
           "fill" : {
             "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
           },
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 364,
-            "width" : 364,
-            "x" : 570,
-            "y" : 330
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
           },
           "hidden" : false,
-          "id" : "9B973140-B361-4285-845A-A2BCB9F5D202",
-          "imageAsset" : "installer-assets/install1.png",
-          "imageFit" : 0,
+          "id" : "FF18731C-6F9B-5F00-8CF0-CFE54B652971",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "install1",
+          "name" : "Woven cobalt emblem",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 14
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerCircuitLight",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
+          },
+          "hidden" : false,
+          "id" : "7A116CB0-3E78-5A0E-B711-5340413234AA",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "AC0F7125-C7E6-52A0-8490-2B640A128DE9",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "InfinityOS signature",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -5762,12 +6133,12 @@
           },
           "hidden" : false,
           "id" : "49554954-0009-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Installer Background (includes logo)",
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -5776,59 +6147,6 @@
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : -32768
-        },
-        {
-          "actionCaptionMode" : 0,
-          "border" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 191,
-            "red" : 32
-          },
-          "captionColor" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 255,
-            "red" : 255
-          },
-          "codeIdentifier" : "infinityOSMasthead",
-          "cornerRadius" : 10,
-          "crop" : {
-            "bottom" : 0,
-            "left" : 0,
-            "right" : 0,
-            "top" : 0
-          },
-          "fill" : {
-            "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
-          },
-          "fontFamily" : 0,
-          "fontSize" : 19,
-          "frame" : {
-            "height" : 300,
-            "width" : 540,
-            "x" : 230,
-            "y" : 0
-          },
-          "hidden" : false,
-          "id" : "49554954-0009-0001-8000-000000000001",
-          "imageAsset" : "infinity-installer-masthead-v2.png",
-          "imageFit" : 0,
-          "inputVariable" : "",
-          "kind" : 2,
-          "locked" : true,
-          "name" : "InfinityOS Masthead",
-          "opacity" : 100,
-          "role" : 1,
-          "surfaceCorners" : 0,
-          "surfaceMaterial" : 0,
-          "text" : "",
-          "textGlow" : 0,
-          "textSharpness" : 0,
-          "zIndex" : 0
         },
         {
           "actionCaptionMode" : 0,
@@ -5845,7 +6163,7 @@
             "red" : 255
           },
           "codeIdentifier" : "installerConsole",
-          "cornerRadius" : 16,
+          "cornerRadius" : 20,
           "crop" : {
             "bottom" : 0,
             "left" : 0,
@@ -5861,12 +6179,12 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 660,
-            "width" : 960,
-            "x" : 20,
-            "y" : 320
+            "height" : 580,
+            "width" : 930,
+            "x" : 40,
+            "y" : 330
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0009-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -5876,7 +6194,7 @@
           "name" : "Installer Console",
           "opacity" : 100,
           "role" : 2,
-          "surfaceCorners" : 0,
+          "surfaceCorners" : 2,
           "surfaceMaterial" : 0,
           "text" : "",
           "textGlow" : 0,
@@ -5912,12 +6230,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 40,
-            "y" : 342
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-0009-0003-8000-000000000001",
@@ -5931,7 +6249,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "INSTALLATION COMPLETE",
+          "text" : "Installation complete",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -5972,7 +6290,7 @@
             "x" : 38,
             "y" : 396
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-0009-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -5980,7 +6298,7 @@
           "kind" : 1,
           "locked" : false,
           "name" : "Content Panel",
-          "opacity" : 100,
+          "opacity" : 0,
           "role" : 3,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
@@ -6021,9 +6339,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 120,
-            "width" : 540,
-            "x" : 70,
-            "y" : 430
+            "width" : 380,
+            "x" : 38,
+            "y" : 380
           },
           "hidden" : false,
           "id" : "49554954-0009-0005-8000-000000000001",
@@ -6073,10 +6391,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0009-0006-8000-000000000001",
@@ -6086,7 +6404,7 @@
           "kind" : 5,
           "locked" : true,
           "name" : "Back",
-          "opacity" : 100,
+          "opacity" : 0,
           "role" : 7,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
@@ -6126,10 +6444,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-0009-0007-8000-000000000001",
@@ -6179,10 +6497,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-0009-0008-8000-000000000001",
@@ -6206,8 +6524,8 @@
           "border" : {
             "alpha" : 255,
             "blue" : 255,
-            "green" : 191,
-            "red" : 32
+            "green" : 199,
+            "red" : 134
           },
           "captionColor" : {
             "alpha" : 255,
@@ -6215,7 +6533,7 @@
             "green" : 255,
             "red" : 255
           },
-          "codeIdentifier" : "nodeicon5",
+          "codeIdentifier" : "wovenInstallerEmblem",
           "cornerRadius" : 10,
           "crop" : {
             "bottom" : 0,
@@ -6225,26 +6543,26 @@
           },
           "fill" : {
             "alpha" : 230,
-            "blue" : 29,
-            "green" : 18,
-            "red" : 10
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
           },
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 460,
-            "width" : 460,
-            "x" : 510,
-            "y" : 360
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
           },
           "hidden" : false,
-          "id" : "76C08177-FD58-44A6-BCAC-E3745333246C",
-          "imageAsset" : "installer-assets/nodeicon5.png",
-          "imageFit" : 0,
+          "id" : "5E734A29-3010-5F59-B880-B5DFA866BD77",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "nodeicon5",
+          "name" : "Woven cobalt emblem",
           "opacity" : 100,
           "role" : 6,
           "surfaceCorners" : 0,
@@ -6252,7 +6570,113 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 10
+          "zIndex" : 14
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerCircuitLight",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
+          },
+          "hidden" : false,
+          "id" : "E8E99958-498F-58D5-89F3-17F5C4A56D9A",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "85FE05D7-D967-5A02-8A5E-1910439DA34B",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "InfinityOS signature",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 12
         }
       ],
       "id" : 9,
@@ -6298,12 +6722,12 @@
           },
           "hidden" : false,
           "id" : "49554954-000A-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Installer Background (includes logo)",
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -6349,7 +6773,7 @@
             "x" : 230,
             "y" : 0
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-000A-0001-8000-000000000001",
           "imageAsset" : "infinity-installer-masthead-v2.png",
           "imageFit" : 0,
@@ -6402,7 +6826,7 @@
             "x" : 20,
             "y" : 320
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-000A-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -6448,12 +6872,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 40,
-            "y" : 342
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-000A-0003-8000-000000000001",
@@ -6467,7 +6891,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "INSTALLATION NEEDS ATTENTION",
+          "text" : "Installation needs attention",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -6508,7 +6932,7 @@
             "x" : 38,
             "y" : 396
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-000A-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -6557,9 +6981,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 120,
-            "width" : 540,
-            "x" : 70,
-            "y" : 430
+            "width" : 380,
+            "x" : 38,
+            "y" : 380
           },
           "hidden" : false,
           "id" : "49554954-000A-0005-8000-000000000001",
@@ -6609,10 +7033,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-000A-0006-8000-000000000001",
@@ -6662,10 +7086,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-000A-0007-8000-000000000001",
@@ -6715,10 +7139,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-000A-0008-8000-000000000001",
@@ -6769,9 +7193,9 @@
           "fontSize" : 16,
           "frame" : {
             "height" : 220,
-            "width" : 500,
-            "x" : 70,
-            "y" : 562
+            "width" : 355,
+            "x" : 38,
+            "y" : 512
           },
           "hidden" : false,
           "id" : "49554954-000A-0064-8000-000000000001",
@@ -6789,6 +7213,165 @@
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 5
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "wovenInstallerEmblem",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
+          },
+          "hidden" : false,
+          "id" : "BC32FE41-BB50-5E51-8BDA-4117B46FDE2C",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "Woven cobalt emblem",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 14
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerCircuitLight",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
+          },
+          "hidden" : false,
+          "id" : "77711B4E-877A-509F-AF02-052C15332262",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "7C3F72DB-3F7B-551D-BBEE-B71C2BFE50CE",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "InfinityOS signature",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 12
         }
       ],
       "id" : 10,
@@ -6834,12 +7417,12 @@
           },
           "hidden" : false,
           "id" : "49554954-000B-0065-8000-000000000001",
-          "imageAsset" : "assets/boot/infinity-installer-background-v2.png",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/reflection.jpg",
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 2,
           "locked" : false,
-          "name" : "Installer Background (includes logo)",
+          "name" : "Midnight reflection",
           "opacity" : 100,
           "role" : 39,
           "surfaceCorners" : 0,
@@ -6885,7 +7468,7 @@
             "x" : 230,
             "y" : 0
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-000B-0001-8000-000000000001",
           "imageAsset" : "infinity-installer-masthead-v2.png",
           "imageFit" : 0,
@@ -6938,7 +7521,7 @@
             "x" : 20,
             "y" : 320
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-000B-0002-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -6984,12 +7567,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 47,
           "frame" : {
-            "height" : 42,
-            "width" : 560,
-            "x" : 40,
-            "y" : 342
+            "height" : 80,
+            "width" : 410,
+            "x" : 38,
+            "y" : 240
           },
           "hidden" : false,
           "id" : "49554954-000B-0003-8000-000000000001",
@@ -7003,7 +7586,7 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "INFINITYOS SETUP HELP",
+          "text" : "InfinityOS setup help",
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 3
@@ -7044,7 +7627,7 @@
             "x" : 38,
             "y" : 396
           },
-          "hidden" : false,
+          "hidden" : true,
           "id" : "49554954-000B-0004-8000-000000000001",
           "imageAsset" : "",
           "imageFit" : 0,
@@ -7093,9 +7676,9 @@
           "fontSize" : 24,
           "frame" : {
             "height" : 120,
-            "width" : 540,
-            "x" : 70,
-            "y" : 430
+            "width" : 380,
+            "x" : 38,
+            "y" : 380
           },
           "hidden" : false,
           "id" : "49554954-000B-0005-8000-000000000001",
@@ -7145,10 +7728,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 135,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 38,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-000B-0006-8000-000000000001",
@@ -7198,10 +7781,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 55,
-            "width" : 350,
-            "x" : 510,
-            "y" : 820
+            "height" : 60,
+            "width" : 181,
+            "x" : 232,
+            "y" : 811
           },
           "hidden" : false,
           "id" : "49554954-000B-0007-8000-000000000001",
@@ -7251,10 +7834,10 @@
           "fontFamily" : 0,
           "fontSize" : 24,
           "frame" : {
-            "height" : 40,
+            "height" : 45,
             "width" : 800,
-            "x" : 100,
-            "y" : 920
+            "x" : 38,
+            "y" : 902
           },
           "hidden" : false,
           "id" : "49554954-000B-0008-8000-000000000001",
@@ -7272,6 +7855,165 @@
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 9
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "wovenInstallerEmblem",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 460,
+            "y" : 228,
+            "width" : 502,
+            "height" : 427
+          },
+          "hidden" : false,
+          "id" : "7B75138E-A643-501D-B319-F444DA1A92A3",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/woven.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "Woven cobalt emblem",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 14
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerCircuitLight",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 457,
+            "y" : 687,
+            "width" : 507,
+            "height" : 142
+          },
+          "hidden" : false,
+          "id" : "19047195-213E-5FA9-9B5E-87CC2F660F9A",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Animated sapphire circuits",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 15
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "installerSignature",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 230,
+            "blue" : 58,
+            "green" : 27,
+            "red" : 16
+          },
+          "fontFamily" : 0,
+          "fontSize" : 19,
+          "frame" : {
+            "x" : 33,
+            "y" : 80,
+            "width" : 199,
+            "height" : 83
+          },
+          "hidden" : false,
+          "id" : "58B012F6-906E-5570-A732-53ABA14C9EC5",
+          "imageAsset" : "assets/ui-design-kit/default/installer-sapphire/brand.png",
+          "imageFit" : 1,
+          "inputVariable" : "",
+          "kind" : 2,
+          "locked" : false,
+          "name" : "InfinityOS signature",
+          "opacity" : 100,
+          "role" : 6,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 12
         }
       ],
       "id" : 11,
