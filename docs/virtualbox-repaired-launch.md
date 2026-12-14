@@ -10,14 +10,14 @@ The shared resolver prefers the installed repair at
 explicit executable override. An incomplete installed repair fails closed.
 Without an installed repair, stock VirtualBox resolution remains available.
 
-The repair uses its private registry and IPC socket. Its headless engine runs
-the VM. macOS launches the signed stock viewer with its own COM components and
-the engine's private IPC socket and registry. The launcher confirms that the
-viewer for the VM UUID attached its framebuffer before reporting success. A
-viewer startup failure powers off a guest started by that invocation. The launcher,
-input configurator, build-time input guard and reprovisioner use the same runtime.
-Camera-enabled reprovisioning also uses this launcher. Release packaging copies
-the resolver beside the launch helpers.
+On macOS the repaired runtime starts the VM and its Qt window in one process.
+The launcher caches a matching copy of the installed VirtualBox GUI under the
+private host's `gui-cache`. It uses the repaired engine and device drivers,
+the stock Qt libraries, and the same entitlements as the repaired headless
+executable. The launcher checks the running VM's GUI session before returning.
+An existing headless session can still attach a viewer. The launcher,
+input configurator, build-time input guard and reprovisioner use the same
+private registry and IPC socket.
 
 Do not register the same configuration in both runtimes or start it from the
 stock manager. Stop all engines holding that configuration before migrating

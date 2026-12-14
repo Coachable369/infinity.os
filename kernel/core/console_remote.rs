@@ -290,6 +290,17 @@ impl Shell {
 // DESC: Runs SSH commands outside network/runtime borrows and revalidates every shell before work or delivery.
 // ------------------=
 pub(super) fn poll() {
+    if unsafe { (&*(&raw const SHELLS)).iter().any(Option::is_some) } || transport::has_pending_job() {
+        poll_active();
+    }
+}
+
+// ------------------------=
+// FUNC: poll_active
+// DESC: Enters the shell dispatch stack only when a channel or queued job needs service.
+// ------------------=
+#[inline(never)]
+fn poll_active() {
     let Some(system) = (unsafe { (&*(&raw const RUNTIME)).as_ref().map(|runtime|runtime.system) }) else { return; };
     unsafe {
         let shells = &mut *(&raw mut SHELLS);

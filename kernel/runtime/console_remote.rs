@@ -197,6 +197,14 @@ pub fn retire(binding:Binding){let _=access(|mailbox|mailbox.retire(binding));}
 // ------------------=
 pub fn take_job()->Option<Job>{access(Mailbox::take_job).flatten()}
 // ------------------------=
+// FUNC: has_pending_job
+// DESC: Checks the mailbox without allocating or copying a command on the idle input path.
+// ------------------=
+pub fn has_pending_job() -> bool {
+    access(|mailbox| mailbox.slots.iter().any(|slot| slot.job.is_some())).unwrap_or(false)
+}
+
+// ------------------------=
 // FUNC: take_ready_job
 // DESC: Leaves blocked shell input in its channel slot while giving revocation and interruption priority over output backpressure.
 // ------------------=

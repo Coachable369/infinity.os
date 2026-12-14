@@ -8278,9 +8278,10 @@ impl ConsoleRuntime {
         let (accelerated_x, accelerated_y) = (x / 4, y / 4);
         // The pointer is a screen-level device, not a console-panel device.
         // Keep only a small edge inset so the cursor remains visible.
+        let previous_position = (self.pointer_x, self.pointer_y);
         self.pointer_x = (self.pointer_x + accelerated_x).clamp(8, 992);
         self.pointer_y = (self.pointer_y + accelerated_y).clamp(8, 992);
-        self.pointer_interaction(buttons);
+        self.pointer_interaction(buttons, previous_position);
     }
 
     // ------------------------=
@@ -8964,7 +8965,7 @@ impl ConsoleRuntime {
     // FUNC: pointer_interaction
     // DESC: Handles pointer interaction input or state transitions.
     // ------------------=
-    fn pointer_interaction(&mut self, buttons: u8) {
+    fn pointer_interaction(&mut self, buttons: u8, previous_position: (i32, i32)) {
         if self.accounts_focus_guard() { return; }
         // Record motion even when a captured UI control consumes the event. A
         // batched scene update takes precedence and paints this same position.
@@ -9017,8 +9018,20 @@ impl ConsoleRuntime {
         self.pointer_pressed = left_button;
         self.pointer_buttons = buttons;
         if matches!(self.mode, ConsoleMode::Startup | ConsoleMode::Installer) {
+            let screen = self.installer_screen();
+            let old_focus = self.installer_focus;
             self.boot_pointer(clicked);
-            self.redraw();
+            let hover_changed = self.mode == ConsoleMode::Installer && {
+                let target = crate::ui::installer_layout::installer_navigation_target;
+                target(screen, previous_position.0, previous_position.1)
+                    != target(screen, self.pointer_x, self.pointer_y)
+            };
+            if self.mode != ConsoleMode::Installer || prior_buttons != buttons
+                || self.installer_focus != old_focus || hover_changed {
+                self.redraw();
+            } else {
+                crate::bootstrap::system_ui_cursor(self.pointer_x, self.pointer_y);
+            }
             return;
         }
         {
@@ -10768,9 +10781,10 @@ impl ConsoleRuntime {
         }
         self.session_idle.note_activity();
         crate::bootstrap::note_pointer_activity();
+        let previous_position = (self.pointer_x, self.pointer_y);
         self.pointer_x = next_x;
         self.pointer_y = next_y;
-        self.pointer_interaction(buttons);
+        self.pointer_interaction(buttons, previous_position);
     }
 
     // ------------------------=

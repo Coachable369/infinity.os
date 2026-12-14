@@ -545,7 +545,7 @@ impl DisplayDevice {
         let Ok(template) = parsed else {
             return false;
         };
-        let Some(count) = template.element_count(screen) else {
+        let Some(layers) = template.paint_order(screen) else {
             return false;
         };
         // V10 installer scenes own all background pixels, including when their
@@ -555,10 +555,7 @@ impl DisplayDevice {
             self.fill_rect(0, 0, self.width, self.height, 0, 0, 0);
         }
         let mut progress_index=0usize;
-        for index in 0..count {
-            let Some(element) = template.layer_at(screen, index) else {
-                return false;
-            };
+        for element in layers {
             if element.hidden || element.opacity == 0 {
                 continue;
             }
