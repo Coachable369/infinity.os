@@ -843,14 +843,16 @@ impl ConsoleSurface {
         if !self.cursor_saved {
             return;
         }
-        for y in 0..self.cursor_height {
-            for x in 0..self.cursor_width {
-                self.display.write_framebuffer_pixel(
-                    self.cursor_left + x,
-                    self.cursor_top + y,
-                    self.cursor_backing[y * self.cursor_width + x],
-                );
+        if let Some(region) = self.display.clipped_render_region(self.cursor_left, self.cursor_top,
+            self.cursor_width, self.cursor_height) {
+            for y in region.top..region.bottom {
+                let offset = (y - self.cursor_top) * self.cursor_width + region.left - self.cursor_left;
+                for (dx, pixel) in self.cursor_backing[offset..offset + region.right - region.left].iter().enumerate() {
+                    // The clipped rectangle is inside both the display and the saved cursor.
+                    unsafe { core::ptr::write_volatile(self.display.buffer.add(y * self.display.stride + region.left + dx), *pixel); }
+                }
             }
+            self.display.mark_dirty_rect(region.left, region.top, region.right - region.left, region.bottom - region.top);
         }
         self.cursor_saved = false;
     }
@@ -1123,7 +1125,9 @@ pub fn console_present(
             let date_time_part_changed =
                 console.last_installer_date_time_part != installer_date_time_part;
             let old_cursor_y = console.cursor_y;
-            let navigation_hover_changed = crate::ui::installer_layout::installer_navigation_target(
+            let navigation_hover_changed = installer_screen != 0
+                && (console.cursor_x != cursor_x || console.cursor_y != cursor_y)
+                && crate::ui::installer_layout::installer_navigation_target(
                 installer_screen, console.cursor_x, console.cursor_y)
                 != crate::ui::installer_layout::installer_navigation_target(installer_screen, cursor_x, cursor_y);
             let pressed_changed = console.pointer_pressed != pointer_pressed;

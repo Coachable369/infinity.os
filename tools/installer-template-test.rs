@@ -538,11 +538,33 @@ fn template_with_screen_count(data: &[u8], count: u16) -> Vec<u8> {
 }
 
 // ------------------------=
+// FUNC: compare_installer_hits
+// DESC: Checks identical hit targets across screens and times repeated pointer reports with a cold document and a validated document.
+// ------------------=
+fn compare_installer_hits() {
+    let points: Vec<_> = (0..2048).map(|i| (1 + (i % 8) as u8, (i * 73) % 1000, (i * 37) % 1000)).collect();
+    let start = std::time::Instant::now();
+    let expected: Vec<_> = points.iter().map(|&(screen,x,y)| {
+        let template = InstallerTemplate::parse(std::hint::black_box(FACTORY_TEMPLATE)).unwrap();
+        installer_layout::installer_navigation_target_in(&template, screen, x, y)
+    }).collect();
+    let uncached = start.elapsed();
+    let start = std::time::Instant::now();
+    let actual: Vec<_> = points.iter().map(|&(screen,x,y)|
+        installer_layout::installer_navigation_target(screen, x, y)).collect();
+    let cached = start.elapsed();
+    assert_eq!(actual, expected);
+    assert!(actual.contains(&Some(1)) && actual.contains(&None));
+    println!("Installer hit tests: {} reports, uncached {uncached:?}, cached {cached:?}", actual.len());
+}
+
+// ------------------------=
 // FUNC: main
 // DESC: Exercises authored runtime structure, geometry consumption, data bindings, and action-integrity rejection.
 // ------------------=
 fn main() {
     use installer_layout::InstallerDateTimeTarget as DateTarget;
+    if std::env::args().any(|arg| arg == "--pointer-check") { compare_installer_hits(); return; }
     verify_settings_action_contract();
     verify_settings_children_contract();
     for source in [FACTORY_TEMPLATE, CONFIGURATION_TEMPLATE] {

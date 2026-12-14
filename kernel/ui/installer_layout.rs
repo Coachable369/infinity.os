@@ -5,7 +5,7 @@ use super::installer_template::{
     InstallerTemplateVariable,
 };
 
-pub const INSTALLER_TEMPLATE_BYTES: &[u8] =
+pub static INSTALLER_TEMPLATE_BYTES: &[u8] =
     include_bytes!("../../assets/boot/installer-screens.iuit");
 pub static LOGIN_TEMPLATE_BYTES: &[u8] = include_bytes!("../../assets/boot/login-screens.iuit");
 
@@ -136,7 +136,7 @@ pub fn login_target_in(template: &InstallerTemplate<'_>, x: i32, y: i32) -> Opti
 // DESC: Uses authored button rectangles and visibility for every installer Back and Continue interaction.
 // ------------------=
 pub fn installer_navigation_target(screen:u8,x:i32,y:i32)->Option<usize> {
-    installer_navigation_target_in(&InstallerTemplate::parse(INSTALLER_TEMPLATE_BYTES).ok()?,screen,x,y)
+    installer_navigation_target_in(&bundled_installer_template().ok()?,screen,x,y)
 }
 
 // ------------------------=
@@ -164,7 +164,7 @@ pub enum InstallerDateTimeTarget {
 // DESC: Resolves live date/time clicks from the same authored rectangles used to paint them.
 // ------------------=
 pub fn installer_date_time_target(x:i32,y:i32,width:usize,height:usize)->Option<InstallerDateTimeTarget> {
-    installer_date_time_target_at_extent(&InstallerTemplate::parse(INSTALLER_TEMPLATE_BYTES).ok()?,x,y,width,height)
+    installer_date_time_target_at_extent(&bundled_installer_template().ok()?,x,y,width,height)
 }
 
 // ------------------------=
@@ -246,6 +246,28 @@ pub fn configuration_network_row_rect_in(
 pub static CONFIGURATION_TEMPLATE_BYTES: &[u8] =
     include_bytes!("../../assets/boot/configuration-screens.iuit");
 // ------------------------=
+// FUNC: bundled_installer_template
+// DESC: Validates the read-only installer document once for drawing and input hit testing.
+// ------------------=
+pub fn bundled_installer_template() -> Result<InstallerTemplate<'static>, super::installer_template::InstallerTemplateError> {
+    use core::sync::atomic::{AtomicU8, Ordering};
+    use super::installer_template::InstallerTemplateError;
+    static STATE: AtomicU8 = AtomicU8::new(0);
+    static mut VALUE: Result<InstallerTemplate<'static>, InstallerTemplateError> =
+        Err(InstallerTemplateError::InvalidHeader);
+    if STATE.load(Ordering::Acquire) != 2 {
+        if STATE.compare_exchange(0, 1, Ordering::Acquire, Ordering::Relaxed).is_ok() {
+            // The bytes are immutable. Publish the complete validation result, including an error.
+            unsafe { VALUE = InstallerTemplate::parse(INSTALLER_TEMPLATE_BYTES); }
+            STATE.store(2, Ordering::Release);
+        } else {
+            while STATE.load(Ordering::Acquire) != 2 { core::hint::spin_loop(); }
+        }
+    }
+    unsafe { VALUE }
+}
+
+// ------------------------=
 // FUNC: configuration_template
 // DESC: Reuses validation of the immutable bundled wizard while checking each editable Studio draft independently.
 // ------------------=
@@ -255,6 +277,7 @@ pub fn configuration_template(bytes: &[u8]) -> Result<InstallerTemplate<'_>, sup
     static STATE: AtomicU8 = AtomicU8::new(0);
     static mut VALUE: Result<InstallerTemplate<'static>, InstallerTemplateError> =
         Err(InstallerTemplateError::InvalidHeader);
+    if core::ptr::eq(bytes, INSTALLER_TEMPLATE_BYTES) { return bundled_installer_template(); }
     if !core::ptr::eq(bytes, CONFIGURATION_TEMPLATE_BYTES) {
         return InstallerTemplate::parse(bytes);
     }
@@ -427,7 +450,7 @@ pub fn installer_wizard_layout(
     display_width: usize,
     display_height: usize,
 ) -> InstallerWizardLayout {
-    if let Ok(template) = InstallerTemplate::parse(INSTALLER_TEMPLATE_BYTES) {
+    if let Ok(template) = bundled_installer_template() {
         if let (
             Some(panel),
             Some(content),
@@ -470,7 +493,7 @@ pub fn installer_wizard_layout(
 // DESC: Returns authored copy for a validated installer screen role.
 // ------------------=
 pub fn installer_template_text(screen: u8, role: InstallerTemplateRole) -> Option<&'static [u8]> {
-    InstallerTemplate::parse(INSTALLER_TEMPLATE_BYTES)
+    bundled_installer_template()
         .ok()?
         .element(screen, role)
         .map(|element| element.text)
@@ -484,7 +507,7 @@ pub fn installer_template_element(
     screen: u8,
     role: InstallerTemplateRole,
 ) -> Option<InstallerTemplateElement<'static>> {
-    InstallerTemplate::parse(INSTALLER_TEMPLATE_BYTES)
+    bundled_installer_template()
         .ok()?
         .element(screen, role)
         .filter(|element| !element.hidden)
@@ -500,7 +523,7 @@ pub fn installer_template_rect(
     display_width: usize,
     display_height: usize,
 ) -> Option<InstallerRect> {
-    let element = InstallerTemplate::parse(INSTALLER_TEMPLATE_BYTES)
+    let element = bundled_installer_template()
         .ok()?
         .element(screen, role)?;
     (!element.hidden).then(|| scale_template_rect(element.frame, display_width, display_height))

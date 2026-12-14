@@ -1362,6 +1362,12 @@ impl ConsoleRuntime {
     // DESC: Composes a committed scene; spatial refresh suppresses physical presentation until its overlay is complete.
     // ------------------=
     fn redraw_scene(&self) {
+        if matches!(self.mode, ConsoleMode::Startup | ConsoleMode::Installer) {
+            if unsafe { (&mut *(&raw mut INPUT_PRESENTATION)).request_scene(false) } {
+                self.present_boot_console();
+            }
+            return;
+        }
         if matches!(self.mode, ConsoleMode::Onboarding | ConsoleMode::Authentication | ConsoleMode::Locked) {
             let time=crate::ui::performance::monotonic_ns();
             let key=(self.mode as u32)*65536+(self.system_step as u32)*256+self.system_focus as u32;
@@ -1527,6 +1533,14 @@ impl ConsoleRuntime {
             );
             return;
         }
+        self.present_boot_console();
+    }
+
+    // ------------------------=
+    // FUNC: present_boot_console
+    // DESC: Presents the startup, installer or terminal scene directly from its own state.
+    // ------------------=
+    fn present_boot_console(&self) {
         crate::bootstrap::console_present(
             &self.output.lines,
             &self.output.lengths,
@@ -9002,6 +9016,11 @@ impl ConsoleRuntime {
         }
         self.pointer_pressed = left_button;
         self.pointer_buttons = buttons;
+        if matches!(self.mode, ConsoleMode::Startup | ConsoleMode::Installer) {
+            self.boot_pointer(clicked);
+            self.redraw();
+            return;
+        }
         {
             let mut compass=crate::ui::drop_compass::current();
             if compass.center.is_some() {
@@ -9130,83 +9149,7 @@ impl ConsoleRuntime {
             self.redraw();
             return;
         }
-        if self.mode == ConsoleMode::Startup && clicked {
-            if (180..=820).contains(&self.pointer_x) && (710..=758).contains(&self.pointer_y) {
-                crate::output_text(b"[mouse] Installer selected\n");
-                self.show_installer();
-            } else if (180..=820).contains(&self.pointer_x) && (760..=808).contains(&self.pointer_y)
-            {
-                crate::output_text(b"[mouse] Repair selected\n");
-                self.enter_repair();
-            } else if (180..=820).contains(&self.pointer_x) && (810..=858).contains(&self.pointer_y)
-            {
-                crate::output_text(b"[mouse] Console selected\n");
-                self.enter_console();
-            }
-        } else if self.mode == ConsoleMode::Installer {
-            if self.installer_step==InstallerStep::DateTime && clicked {
-                use crate::ui::installer_layout::{installer_date_time_target,InstallerDateTimeTarget};
-                match installer_date_time_target(self.pointer_x,self.pointer_y,self.system.framebuffer_width,self.system.framebuffer_height) {
-                    Some(InstallerDateTimeTarget::Field{focus,part,adjustment})=>{
-                        self.installer_focus=focus;
-                        if let Some(part)=part {self.installer_date_time_part=part;}
-                        if adjustment!=0 {
-                            if focus==4 {self.adjust_installer_time_zone(adjustment<0);}
-                            else {self.adjust_installer_date_time(adjustment<0);}
-                        }
-                    },
-                    Some(InstallerDateTimeTarget::Map{longitude})=>{
-                        self.installer_focus=4;
-                        self.select_installer_time_zone_from_map(i32::from(longitude));
-                    },
-                    None=>{},
-                }
-            }
-            let popup = self.installer_step == InstallerStep::Confirm;
-            let confirmation_target = if popup {
-                crate::ui::installer_layout::installer_confirmation_target(
-                    self.pointer_x,
-                    self.pointer_y,
-                )
-            } else {
-                None
-            };
-            let navigation_target=crate::ui::installer_layout::installer_navigation_target(
-                self.installer_screen(),self.pointer_x,self.pointer_y);
-            let over_back = self.installer_has_back()
-                && if popup {
-                    confirmation_target
-                        == Some(crate::ui::installer_layout::InstallerConfirmationTarget::Cancel)
-                } else {
-                    navigation_target==Some(0)
-                };
-            let over_primary = self.installer_has_primary()
-                && if popup {
-                    confirmation_target
-                        == Some(crate::ui::installer_layout::InstallerConfirmationTarget::Install)
-                } else {
-                    navigation_target==Some(1)
-                };
-            if over_back {
-                self.installer_focus = 0;
-            }
-            if over_primary {
-                self.installer_focus = 1;
-            }
-            // Match the startup selector's press-edge activation: firmware
-            // pointer capture can consume release packets. Paint the depressed
-            // state first; held motion and the later release cannot activate
-            // another step because neither is a new press edge.
-            if clicked && (over_back || over_primary) {
-                self.redraw();
-                crate::output_text(if over_back {
-                    b"[installer] mouse=back\n"
-                } else {
-                    b"[installer] mouse=primary\n"
-                });
-                self.activate_installer_focus();
-            }
-        } else if matches!(
+        if matches!(
             self.mode,
             ConsoleMode::Onboarding | ConsoleMode::Authentication | ConsoleMode::Locked
         ) {
@@ -10712,6 +10655,90 @@ impl ConsoleRuntime {
             }
         } else {
             self.redraw();
+        }
+    }
+
+    // ------------------------=
+    // FUNC: boot_pointer
+    // DESC: Routes startup and installer input before inspecting any desktop windows or widgets.
+    // ------------------=
+    fn boot_pointer(&mut self, clicked: bool) {
+        if self.mode == ConsoleMode::Startup && clicked {
+            if (180..=820).contains(&self.pointer_x) && (710..=758).contains(&self.pointer_y) {
+                crate::output_text(b"[mouse] Installer selected\n");
+                self.show_installer();
+            } else if (180..=820).contains(&self.pointer_x) && (760..=808).contains(&self.pointer_y)
+            {
+                crate::output_text(b"[mouse] Repair selected\n");
+                self.enter_repair();
+            } else if (180..=820).contains(&self.pointer_x) && (810..=858).contains(&self.pointer_y)
+            {
+                crate::output_text(b"[mouse] Console selected\n");
+                self.enter_console();
+            }
+        } else if self.mode == ConsoleMode::Installer {
+            if self.installer_step==InstallerStep::DateTime && clicked {
+                use crate::ui::installer_layout::{installer_date_time_target,InstallerDateTimeTarget};
+                match installer_date_time_target(self.pointer_x,self.pointer_y,self.system.framebuffer_width,self.system.framebuffer_height) {
+                    Some(InstallerDateTimeTarget::Field{focus,part,adjustment})=>{
+                        self.installer_focus=focus;
+                        if let Some(part)=part {self.installer_date_time_part=part;}
+                        if adjustment!=0 {
+                            if focus==4 {self.adjust_installer_time_zone(adjustment<0);}
+                            else {self.adjust_installer_date_time(adjustment<0);}
+                        }
+                    },
+                    Some(InstallerDateTimeTarget::Map{longitude})=>{
+                        self.installer_focus=4;
+                        self.select_installer_time_zone_from_map(i32::from(longitude));
+                    },
+                    None=>{},
+                }
+            }
+            let popup = self.installer_step == InstallerStep::Confirm;
+            let confirmation_target = if popup {
+                crate::ui::installer_layout::installer_confirmation_target(
+                    self.pointer_x,
+                    self.pointer_y,
+                )
+            } else {
+                None
+            };
+            let navigation_target=crate::ui::installer_layout::installer_navigation_target(
+                self.installer_screen(),self.pointer_x,self.pointer_y);
+            let over_back = self.installer_has_back()
+                && if popup {
+                    confirmation_target
+                        == Some(crate::ui::installer_layout::InstallerConfirmationTarget::Cancel)
+                } else {
+                    navigation_target==Some(0)
+                };
+            let over_primary = self.installer_has_primary()
+                && if popup {
+                    confirmation_target
+                        == Some(crate::ui::installer_layout::InstallerConfirmationTarget::Install)
+                } else {
+                    navigation_target==Some(1)
+                };
+            if over_back {
+                self.installer_focus = 0;
+            }
+            if over_primary {
+                self.installer_focus = 1;
+            }
+            // Match the startup selector's press-edge activation: firmware
+            // pointer capture can consume release packets. Paint the depressed
+            // state first; held motion and the later release cannot activate
+            // another step because neither is a new press edge.
+            if clicked && (over_back || over_primary) {
+                self.redraw();
+                crate::output_text(if over_back {
+                    b"[installer] mouse=back\n"
+                } else {
+                    b"[installer] mouse=primary\n"
+                });
+                self.activate_installer_focus();
+            }
         }
     }
 

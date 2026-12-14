@@ -164,14 +164,12 @@ impl super::DisplayDevice {
     pub(super) fn restore_installer_panel(&mut self, screen: u8) {
         // A step transition is infrequent; restore the complete scene so the
         // invariant frame and masthead never inherit pixels from another step.
+        let authored = crate::ui::installer_layout::bundled_installer_template()
+            .ok().filter(|template| template.element_count(screen).is_some());
+        // A modern full-scene template clears and paints its own backdrop.
+        if authored.is_some_and(|template| template.version >= 10) { return; }
         self.paint_installer_background();
-        if crate::ui::installer_template::InstallerTemplate::parse(
-                crate::ui::installer_layout::INSTALLER_TEMPLATE_BYTES,
-            ).is_ok_and(|template| template.element_count(screen).is_some())
-        {
-            return;
-        }
-        self.paint_installer_masthead();
+        if authored.is_none() { self.paint_installer_masthead(); }
     }
 
 
@@ -323,9 +321,7 @@ impl super::DisplayDevice {
                         self.width,
                         self.height,
                     );
-                    let template = crate::ui::installer_template::InstallerTemplate::parse(
-                        crate::ui::installer_layout::INSTALLER_TEMPLATE_BYTES,
-                    )
+                    let template = crate::ui::installer_layout::bundled_installer_template()
                     .ok();
                     self.template_image(
                         element.image_asset,
@@ -375,9 +371,7 @@ impl super::DisplayDevice {
             return;
         }
         #[allow(unreachable_code)]
-        if let Ok(template) = crate::ui::installer_template::InstallerTemplate::parse(
-            crate::ui::installer_layout::INSTALLER_TEMPLATE_BYTES,
-        ) {
+        if let Ok(template) = crate::ui::installer_layout::bundled_installer_template() {
             if let Some(element) = template.element(8, crate::ui::installer_template::InstallerTemplateRole::ProgressBar) {
                 if !element.hidden {
                     let rect = crate::ui::installer_layout::scale_template_rect(element.frame, self.width, self.height);

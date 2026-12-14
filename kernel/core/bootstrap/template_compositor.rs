@@ -474,7 +474,7 @@ impl DisplayDevice {
         cursor_y: i32,
         pressed: bool,
     ) -> bool {
-        let Ok(template) = InstallerTemplate::parse(INSTALLER_TEMPLATE_BYTES) else { return false; };
+        let Ok(template) = crate::ui::installer_layout::bundled_installer_template() else { return false; };
         let previous = self.render_clip;
         for role in [InstallerTemplateRole::BackButton, InstallerTemplateRole::PrimaryButton] {
             let Some(element) = template.element(screen, role) else { continue; };
