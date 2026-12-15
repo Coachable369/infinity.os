@@ -15,6 +15,44 @@ from infinitycode_model import Project, KINDS, WIDTH, validate, export_source, c
 
 class ProjectTests(unittest.TestCase):
     # ------------------------=
+    # FUNC: test_design_history_respects_editor_buffers
+    # DESC: Checks selection stability, search feedback and document-scoped undo on native controls.
+    # ------------------=
+    @unittest.skipUnless(os.environ.get("INFINITYCODE_GUI_TEST") == "1", "explicit GUI session required")
+    def test_design_history_respects_editor_buffers(self):
+        import tkinter as tk
+        from types import SimpleNamespace
+        from infinitycode import Studio
+        root = tk.Tk()
+        try:
+            app = Studio(root)
+            app.add("Button")
+            key = app.selected
+            widget = app.widgets[key]
+            app.start(SimpleNamespace(x_root=10, y_root=10), key)
+            app.release(None)
+            self.assertIs(app.widgets[key], widget)
+            app.source.insert("1.0", "print('hello')")
+            app.methods.insert("1.0", "def greet(): pass")
+            app.undo()
+            self.assertFalse(app.widgets)
+            app.redo()
+            self.assertIn(key, app.widgets)
+            self.assertEqual(app.source.get("1.0", "end-1c"), "print('hello')")
+            self.assertEqual(app.methods.get("1.0", "end-1c"), "def greet(): pass")
+            app.tabs.select(1)
+            app.search_workspace("hello")
+            app.search_workspace("missing")
+            self.assertFalse(app.source.tag_ranges("sel"))
+            with patch("tkinter.messagebox.askyesno", return_value=True):
+                app.new_form()
+            for editor in (app.source, app.methods):
+                with self.assertRaises(tk.TclError):
+                    editor.edit_undo()
+        finally:
+            root.destroy()
+
+    # ------------------------=
     # FUNC: test_authored_tabs_and_workspace_search
     # DESC: Reopens a modified Studio layout and exercises placement and search across real IDE tabs.
     # ------------------=
@@ -25,7 +63,8 @@ class ProjectTests(unittest.TestCase):
         doc = json.loads((ROOT / "runtime/install/System/app-screens.json").read_text())
         screens = next(app["screens"] for app in doc["apps"] if app["id"] == "code")
         with tempfile.TemporaryDirectory() as directory:
-            for index, screen in enumerate(screens):
+            for index, screen_id in enumerate(("designer", "code", "methods")):
+                screen = next(s for s in screens if s["id"] == screen_id)
                 toolbar = next(element for element in screen["elements"] if element["id"] == "toolbar")
                 button = next(element for element in toolbar["children"] if element["id"] == "toolbar.open")
                 button["frame"]["x"] = 140 + 10 * index
@@ -42,13 +81,14 @@ class ProjectTests(unittest.TestCase):
             root = tk.Tk()
             try:
                 app = Studio(root, scene_path=path)
+                app.set_zoom(1.25)
                 for index in (0, 1, 2, 0):
                     app.tabs.select(index)
                     root.update()
-                    self.assertEqual(app.controls["toolbar.open"].winfo_x(), 140 + 10 * index)
+                    self.assertEqual(app.controls["toolbar.open"].winfo_x(), round((140 + 10 * index) * app.scale))
                     if index:
                         editor = app.source if index == 1 else app.methods
-                        self.assertEqual(editor.winfo_x(), 20 * index)
+                        self.assertEqual(editor.winfo_x(), round(20 * index * app.scale))
                         self.assertEqual(app.tabs.select(), str(editor.master))
                         editor.insert("1.0", "needle ")
                         app.search_workspace("needle")

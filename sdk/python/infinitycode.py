@@ -290,7 +290,9 @@ class Studio:
             editor.tag_remove("sel", "1.0", "end")
             editor.tag_add("sel", found, f"{found}+{len(query)}c")
             editor.see(found)
+            self.status.set(f"Match on line {found.split('.')[0]}")
         else:
+            editor.tag_remove("sel", "1.0", "end")
             self.status.set("No match in this tab")
 
     # ------------------------=
@@ -313,7 +315,7 @@ class Studio:
             return
         if self.scene:
             self.scene.close()
-        self.scene = ScreenBindings(self.root, records, controls)
+        self.scene = ScreenBindings(self.root, records, controls, self.scale)
         self.scene_id = screen
 
     # ------------------------=
@@ -340,8 +342,11 @@ class Studio:
         self.menu_bar.configure(height=round(MENU_HEIGHT*self.scale))
         self.toolbar.configure(height=round(TOOLBAR_HEIGHT*self.scale))
         from infinity_app_scene import zoom_document
-        zoom_document(self.properties_scene, self.zoom)
-        zoom_document(self.palette_scene, self.zoom)
+        zoom_document(self.properties_scene, self.scale)
+        zoom_document(self.palette_scene, self.scale)
+        if self.scene:
+            self.scene.scale = self.scale
+            self.scene.schedule()
         self.layers.configure(font=("Inter",-size))
         for editor in (self.source,self.methods):
             editor.configure(font=("IBM Plex Mono",-round(18*self.scale)))
@@ -539,6 +544,7 @@ class Studio:
             project=Project()
             project.load(path)
             self.project=project
+            self.generated=""
             self.selected=None
             self.path.delete(0,"end")
             self.path.insert(0,path)
@@ -803,8 +809,10 @@ class Studio:
     # ------------------=
     def release(self, event):
         if self.drag:
+            original = self.drag[2]
             self.drag = None
-            self.perform(self.apply)
+            if any(self.fields[key].get() != str(original[key]) for key in ("x", "y", "width", "height")):
+                self.perform(self.apply)
         return "break"
 
     # ------------------------=
@@ -841,9 +849,9 @@ class Studio:
     # DESC: Restores the previous designer transaction.
     # ------------------=
     def undo(self):
-        self.sync_source()
         if self.project.history():
-            self.restore()
+            self.sync_source()
+            self.render()
 
     # ------------------------=
     # FUNC: redo
@@ -851,7 +859,8 @@ class Studio:
     # ------------------=
     def redo(self):
         if self.project.history(True):
-            self.restore()
+            self.sync_source()
+            self.render()
 
     # ------------------------=
     # FUNC: restore
@@ -862,6 +871,10 @@ class Studio:
         self.source.insert("1.0", self.project.data["source"])
         self.methods.delete("1.0", "end")
         self.methods.insert("1.0", self.project.data.get("methods", ""))
+        for editor in (self.source, self.methods):
+            editor.edit_reset()
+            editor.mark_set("insert", "1.0")
+            editor.see("1.0")
         self.render()
 
     # ------------------------=
@@ -906,6 +919,8 @@ class Studio:
     def load(self):
         if self.discard():
             self.project.load(self.path.get())
+            self.generated = ""
+            self.selected = None
             self.restore()
             self.saved = copy.deepcopy(self.project.data)
             self.status.set("Opened " + self.path.get())
