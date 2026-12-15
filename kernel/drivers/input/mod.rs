@@ -156,7 +156,7 @@ pub fn dispatch_pointer_absolute(event: AbsolutePointerEvent) {
 // DESC: Routes bounded wheel movement through the same accessible navigation actions as arrow keys.
 // ------------------=
 fn dispatch_pointer_wheel(horizontal: i8, vertical: i8) {
-    if !crate::console::pointer_scroll(vertical) {
+    if vertical != 0 && !crate::console::pointer_scroll(vertical) {
         let vertical_steps = (vertical as i16).unsigned_abs().min(8);
         let vertical_key = if vertical < 0 {
             crate::console::ConsoleKey::Up
