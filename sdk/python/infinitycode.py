@@ -63,25 +63,15 @@ class Studio:
             ("View", (("Zoom in   Cmd +", lambda:self.set_zoom(self.zoom+0.1)),
                       ("Zoom out   Cmd -", lambda:self.set_zoom(self.zoom-0.1)),
                       ("Actual size   Cmd 0", lambda:self.set_zoom(1.0)))),
+            ("Build", (("Check Python", self.check_python), ("Generate Python", self.generate))),
             ("Help", (("Designer help", self.help),)))
         commands = [(title, [(label, lambda fn=fn: self.perform(fn)) for label, fn in items])
                     for title, items in menus]
-        self.header = workspace_header(root, commands, "Find in workspace", self.search_workspace)
+        self.header = workspace_header(root, commands, "Find in workspace", self.search_workspace, dividers=True)
         self.menu_bar = self.header["menu"]
         self.control_copy = None
-        toolbar = ttk.Frame(root, padding=(12,6), height=TOOLBAR_HEIGHT)
-        self.toolbar = toolbar
-        toolbar.pack_propagate(False)
-        toolbar.pack(fill="x")
-        heading = ttk.Label(toolbar,text="Design workspace",style="Heading.TLabel")
-        heading.pack(side="left",padx=(0,14))
-        self.controls = dict(self.header, toolbar=toolbar, heading=heading)
-        for key,title,action in (("open","Open",self.open_project),("save","Save",self.save),
-                                 ("check","Check Python",self.check_python),("generate","Generate Python",self.generate)):
-            button = ttk.Button(toolbar,text=title,style="Accent.TButton" if key=="generate" else "TButton",
-                                command=lambda fn=action:self.perform(fn))
-            button.pack(side="left",padx=3)
-            self.controls["toolbar." + key] = button
+        self.toolbar = self.header["search"]
+        self.controls = dict(self.header)
         footer = ttk.Frame(root, padding=(12,5))
         footer.pack(side="bottom",fill="x")
         workspace = ttk.Frame(root, padding=8)
@@ -266,6 +256,43 @@ class Studio:
             self.status.set("No match in this tab")
 
     # ------------------------=
+    # FUNC: upgrade_header
+    # DESC: Preserve authored workspace controls when reading a pre-menu-only InfinityCode layout.
+    # ------------------=
+    @staticmethod
+    def upgrade_header(screen):
+        elements=screen.get("elements",[])
+        if not isinstance(elements,list) or not all(isinstance(item,dict) for item in elements):
+            return
+        regions={item.get("id"):item for item in elements}
+        if not {"toolbar","menu","workspace"} <= regions.keys():
+            return
+        menus=regions["menu"].get("children",[])
+        view=next((item for item in menus if item.get("id")=="menu.view"),None)
+        if not view or any(item.get("id")=="menu.build" for item in menus):
+            return
+        build=copy.deepcopy(view)
+        build.update(id="menu.build",title="Build",text="Build")
+        build.pop("appearance",None)
+        build["frame"]["x"]+=build["frame"]["width"]+8
+        menus.insert(menus.index(view)+1,build)
+        bounds=regions["workspace"]["frame"]
+        search=regions["search"]["frame"]
+        start=search["y"]+search["height"]
+        extra=max(0,bounds["y"]-start)
+        bounds.update(y=start,height=bounds["height"]+extra)
+        # Retain Studio's authored bottom insets as the workspace gains a row.
+        growing=[regions["workspace"]]
+        while growing:
+            for child in growing.pop().get("children",[]):
+                anchors=child.get("anchors",[])
+                if "bottom" in anchors:
+                    child["frame"]["height" if "top" in anchors else "y"]+=extra
+                    if "top" in anchors:
+                        growing.append(child)
+        elements.remove(regions["toolbar"])
+
+    # ------------------------=
     # FUNC: bind_tab
     # DESC: Applies the selected tab's Studio layout to its existing native controls.
     # ------------------=
@@ -280,7 +307,7 @@ class Studio:
         registry = {name:(parents.get(widget.master), kinds.get(widget.winfo_class(), "panel"))
                     for name,widget in controls.items()}
         try:
-            records = load("code", screen, registry, self.scene_path)
+            records = load("code", screen, registry, self.scene_path, migrate=self.upgrade_header)
         except (OSError, ValueError):
             return
         if self.scene:

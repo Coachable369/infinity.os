@@ -12,7 +12,7 @@ MAX_BYTES = 4 * 1024 * 1024
 # FUNC: load
 # DESC: Validates a bounded registered screen before any live widget is repositioned.
 # ------------------=
-def load(app_id, screen_id, bindings, path='/System/app-screens.json'):
+def load(app_id, screen_id, bindings, path='/System/app-screens.json', migrate=None):
     with open(path, 'r') as stream:
         raw = stream.read(MAX_BYTES + 1)
     if len(raw.encode('utf-8')) > MAX_BYTES:
@@ -33,6 +33,8 @@ def load(app_id, screen_id, bindings, path='/System/app-screens.json'):
     if len(screens) != 1:
         raise ValueError('Screen registration is missing or duplicated')
     screen = screens[0]
+    if migrate:
+        migrate(screen)
     for key in ('width', 'height'):
         if type(screen.get(key)) is not int or not 1 <= screen[key] <= 16384:
             raise ValueError('Invalid screen dimensions')

@@ -70,7 +70,7 @@ def workspace_menu(button, menu):
 # FUNC: workspace_header
 # DESC: Builds fixed menu and search rows from application-owned actions and returns their live widgets.
 # ------------------=
-def workspace_header(root, menus, search_label, submit):
+def workspace_header(root, menus, search_label, submit, *, dividers=False):
     import tkinter as tk
     from tkinter import ttk
     from infinity_uikit_artwork import COLORS
@@ -106,6 +106,10 @@ def workspace_header(root, menus, search_label, submit):
     entry.bind("<Return>", lambda event: submit(entry.get()))
     for shortcut in ("<Control-f>", "<Command-f>"):
         root.bind(shortcut, lambda event: entry.focus_set(), add="+")
+    if dividers:
+        for region in (menu,search):
+            rule=tk.Frame(region,bg=COLORS["border"],borderwidth=0,highlightthickness=0)
+            rule.place(x=0,rely=1,relwidth=1,height=1,anchor="sw")
     controls.update({"search": search, "search.label": label, "search.field": entry})
     return controls
 

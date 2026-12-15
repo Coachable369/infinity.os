@@ -84,6 +84,74 @@ class ProjectTests(unittest.TestCase):
             app.root.destroy()
 
     # ------------------------=
+    # FUNC: test_tab_caption_fit
+    # DESC: Measure the live text against reachable tab hit areas on compact and full-width desktops.
+    # ------------------=
+    @unittest.skipUnless(os.environ.get("INFINITYCODE_GUI_TEST")=="1","requires Tk")
+    def test_tab_caption_fit(self):
+        import tkinter as tk
+        from tkinter.font import Font
+        from infinitycode import Studio
+        root=tk.Tk()
+        try:
+            app=Studio(root,ROOT/"runtime/install/System/app-screens.json")
+            for width in (992,1180):
+                root.geometry(f"{width}x650")
+                root.update()
+                notebook_font=Font(root=root,font=app.style.lookup("Workspace.TNotebook.Tab","font"))
+                hits=[0,0,0]
+                for x in range(app.tabs.winfo_width()):
+                    try:
+                        hits[app.tabs.index(f"@{x},16")]+=1
+                    except tk.TclError:
+                        pass
+                for index,extent in enumerate(hits):
+                    self.assertGreaterEqual(extent,notebook_font.measure(app.tabs.tab(index,"text"))+6)
+                for button in app.property_editor.buttons.values():
+                    font=Font(root=root,font=app.style.lookup(button.cget("style"),"font"))
+                    self.assertGreaterEqual(button.winfo_width(),font.measure(button.cget("text"))+4)
+                    self.assertGreaterEqual(button.winfo_height(),font.metrics("linespace")+4)
+        finally:
+            root.destroy()
+
+    # ------------------------=
+    # FUNC: test_workspace_menu_actions
+    # DESC: Exercise generation, diagnostics, file persistence and divider geometry through the production menu.
+    # ------------------=
+    @unittest.skipUnless(os.environ.get("INFINITYCODE_GUI_TEST")=="1","requires Tk")
+    def test_workspace_menu_actions(self):
+        import tkinter as tk
+        from infinitycode import Studio
+        root=tk.Tk()
+        try:
+            app=Studio(root,ROOT/"runtime/install/System/app-screens.json")
+            root.update()
+            for region in (app.header["menu"],app.header["search"]):
+                lines=[child for child in region.winfo_children() if child.winfo_height()==1]
+                self.assertEqual(len(lines),1)
+                self.assertEqual(lines[0].winfo_width(),region.winfo_width())
+                self.assertEqual(lines[0].winfo_y(),region.winfo_height()-1)
+            self.assertEqual(app.controls["workspace"].winfo_y(),app.header["search"].winfo_y()+app.header["search"].winfo_height())
+            build=root.nametowidget(app.controls["menu.build"].cget("menu"))
+            build.invoke(1)
+            self.assertEqual(app.tabs.index("current"),1)
+            compile(app.source.get("1.0","end-1c"),"<designer>","exec")
+            app.source.insert("end","\nif :")
+            build.invoke(0)
+            self.assertTrue(app.source.tag_ranges("diagnostic"))
+            with tempfile.TemporaryDirectory() as directory:
+                path=Path(directory)/"menu.yaml"
+                app.path.delete(0,"end")
+                app.path.insert(0,str(path))
+                file_menu=root.nametowidget(app.controls["menu.file"].cget("menu"))
+                file_menu.invoke(4)
+                saved=Project()
+                saved.load(str(path))
+                self.assertEqual(saved.data,app.project.data)
+        finally:
+            root.destroy()
+
+    # ------------------------=
     # FUNC: test_form_appearance_and_handles
     # DESC: Exercises each resize handle, empty forms, image persistence and the exported header actions.
     # ------------------=
@@ -275,8 +343,8 @@ class ProjectTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             for index, screen_id in enumerate(("designer", "code", "methods")):
                 screen = next(s for s in screens if s["id"] == screen_id)
-                toolbar = next(element for element in screen["elements"] if element["id"] == "toolbar")
-                button = next(element for element in toolbar["children"] if element["id"] == "toolbar.open")
+                menu = next(element for element in screen["elements"] if element["id"] == "menu")
+                button = next(element for element in menu["children"] if element["id"] == "menu.build")
                 button["frame"]["x"] = 140 + 10 * index
                 if index:
                     workspace = next(e for e in screen["elements"] if e["id"] == "workspace")
@@ -295,7 +363,7 @@ class ProjectTests(unittest.TestCase):
                 for index in (0, 1, 2, 0):
                     app.tabs.select(index)
                     root.update()
-                    self.assertEqual(app.controls["toolbar.open"].winfo_x(), round((140 + 10 * index) * app.scale))
+                    self.assertEqual(app.controls["menu.build"].winfo_x(), round((140 + 10 * index) * app.scale))
                     if index:
                         editor = app.source if index == 1 else app.methods
                         self.assertEqual(editor.winfo_x(), round(20 * index * app.scale))

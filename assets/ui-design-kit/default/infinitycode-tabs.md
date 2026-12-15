@@ -4,7 +4,7 @@ Reference: `infinitycode-tabs-reference.png`, with current state artwork in
 `workspace-tabs/states.png`. Native implementation:
 `sdk/python/infinity_uikit.py::workspace_tabs`.
 
-- Menu row: 36 logical pixels; toolbar: 48. These heights depend only on the
+- Menu row: 36 logical pixels; search row: 48. Both end with a full-width, one-pixel sapphire divider. Open and Save live in File; Check Python and Generate Python live in Build. These heights depend only on the
   explicitly selected workspace zoom and initial display density, never on the window height.
   Displays at least 2560 × 1440 use a 2× default density for readable controls.
 - Tabs: 32-pixel base artwork with fixed shoulders, flat stretchable centers,
