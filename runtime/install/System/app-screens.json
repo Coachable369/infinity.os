@@ -1991,18 +1991,39 @@
           "id": "tool_palette",
           "title": "Tool Palette",
           "width": 320,
-          "height": 492,
+          "height": 960,
           "elements": [
             {
               "id": "heading",
               "title": "Heading",
               "text": "",
-              "kind": "label",
+              "kind": "button",
               "frame": {
-                "x": 0,
-                "y": 0,
-                "width": 77,
-                "height": 24
+                "x": 8,
+                "y": 5,
+                "width": 304,
+                "height": 48
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "search",
+              "title": "Search",
+              "text": "",
+              "kind": "field",
+              "frame": {
+                "x": 12,
+                "y": 62,
+                "width": 296,
+                "height": 42
               },
               "anchors": [
                 "left",
@@ -2021,13 +2042,12 @@
               "kind": "panel",
               "frame": {
                 "x": 0,
-                "y": 32,
+                "y": 116,
                 "width": 320,
-                "height": 264
+                "height": 724
               },
               "anchors": [
                 "left",
-                "right",
                 "top"
               ],
               "fontSize": 16,
@@ -2036,19 +2056,39 @@
               "material": 0,
               "children": [
                 {
+                  "id": "section.common",
+                  "title": "Section Common",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 6,
+                    "y": 0,
+                    "width": 308,
+                    "height": 39
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
                   "id": "control.label",
                   "title": "Control Label",
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 0,
-                    "y": 2,
-                    "width": 320,
-                    "height": 40
+                    "x": 14,
+                    "y": 41,
+                    "width": 92,
+                    "height": 77
                   },
                   "anchors": [
                     "left",
-                    "right",
                     "top"
                   ],
                   "fontSize": 16,
@@ -2063,14 +2103,13 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 0,
-                    "y": 46,
-                    "width": 320,
-                    "height": 40
+                    "x": 113,
+                    "y": 41,
+                    "width": 92,
+                    "height": 77
                   },
                   "anchors": [
                     "left",
-                    "right",
                     "top"
                   ],
                   "fontSize": 16,
@@ -2085,14 +2124,13 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 0,
-                    "y": 90,
-                    "width": 320,
-                    "height": 40
+                    "x": 212,
+                    "y": 41,
+                    "width": 92,
+                    "height": 77
                   },
                   "anchors": [
                     "left",
-                    "right",
                     "top"
                   ],
                   "fontSize": 16,
@@ -2107,14 +2145,13 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 0,
-                    "y": 134,
-                    "width": 320,
-                    "height": 40
+                    "x": 14,
+                    "y": 126,
+                    "width": 92,
+                    "height": 77
                   },
                   "anchors": [
                     "left",
-                    "right",
                     "top"
                   ],
                   "fontSize": 16,
@@ -2129,14 +2166,34 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 0,
-                    "y": 178,
-                    "width": 320,
-                    "height": 40
+                    "x": 113,
+                    "y": 126,
+                    "width": 92,
+                    "height": 77
                   },
                   "anchors": [
                     "left",
-                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.toggle",
+                  "title": "Control Toggle",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 212,
+                    "y": 126,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
                     "top"
                   ],
                   "fontSize": 16,
@@ -2151,14 +2208,496 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 0,
-                    "y": 222,
-                    "width": 320,
-                    "height": 40
+                    "x": 14,
+                    "y": 211,
+                    "width": 92,
+                    "height": 77
                   },
                   "anchors": [
                     "left",
-                    "right",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.list",
+                  "title": "Control List",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 113,
+                    "y": 211,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.image",
+                  "title": "Control Image",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 212,
+                    "y": 211,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "section.containers",
+                  "title": "Section Containers",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 6,
+                    "y": 301,
+                    "width": 308,
+                    "height": 39
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.group",
+                  "title": "Control Group",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 14,
+                    "y": 342,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.frame",
+                  "title": "Control Frame",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 113,
+                    "y": 342,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "section.layout",
+                  "title": "Section Layout",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 6,
+                    "y": 342,
+                    "width": 308,
+                    "height": 39
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.separator",
+                  "title": "Control Separator",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 14,
+                    "y": 383,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.sizegrip",
+                  "title": "Control Sizegrip",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 113,
+                    "y": 383,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "section.navigation",
+                  "title": "Section Navigation",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 6,
+                    "y": 383,
+                    "width": 308,
+                    "height": 39
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.tabs",
+                  "title": "Control Tabs",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 14,
+                    "y": 424,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "section.inputs",
+                  "title": "Section Inputs",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 6,
+                    "y": 424,
+                    "width": 308,
+                    "height": 39
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.slider",
+                  "title": "Control Slider",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 14,
+                    "y": 465,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.spinbox",
+                  "title": "Control Spinbox",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 113,
+                    "y": 465,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.text",
+                  "title": "Control Text",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 212,
+                    "y": 465,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "section.data",
+                  "title": "Section Data",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 6,
+                    "y": 465,
+                    "width": 308,
+                    "height": 39
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.table",
+                  "title": "Control Table",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 14,
+                    "y": 506,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.progress",
+                  "title": "Control Progress",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 113,
+                    "y": 506,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "section.media",
+                  "title": "Section Media",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 6,
+                    "y": 506,
+                    "width": 308,
+                    "height": 39
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.animation",
+                  "title": "Control Animation",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 14,
+                    "y": 547,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "section.charts",
+                  "title": "Section Charts",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 6,
+                    "y": 547,
+                    "width": 308,
+                    "height": 39
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.barchart",
+                  "title": "Control Barchart",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 14,
+                    "y": 588,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "section.advanced",
+                  "title": "Section Advanced",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 6,
+                    "y": 588,
+                    "width": 308,
+                    "height": 39
+                  },
+                  "anchors": [
+                    "left",
+                    "top"
+                  ],
+                  "fontSize": 16,
+                  "locked": false,
+                  "hidden": false,
+                  "material": 0,
+                  "children": []
+                },
+                {
+                  "id": "control.canvas",
+                  "title": "Control Canvas",
+                  "text": "",
+                  "kind": "button",
+                  "frame": {
+                    "x": 14,
+                    "y": 629,
+                    "width": 92,
+                    "height": 77
+                  },
+                  "anchors": [
+                    "left",
                     "top"
                   ],
                   "fontSize": 16,
@@ -2171,13 +2710,13 @@
             },
             {
               "id": "layers_heading",
-              "title": "Layers Heading",
+              "title": "Layers_Heading",
               "text": "",
               "kind": "label",
               "frame": {
-                "x": 0,
-                "y": 311,
-                "width": 64,
+                "x": 10,
+                "y": 792,
+                "width": 300,
                 "height": 24
               },
               "anchors": [
@@ -2196,14 +2735,13 @@
               "text": "",
               "kind": "table",
               "frame": {
-                "x": 0,
-                "y": 340,
-                "width": 320,
+                "x": 10,
+                "y": 822,
+                "width": 300,
                 "height": 88
               },
               "anchors": [
                 "left",
-                "right",
                 "top"
               ],
               "fontSize": 16,
@@ -2218,14 +2756,13 @@
               "text": "",
               "kind": "button",
               "frame": {
-                "x": 0,
-                "y": 436,
-                "width": 320,
-                "height": 40
+                "x": 10,
+                "y": 918,
+                "width": 300,
+                "height": 36
               },
               "anchors": [
                 "left",
-                "right",
                 "top"
               ],
               "fontSize": 16,
@@ -3196,7 +3733,7 @@
                   "frame": {
                     "x": 8,
                     "y": 8,
-                    "width": 210,
+                    "width": 308,
                     "height": 522
                   },
                   "anchors": [
@@ -3217,7 +3754,7 @@
                       "frame": {
                         "x": 8,
                         "y": 8,
-                        "width": 180,
+                        "width": 278,
                         "height": 506
                       },
                       "anchors": [
@@ -3238,7 +3775,7 @@
                       "text": "",
                       "kind": "panel",
                       "frame": {
-                        "x": 188,
+                        "x": 286,
                         "y": 8,
                         "width": 14,
                         "height": 506
@@ -3330,9 +3867,9 @@
                   "text": "",
                   "kind": "panel",
                   "frame": {
-                    "x": 228,
+                    "x": 326,
                     "y": 8,
-                    "width": 674,
+                    "width": 576,
                     "height": 522
                   },
                   "anchors": [
@@ -3354,7 +3891,7 @@
                       "frame": {
                         "x": 2,
                         "y": 34,
-                        "width": 670,
+                        "width": 572,
                         "height": 486
                       },
                       "anchors": [
@@ -3397,7 +3934,7 @@
                           "frame": {
                             "x": 10,
                             "y": 47,
-                            "width": 636,
+                            "width": 538,
                             "height": 415
                           },
                           "anchors": [
@@ -3420,7 +3957,7 @@
                           "frame": {
                             "x": 10,
                             "y": 462,
-                            "width": 650,
+                            "width": 552,
                             "height": 14
                           },
                           "anchors": [
@@ -3440,7 +3977,7 @@
                           "text": "",
                           "kind": "panel",
                           "frame": {
-                            "x": 646,
+                            "x": 548,
                             "y": 47,
                             "width": 14,
                             "height": 415
@@ -3887,7 +4424,7 @@
                   "frame": {
                     "x": 8,
                     "y": 8,
-                    "width": 210,
+                    "width": 308,
                     "height": 522
                   },
                   "anchors": [
@@ -3908,7 +4445,7 @@
                       "frame": {
                         "x": 8,
                         "y": 8,
-                        "width": 180,
+                        "width": 278,
                         "height": 506
                       },
                       "anchors": [
@@ -3929,7 +4466,7 @@
                       "text": "",
                       "kind": "panel",
                       "frame": {
-                        "x": 188,
+                        "x": 286,
                         "y": 8,
                         "width": 14,
                         "height": 506
@@ -4021,9 +4558,9 @@
                   "text": "",
                   "kind": "panel",
                   "frame": {
-                    "x": 228,
+                    "x": 326,
                     "y": 8,
-                    "width": 674,
+                    "width": 576,
                     "height": 522
                   },
                   "anchors": [
@@ -4045,7 +4582,7 @@
                       "frame": {
                         "x": 2,
                         "y": 34,
-                        "width": 670,
+                        "width": 572,
                         "height": 486
                       },
                       "anchors": [
@@ -4067,7 +4604,7 @@
                           "frame": {
                             "x": 0,
                             "y": 0,
-                            "width": 656,
+                            "width": 558,
                             "height": 472
                           },
                           "anchors": [
@@ -4090,7 +4627,7 @@
                           "frame": {
                             "x": 0,
                             "y": 472,
-                            "width": 656,
+                            "width": 558,
                             "height": 14
                           },
                           "anchors": [
@@ -4110,7 +4647,7 @@
                           "text": "",
                           "kind": "panel",
                           "frame": {
-                            "x": 656,
+                            "x": 558,
                             "y": 0,
                             "width": 14,
                             "height": 486
@@ -4557,7 +5094,7 @@
                   "frame": {
                     "x": 8,
                     "y": 8,
-                    "width": 210,
+                    "width": 308,
                     "height": 522
                   },
                   "anchors": [
@@ -4578,7 +5115,7 @@
                       "frame": {
                         "x": 8,
                         "y": 8,
-                        "width": 180,
+                        "width": 278,
                         "height": 506
                       },
                       "anchors": [
@@ -4599,7 +5136,7 @@
                       "text": "",
                       "kind": "panel",
                       "frame": {
-                        "x": 188,
+                        "x": 286,
                         "y": 8,
                         "width": 14,
                         "height": 506
@@ -4691,9 +5228,9 @@
                   "text": "",
                   "kind": "panel",
                   "frame": {
-                    "x": 228,
+                    "x": 326,
                     "y": 8,
-                    "width": 674,
+                    "width": 576,
                     "height": 522
                   },
                   "anchors": [
@@ -4715,7 +5252,7 @@
                       "frame": {
                         "x": 2,
                         "y": 34,
-                        "width": 670,
+                        "width": 572,
                         "height": 486
                       },
                       "anchors": [
@@ -4737,7 +5274,7 @@
                           "frame": {
                             "x": 0,
                             "y": 62,
-                            "width": 656,
+                            "width": 558,
                             "height": 424
                           },
                           "anchors": [
@@ -4760,7 +5297,7 @@
                           "frame": {
                             "x": 10,
                             "y": 10,
-                            "width": 622,
+                            "width": 562,
                             "height": 42
                           },
                           "anchors": [
@@ -4779,7 +5316,7 @@
                           "text": "",
                           "kind": "panel",
                           "frame": {
-                            "x": 656,
+                            "x": 558,
                             "y": 62,
                             "width": 14,
                             "height": 424

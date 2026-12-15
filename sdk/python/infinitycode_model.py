@@ -3,7 +3,10 @@ import copy
 import json
 import keyword
 
-KINDS = ("Label", "Button", "Entry", "Checkbutton", "Radiobutton", "Combobox")
+from infinitycode_controls import GROUPS, DEFAULTS, TALL, FACTORY, build_control
+
+CLASSIC_KINDS = ("Label", "Button", "Entry", "Checkbutton", "Radiobutton", "Combobox")
+KINDS = tuple(kind for group in GROUPS.values() for kind in group)
 WIDTH, HEIGHT = 640, 420
 THEME = dict(background="#101B3A", foreground="#FFFFFF", font=("Inter", 11),
              fieldbackground="#090F26", bordercolor="#86C7FF", lightcolor="#1A2E63", darkcolor="#090F26")
@@ -91,6 +94,7 @@ def validate(project):
     if not isinstance(items, list) or len(items) > 96:
         raise ValueError("A project supports at most 96 controls")
     identifiers = set()
+    containers = {}
     for item in items:
         if not isinstance(item, dict) or item.get("kind") not in KINDS:
             raise ValueError("Unknown control type")
@@ -101,12 +105,27 @@ def validate(project):
         for key in ("x", "y", "width", "height"):
             if type(item.get(key)) is not int:
                 raise ValueError("Geometry must use integer pixels")
-        if not (0 <= item["x"] <= width - 20 and 0 <= item["y"] <= height - 20
-                and 20 <= item["width"] <= width - item["x"]
-                and 20 <= item["height"] <= height - item["y"]):
+        parent = item.get("parent")
+        if parent is not None and (not isinstance(parent,str) or parent not in containers):
+            raise ValueError("Choose an existing parent container")
+        area_w, area_h = containers[parent] if parent else (width,height)
+        if item["kind"] in ("Frame","Group"):
+            containers[identifier] = (item["width"],item["height"])
+        if not (0 <= item["x"] <= area_w - 20 and 0 <= item["y"] <= area_h - 20
+                and 20 <= item["width"] <= area_w - item["x"]
+                and 20 <= item["height"] <= area_h - item["y"]):
             raise ValueError("Controls must fit inside the design surface")
         if not isinstance(item.get("text"), str) or len(item["text"]) > 256:
             raise ValueError("Control text is limited to 256 characters")
+        if item["kind"] in ("Progress", "Slider", "Spinbox", "BarChart"):
+            import math
+            parts = item["text"].split("|") if item["kind"] == "BarChart" else [item["text"] or "0"]
+            try:
+                numbers = [float(part) for part in parts]
+            except ValueError:
+                raise ValueError("Enter numeric values. Separate chart values with |.") from None
+            if any(not math.isfinite(number) or number < 0 for number in numbers):
+                raise ValueError("Use finite, nonnegative values")
         handler = item.get("handler", "")
         if not isinstance(handler, str) or (handler and
                 (not handler.isidentifier() or keyword.iskeyword(handler) or item["kind"] == "Label")):
@@ -124,6 +143,10 @@ def validate(project):
 # ------------------=
 def make_widget(parent, item):
     from tkinter import ttk
+    if item["kind"] not in CLASSIC_KINDS:
+        widget = build_control(parent, item["kind"], item["text"])
+        widget.place(**{key: item[key] for key in ("x", "y", "width", "height")})
+        return widget
     cls = getattr(ttk, item["kind"])
     if item["kind"] == "Entry":
         widget = cls(parent)
@@ -168,18 +191,26 @@ def export_source(project):
     if project.get("form_type") == "widget":
         lines[3] = "root = tk.Tk(className='InfinityWidget')"
         lines.extend(["from infinity_widget import attach", "widget_host = attach(root, __file__)"])
+    if any(item["kind"] not in CLASSIC_KINDS for item in elements):
+        lines.append(FACTORY)
     for item in elements:
         name = repr(item["id"])
         kind = item["kind"]
+        parent = f"controls[{item['parent']!r}]" if item.get("parent") else "root"
         args = ("values=" + repr(item["text"].split("|")) + ", state='readonly'") if kind == "Combobox" else (
             "" if kind == "Entry" else "text=" + repr(item["text"]))
-        lines.append(f"controls[{name}] = ttk.{kind}(root{', ' if args else ''}{args})")
+        if kind not in CLASSIC_KINDS:
+            lines.append(f"controls[{name}] = build_control({parent}, {kind!r}, {item['text']!r})")
+        else:
+            lines.append(f"controls[{name}] = ttk.{kind}({parent}{', ' if args else ''}{args})")
         if kind == "Entry":
             lines.append(f"controls[{name}].insert(0, {item['text']!r})")
         elif kind == "Combobox" and item["text"]:
             lines.append(f"controls[{name}].current(0)")
         geometry = ", ".join(f"{key}={item[key]}" for key in ("x", "y", "width", "height"))
-        if project.get("form_type") == "widget":
+        if item.get("parent"):
+            geometry += ", bordermode='ignore'"
+        elif project.get("form_type") == "widget":
             geometry = f"relx={item['x']/width!r}, relwidth={item['width']/width!r}, y={item['y']}, height={item['height']}"
         lines.append(f"controls[{name}].place({geometry})")
     lines += ["", methods, ""]
@@ -188,10 +219,12 @@ def export_source(project):
         if not handler:
             continue
         name = repr(item["id"])
-        if item["kind"] in ("Button", "Checkbutton", "Radiobutton"):
+        if item["kind"] in ("Button", "Checkbutton", "Radiobutton", "Toggle"):
             lines.append(f"controls[{name}].configure(command={handler})")
         else:
-            event = "<Return>" if item["kind"] == "Entry" else "<<ComboboxSelected>>"
+            event = {"Entry":"<Return>", "Spinbox":"<Return>", "List":"<<ListboxSelect>>",
+                     "Combobox":"<<ComboboxSelected>>", "Tabs":"<<NotebookTabChanged>>",
+                     "Table":"<<TreeviewSelect>>"}.get(item["kind"], "<ButtonRelease-1>")
             lines.append(f"controls[{name}].bind({event!r}, lambda event: {handler}())")
     lines += ["root.mainloop()", ""]
     return "\n".join(lines)
@@ -221,7 +254,7 @@ class Project:
     # FUNC: add
     # DESC: Adds a uniquely named native control within the visible design surface.
     # ------------------=
-    def add(self, kind, x=20, y=20):
+    def add(self, kind, x=20, y=20, parent=None):
         value = copy.deepcopy(self.data)
         names = {item["id"] for item in value["elements"]}
         number = 1
@@ -229,9 +262,15 @@ class Project:
             number += 1
         identifier = kind.lower() + str(number)
         width, height = form_size(value)
+        if parent is not None:
+            container = next(item for item in value["elements"] if item["id"] == parent)
+            width,height = container["width"],container["height"]
         control_width = min(160, width)
-        value["elements"].append(dict(id=identifier, kind=kind, x=max(0,min(x,width-control_width)), y=max(0,min(y,height-40)),
-            width=control_width, height=40, text="One|Two|Three" if kind == "Combobox" else kind))
+        control_height = min(100 if kind in TALL else 40, height)
+        value["elements"].append(dict(id=identifier, kind=kind, x=max(0,min(x,width-control_width)), y=max(0,min(y,height-control_height)),
+            width=control_width, height=control_height, text=DEFAULTS.get(kind, kind)))
+        if parent is not None:
+            value["elements"][-1]["parent"] = parent
         self.replace(value)
         return identifier
 

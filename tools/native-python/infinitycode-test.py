@@ -10,10 +10,74 @@ from unittest.mock import patch, MagicMock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "sdk/python"))
-from infinitycode_model import Project, KINDS, WIDTH, validate, export_source, configure_workspace_bounds
+from infinitycode_model import Project, CLASSIC_KINDS, KINDS, WIDTH, validate, export_source, configure_workspace_bounds
 
 
 class ProjectTests(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_toolbox_sections_search_and_insert
+    # DESC: Exercises native accordion state, cross-section search and real activation for every tool.
+    # ------------------=
+    @unittest.skipUnless(os.environ.get("INFINITYCODE_GUI_TEST") == "1", "explicit GUI session required")
+    def test_toolbox_sections_search_and_insert(self):
+        import tkinter as tk
+        from infinitycode import Studio
+        from infinitycode_controls import GROUPS
+        root = tk.Tk()
+        try:
+            app = Studio(root, ROOT / "runtime/install/System/app-screens.json")
+            tools = app.tools
+            root.update()
+            self.assertEqual(tools.open, {"Common"})
+            self.assertTrue(tools.tiles["Toggle"].winfo_ismapped())
+            self.assertFalse(tools.tiles["Tabs"].winfo_ismapped())
+            tools.sections["Navigation"].invoke()
+            app.toolbox_filter.set("chart")
+            root.update()
+            self.assertTrue(tools.tiles["BarChart"].winfo_ismapped())
+            self.assertFalse(tools.tiles["Tabs"].winfo_ismapped())
+            app.toolbox_filter.set("")
+            tools.heading.invoke()
+            root.update()
+            self.assertFalse(tools.entry.winfo_ismapped())
+            tools.heading.invoke()
+            root.update()
+            self.assertTrue(tools.tiles["Tabs"].winfo_ismapped())
+            for group,kinds in GROUPS.items():
+                if group not in tools.open:
+                    tools.sections[group].invoke()
+                root.update()
+                for kind in kinds:
+                    button = tools.tiles[kind]
+                    self.assertTrue(button.winfo_ismapped())
+                    button.invoke()
+                    self.assertEqual(app.item()["kind"], kind)
+                    self.assertTrue(app.widgets[app.selected].winfo_exists())
+            parent = next(i["id"] for i in app.project.data["elements"] if i["kind"] == "Frame")
+            app.add("Button", 6, 8, parent)
+            child = app.selected
+            self.assertIs(app.widgets[child].master, app.widgets[parent])
+            app.generate()
+            code = compile(app.source.get("1.0","end-1c"),"toolbox-export.py","exec")
+            with patch("tkinter.Misc.mainloop"):
+                namespace = {}
+                exec(code, namespace)
+            try:
+                self.assertIs(namespace["controls"][child].master, namespace["controls"][parent])
+                toggle = next(i["id"] for i in app.project.data["elements"] if i["kind"] == "Toggle")
+                control = namespace["controls"][toggle]
+                control.invoke()
+                self.assertTrue(control.value.get())
+            finally:
+                namespace["root"].destroy()
+            app.select(parent)
+            app.delete()
+            self.assertNotIn(child,app.widgets)
+            app.undo()
+            self.assertIs(app.widgets[child].master, app.widgets[parent])
+        finally:
+            root.destroy()
+
     # ------------------------=
     # FUNC: test_design_history_respects_editor_buffers
     # DESC: Checks selection stability, search feedback and document-scoped undo on native controls.
@@ -272,7 +336,7 @@ class ProjectTests(unittest.TestCase):
         ttk = SimpleNamespace(Style=Widget, **{kind: Widget for kind in KINDS})
         tk = SimpleNamespace(Tk=Widget, ttk=ttk)
         project = Project()
-        for kind in KINDS:
+        for kind in CLASSIC_KINDS:
             project.add(kind)
             if kind != "Label":
                 project.data["elements"][-1]["handler"] = "activate"
@@ -567,7 +631,7 @@ class ProjectTests(unittest.TestCase):
         project = Project()
         for index, kind in enumerate(KINDS):
             project.add(kind)
-            project.data["elements"][-1]["y"] = index * 55
+            project.data["elements"][-1]["y"] = (index % 4) * 75
         original = tk.Misc.mainloop
         tk.Misc.mainloop = lambda *args, **kwargs: None
         namespace = {}

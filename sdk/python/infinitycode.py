@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from infinitycode_model import counter_widget, form_size, Project, KINDS, WIDTH, HEIGHT, make_widget, export_source, configure_theme, configure_workspace_bounds
 
+from infinitycode_toolbox import Toolbox, PANEL
 from infinity_uikit_artwork import COLORS
 from infinity_uikit import MENU_HEIGHT, TOOLBAR_HEIGHT, workspace_tabs, workspace_controls, workspace_header
 
@@ -81,7 +82,7 @@ class Studio:
         footer.pack(side="bottom",fill="x")
         workspace = ttk.Frame(root, padding=8)
         workspace.pack(fill="both", expand=True)
-        left = ttk.Frame(workspace, padding=8, width=210)
+        left = ttk.Frame(workspace, padding=3, width=308)
         self.toolbox = left
         left.pack_propagate(False)
         left.pack(side="left", fill="y")
@@ -90,23 +91,11 @@ class Studio:
         toolbox_scroll.pack(side="right",fill="y")
         toolbox_view.configure(yscrollcommand=toolbox_scroll.set)
         toolbox_view.pack(fill="both",expand=True)
-        left = ttk.Frame(toolbox_view)
+        left = tk.Frame(toolbox_view, background=PANEL)
         toolbox_item = toolbox_view.create_window(0,0,window=left,anchor="nw")
         left.bind("<Configure>",lambda event:toolbox_view.configure(scrollregion=toolbox_view.bbox("all")))
         toolbox_view.bind("<Configure>",lambda event:toolbox_view.itemconfigure(toolbox_item,width=event.width))
-        tool_title_widget = ttk.Label(left, text="Toolbox", style="Heading.TLabel")
-        tool_title_widget.pack(anchor="w", pady=(0,8))
         self.toolbox_filter = tk.StringVar()
-        self.palette = ttk.Frame(left)
-        self.palette.pack(fill="x")
-        self.palette_items = []
-        for kind in KINDS:
-            button = ttk.Button(self.palette,text=kind,command=lambda value=kind:self.perform(lambda:self.add(value)))
-            button.bind("<ButtonPress-1>",lambda event:event.widget.grab_set())
-            button.bind("<ButtonRelease-1>", lambda event, k=kind: self.drop_control(event, k))
-            self.palette_items.append((kind,button))
-        self.toolbox_filter.trace_add("write",self.filter_controls)
-        self.filter_controls()
         layers_title_widget = ttk.Label(left, text="Layers",style="Heading.TLabel")
         layers_title_widget.pack(anchor="w", pady=(15,5))
         self.layers = tk.Listbox(left, width=18, height=4, background=COLORS["canvas"], foreground="white",
@@ -162,10 +151,9 @@ class Studio:
         from infinity_app_scene import bind_document
         properties.update(apply=apply_widget, goto_handler=handler_widget, snap=snap_widget)
         self.properties_scene = bind_document("code", "properties", scene_path, inspector_view, inspector_item, right, properties)
-        palette = dict(heading=tool_title_widget, palette=self.palette, layers_heading=layers_title_widget,
-                       layers=self.layers, delete=delete_widget)
-        palette.update(("control."+kind.lower(), button) for kind, button in self.palette_items)
-        self.palette_scene = bind_document("code", "tool_palette", scene_path, toolbox_view, toolbox_item, left, palette)
+        self.tools = Toolbox(self, left, toolbox_view, toolbox_item, layers_title_widget, self.layers, delete_widget)
+        self.palette_scene = self.tools.scene
+        self.palette_items = tuple(self.tools.tiles.items())
         self.tabs = ttk.Notebook(workspace, style="Workspace.TNotebook")
         self.tabs.pack(fill="both", expand=True, padx=10)
         designer = ttk.Frame(self.tabs, padding=10)
@@ -242,6 +230,7 @@ class Studio:
         status_label.pack(side="left", padx=12)
         self.popup = tk.Menu(root, tearoff=False, bg=COLORS["panel"], fg="white", activebackground=COLORS["accent"])
         self.popup.add_command(label="View / edit code behind",command=lambda:self.perform(self.code_behind))
+        self.popup.add_command(label="Choose image…",command=lambda:self.perform(self.choose_image))
         self.popup.add_command(label="Save project and code",command=lambda:self.perform(self.save))
         self.canvas.bind("<Button-3>",self.context)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -337,13 +326,13 @@ class Studio:
             self.style.configure(name,font=("Inter",-size))
         self.style.configure("Workspace.TNotebook.Tab",padding=(round(24*self.scale),round(9*self.scale)))
         self.style.configure("Heading.TLabel",font=("Inter",-round(20*self.scale),"bold"))
-        self.toolbox.configure(width=round(210*self.scale))
+        self.toolbox.configure(width=round(308*self.scale))
         self.inspector.configure(width=round((self.app_design["inspectorWidth"] if self.app_design else 260)*self.scale))
         self.menu_bar.configure(height=round(MENU_HEIGHT*self.scale))
         self.toolbar.configure(height=round(TOOLBAR_HEIGHT*self.scale))
         from infinity_app_scene import zoom_document
         zoom_document(self.properties_scene, self.scale)
-        zoom_document(self.palette_scene, self.scale)
+        self.tools.set_scale(self.scale)
         if self.scene:
             self.scene.scale = self.scale
             self.scene.schedule()
@@ -366,7 +355,7 @@ class Studio:
     # DESC: Keep the selected resize handle fixed in size at the zoomed control corner.
     # ------------------=
     def place_grip(self,item):
-        self.grip.place(x=round((item["x"]+item["width"])*self.scale)-10,
+        self.grip.place(in_=self.widgets[item["parent"]] if item.get("parent") else self.canvas, bordermode="ignore", x=round((item["x"]+item["width"])*self.scale)-10,
                         y=round((item["y"]+item["height"])*self.scale)-10)
 
 
@@ -433,11 +422,21 @@ class Studio:
         x=round((event.x_root-self.canvas.winfo_rootx())/self.scale)
         y=round((event.y_root-self.canvas.winfo_rooty())/self.scale)
         width,height=form_size(self.project.data)
-        if 0<=x<width and 0<=y<height:
+        if self.tabs.index("current") == 0 and 0<=x<width and 0<=y<height:
+            parent = None
+            hit = self.root.winfo_containing(event.x_root,event.y_root)
+            while hit is not None and hit != self.canvas:
+                parent = next((i["id"] for i in self.project.data["elements"]
+                               if i["kind"] in ("Frame","Group") and self.widgets[i["id"]] == hit), None)
+                if parent:
+                    x = round((event.x_root-hit.winfo_rootx())/self.scale)
+                    y = round((event.y_root-hit.winfo_rooty())/self.scale)
+                    break
+                hit = hit.master
             if self.snap.get():
                 x,y=round(x/10)*10,round(y/10)*10
             event.widget.state(["!pressed"])
-            self.perform(lambda:self.add(kind,x,y))
+            self.perform(lambda:self.add(kind,x,y,parent))
             return "break"
 
     # ------------------------=
@@ -446,8 +445,27 @@ class Studio:
     # ------------------=
     def context(self,event,key=None):
         self.select(key)
+        self.popup.entryconfigure(1,state="normal" if self.item() and self.item()["kind"] in ("Image","Animation") else "disabled")
         self.popup.tk_popup(event.x_root,event.y_root)
         return "break"
+
+    # ------------------------=
+    # FUNC: choose_image
+    # DESC: Assigns a local image to the selected media control using the native file chooser.
+    # ------------------=
+    def choose_image(self):
+        from tkinter import filedialog
+        item = self.item()
+        if not item or item["kind"] not in ("Image", "Animation"):
+            return
+        path = filedialog.askopenfilename(parent=self.root, title="Choose image",
+            filetypes=[("Images", "*.png *.gif *.ppm *.pgm"), ("All files", "*")])
+        if path:
+            tk.PhotoImage(master=self.root, file=path)
+            field = self.fields["text"]
+            field.delete(0, "end")
+            field.insert(0, path)
+            self.apply()
 
     # ------------------------=
     # FUNC: code_behind
@@ -485,7 +503,8 @@ class Studio:
                 self.delete()
         elif action=="Paste" and self.control_copy:
             self.sync_source()
-            original=self.control_copy
+            original=dict(self.control_copy)
+            original.pop("parent", None)
             value=copy.deepcopy(self.project.data)
             number=1
             names={i["id"] for i in value["elements"]}
@@ -596,22 +615,6 @@ class Studio:
         editor.tag_raise("diagnostic")
 
     # ------------------------=
-    # FUNC: filter_controls
-    # DESC: Filters the existing toolbox without changing the current form or selection.
-    # ------------------=
-    def filter_controls(self, *args):
-        query = self.toolbox_filter.get().strip().casefold()
-        scene = getattr(self, "palette_scene", None)
-        if scene:
-            scene.hidden = {"control."+kind.lower() for kind, _ in self.palette_items if query not in kind.casefold()}
-            scene.schedule()
-            return
-        for kind, button in self.palette_items:
-            button.pack_forget()
-            if query in kind.casefold():
-                button.pack(fill="x", pady=2)
-
-    # ------------------------=
     # FUNC: check_python
     # DESC: Checks source and event methods without execution and navigates to the first precise syntax diagnostic.
     # ------------------=
@@ -710,7 +713,9 @@ class Studio:
         self.layers.delete(0, "end")
         for item in self.project.data["elements"]:
             identifier = item["id"]
-            widget = make_widget(self.canvas, item)
+            widget = make_widget(self.widgets.get(item.get("parent"),self.canvas), item)
+            if item.get("parent"):
+                widget.place(bordermode="ignore")
             widget.place(**self.preview_geometry(item))
             self.widgets[identifier] = widget
             widget.bind("<ButtonPress-1>", lambda event, key=identifier: self.start(event, key))
@@ -752,9 +757,12 @@ class Studio:
     # FUNC: add
     # DESC: Inserts a control and selects it for immediate placement.
     # ------------------=
-    def add(self, kind, x=20, y=20):
+    def add(self, kind, x=20, y=20, parent=None):
         self.sync_source()
-        self.selected = self.project.add(kind,x,y)
+        self.selected = self.project.add(kind,x,y,parent)
+        self.tools.selected = kind
+        self.tools.schedule()
+        self.tabs.select(0)
         self.render()
         self.status.set("Control added | Generate Python to update source")
 
@@ -787,6 +795,9 @@ class Studio:
         if not self.drag:
             return "break"
         x, y, original, resize = self.drag
+        if original.get("parent"):
+            container = next(i for i in self.project.data["elements"] if i["id"] == original["parent"])
+            width,height = container["width"],container["height"]
         step = 10 if self.snap.get() else 1
         dx, dy = round((event.x_root - x) / (step*self.scale)) * step, round((event.y_root - y) / (step*self.scale)) * step
         item = copy.deepcopy(original)
@@ -827,6 +838,9 @@ class Studio:
         item = next(item for item in value["elements"] if item["id"] == self.selected)
         for key, field in self.fields.items():
             item[key] = int(field.get()) if key in ("x", "y", "width", "height") else field.get()
+        for child in value["elements"]:
+            if child.get("parent") == self.selected:
+                child["parent"] = item["id"]
         self.project.replace(value)
         self.selected = item["id"]
         self.render()
@@ -839,7 +853,11 @@ class Studio:
     def delete(self):
         self.sync_source()
         value = copy.deepcopy(self.project.data)
-        value["elements"] = [item for item in value["elements"] if item["id"] != self.selected]
+        removed = {self.selected} if self.selected else set()
+        for item in value["elements"]:
+            if item.get("parent") in removed:
+                removed.add(item["id"])
+        value["elements"] = [item for item in value["elements"] if item["id"] not in removed]
         self.project.replace(value)
         self.selected = None
         self.render()
