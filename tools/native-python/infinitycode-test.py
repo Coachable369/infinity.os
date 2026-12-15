@@ -97,6 +97,13 @@ class ProjectTests(unittest.TestCase):
                     else:
                         app.search_workspace("Button")
                         self.assertEqual(app.toolbox_filter.get(), "Button")
+                        for scene in (app.properties_scene, app.palette_scene):
+                            heading = scene.widgets["heading"]
+                            self.assertGreaterEqual(heading.winfo_width(), 70 * app.scale)
+                        for left, right in (("x", "y"), ("width", "height")):
+                            field = app.fields[left]
+                            self.assertLess(field.winfo_rootx() + field.winfo_width(),
+                                            app.fields[right].winfo_rootx())
             finally:
                 root.destroy()
 

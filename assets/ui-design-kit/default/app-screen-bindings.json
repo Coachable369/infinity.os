@@ -2007,7 +2007,6 @@
               },
               "anchors": [
                 "left",
-                "right",
                 "top"
               ],
               "fontSize": 16,
@@ -2184,7 +2183,6 @@
               },
               "anchors": [
                 "left",
-                "right",
                 "top"
               ],
               "fontSize": 16,
@@ -2258,7 +2256,6 @@
               },
               "anchors": [
                 "left",
-                "right",
                 "top"
               ],
               "fontSize": 16,
@@ -2322,7 +2319,6 @@
                       },
                       "anchors": [
                         "left",
-                        "right",
                         "top"
                       ],
                       "fontSize": 16,
@@ -2389,7 +2385,6 @@
                       },
                       "anchors": [
                         "left",
-                        "right",
                         "top"
                       ],
                       "fontSize": 16,
@@ -2453,7 +2448,7 @@
                   "frame": {
                     "x": 8,
                     "y": 33,
-                    "width": 150,
+                    "width": 72,
                     "height": 61
                   },
                   "anchors": [
@@ -2478,7 +2473,6 @@
                       },
                       "anchors": [
                         "left",
-                        "right",
                         "top"
                       ],
                       "fontSize": 16,
@@ -2495,7 +2489,7 @@
                       "frame": {
                         "x": 0,
                         "y": 21,
-                        "width": 150,
+                        "width": 72,
                         "height": 40
                       },
                       "anchors": [
@@ -2517,12 +2511,13 @@
                   "text": "",
                   "kind": "panel",
                   "frame": {
-                    "x": 162,
+                    "x": 86,
                     "y": 33,
-                    "width": 150,
+                    "width": 226,
                     "height": 61
                   },
                   "anchors": [
+                    "left",
                     "right",
                     "top"
                   ],
@@ -2544,7 +2539,6 @@
                       },
                       "anchors": [
                         "left",
-                        "right",
                         "top"
                       ],
                       "fontSize": 16,
@@ -2561,7 +2555,7 @@
                       "frame": {
                         "x": 0,
                         "y": 21,
-                        "width": 150,
+                        "width": 226,
                         "height": 40
                       },
                       "anchors": [
@@ -2585,7 +2579,7 @@
                   "frame": {
                     "x": 8,
                     "y": 98,
-                    "width": 150,
+                    "width": 72,
                     "height": 61
                   },
                   "anchors": [
@@ -2610,7 +2604,6 @@
                       },
                       "anchors": [
                         "left",
-                        "right",
                         "top"
                       ],
                       "fontSize": 16,
@@ -2627,7 +2620,7 @@
                       "frame": {
                         "x": 0,
                         "y": 21,
-                        "width": 150,
+                        "width": 72,
                         "height": 40
                       },
                       "anchors": [
@@ -2649,12 +2642,13 @@
                   "text": "",
                   "kind": "panel",
                   "frame": {
-                    "x": 162,
+                    "x": 86,
                     "y": 98,
-                    "width": 150,
+                    "width": 226,
                     "height": 61
                   },
                   "anchors": [
+                    "left",
                     "right",
                     "top"
                   ],
@@ -2676,7 +2670,6 @@
                       },
                       "anchors": [
                         "left",
-                        "right",
                         "top"
                       ],
                       "fontSize": 16,
@@ -2693,7 +2686,7 @@
                       "frame": {
                         "x": 0,
                         "y": 21,
-                        "width": 150,
+                        "width": 226,
                         "height": 40
                       },
                       "anchors": [
@@ -2766,7 +2759,6 @@
                       },
                       "anchors": [
                         "left",
-                        "right",
                         "top"
                       ],
                       "fontSize": 16,
@@ -2858,7 +2850,6 @@
               },
               "anchors": [
                 "left",
-                "right",
                 "top"
               ],
               "fontSize": 16,
