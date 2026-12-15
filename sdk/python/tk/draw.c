@@ -2,7 +2,7 @@
 #include "pixel_reflow.h"
 #include <infinity/compiler_host.h>
 
-#define MAX_DRAWABLES 256
+#define MAX_DRAWABLES 1024
 #define PIXEL_BUDGET (128u*1024u*1024u)
 typedef struct NativeDrawable {
     Drawable id;
@@ -10,6 +10,7 @@ typedef struct NativeDrawable {
     uint64_t revision;
 } NativeDrawable;
 static NativeDrawable drawables[MAX_DRAWABLES];
+static unsigned drawable_extent;
 static Drawable next_drawable=2;
 static size_t pixel_bytes;
 static NativeDrawable *last_drawable;
@@ -21,7 +22,7 @@ static NativeDrawable *last_drawable;
 static NativeDrawable *lookup(Drawable id) {
     if(!id)return NULL;
     if(last_drawable && last_drawable->id==id)return last_drawable;
-    for(unsigned i=0;i<MAX_DRAWABLES;++i)if(drawables[i].id==id){last_drawable=&drawables[i];return last_drawable;}
+    for(unsigned i=0;i<drawable_extent;++i)if(drawables[i].id==id){last_drawable=&drawables[i];return last_drawable;}
     return NULL;
 }
 // ------------------------=
@@ -36,8 +37,9 @@ InfinityTkPixels *InfinityTkDrawable(Drawable id){NativeDrawable *d=lookup(id);r
 Drawable InfinityTkAllocate(unsigned width,unsigned height,int depth){
     if(!width||!height||width>8192||height>8192||(depth!=1&&depth!=24&&depth!=32))return None;
     size_t size=(size_t)width*height*4;if(size>PIXEL_BUDGET-pixel_bytes||next_drawable==~(Drawable)0)return None;
-    NativeDrawable *slot=NULL;for(unsigned i=0;i<MAX_DRAWABLES;++i)if(!drawables[i].id){slot=&drawables[i];break;}
-    if(!slot)return None;uint32_t *pixels=calloc(1,size);if(!pixels)return None;
+    NativeDrawable *slot=NULL;for(unsigned i=0;i<drawable_extent;++i)if(!drawables[i].id){slot=&drawables[i];break;}
+    if(!slot){if(drawable_extent==MAX_DRAWABLES)return None;slot=&drawables[drawable_extent++];}
+    uint32_t *pixels=calloc(1,size);if(!pixels)return None;
     slot->id=next_drawable++;slot->image=(InfinityTkPixels){pixels,width,height,depth};slot->revision=1;pixel_bytes+=size;
     return slot->id;
 }
@@ -67,7 +69,7 @@ int InfinityTkResize(Drawable id,unsigned width,unsigned height){
 // FUNC: InfinityTkRelease
 // DESC: Releases one owned drawable; its identifier is never assigned to a later allocation.
 // ------------------=
-void InfinityTkRelease(Drawable id){NativeDrawable *d=lookup(id);if(!d)return;pixel_bytes-=(size_t)d->image.width*d->image.height*4;free(d->image.pixels);memset(d,0,sizeof(*d));}
+void InfinityTkRelease(Drawable id){NativeDrawable *d=lookup(id);if(!d)return;pixel_bytes-=(size_t)d->image.width*d->image.height*4;free(d->image.pixels);memset(d,0,sizeof(*d));while(drawable_extent&&!drawables[drawable_extent-1].id)--drawable_extent;}
 // ------------------------=
 // FUNC: InfinityTkDamage
 // DESC: Marks completed raster mutations for retained compositor publication without publishing half-drawn widgets.

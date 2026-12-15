@@ -7,7 +7,7 @@
 #include "tkBusy.h"
 #include "events.h"
 
-#define WINDOW_LIMIT 128
+#define WINDOW_LIMIT 512
 typedef struct NativeWindow {
     Window id,parent;
     TkWindow *tk;
@@ -26,6 +26,7 @@ typedef struct NativeWindow {
     uint64_t input,closed,close_requested,input_grant,closed_grant,request_grant,lease_deadline;
 } NativeWindow;
 static NativeWindow windows[WINDOW_LIMIT];
+static unsigned window_extent;
 static Display display;
 static Screen screen;
 static Visual visual;
@@ -45,12 +46,12 @@ static int root_position(Window id,int *x,int *y);
 // FUNC: lookup_window
 // DESC: Resolves only process-owned Tk windows by their nonreused drawable identity.
 // ------------------=
-static NativeWindow *lookup_window(Window id){for(unsigned i=0;i<WINDOW_LIMIT;++i)if(id&&windows[i].id==id)return &windows[i];return NULL;}
+static NativeWindow *lookup_window(Window id){for(unsigned i=0;i<window_extent;++i)if(id&&windows[i].id==id)return &windows[i];return NULL;}
 // ------------------------=
 // FUNC: top_window
 // DESC: Resolves an owned native toplevel through a bounded private child hierarchy.
 // ------------------=
-static NativeWindow *top_window(NativeWindow *window){for(unsigned i=0;window&&i<WINDOW_LIMIT;++i){if(window->parent==1||!window->parent)return window;window=lookup_window(window->parent);}return NULL;}
+static NativeWindow *top_window(NativeWindow *window){for(unsigned i=0;window&&i<window_extent;++i){if(window->parent==1||!window->parent)return window;window=lookup_window(window->parent);}return NULL;}
 // ------------------------=
 // FUNC: monotonic_ns
 // DESC: Reads the same native monotonic clock used by finite IEF leases, never host wall time.
@@ -164,7 +165,7 @@ static uint64_t compose(NativeWindow *w,uint32_t *target,unsigned width,unsigned
     if(target&&!w->input_only)for(int y=top;y<bottom;++y)for(int x=left;x<right;++x)if(x>=0&&y>=0&&(unsigned)x<width&&(unsigned)y<height)
         target[(size_t)y*width+x]=pixels->pixels[(size_t)(y-oy)*pixels->width+(x-ox)]|0xff000000u;
     uint64_t hash=InfinityTkRevision(w->id)^((uint64_t)(uint32_t)ox<<32)^(uint32_t)oy^w->order;
-    uint64_t previous=0;for(unsigned n=0;n<WINDOW_LIMIT;++n){NativeWindow *child=NULL;for(unsigned i=0;i<WINDOW_LIMIT;++i)
+    uint64_t previous=0;for(unsigned n=0;n<WINDOW_LIMIT;++n){NativeWindow *child=NULL;for(unsigned i=0;i<window_extent;++i)
         if(windows[i].id&&windows[i].parent==w->id&&windows[i].mapped&&windows[i].order>previous&&(!child||windows[i].order<child->order))child=&windows[i];
         if(!child)break;previous=child->order;hash=hash*1099511628211u^compose(child,target,width,height,ox+child->x,oy+child->y,left,top,right,bottom,nesting+1);}
     return hash?hash:1;
@@ -198,7 +199,7 @@ static int present(NativeWindow *w){
 // ------------------=
 static NativeWindow *hit_window(NativeWindow *parent,int *x,int *y,unsigned level){
     if(level>=WINDOW_LIMIT)return parent;NativeWindow *child=NULL;
-    for(unsigned i=0;i<WINDOW_LIMIT;++i){NativeWindow *w=&windows[i];if(w->id&&w->mapped&&w->parent==parent->id&&*x>=w->x&&*y>=w->y&&*x-w->x<(int)w->width&&*y-w->y<(int)w->height&&(!child||w->order>child->order))child=w;}
+    for(unsigned i=0;i<window_extent;++i){NativeWindow *w=&windows[i];if(w->id&&w->mapped&&w->parent==parent->id&&*x>=w->x&&*y>=w->y&&*x-w->x<(int)w->width&&*y-w->y<(int)w->height&&(!child||w->order>child->order))child=w;}
     if(!child)return parent;*x-=child->x;*y-=child->y;return hit_window(child,x,y,level+1);
 }
 // ------------------------=
@@ -271,7 +272,7 @@ static int observe_geometry(NativeWindow *w){
 // ------------------=
 static void present_idle(ClientData unused){
     (void)unused;presentation_pending=0;
-    for(unsigned i=0;i<WINDOW_LIMIT;++i)if(windows[i].id&&windows[i].native)present(&windows[i]);
+    for(unsigned i=0;i<window_extent;++i)if(windows[i].id&&windows[i].native)present(&windows[i]);
 }
 // ------------------------=
 // FUNC: schedule_presentation
@@ -279,7 +280,7 @@ static void present_idle(ClientData unused){
 // ------------------=
 static void schedule_presentation(void){
     if(presentation_pending)return;
-    for(unsigned i=0;i<WINDOW_LIMIT;++i){NativeWindow *w=&windows[i];if(!w->id||!w->native||!w->mapped)continue;
+    for(unsigned i=0;i<window_extent;++i){NativeWindow *w=&windows[i];if(!w->id||!w->native||!w->mapped)continue;
         if(compose(w,NULL,w->width,w->height,0,0,0,0,w->width,w->height,0)!=w->paint_revision){
             presentation_pending=1;Tcl_DoWhenIdle(present_idle,NULL);return;}}
 }
@@ -288,7 +289,7 @@ static void schedule_presentation(void){
 // DESC: Performs bounded native input/close polling and retained presentation between Tcl timer/event iterations.
 // ------------------=
 static int pump(void){
-    int work=0;for(unsigned i=0;i<WINDOW_LIMIT;++i){NativeWindow *w=&windows[i];if(!w->id||!w->native)continue;
+    int work=0;for(unsigned i=0;i<window_extent;++i){NativeWindow *w=&windows[i];if(!w->id||!w->native)continue;
         InfinityEvent e;for(unsigned n=0;n<8&&w->input;++n){int64_t result=infinity_event_poll(w->input,&e);if(result<=0)break;route_input(w,&e);++work;}
         if(w->close_requested&&infinity_event_poll(w->close_requested,&e)>0&&w->tk){
             XEvent close;memset(&close,0,sizeof(close));close.xclient.type=ClientMessage;close.xclient.display=&display;close.xclient.window=w->id;
@@ -321,13 +322,16 @@ TkDisplay *TkpOpenDisplay(const char *name){
 // FUNC: TkpCloseDisplay
 // DESC: Closes all owned native windows and retained pixels when the last Tk display is destroyed.
 // ------------------=
-void TkpCloseDisplay(TkDisplay *d){(void)d;Tcl_CancelIdleCall(present_idle,NULL);presentation_pending=0;for(unsigned i=0;i<WINDOW_LIMIT;++i)if(windows[i].id){native_release(&windows[i]);InfinityTkRelease(windows[i].id);memset(&windows[i],0,sizeof(windows[i]));}InfinityTclSetEventPump(NULL);initialized=0;}
+void TkpCloseDisplay(TkDisplay *d){(void)d;Tcl_CancelIdleCall(present_idle,NULL);presentation_pending=0;for(unsigned i=0;i<window_extent;++i)if(windows[i].id){native_release(&windows[i]);InfinityTkRelease(windows[i].id);memset(&windows[i],0,sizeof(windows[i]));}window_extent=0;InfinityTclSetEventPump(NULL);initialized=0;}
 // ------------------------=
 // FUNC: TkpMakeWindow
 // DESC: Creates a private retained Tk child or native toplevel drawable without granting a framebuffer mapping.
 // ------------------=
 Window TkpMakeWindow(TkWindow *tk,Window parent){
-    NativeWindow *slot=NULL;for(unsigned i=0;i<WINDOW_LIMIT;++i)if(!windows[i].id){slot=&windows[i];break;}if(!slot)return None;
+    NativeWindow *slot=NULL;for(unsigned i=0;i<window_extent;++i)if(!windows[i].id){slot=&windows[i];break;}if(!slot){
+        if(window_extent==WINDOW_LIMIT)return None;
+        slot=&windows[window_extent++];
+    }
     unsigned width=tk->changes.width>0?tk->changes.width:1,height=tk->changes.height>0?tk->changes.height:1;
     Drawable id=InfinityTkAllocate(width,height,24);if(!id)return None;memset(slot,0,sizeof(*slot));slot->id=id;slot->parent=Tk_IsTopLevel((Tk_Window)tk)?1:parent;slot->tk=tk;
     slot->width=width;slot->height=height;slot->x=tk->changes.x;slot->y=tk->changes.y;slot->background=tk->atts.background_pixel;slot->order=++stacking;
@@ -350,7 +354,7 @@ int XUnmapWindow(Display *d,Window id){(void)d;NativeWindow *w=lookup_window(id)
 // FUNC: XDestroyWindow
 // DESC: Destroys one owned window and its native resources after upstream Tk has dismantled child widgets.
 // ------------------=
-int XDestroyWindow(Display *d,Window id){(void)d;NativeWindow *w=lookup_window(id);if(!w)return BadWindow;native_release(w);InfinityTkReleaseProperties(id);InfinityTkRelease(id);if(keyboard_window==id)keyboard_window=0;if(hover_window==id)hover_window=0;memset(w,0,sizeof(*w));return Success;}
+int XDestroyWindow(Display *d,Window id){(void)d;NativeWindow *w=lookup_window(id);if(!w)return BadWindow;native_release(w);InfinityTkReleaseProperties(id);InfinityTkRelease(id);if(keyboard_window==id)keyboard_window=0;if(hover_window==id)hover_window=0;memset(w,0,sizeof(*w));while(window_extent&&!windows[window_extent-1].id)--window_extent;return Success;}
 // ------------------------=
 // FUNC: XMoveResizeWindow
 // DESC: Applies native and private geometry changes with retained pixel overlap, then reports the actual committed geometry to Tk.
@@ -436,7 +440,7 @@ int XConfigureWindow(Display *d,Window id,unsigned mask,XWindowChanges *changes)
 // DESC: Lowers an owned child within its real parent; native toplevel lowering is explicitly unavailable until the Window Server exposes that operation.
 // ------------------=
 int XLowerWindow(Display *d,Window id){(void)d;NativeWindow *w=lookup_window(id);if(!w)return BadWindow;if(w->native)return BadAccess;
-    for(unsigned i=0;i<WINDOW_LIMIT;++i)if(windows[i].id&&windows[i].parent==w->parent)++windows[i].order;
+    for(unsigned i=0;i<window_extent;++i)if(windows[i].id&&windows[i].parent==w->parent)++windows[i].order;
     ++stacking;w->order=1;return Success;}
 // ------------------------=
 // FUNC: root_position
@@ -552,9 +556,9 @@ Window XRootWindow(Display *d,int index){return d==&display&&index==0?1:None;}
 // ------------------=
 Status XQueryTree(Display *d,Window id,Window *root,Window *parent,Window **children,unsigned *count){
     (void)d;NativeWindow *w=lookup_window(id);if(id!=1&&!w)return 0;*root=1;*parent=w?w->parent:None;*count=0;
-    for(unsigned i=0;i<WINDOW_LIMIT;++i)if(windows[i].id&&windows[i].parent==id)++*count;
+    for(unsigned i=0;i<window_extent;++i)if(windows[i].id&&windows[i].parent==id)++*count;
     *children=(Window *)Tcl_AttemptAlloc((*count?*count:1)*sizeof(Window));if(!*children){*count=0;return 0;}
-    uint64_t previous=0;for(unsigned n=0;n<*count;++n){NativeWindow *next=NULL;for(unsigned i=0;i<WINDOW_LIMIT;++i)
+    uint64_t previous=0;for(unsigned n=0;n<*count;++n){NativeWindow *next=NULL;for(unsigned i=0;i<window_extent;++i)
         if(windows[i].id&&windows[i].parent==id&&windows[i].order>previous&&(!next||windows[i].order<next->order))next=&windows[i];
         if(!next){ckfree(*children);*children=NULL;*count=0;return 0;}(*children)[n]=next->id;previous=next->order;}return 1;
 }
