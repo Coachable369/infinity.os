@@ -1072,6 +1072,7 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
     let mut stream_url = [0u8;384];
     #[cfg(feature="native-browser")]
     let mut stream_length = None;
+    let mut inspector_draft=false;
     let mut remaining=16u8;
     let mut slice_now=now;
     let result=loop {
@@ -1081,6 +1082,18 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
                 .or_else(||{let result=memory_browser::dispatch(gui_allowed && job.memory_browser,
                     console.current_user.0, console.current_session.0, tables, operation, arguments);
                     result})
+                .or_else(|| {
+                    if operation != 0x12fb { return None; }
+                    if !gui_allowed || !console.ai_chat_allowed() || job.count==0 ||
+                        !job.files[0].path[..job.files[0].path_len].ends_with(b"/documents/InfinityCode.py") ||
+                        &job.files[0].bytes[..job.files[0].len]!=include_bytes!("../../sdk/python/examples/infinitycode.py") {return Some(-13);}
+                    let mut buffer=[0u8;2048];
+                    let Some(bytes)=buffer.get_mut(..arguments[1] as usize) else {return Some(-22);};
+                    if bytes.is_empty() || crate::runtime::native_memory::copy_from_user(tables,arguments[0],bytes).is_err(){return Some(-14);}
+                    if !bytes.iter().all(|b| (32..=126).contains(b)){return Some(-22);}
+                    inspector_draft=crate::runtime::ai::with_ai_runtime(|r|r.chat.input().is_empty() && r.chat.paste_input(bytes));
+                    Some(if inspector_draft {0} else {-16})
+                })
                 .or_else(||fabric_manager::dispatch(gui_allowed && job.count>0
                     && &job.files[0].path[..job.files[0].path_len]==fabric_manager::PATH
                     && &job.files[0].bytes[..job.files[0].len]==fabric_manager::SOURCE,
@@ -1119,6 +1132,13 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
         if remaining==0 || next<=slice_now || next.saturating_sub(now)>=2_000_000 || !task.ready_for_resume(next) {break result;}
         slice_now=next;
     };
+    if inspector_draft {
+        console.set_ai_chat_enabled(true);
+        crate::runtime::ai::with_ai_runtime(|r|r.chat.set_minimized(false));
+        console.ai_chat_focus=2;
+        job.gui_keyboard=false;
+        console.redraw();
+    }
     #[cfg(feature="native-browser")]
     if let Some(len)=stream_length {super::browser_controller::request_access(console,&stream_url[..len]);}
     if let Some(h)=job.monitor {

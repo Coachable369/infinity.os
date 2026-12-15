@@ -160,6 +160,8 @@ def render(kind, index, scene, design, output, width, height):
                     window.grab_release()
                     bindings = window.scene
                 elif index >= 3:
+                    if index == 3:
+                        ide.add("Button")
                     document = ide.properties_scene if index == 3 else ide.palette_scene
             elif kind == "fabric" and index in (0, 1, 2):
                 manager = runpy.run_path(str(SYSTEM / "infinity-fabric.py"))["FabricManager"](root, scene_path=scene)

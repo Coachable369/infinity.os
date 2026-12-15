@@ -15,6 +15,75 @@ from infinitycode_model import Project, CLASSIC_KINDS, KINDS, WIDTH, validate, e
 
 class ProjectTests(unittest.TestCase):
     # ------------------------=
+    # FUNC: test_selection_inspector
+    # DESC: Exercise inspector tabs, folded sections, atomic edits and portable form behavior.
+    # ------------------=
+    @unittest.skipUnless(os.environ.get("INFINITYCODE_GUI_TEST")=="1","requires Tk")
+    def test_selection_inspector(self):
+        import tkinter as tk
+        from infinitycode import Studio
+        app=Studio(tk.Tk(), ROOT/"runtime/install/System/app-screens.json")
+        try:
+            app.add("Button",60,50)
+            panel=app.property_editor
+            panel.toggle("Identity")
+            self.assertFalse(panel.bodies["Identity"].winfo_manager())
+            panel.toggle("Identity")
+            panel.buttons["Style"].invoke()
+            panel.vars["theme"].set("Lagoon")
+            panel.vars["radius"].set("12")
+            panel.vars["fill"].set("#207799")
+            panel.vars["icon"].set("Play")
+            panel.vars["anchor"].set("se")
+            panel.margin[0].set("4")
+            panel.vars["brief"].set("Explain the launch action.")
+            panel.apply.invoke()
+            selected=app.selected
+            button=app.widgets[selected]
+            self.assertEqual(button.skin[0].width(),29)
+            self.assertEqual(int(button.winfo_reqheight())>0,True)
+            self.assertEqual(float(button.place_info()["relx"]),1.)
+            panel.buttons["Events"].invoke()
+            app.fields["handler"].insert(0,"launch")
+            panel.handler.invoke()
+            self.assertEqual(app.item()["handler"],"launch")
+            with tempfile.TemporaryDirectory() as directory:
+                path=str(Path(directory)/"inspector.json")
+                app.sync_source()
+                app.project.save(path)
+                restored=Project()
+                restored.load(path)
+                self.assertEqual(restored.data,app.project.data)
+                with patch.object(tk.Tk,"mainloop"):
+                    env={}
+                    exec(export_source(restored.data),env)
+                try:
+                    exported=env["controls"][selected]
+                    win=env["root"]
+                    win.update()
+                    start=exported.winfo_x()
+                    win.geometry(f"{win.winfo_width()+100}x{win.winfo_height()}")
+                    win.update()
+                    self.assertEqual(exported.winfo_x(),start+100)
+                    self.assertEqual(exported.skin[0].get(14,14),(32,119,153))
+                    exported.invoke()
+                finally:
+                    env["root"].destroy()
+            panel.show("AI")
+            with patch.dict(sys.modules,{"_infinity_app":MagicMock()}) as modules:
+                panel.open_prompt()
+                context=json.loads(modules["_infinity_app"].inspector_prompt.call_args.args[0])
+                self.assertEqual(context["control"]["id"],selected)
+                self.assertEqual(context["request"],"Explain the launch action.")
+            before=copy.deepcopy(app.project.data)
+            panel.margin[0].set("900")
+            with self.assertRaises(ValueError):
+                app.apply()
+            self.assertEqual(before,app.project.data)
+        finally:
+            app.root.destroy()
+
+    # ------------------------=
     # FUNC: test_form_appearance_and_handles
     # DESC: Exercises each resize handle, empty forms, image persistence and the exported header actions.
     # ------------------=
@@ -50,7 +119,8 @@ class ProjectTests(unittest.TestCase):
             studio.add("Button",80,70)
             root.update()
             original=copy.deepcopy(studio.item())
-            for axis,handle in studio.object_grips.items():
+            for axis in tuple(studio.object_grips):
+                handle=studio.object_grips[axis]
                 root.update()
                 self.assertTrue(handle.winfo_ismapped(),axis)
                 studio.resize_start(SimpleNamespace(x_root=0,y_root=0),axis)

@@ -6,6 +6,9 @@ import _infinity_modules
 import infinitycode
 from infinitycode_model import Project, application_form, background_data, export_source
 from infinitycode_canvas_art import BACKGROUNDS
+from infinitycode_style import placement
+from infinitycode_inspector import Inspector
+from _infinity_app import inspector_prompt
 from infinity_uikit import MENU_HEIGHT, TOOLBAR_HEIGHT, workspace_tabs
 assert (MENU_HEIGHT, TOOLBAR_HEIGHT) == (36,48)
 assert callable(workspace_tabs)
@@ -15,6 +18,9 @@ assert callable(workspace_tabs)
 ide_project = Project()
 ide_project.add("Button")
 assert len(ide_project.data["elements"]) == 1
+ide_item=ide_project.data["elements"][0]
+ide_item["design"]={"anchor":"se","margins":[2,3,4,5],"theme":"Lagoon","icon":"Rocket"}
+assert placement(ide_item,(640,420))["width"]==ide_item["width"]-6
 compile(export_source(ide_project.data), "infinitycode-export.py", "exec")
 # Exercise the frozen authoring modules before the installed Tk interaction check.
 form = application_form()

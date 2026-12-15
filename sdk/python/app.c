@@ -92,6 +92,17 @@ static PyObject *yield_native(PyObject *self,PyObject *unused) {
     (void)self;(void)unused;app_yield();Py_RETURN_NONE;
 }
 // ------------------------=
+// FUNC: inspector_prompt
+// DESC: Ask the active InfinityCode session to open a reviewable desktop assistant draft.
+// ------------------=
+static PyObject *inspector_prompt(PyObject *self, PyObject *args) {
+    const char *prompt;
+    Py_ssize_t length;
+    (void)self;
+    if (!PyArg_ParseTuple(args,"s#",&prompt,&length)) return NULL;
+    return checked(infinity_system_call(0x12fb,(uintptr_t)prompt,length,0,0,0,0));
+}
+// ------------------------=
 // FUNC: memory_request
 // DESC: Calls the private memory browser service using an output buffer owned by this process.
 // ------------------=
@@ -145,6 +156,7 @@ static PyObject *fabric_node_request(PyObject *self, PyObject *args) {
     return PyBytes_FromStringAndSize(result,rc);
 }
 static PyMethodDef methods[]={
+    {"inspector_prompt",inspector_prompt,METH_VARARGS,NULL},
     {"memory_request",memory_request,METH_VARARGS,NULL},
     {"fabric_request",fabric_request,METH_VARARGS,NULL},
     {"fabric_node_request",fabric_node_request,METH_VARARGS,NULL},

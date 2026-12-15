@@ -3,6 +3,7 @@ import copy
 import json
 import keyword
 from infinitycode_canvas_art import BACKGROUNDS
+from infinitycode_style import validate_style, placement, style_control, STYLE_SOURCE, PALETTES, ICONS
 
 from infinitycode_controls import GROUPS, DEFAULTS, TALL, FACTORY, build_control
 
@@ -162,6 +163,8 @@ def validate(project):
                 raise ValueError("Enter numeric values. Separate chart values with |.") from None
             if any(not math.isfinite(number) or number < 0 for number in numbers):
                 raise ValueError("Use finite, nonnegative values")
+        if "design" in item:
+            validate_style(item)
         handler = item.get("handler", "")
         if not isinstance(handler, str) or (handler and
                 (not handler.isidentifier() or keyword.iskeyword(handler) or item["kind"] == "Label")):
@@ -181,18 +184,18 @@ def make_widget(parent, item):
     from tkinter import ttk
     if item["kind"] not in CLASSIC_KINDS:
         widget = build_control(parent, item["kind"], item["text"])
-        widget.place(**{key: item[key] for key in ("x", "y", "width", "height")})
-        return widget
-    cls = getattr(ttk, item["kind"])
-    if item["kind"] == "Entry":
-        widget = cls(parent)
+    elif item["kind"] == "Entry":
+        widget = ttk.Entry(parent)
         widget.insert(0, item["text"])
     elif item["kind"] == "Combobox":
-        widget = cls(parent, values=item["text"].split("|"), state="readonly")
+        widget = ttk.Combobox(parent, values=item["text"].split("|"), state="readonly")
         if item["text"]:
             widget.current(0)
     else:
-        widget = cls(parent, text=item["text"])
+        widget = getattr(ttk,item["kind"])(parent, text=item["text"])
+    if "design" in item:
+        spec=validate_style(item)
+        style_control(widget,spec,spec["fill"] or PALETTES[spec["theme"]],ICONS[spec["icon"]])
     widget.place(**{key: item[key] for key in ("x", "y", "width", "height")})
     return widget
 
@@ -247,6 +250,8 @@ def export_source(project):
         lines.extend([BACKGROUND_SOURCE,f"background = form_background({content}, {artwork!r})"])
     if any(item["kind"] not in CLASSIC_KINDS for item in elements):
         lines.append(FACTORY)
+    if any("design" in item for item in elements):
+        lines.append(STYLE_SOURCE)
     for item in elements:
         name = repr(item["id"])
         kind = item["kind"]
@@ -266,6 +271,15 @@ def export_source(project):
             geometry += ", bordermode='ignore'"
         elif project.get("form_type") == "widget":
             geometry = f"relx={item['x']/width!r}, relwidth={item['width']/width!r}, y={item['y']}, height={item['height']}"
+        if "design" in item:
+            spec=validate_style(item)
+            lines.append(f"style_control(controls[{name}], {spec!r}, {(spec['fill'] or PALETTES[spec['theme']])!r}, {ICONS[spec['icon']]!r})")
+            container=next((p for p in elements if p["id"]==item.get("parent")),None)
+            size=(container["width"],container["height"]) if container else (width,height)
+            placed=placement(item,size)
+            if container:
+                placed["bordermode"]="ignore"
+            geometry="**"+repr(placed)
         lines.append(f"controls[{name}].place({geometry})")
     lines += ["", methods, ""]
     for item in elements:

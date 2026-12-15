@@ -121,40 +121,9 @@ class Studio:
         inspector_item=inspector_view.create_window(0,0,window=right,anchor="nw")
         right.bind("<Configure>",lambda event:inspector_view.configure(scrollregion=inspector_view.bbox("all")))
         inspector_view.bind("<Configure>",lambda event:inspector_view.itemconfigure(inspector_item,width=event.width))
-        heading_widget = ttk.Label(right, text="Properties",style="Heading.TLabel")
-        heading_widget.pack(anchor="w",pady=(0,6))
-        self.fields = {}
-        properties = {"heading": heading_widget}
-        for label, keys in (("Identity",("id","text")),("Layout",("x","y","width","height")),("Event",("handler",))):
-            group = ttk.LabelFrame(right,text=label,padding=6)
-            properties[label.lower()] = group
-            group.pack(fill="x",pady=(0,6))
-            for index,key in enumerate(keys):
-                row,col = divmod(index,2) if label=="Layout" else (index,0)
-                cell = ttk.Frame(group)
-                properties[key+".cell"] = cell
-                cell.grid(row=row,column=col,sticky="ew",padx=2,pady=2)
-                group.columnconfigure(col,weight=1)
-                caption = ttk.Label(cell,text="Name" if key=="id" else key.capitalize())
-                caption.pack(anchor="w")
-                properties[key+".caption"] = caption
-                field = ttk.Entry(cell,width=7 if label=="Layout" else 17)
-                field.pack(fill="x")
-                field.bind("<ButtonPress-1>",lambda event,entry=field:entry.focus_force(),add="+")
-                field.bind("<Return>",lambda event:self.perform(self.apply))
-                self.fields[key] = field
-                properties[key+".field"] = field
-        apply_widget = ttk.Button(right, text="Apply properties",style="Accent.TButton", command=lambda:self.perform(self.apply))
-        apply_widget.pack(fill="x",pady=(2,4))
-        handler_widget = ttk.Button(right, text="Go to handler", command=lambda:self.perform(self.goto_handler))
-        handler_widget.pack(fill="x",pady=(0,6))
-        self.snap = tk.BooleanVar(root, True)
-        snap_widget = ttk.Checkbutton(right, text="Snap to 10 px", variable=self.snap)
-        snap_widget.pack(anchor="w")
-
-        from infinity_app_scene import bind_document
-        properties.update(apply=apply_widget, goto_handler=handler_widget, snap=snap_widget)
-        self.properties_scene = bind_document("code", "properties", scene_path, inspector_view, inspector_item, right, properties)
+        from infinitycode_inspector import Inspector
+        self.property_editor = Inspector(self, inspector_view, inspector_item, right)
+        self.properties_scene = self.property_editor.scene
         self.tools = Toolbox(self, left, toolbox_view, toolbox_item, layers_title_widget, self.layers, delete_widget)
         self.palette_scene = self.tools.scene
         self.palette_items = tuple(self.tools.tiles.items())
@@ -198,21 +167,8 @@ class Studio:
             handle.bind("<ButtonRelease-1>", self.finish_form_resize)
         viewport.bind("<Configure>", lambda event:self.layout_form())
         self.object_grips = {}
-        self.selection_edges = [tk.Frame(self.canvas,bg="#70bfff",borderwidth=0) for _ in range(4)]
-        for axis in ("nw","n","ne","e","se","s","sw","w"):
-            handle = tk.Frame(self.canvas,bg="#f1f8ff",highlightthickness=1,
-                              highlightbackground="#398de1",borderwidth=0)
-            cursor_name={"e":"sb_h_double_arrow","w":"sb_h_double_arrow","n":"sb_v_double_arrow",
-                         "s":"sb_v_double_arrow","nw":"top_left_corner","ne":"top_right_corner",
-                         "sw":"bottom_left_corner","se":"bottom_right_corner"}[axis]
-            try:
-                handle.configure(cursor=cursor_name)
-            except tk.TclError:
-                handle.configure(cursor="crosshair")
-            handle.bind("<ButtonPress-1>",lambda event,a=axis:self.resize_start(event,a))
-            handle.bind("<B1-Motion>",self.motion)
-            handle.bind("<ButtonRelease-1>",self.release)
-            self.object_grips[axis] = handle
+        self.selection_edges = []
+        self.grip_target = None
         source_frame = ttk.Frame(self.tabs)
         self.tabs.add(source_frame, text="Code")
         self.source = tk.Text(source_frame, undo=True, background=COLORS["canvas"], foreground=COLORS["text"],
@@ -358,6 +314,7 @@ class Studio:
         from infinity_app_scene import zoom_document
         zoom_document(self.properties_scene, self.scale)
         self.tools.set_scale(self.scale)
+        self.property_editor.update_styles()
         if self.scene:
             self.scene.scale = self.scale
             self.scene.schedule()
@@ -373,8 +330,41 @@ class Studio:
     # DESC: Convert logical form coordinates to zoomed preview pixels without mutating the project.
     # ------------------=
     def preview_geometry(self,item):
-        return {key:round(item[key]*self.scale) for key in ("x","y","width","height")}
+        from infinitycode_style import placement
+        container = next((p for p in self.project.data["elements"] if p["id"]==item.get("parent")),None)
+        size = (container["width"],container["height"]) if container else form_size(self.project.data)
+        return placement(item,size,self.scale)
 
+    # ------------------------=
+    # FUNC: mount_grips
+    # DESC: Parent selection controls to the selected native surface for correct clipping and event delivery.
+    # ------------------=
+    def mount_grips(self,target):
+        if self.grip_target is target:
+            return
+        for grip in (*self.selection_edges,*self.object_grips.values()):
+            if grip.winfo_exists():
+                grip.destroy()
+        self.grip_target=target
+        self.selection_edges=[]
+        self.object_grips={}
+        if target is None:
+            return
+        self.selection_edges = [tk.Frame(target,bg="#70bfff",borderwidth=0) for _ in range(4)]
+        for axis in ("nw","n","ne","e","se","s","sw","w"):
+            handle = tk.Frame(target,bg="#f1f8ff",highlightthickness=1,
+                              highlightbackground="#398de1",borderwidth=0)
+            cursor_name={"e":"sb_h_double_arrow","w":"sb_h_double_arrow","n":"sb_v_double_arrow",
+                         "s":"sb_v_double_arrow","nw":"top_left_corner","ne":"top_right_corner",
+                         "sw":"bottom_left_corner","se":"bottom_right_corner"}[axis]
+            try:
+                handle.configure(cursor=cursor_name)
+            except tk.TclError:
+                handle.configure(cursor="crosshair")
+            handle.bind("<ButtonPress-1>",lambda event,a=axis:self.resize_start(event,a))
+            handle.bind("<B1-Motion>",self.motion)
+            handle.bind("<ButtonRelease-1>",self.release)
+            self.object_grips[axis] = handle
     # ------------------------=
     # FUNC: place_grip
     # DESC: Keep the selected resize handle fixed in size at the zoomed control corner.
@@ -390,7 +380,7 @@ class Studio:
         for axis,handle in self.object_grips.items():
             x = 0 if "w" in axis else 1 if "e" in axis else .5
             y = 0 if "n" in axis else 1 if "s" in axis else .5
-            handle.place(in_=target,relx=x,rely=y,anchor="center",bordermode="ignore",width=size,height=size)
+            handle.place(in_=target,relx=x,rely=y,anchor=axis,bordermode="ignore",width=size,height=size)
             handle.lift()
 
     # ------------------------=
@@ -514,7 +504,10 @@ class Studio:
         size=self.size_form(event)
         if size:
             self.form_drag=None
-            self.project.replace(dict(self.project.data,width=size[0],height=size[1]))
+            from infinitycode_style import reanchor_children
+            value=copy.deepcopy(self.project.data)
+            reanchor_children(value,None,form_size(value),size)
+            self.project.replace(dict(value,width=size[0],height=size[1]))
             self.render()
 
     # ------------------------=
@@ -985,8 +978,8 @@ class Studio:
             field.delete(0, "end")
             if item:
                 field.insert(0, str(item.get(key, "")))
-        for adornment in (*self.selection_edges,*self.object_grips.values()):
-            adornment.place_forget()
+        self.property_editor.select(item)
+        self.mount_grips(self.widgets.get(identifier))
         if item:
             index = self.project.data["elements"].index(item)
             self.layers.selection_set(index)
@@ -1057,6 +1050,10 @@ class Studio:
             for low,extent,limit,delta,near,far in (
                     ("x","width",width,dx,"w","e"),("y","height",height,dy,"n","s")):
                 minimum = max([20]+[child[low]+child[extent] for child in children])
+                if "design" in original:
+                    margins=original["design"].get("margins",[0]*4)
+                    offset=0 if low=="x" else 1
+                    minimum=max(minimum,margins[offset]+margins[offset+2]+1)
                 end = original[low]+original[extent]
                 if near in resize:
                     item[low] = max(0,min(end-minimum,original[low]+delta))
@@ -1099,6 +1096,13 @@ class Studio:
         item = next(item for item in value["elements"] if item["id"] == self.selected)
         for key, field in self.fields.items():
             item[key] = int(field.get()) if key in ("x", "y", "width", "height") else field.get()
+        from infinitycode_style import DEFAULT_STYLE, reanchor_children
+        if item["kind"] in ("Frame","Group"):
+            original=self.item()
+            reanchor_children(value,self.selected,(original["width"],original["height"]),(item["width"],item["height"]))
+        design = self.property_editor.design()
+        if design != DEFAULT_STYLE or "design" in item:
+            item["design"] = design
         for child in value["elements"]:
             if child.get("parent") == self.selected:
                 child["parent"] = item["id"]
