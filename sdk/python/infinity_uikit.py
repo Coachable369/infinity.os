@@ -167,10 +167,10 @@ def workspace_tabs(root, style, scale=1):
         root._infinity_tab_images=cache
         style.element_create(element, "image", images[0],
                              ("selected focus", images[3]), ("selected", images[1]), ("active", images[2]),
-                             border=(round(28*scale),0,round(28*scale),0), padding=(round(24*scale),round(4*scale),round(24*scale),round(4*scale)), sticky="nsew")
-    style.layout("Workspace.TNotebook.Tab", [(element, {"sticky":"nsew", "children":[("Notebook.label", {"sticky":"nswe"})]})])
+                             border=(round(9*scale),round(14*scale)), padding=(round(9*scale),0), sticky="nsew")
+    style.layout("Workspace.TNotebook.Tab", [(element, {"sticky":"nsew", "children":[("Notebook.label", {"sticky":""})]})])
     style.configure("Workspace.TNotebook", background=COLORS["canvas"], borderwidth=0, tabmargins=(0,0,0,0))
-    style.configure("Workspace.TNotebook.Tab", padding=(round(32*scale),round(4*scale)), font=("Inter",-round(18*scale)), foreground=COLORS["text"])
+    style.configure("Workspace.TNotebook.Tab", padding=0, font=("Inter",-round(13*scale)), foreground=COLORS["text"])
     style.map("Workspace.TNotebook.Tab", foreground=[("selected","#FFFFFF"),("active","#FFFFFF")])
     return images
 

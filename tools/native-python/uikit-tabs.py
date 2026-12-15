@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 # ------------------=
 def render(path, scale=1):
     svg=ET.parse(path).getroot()
-    rect,shape=list(svg)
+    rect,shape=list(svg)[:2]
     factor=4*scale
     image=Image.new('RGB',(80*factor,32*factor),rect.attrib['fill'])
     tokens=re.findall(r'[MLC]|-?\d+(?:\.\d+)?',shape.attrib['d'])
@@ -32,6 +32,15 @@ def render(path, scale=1):
             current=tuple(values);points.append(current)
     xy=[(round(x*factor),round(y*factor)) for x,y in points]
     draw=ImageDraw.Draw(image);draw.polygon(xy,fill=shape.attrib['fill'])
+    layer=svg.find('{http://www.w3.org/2000/svg}image')
+    if layer is not None:
+        texture=Image.open(path.parent/layer.attrib['{http://www.w3.org/1999/xlink}href']).convert('RGB')
+        box=tuple(int(layer.attrib[key])*factor for key in ('x','y','width','height'))
+        x,y,w,h=box
+        face=Image.blend(Image.new('RGB',(w,h),shape.attrib['fill']),texture.resize((w,h),Image.Resampling.LANCZOS),float(layer.attrib['opacity']))
+        mask=Image.new('L',image.size)
+        ImageDraw.Draw(mask).polygon(xy,fill=255)
+        image.paste(face,(x,y),mask.crop((x,y,x+w,y+h)))
     draw.line(xy,fill=shape.attrib['stroke'],width=factor)
     return image.resize((80*scale,32*scale),Image.Resampling.LANCZOS)
 

@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="80" height="32" viewBox="0 0 80 32"><rect width="80" height="32" fill="#090F26"/><path d="M 0 31 C 8 31 10 28 14 20 C 19 10 20 1 28 1 L 52 1 C 60 1 61 10 66 20 C 70 28 72 31 80 31" fill="#243651" stroke="#92AEC8" stroke-width="1"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="80" height="32" viewBox="0 0 80 32">
+  <rect width="80" height="32" fill="#091522"/>
+  <path id="face" d="M 8 1 L 72 1 C 76 1 78 3 78 7 L 78 26 C 78 29 76 31 72 31 L 8 31 C 4 31 2 29 2 26 L 2 7 C 2 3 4 1 8 1" fill="#194673" stroke="#529cce" stroke-width="1"/>
+  <defs><clipPath id="glass"><use xlink:href="#face"/></clipPath></defs>
+  <image x="3" y="2" width="74" height="28" preserveAspectRatio="none" xlink:href="../infinitycode-inspector/tab-glass.png" opacity="0.48" clip-path="url(#glass)"/>
+</svg>

@@ -29,8 +29,11 @@ def well(name,box,sample):
     image.paste(image.crop((sample,0,sample+1,image.height)).resize((image.width-2*edge,image.height)),(edge,0))
     store(name,image)
 
-well("active",(18,17,198,86),157)
-well("idle",(197,17,335,86),119)
+# Both inspector and document tabs use the same SVG shoulders and optical glass.
+import runpy
+rasterize=runpy.run_path(str(ROOT/"tools/native-python/uikit-tabs.py"))["render"]
+for state in ("normal","selected","hover","focus"):
+    store("tab"+state,rasterize(ROOT/"assets/ui-design-kit/default/workspace-tabs"/(state+".svg"),2))
 well("field",(233,252,605,302),265)
 well("number",(185,501,339,549),105)
 well("badge",(32,108,125,178),75)
@@ -60,21 +63,5 @@ for name,box in {"chevron":(553,373,592,410),"spark":(507,30,551,76),
             alpha=max(0,min(255,round((max(r,g)-46)*255/190)))
             img.putpixel((x,y),(221,224,254,alpha) if name=="spark" else (231,236,243,alpha))
     store(name,img)
-# Reference typography is used for immutable one-word labels. Keep editable values
-# and Studio-authored caption overrides as live native text.
-captions={"Identity":(72,204,175,242),"Layout":(73,451,163,490),"Appearance":(72,723,221,761),
-          "Name":(51,262,119,295),"Text":(52,316,106,349),"Icon":(51,376,108,409),
-          "X":(50,505,80,541),"Y":(363,505,391,541),"Width":(51,556,124,591),
-          "Height":(363,556,451,591),"Anchor":(51,616,141,650),"Margin":(363,604,457,640),
-          "Theme":(51,777,138,812),"Variant":(51,830,145,865),"Radius":(51,886,137,921),"Fill":(51,944,91,979)}
-for name,box in captions.items():
-    img=source.crop(box).convert("RGBA")
-    for y in range(img.height):
-        for x in range(img.width):
-            r,g,b,_=img.getpixel((x,y))
-            alpha=max(0,min(255,round((r-30)*255/196)))
-            img.putpixel((x,y),(235,238,242,alpha))
-    store("caption"+name,img)
-# Use an uninterrupted background patch to define the cool upper highlight.
 out=ROOT/"sdk/python/infinitycode_inspector_art.py"
 out.write_text('"""Generated reference-derived inspector materials."""\nSKINS = '+repr(skins)+'\n')

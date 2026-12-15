@@ -22,7 +22,6 @@ class Inspector:
         self.base={}
         self.scene=None
         self.skins={}
-        self.style_density=0
         self.views={}
         self.tab,self.closed = "Properties",set()
         self.cards,self.bodies,self.toggles,self.buttons = {},{},{},{}
@@ -266,15 +265,19 @@ class Inspector:
         if density not in self.skins:
             art={key[:-1]:tk.PhotoImage(master=self.root,data=data) for key,data in SKINS.items() if key.endswith(str(density))}
             self.skins[density]=art
-            for key in ("active","idle","field","number","panel","badge"):
+            for key in ("field","number","panel","badge"):
                 el=f"Inspector{density}.{key}"
-                border=(8*density,15*density) if key in ("active","idle") else (7*density,6*density)
+                border=(7*density,6*density)
                 style.element_create(el,"image",art[key],border=border,padding=0,sticky="nswe")
+            for key,base in (("active","selected"),("idle","normal")):
+                style.element_create(f"Inspector{density}."+key,"image",art["tab"+base],
+                    ("pressed",art["tabselected"]),("focus",art["tabfocus"]),("active",art["tabhover"]),
+                    border=(9*density,14*density),padding=0,sticky="nswe")
             style.element_create(f"Inspector{density}.arrow","image",art["chevron"],sticky="")
         art=self.skins[density]
-        px=max(11,round(12*scale))
+        px=max(9,round(12*scale))
         normal=("Inter",-px)
-        bold=("Inter",-max(11,round(13*scale)),"bold")
+        bold=("Inter",-max(10,round(12*scale)),"bold")
         flat="#142231"
         # ------------------------=
         # FUNC: frame_layout
@@ -316,10 +319,6 @@ class Inspector:
         for name,button in self.buttons.items():
             button.configure(style="SelectedInspectorTab.TButton" if name==self.tab else "InspectorTab.TButton",
                              image=art["spark"] if name=="AI" else "",compound="left")
-        for key,w in self.nodes.items():
-            if key.endswith(".caption") and w.winfo_class()=="TLabel":
-                glyph=art.get("caption"+str(w.cget("text")))
-                w.configure(image=glyph if glyph else "",anchor="w")
         for name,button in self.toggles.items():
             button.configure(style="InspectorGroup.TButton",compound="left",text="  "+name,
                              image=self.studio.tools.icon("Right") if name in self.closed else art["down"])

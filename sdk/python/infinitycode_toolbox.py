@@ -190,17 +190,17 @@ class Toolbox:
                                      border=(7,20,7,20),padding=1,sticky="nsew")
                 style.layout(name+".TButton",[(name,{"sticky":"nsew","children":[("Button.label",{"sticky":"nsew"})]})])
                 style.configure(name+".TButton",foreground=INK,background=PANEL,anchor="center" if role!="Section" else "w",
-                                padding=(round(12*scale) if role=="Section" else 1,1),font=("Inter",-round(15*scale)))
+                                padding=(round(12*scale) if role=="Section" else 1,1),font=("Inter",-round(13*scale)))
         self.style_prefix="Toolbox"+key
         style.layout("ToolboxHeading.TButton",[("Button.label",{"sticky":"nsew"})])
-        style.configure("ToolboxHeading.TButton",background=PANEL,foreground=INK,anchor="w",font=("Inter",-round(22*scale),"bold"))
+        style.configure("ToolboxHeading.TButton",background=PANEL,foreground=INK,anchor="w",font=("Inter",-round(17*scale),"bold"))
         self.heading.configure(style="ToolboxHeading.TButton")
         # Keep the insertion point clear of the inset magnifier.
         style.layout("Toolbox.TEntry",style.layout("TEntry"))
         style.configure("Toolbox.TEntry",padding=(round(32*scale),2,4,2),fieldbackground=PANEL)
-        self.entry.configure(style="Toolbox.TEntry",font=("Inter",-round(15*scale)))
+        self.entry.configure(style="Toolbox.TEntry",font=("Inter",-round(13*scale)))
         self.search_icon.configure(image=self.icon("Search"))
-        self.hint.configure(font=("Inter",-round(15*scale)))
+        self.hint.configure(font=("Inter",-round(13*scale)))
         self.search_icon.place(x=round(8*scale),rely=.5,anchor="w")
         for group,row in self.sections.items():
             row.configure(style=self.style_prefix+"Section.TButton",image=self.icon("Down" if group=="Common" else group,"right"))

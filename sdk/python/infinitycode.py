@@ -108,7 +108,7 @@ class Studio:
         self.layers.bind("<<ListboxSelect>>", self.layer_selected)
         delete_widget = ttk.Button(left, text="Delete selected", command=lambda: self.perform(self.delete))
         delete_widget.pack(fill="x", pady=8)
-        right = ttk.Frame(workspace, padding=12, width=260)
+        right = ttk.Frame(workspace, padding=12, width=342)
         self.inspector = right
         right.pack_propagate(False)
         right.pack(side="right", fill="y")
@@ -296,19 +296,18 @@ class Studio:
         self.sync_source()
         self.zoom = min(1.75, max(0.75, round(value,2)))
         self.scale = self.zoom*self.base_scale
-        size = round(18*self.scale)
+        size = round(14*self.scale)
         import tkinter.font as tkfont
         for name in ("TkDefaultFont","TkTextFont","TkMenuFont","TkHeadingFont"):
             tkfont.nametofont(name,root=self.root).configure(family="Inter",size=-size)
         self.tab_images=workspace_tabs(self.root,self.style,self.scale)
         self.control_images=workspace_controls(self.root,self.style,self.scale)
         self.style.configure(".", font=("Inter",-size))
-        for name in ("TLabel", "TButton", "TEntry", "Workspace.TMenubutton", "Workspace.TNotebook.Tab"):
+        for name in ("TLabel", "TButton", "TEntry", "Workspace.TMenubutton"):
             self.style.configure(name,font=("Inter",-size))
-        self.style.configure("Workspace.TNotebook.Tab",padding=(round(24*self.scale),round(9*self.scale)))
-        self.style.configure("Heading.TLabel",font=("Inter",-round(20*self.scale),"bold"))
+        self.style.configure("Heading.TLabel",font=("Inter",-round(16*self.scale),"bold"))
         self.toolbox.configure(width=round(308*self.scale))
-        self.inspector.configure(width=round((self.app_design["inspectorWidth"] if self.app_design else 260)*self.scale))
+        self.inspector.configure(width=round((self.app_design["inspectorWidth"] if self.app_design else 342)*self.scale))
         self.menu_bar.configure(height=round(MENU_HEIGHT*self.scale))
         self.toolbar.configure(height=round(TOOLBAR_HEIGHT*self.scale))
         from infinity_app_scene import zoom_document
@@ -320,7 +319,7 @@ class Studio:
             self.scene.schedule()
         self.layers.configure(font=("Inter",-size))
         for editor in (self.source,self.methods):
-            editor.configure(font=("IBM Plex Mono",-round(18*self.scale)))
+            editor.configure(font=("IBM Plex Mono",-round(15*self.scale)))
         self.render()
         self.status.set(f"Zoom {round(self.zoom*100)}%")
         return "break"
