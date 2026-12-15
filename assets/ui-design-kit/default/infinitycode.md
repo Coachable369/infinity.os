@@ -8,7 +8,7 @@ Layout: File Navigator-style menu row with File and Edit at left and Help at rig
 Code and Event Methods tabs; right numeric/text properties; persistent bottom status. Use
 installed native Tk controls, not screenshot stand-ins. Designer controls are
 the actual widgets exported to Python, positioned on a centered, resizable form initially 640×420.
-Selection outline and resize grip are editor-only and never exported.
+Selection uses a blue outline and eight editor-only edge and corner grips. The drafting grid surrounds the editable client. File → Form appearance edits the title, menu commands, search caption and background. New applications start with an empty client. The artwork travels with saved projects and generated Python.
 
 Initial contract: add/select/move/resize/delete controls, ten-pixel snapping,
 edit text and geometry, undo/redo, save/load YAML projects and open legacy JSON, export editable

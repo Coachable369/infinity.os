@@ -2,6 +2,7 @@
 import copy
 import json
 import keyword
+from infinitycode_canvas_art import BACKGROUNDS
 
 from infinitycode_controls import GROUPS, DEFAULTS, TALL, FACTORY, build_control
 
@@ -57,6 +58,24 @@ def reset_count():
 """}
 
 
+DEFAULT_MENUS = [["File","Close","@close"],["Edit","Find","@search"],["Help","About","@about"]]
+
+# ------------------------=
+# FUNC: application_form
+# DESC: Starts a blank application with the standard native workspace header.
+# ------------------=
+def application_form():
+    return dict(version=1, title="My Application",material="sapphire-wave", menus=copy.deepcopy(DEFAULT_MENUS),
+                search_label="Find in application",elements=[],source="",methods="")
+
+# ------------------------=
+# FUNC: background_data
+# DESC: Resolves a project's embedded artwork independently of the original file path.
+# ------------------=
+def background_data(project):
+    material = project.get("material")
+    return project.get("background_image","") if material=="custom" else BACKGROUNDS.get(material,"")
+
 # ------------------------=
 # FUNC: configure_workspace_bounds
 # DESC: Fits initial and minimum client bounds to the native window manager's available work area.
@@ -90,6 +109,23 @@ def validate(project):
     if project.get("form_type", "application") not in ("application", "widget"):
         raise ValueError("Unknown form type")
     width, height = form_size(project)
+    if "title" in project and (not isinstance(project["title"],str) or not 1 <= len(project["title"].strip()) <= 96):
+        raise ValueError("Choose a title of 1 to 96 characters")
+    if project.get("material","plain") not in (*BACKGROUNDS,"custom","plain"):
+        raise ValueError("Unknown background")
+    if project.get("material")=="custom" and (not isinstance(project.get("background_image"),str) or not 1<=len(project["background_image"])<=1048576):
+        raise ValueError("Choose a smaller background image")
+    if "menus" in project:
+        menus=project["menus"]
+        if not isinstance(menus,list) or len(menus)>32:
+            raise ValueError("Use up to 32 menu commands")
+        for entry in menus:
+            if not isinstance(entry,list) or len(entry)!=3 or any(not isinstance(part,str) or not 1<=len(part.strip())<=64 for part in entry):
+                raise ValueError("Each menu item needs a menu, command label and handler")
+            if entry[2] not in ("@close","@about","@search") and (not entry[2].isidentifier() or keyword.iskeyword(entry[2])):
+                raise ValueError("Choose a valid menu handler")
+        if not isinstance(project.get("search_label"),str) or not 1<=len(project["search_label"].strip())<=64:
+            raise ValueError("Use a search label of 1 to 64 characters")
     items = project.get("elements")
     if not isinstance(items, list) or len(items) > 96:
         raise ValueError("A project supports at most 96 controls")
@@ -130,7 +166,7 @@ def validate(project):
         if not isinstance(handler, str) or (handler and
                 (not handler.isidentifier() or keyword.iskeyword(handler) or item["kind"] == "Label")):
             raise ValueError("Choose a valid method name for an interactive control")
-    if not isinstance(project.get("source", ""), str) or len(project.get("source", "")) > 131072:
+    if not isinstance(project.get("source", ""), str) or len(project.get("source", "")) > 1179648:
         raise ValueError("Python source is too large")
     methods = project.get("methods", "")
     if not isinstance(methods, str) or len(methods) > 131072:
@@ -181,7 +217,7 @@ def export_source(project):
                     default is None for default in arguments.kw_defaults):
                 raise ValueError("Connected methods must be callable without arguments: " + handler)
     width, height = form_size(project)
-    title = "Infinity widget" if project.get("form_type") == "widget" else "My Infinity app"
+    title = project.get("title") or ("Infinity widget" if project.get("form_type") == "widget" else "My Infinity app")
     lines = ["import tkinter as tk", "from tkinter import ttk", "",
              "root = tk.Tk()", f"root.title({title!r})",
              f"root.geometry('{width}x{height}')", "root.configure(background='#090F26')",
@@ -191,12 +227,30 @@ def export_source(project):
     if project.get("form_type") == "widget":
         lines[3] = "root = tk.Tk(className='InfinityWidget')"
         lines.extend(["from infinity_widget import attach", "widget_host = attach(root, __file__)"])
+    content = "root"
+    if "menus" in project:
+        for _,_,handler in project["menus"]:
+            if not handler.startswith("@") and (handler not in functions or
+                    len(functions[handler].args.posonlyargs)+len(functions[handler].args.args)>len(functions[handler].args.defaults)
+                    or None in functions[handler].args.kw_defaults):
+                raise ValueError("Define a no-argument menu method: "+handler)
+        from infinitycode_form_header import HEADER_SOURCE
+        lines.extend([HEADER_SOURCE, "actions = globals()",
+                      f"header = form_header(root, {project['menus']!r}, {project['search_label']!r}, controls, actions)",
+                      f"root.geometry('{width}x{height+84}')",
+                      "content = tk.Frame(root, bg='#091522', borderwidth=0)",
+                      "content.pack(fill='both',expand=True)"])
+        content = "content"
+    artwork=background_data(project)
+    if artwork:
+        from infinitycode_form_header import BACKGROUND_SOURCE
+        lines.extend([BACKGROUND_SOURCE,f"background = form_background({content}, {artwork!r})"])
     if any(item["kind"] not in CLASSIC_KINDS for item in elements):
         lines.append(FACTORY)
     for item in elements:
         name = repr(item["id"])
         kind = item["kind"]
-        parent = f"controls[{item['parent']!r}]" if item.get("parent") else "root"
+        parent = f"controls[{item['parent']!r}]" if item.get("parent") else content
         args = ("values=" + repr(item["text"].split("|")) + ", state='readonly'") if kind == "Combobox" else (
             "" if kind == "Entry" else "text=" + repr(item["text"]))
         if kind not in CLASSIC_KINDS:
@@ -292,8 +346,8 @@ class Project:
     # ------------------=
     def load(self, path):
         with open(path, encoding="utf-8") as stream:
-            body = stream.read(262145)
-        if len(body) > 262144:
+            body = stream.read(3145729)
+        if len(body) > 3145728:
             raise ValueError("Project file is too large")
         if str(path).lower().endswith(".json"):
             value = json.loads(body)

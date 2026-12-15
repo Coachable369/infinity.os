@@ -15,6 +15,82 @@ from infinitycode_model import Project, CLASSIC_KINDS, KINDS, WIDTH, validate, e
 
 class ProjectTests(unittest.TestCase):
     # ------------------------=
+    # FUNC: test_form_appearance_and_handles
+    # DESC: Exercises each resize handle, empty forms, image persistence and the exported header actions.
+    # ------------------=
+    @unittest.skipUnless(os.environ.get("INFINITYCODE_GUI_TEST") == "1", "explicit GUI session required")
+    def test_form_appearance_and_handles(self):
+        import tkinter as tk
+        from types import SimpleNamespace
+        from infinitycode import Studio
+        from infinitycode_canvas_art import BACKGROUNDS
+        root=tk.Tk()
+        studio=Studio(root)
+        try:
+            self.assertFalse(studio.widgets)
+            studio.form_appearance()
+            dialog=next(child for child in root.winfo_children() if isinstance(child,tk.Toplevel))
+            body=dialog.winfo_children()[0]
+            buttons=[child for group in body.winfo_children() for child in group.winfo_children()
+                     if child.winfo_class() in ("TRadiobutton","TButton")]
+            next(button for button in buttons if button.winfo_class()=="TRadiobutton"
+                 and button.cget("value")=="amethyst").invoke()
+            next(button for button in buttons if button.cget("text")=="Apply").invoke()
+            self.assertEqual(studio.project.data["material"],"amethyst")
+            self.assertFalse(studio.widgets)
+            studio.form_appearance()
+            dialog=next(child for child in root.winfo_children() if isinstance(child,tk.Toplevel))
+            body=dialog.winfo_children()[0]
+            importer=next(child for child in body.winfo_children() if child.winfo_class()=="TButton")
+            with patch("tkinter.filedialog.askopenfilename",return_value=str(ROOT/"assets/ui-design-kit/default/infinitycode-canvas/aurora.png")):
+                importer.invoke()
+            next(button for group in body.winfo_children() for button in group.winfo_children()
+                 if button.winfo_class()=="TButton" and button.cget("text")=="Apply").invoke()
+            self.assertEqual(studio.project.data["material"],"custom")
+            studio.add("Button",80,70)
+            root.update()
+            original=copy.deepcopy(studio.item())
+            for axis,handle in studio.object_grips.items():
+                root.update()
+                self.assertTrue(handle.winfo_ismapped(),axis)
+                studio.resize_start(SimpleNamespace(x_root=0,y_root=0),axis)
+                studio.motion(SimpleNamespace(x_root=10,y_root=10))
+                studio.release(None)
+                item=studio.item()
+                self.assertEqual((item["x"],item["y"]), (80+10*("w" in axis),70+10*("n" in axis)))
+                self.assertEqual((item["width"],item["height"]),(160+10*(("e" in axis)-("w" in axis)),40+10*(("s" in axis)-("n" in axis))))
+                studio.undo()
+                self.assertEqual(studio.item(),original)
+            value=dict(studio.project.data,title="Field notes",material="custom",background_image=BACKGROUNDS["aurora"],
+                       menus=[["Actions","Count","increment"]],search_label="Find notes",
+                       methods="def increment():\n    controls['button1'].configure(text='2')\n")
+            studio.project.replace(value)
+            studio.restore()
+            studio.generate()
+            with tempfile.TemporaryDirectory(dir=ROOT/"build/tmp") as directory:
+                path=str(Path(directory)/"notes.yaml")
+                studio.project.save(path)
+                saved=Project()
+                saved.load(path)
+                self.assertEqual(saved.data,studio.project.data)
+                with patch("tkinter.Misc.mainloop"):
+                    ns={}
+                    exec(compile(saved.data["source"],path,"exec"),ns)
+                try:
+                    exported=ns["root"]
+                    exported.update()
+                    target=ns["controls"]["button1"]
+                    self.assertEqual((target.winfo_x(),target.winfo_y()),(80,70))
+                    self.assertEqual(ns["background"].original.get(315,346),studio.backdrop.original.get(315,346))
+                    menu=ns["header"]["menu.actions"]
+                    exported.nametowidget(menu.cget("menu")).invoke(0)
+                    self.assertEqual(int(target.cget("text")),2)
+                finally:
+                    exported.destroy()
+        finally:
+            root.destroy()
+
+    # ------------------------=
     # FUNC: test_toolbox_sections_search_and_insert
     # DESC: Exercises native accordion state, cross-section search and real activation for every tool.
     # ------------------=

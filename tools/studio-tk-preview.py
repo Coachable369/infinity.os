@@ -149,13 +149,17 @@ def render(kind, index, scene, design, output, width, height):
                     window, bindings = player.mini, player.compact_scene
                 else:
                     bindings = player.workspace_scene
-            elif kind == "code" and index in range(5):
+            elif kind == "code" and index in range(6):
                 from infinitycode import Studio
                 ide = Studio(root, scene_path=scene)
                 ide.tabs.select(index if index < 3 else 0)
                 ide.bind_tab()
                 bindings = ide.scene
-                if index >= 3:
+                if index == 5:
+                    window = ide.form_appearance()
+                    window.grab_release()
+                    bindings = window.scene
+                elif index >= 3:
                     document = ide.properties_scene if index == 3 else ide.palette_scene
             elif kind == "fabric" and index in (0, 1, 2):
                 manager = runpy.run_path(str(SYSTEM / "infinity-fabric.py"))["FabricManager"](root, scene_path=scene)
@@ -169,7 +173,7 @@ def render(kind, index, scene, design, output, width, height):
                 bindings = browser.scene
             else:
                 raise ValueError("Unknown application screen")
-            if not bindings or (index >= (3 if kind == "code" else 2) and not document):
+            if not bindings or ((index in (3,4) if kind == "code" else index >= 2) and not document):
                 raise ValueError("Application rejected its screen bindings")
             for event in root.tk.call("after", "info"):
                 if root.tk.call("after", "info", event)[1] == "timer":

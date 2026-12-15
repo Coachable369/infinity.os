@@ -1987,7 +1987,427 @@
     },
     {
       "id": "code",
-      "screens": [
+      "screens": [{
+  "id": "form_appearance",
+  "title": "Form appearance",
+  "width": 488,
+  "height": 496,
+  "elements": [
+    {
+      "id": "body",
+      "title": "Body",
+      "text": "",
+      "kind": "panel",
+      "frame": {
+        "x": 16,
+        "y": 16,
+        "width": 456,
+        "height": 464
+      },
+      "anchors": [
+        "left",
+        "right",
+        "top",
+        "bottom"
+      ],
+      "fontSize": 16,
+      "locked": false,
+      "hidden": false,
+      "material": 0,
+      "children": [
+        {
+          "id": "title_label",
+          "title": "Title Label",
+          "text": "",
+          "kind": "label",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 456,
+            "height": 22
+          },
+          "anchors": [
+            "left",
+            "top",
+            "right"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "title",
+          "title": "Title",
+          "text": "",
+          "kind": "field",
+          "frame": {
+            "x": 0,
+            "y": 24,
+            "width": 456,
+            "height": 34
+          },
+          "anchors": [
+            "left",
+            "top",
+            "right"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "search_label",
+          "title": "Search Label",
+          "text": "",
+          "kind": "label",
+          "frame": {
+            "x": 0,
+            "y": 66,
+            "width": 456,
+            "height": 22
+          },
+          "anchors": [
+            "left",
+            "top",
+            "right"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "search",
+          "title": "Search",
+          "text": "",
+          "kind": "field",
+          "frame": {
+            "x": 0,
+            "y": 90,
+            "width": 456,
+            "height": 34
+          },
+          "anchors": [
+            "left",
+            "top",
+            "right"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "menu_label",
+          "title": "Menu Label",
+          "text": "",
+          "kind": "label",
+          "frame": {
+            "x": 0,
+            "y": 132,
+            "width": 456,
+            "height": 22
+          },
+          "anchors": [
+            "left",
+            "top",
+            "right"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "commands",
+          "title": "Commands",
+          "text": "",
+          "kind": "field",
+          "frame": {
+            "x": 0,
+            "y": 156,
+            "width": 456,
+            "height": 76
+          },
+          "anchors": [
+            "left",
+            "top",
+            "right"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "menu_hint",
+          "title": "Menu Hint",
+          "text": "",
+          "kind": "label",
+          "frame": {
+            "x": 0,
+            "y": 236,
+            "width": 456,
+            "height": 22
+          },
+          "anchors": [
+            "left",
+            "top",
+            "right"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "background_label",
+          "title": "Background Label",
+          "text": "",
+          "kind": "label",
+          "frame": {
+            "x": 0,
+            "y": 266,
+            "width": 456,
+            "height": 22
+          },
+          "anchors": [
+            "left",
+            "top",
+            "right"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "gallery",
+          "title": "Gallery",
+          "text": "",
+          "kind": "panel",
+          "frame": {
+            "x": 0,
+            "y": 292,
+            "width": 456,
+            "height": 74
+          },
+          "anchors": [
+            "left",
+            "top",
+            "right"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": [
+            {
+              "id": "plain",
+              "title": "Plain",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "width": 108,
+                "height": 74
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "sapphire-wave",
+              "title": "Sapphire-Wave",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 113,
+                "y": 0,
+                "width": 108,
+                "height": 74
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "aurora",
+              "title": "Aurora",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 226,
+                "y": 0,
+                "width": 108,
+                "height": 74
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "amethyst",
+              "title": "Amethyst",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 339,
+                "y": 0,
+                "width": 108,
+                "height": 74
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "custom",
+          "title": "Custom",
+          "text": "",
+          "kind": "button",
+          "frame": {
+            "x": 0,
+            "y": 374,
+            "width": 188,
+            "height": 36
+          },
+          "anchors": [
+            "left",
+            "top"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "import",
+          "title": "Import",
+          "text": "",
+          "kind": "button",
+          "frame": {
+            "x": 292,
+            "y": 374,
+            "width": 164,
+            "height": 36
+          },
+          "anchors": [
+            "right",
+            "top"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": []
+        },
+        {
+          "id": "actions",
+          "title": "Actions",
+          "text": "",
+          "kind": "panel",
+          "frame": {
+            "x": 215,
+            "y": 426,
+            "width": 241,
+            "height": 38
+          },
+          "anchors": [
+            "right",
+            "bottom"
+          ],
+          "fontSize": 16,
+          "locked": false,
+          "hidden": false,
+          "material": 0,
+          "children": [
+            {
+              "id": "cancel",
+              "title": "Cancel",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "width": 114,
+                "height": 38
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            },
+            {
+              "id": "apply",
+              "title": "Apply",
+              "text": "",
+              "kind": "button",
+              "frame": {
+                "x": 122,
+                "y": 0,
+                "width": 119,
+                "height": 38
+              },
+              "anchors": [
+                "left",
+                "top"
+              ],
+              "fontSize": 16,
+              "locked": false,
+              "hidden": false,
+              "material": 0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+},
         {
           "id": "tool_palette",
           "title": "Tool Palette",

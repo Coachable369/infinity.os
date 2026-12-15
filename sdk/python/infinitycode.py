@@ -2,11 +2,14 @@
 import copy
 import io
 import keyword
+import math
 import os
 import sys
 import tkinter as tk
 from tkinter import ttk, messagebox
-from infinitycode_model import counter_widget, form_size, Project, KINDS, WIDTH, HEIGHT, make_widget, export_source, configure_theme, configure_workspace_bounds
+from infinitycode_canvas_art import BACKGROUNDS
+from infinitycode_form_header import form_header, form_background
+from infinitycode_model import application_form, background_data, DEFAULT_MENUS, counter_widget, form_size, Project, KINDS, WIDTH, HEIGHT, make_widget, export_source, configure_theme, configure_workspace_bounds
 
 from infinitycode_toolbox import Toolbox, PANEL
 from infinity_uikit_artwork import COLORS
@@ -20,6 +23,7 @@ class Studio:
     # ------------------=
     def __init__(self, root, scene_path="/System/app-screens.json"):
         self.root, self.project = root, Project()
+        self.project.data=application_form()
         self.selected, self.drag = None, None
         self.widgets, self.generated = {}, ""
         self.zoom = 1.0
@@ -49,7 +53,7 @@ class Studio:
         self.scene = None
         self.scene_id = None
         menus = (
-            ("File", (("New form", self.new_form), ("New widget", self.new_widget),
+            ("File", (("New form", self.new_form), ("New widget", self.new_widget), ("Form appearance…", self.form_appearance),
                       ("Open...", self.open_project), ("Save", self.save), ("Save As...", self.save_as),
                       ("Export Python", self.export), ("Exit", self.close))),
             ("Edit", (("Undo", lambda:self.edit_command("Undo")), ("Redo", lambda:self.edit_command("Redo")),
@@ -161,6 +165,7 @@ class Studio:
         self.form_label = tk.StringVar(root, "Application form   640 x 420")
         form_caption = ttk.Label(designer, textvariable=self.form_label)
         form_caption.pack(anchor="w", pady=8)
+        form_caption.bind("<Double-Button-1>",lambda event:self.form_appearance())
         viewport = tk.Canvas(designer,background=COLORS["canvas"],highlightthickness=0,
                              scrollregion=(0,0,WIDTH+24,HEIGHT+24))
         x_scroll = ttk.Scrollbar(designer,orient="horizontal",command=viewport.xview)
@@ -172,6 +177,14 @@ class Studio:
         self.canvas = tk.Frame(viewport, width=WIDTH, height=HEIGHT, background=COLORS["panel"],
                                highlightthickness=1,highlightbackground=COLORS["border"])
         self.viewport = viewport
+        self.decoration_state = None
+        self.header_host=tk.Frame(viewport,bg=COLORS["panel"])
+        self.header_item=viewport.create_window(0,0,anchor="nw",window=self.header_host)
+        self.header_state=None
+        self.background_key=None
+        self.backdrop=None
+        self.canvas.bind("<Button-1>",lambda event:self.select(None))
+        self.canvas.bind("<Button-3>",lambda event:self.form_appearance())
         self.surface = viewport.create_window(12,12,anchor="nw",window=self.canvas,width=WIDTH,height=HEIGHT)
         self.canvas.pack_propagate(False)
         self.form_drag = None
@@ -184,10 +197,22 @@ class Studio:
             handle.bind("<B1-Motion>", self.size_form)
             handle.bind("<ButtonRelease-1>", self.finish_form_resize)
         viewport.bind("<Configure>", lambda event:self.layout_form())
-        self.grip = tk.Frame(self.canvas, background=COLORS["focus"], width=10, height=10)
-        self.grip.bind("<ButtonPress-1>", self.resize_start)
-        self.grip.bind("<B1-Motion>", self.motion)
-        self.grip.bind("<ButtonRelease-1>", self.release)
+        self.object_grips = {}
+        self.selection_edges = [tk.Frame(self.canvas,bg="#70bfff",borderwidth=0) for _ in range(4)]
+        for axis in ("nw","n","ne","e","se","s","sw","w"):
+            handle = tk.Frame(self.canvas,bg="#f1f8ff",highlightthickness=1,
+                              highlightbackground="#398de1",borderwidth=0)
+            cursor_name={"e":"sb_h_double_arrow","w":"sb_h_double_arrow","n":"sb_v_double_arrow",
+                         "s":"sb_v_double_arrow","nw":"top_left_corner","ne":"top_right_corner",
+                         "sw":"bottom_left_corner","se":"bottom_right_corner"}[axis]
+            try:
+                handle.configure(cursor=cursor_name)
+            except tk.TclError:
+                handle.configure(cursor="crosshair")
+            handle.bind("<ButtonPress-1>",lambda event,a=axis:self.resize_start(event,a))
+            handle.bind("<B1-Motion>",self.motion)
+            handle.bind("<ButtonRelease-1>",self.release)
+            self.object_grips[axis] = handle
         source_frame = ttk.Frame(self.tabs)
         self.tabs.add(source_frame, text="Code")
         self.source = tk.Text(source_frame, undo=True, background=COLORS["canvas"], foreground=COLORS["text"],
@@ -355,9 +380,60 @@ class Studio:
     # DESC: Keep the selected resize handle fixed in size at the zoomed control corner.
     # ------------------=
     def place_grip(self,item):
-        self.grip.place(in_=self.widgets[item["parent"]] if item.get("parent") else self.canvas, bordermode="ignore", x=round((item["x"]+item["width"])*self.scale)-10,
-                        y=round((item["y"]+item["height"])*self.scale)-10)
+        target = self.widgets[item["id"]]
+        for edge,geometry in zip(self.selection_edges,(
+                dict(relwidth=1,height=1),dict(relwidth=1,height=1,rely=1,anchor="sw"),
+                dict(relheight=1,width=1),dict(relheight=1,width=1,relx=1,anchor="ne"))):
+            edge.place(in_=target,bordermode="ignore",**geometry)
+            edge.lift()
+        size = max(7,round(8*self.base_scale))
+        for axis,handle in self.object_grips.items():
+            x = 0 if "w" in axis else 1 if "e" in axis else .5
+            y = 0 if "n" in axis else 1 if "s" in axis else .5
+            handle.place(in_=target,relx=x,rely=y,anchor="center",bordermode="ignore",width=size,height=size)
+            handle.lift()
 
+    # ------------------------=
+    # FUNC: draw_workspace
+    # DESC: Paints the drafting grid and design-only window chrome in viewport coordinates.
+    # ------------------=
+    def draw_workspace(self,x,y,width,height,vw,vh,bar):
+        title = self.project.data.get("title") or ("Infinity widget" if self.project.data.get("form_type")=="widget" else "My Infinity app")
+        state = (x,y,width,height,vw,vh,bar,title,self.scale)
+        if state == self.decoration_state:
+            return
+        self.decoration_state = state
+        v = self.viewport
+        v.delete("decoration")
+        step = max(4,round(10*self.scale))
+        for dimension,vertical in ((vw,True),(vh,False)):
+            for i,pos in enumerate(range(0,dimension+1,step)):
+                v.create_line(*( (pos,0,pos,vh) if vertical else (0,pos,vw,pos) ),
+                              fill="#263d50" if i%5==0 else "#152a3b",tags="decoration")
+        edge="#5088ab"
+        v.create_rectangle(x-1,y-bar,x+width+1,y+height+1,fill="#102439",outline=edge,tags="decoration")
+        v.create_line(x,y-1,x+width,y-1,fill="#375a76",tags="decoration")
+        cy=y-bar/2
+        z=self.scale
+        points=[]
+        for i in range(49):
+            angle=math.tau*i/48
+            points.extend((x+23*z+13*z*math.sin(angle),cy+6*z*math.sin(2*angle)))
+        v.create_line(*points,fill="#3baefa",width=max(2,round(2.4*z)),tags="decoration")
+        v.create_text(x+44*z,cy,anchor="w",text=title,fill="#edf6ff",
+                      width=max(20,width-146*z),font=("Inter",-round(16*z),"bold"),tags="decoration")
+        for offset,symbol in ((57,"minus"),(35,"box"),(13,"close")):
+            if width<180*z: break
+            cx=x+width-offset*z
+            r=4*z
+            if symbol=="box":
+                v.create_rectangle(cx-r,cy-r,cx+r,cy+r,outline="#b9cfe1",tags="decoration")
+            elif symbol=="minus":
+                v.create_line(cx-r,cy,cx+r,cy,fill="#b9cfe1",tags="decoration")
+            else:
+                v.create_line(cx-r,cy-r,cx+r,cy+r,fill="#b9cfe1",tags="decoration")
+                v.create_line(cx-r,cy+r,cx+r,cy-r,fill="#b9cfe1",tags="decoration")
+        v.tag_lower("decoration")
 
     # ------------------------=
     # FUNC: layout_form
@@ -367,8 +443,26 @@ class Studio:
         width,height = size or form_size(self.project.data)
         width,height = round(width*self.scale),round(height*self.scale)
         vw=max(self.viewport.winfo_width(),width+32)
-        vh=max(self.viewport.winfo_height(),height+32)
-        x,y=(vw-width)//2,(vh-height)//2
+        header_project=self.project.data
+        header_height=round((MENU_HEIGHT+TOOLBAR_HEIGHT)*self.scale) if "menus" in header_project else 0
+        header_state=(header_project.get("menus"),header_project.get("search_label"),self.scale)
+        if header_state!=self.header_state:
+            for child in self.header_host.winfo_children():
+                child.destroy()
+            if header_height:
+                rows=form_header(self.header_host,header_project["menus"],header_project["search_label"],
+                                 self.widgets,{},preview=True)
+                rows["menu"].configure(height=round(MENU_HEIGHT*self.scale))
+                rows["search"].configure(height=round(TOOLBAR_HEIGHT*self.scale))
+            self.header_state=header_state
+            workspace_controls(self.root,self.style,self.scale)
+        bar=round(36*self.scale)+header_height
+        vh=max(self.viewport.winfo_height(),height+bar+32)
+        x,y=(vw-width)//2,(vh-height-bar)//2+bar
+        self.draw_workspace(x,y-header_height,width,height+header_height,vw,vh,bar-header_height)
+        self.viewport.coords(self.header_item,x,y-header_height)
+        self.viewport.itemconfigure(self.header_item,width=width,height=max(1,header_height),
+                                   state="normal" if header_height else "hidden")
         self.viewport.coords(self.surface,x,y)
         self.viewport.itemconfigure(self.surface,width=width,height=height)
         self.viewport.configure(scrollregion=(0,0,vw,vh))
@@ -392,12 +486,22 @@ class Studio:
         if self.form_drag is None:
             return
         axis,x,y,w,h=self.form_drag
-        items=self.project.data["elements"]
+        items=[item for item in self.project.data["elements"] if not item.get("parent")]
         min_w=max([64]+[i["x"]+i["width"] for i in items])
         min_h=max([64]+[i["y"]+i["height"] for i in items])
-        # A centered edge moves by half the change in the full dimension.
-        width=min(4096,max(min_w,w+round(2*(event.x_root-x)/self.scale))) if "e" in axis else w
-        height=min(4096,max(min_h,h+round(2*(event.y_root-y)/self.scale))) if "s" in axis else h
+        header=36 + (MENU_HEIGHT+TOOLBAR_HEIGHT if "menus" in self.project.data else 0)
+        # A centered form grows in both directions. A scrolled form has a fixed leading margin.
+        # ------------------------=
+        # FUNC: dimension
+        # DESC: Maps an edge drag to a clamped logical extent across the centering boundary.
+        # ------------------=
+        def dimension(initial,delta,span,minimum):
+            pixels=round(initial*self.scale)
+            far=max(16,(span-pixels)/2)+pixels+delta
+            extent=2*far-span if far<=span-16 else far-16
+            return min(4096,max(minimum,round(extent/self.scale)))
+        width=dimension(w,event.x_root-x,self.viewport.winfo_width(),min_w) if "e" in axis else w
+        height=dimension(h,event.y_root-y,self.viewport.winfo_height()-round(header*self.scale),min_h) if "s" in axis else h
         self.layout_form((width,height))
         return width,height
 
@@ -523,6 +627,7 @@ class Studio:
     def new_form(self):
         if self.discard():
             self.project=Project()
+            self.project.data=application_form()
             self.selected=None
             self.generated=""
             self.path.delete(0,"end")
@@ -576,7 +681,7 @@ class Studio:
     # DESC: Display the designer gestures and project save workflow.
     # ------------------=
     def help(self):
-        messagebox.showinfo("InfinityCode","Drag a toolbox control onto the form. Drag a blue form handle to resize. Right-click a control to edit its event method. File → Save stores the layout and code together.",parent=self.root)
+        messagebox.showinfo("InfinityCode","Use File → Form appearance to choose a background and edit the application header. Drag controls onto the form. Resize a selection with its eight handles. Right-click a control to edit its event method.",parent=self.root)
 
     # ------------------------=
     # FUNC: schedule_syntax
@@ -681,6 +786,138 @@ class Studio:
         self.project.data["methods"] = self.methods.get("1.0", "end-1c")
 
     # ------------------------=
+    # FUNC: form_appearance
+    # DESC: Edits the form material and application header without adding content to the form.
+    # ------------------=
+    def form_appearance(self):
+        import base64
+        from tkinter import filedialog
+        project=self.project.data
+        dialog=tk.Toplevel(self.root)
+        dialog.title("Form appearance")
+        dialog.transient(self.root)
+        body=ttk.Frame(dialog,padding=16)
+        body.pack(fill="both",expand=True)
+        body.columnconfigure(0,weight=1)
+        title=tk.StringVar(dialog,project.get("title","My Application"))
+        caption=tk.StringVar(dialog,project.get("search_label","Find in application"))
+        selected=tk.StringVar(dialog,project.get("material","plain"))
+        custom=project.get("background_image","")
+        ttk.Label(body,text="Application title").grid(row=0,column=0,sticky="w")
+        title_entry=ttk.Entry(body,textvariable=title)
+        title_entry.grid(row=1,column=0,sticky="ew",pady=(2,8))
+        ttk.Label(body,text="Search label").grid(row=2,column=0,sticky="w")
+        ttk.Entry(body,textvariable=caption).grid(row=3,column=0,sticky="ew",pady=(2,8))
+        ttk.Label(body,text="Menu commands").grid(row=4,column=0,sticky="w")
+        menus=tk.Text(body,height=4,width=49,wrap="none",bg=COLORS["canvas"],fg=COLORS["text"],
+                      insertbackground=COLORS["text"],font=("IBM Plex Mono",-14))
+        menus.grid(row=5,column=0,sticky="ew",pady=2)
+        menus.insert("1.0","\n".join(" | ".join(entry) for entry in project.get("menus",DEFAULT_MENUS)))
+        ttk.Label(body,text="Menu | Item | Method name, @close, @search or @about").grid(row=6,column=0,sticky="w")
+        ttk.Label(body,text="Background").grid(row=7,column=0,sticky="w",pady=(14,2))
+        gallery=ttk.Frame(body)
+        gallery.grid(row=8,column=0,sticky="ew")
+        thumbnails=[]
+        for index,(key,label) in enumerate((("plain","Plain"),("sapphire-wave","Sapphire"),("aurora","Aurora"),("amethyst","Amethyst"))):
+            if key=="plain":
+                image=tk.PhotoImage(master=dialog,width=72,height=46)
+                image.put(COLORS["canvas"],to=(0,0,72,46))
+            else:
+                image=tk.PhotoImage(master=dialog,data=BACKGROUNDS[key]).subsample(9)
+            thumbnails.append(image)
+            ttk.Radiobutton(gallery,text=label,image=image,compound="top",variable=selected,value=key).grid(row=0,column=index,padx=3)
+        custom_button=ttk.Radiobutton(body,text="Imported image",variable=selected,value="custom")
+        custom_button.grid(row=9,column=0,sticky="w",pady=6)
+        if not custom:
+            custom_button.state(["disabled"])
+
+        # ------------------------=
+        # FUNC: import_image
+        # DESC: Stores a portable copy of the selected image in the project.
+        # ------------------=
+        def import_image():
+            nonlocal custom
+            path=filedialog.askopenfilename(parent=dialog,filetypes=[("Images","*.png *.gif *.ppm *.pgm")])
+            if not path:
+                return
+            try:
+                if os.path.getsize(path)>12*1024*1024:
+                    raise ValueError("Choose an image under 12 MiB")
+                image=tk.PhotoImage(master=dialog,file=path)
+                factor=max(1,math.ceil(max(image.width()/960,image.height()/640)))
+                thumbnail=image.subsample(factor)
+                data=thumbnail.tk.call(str(thumbnail),"data","-format","png")
+                encoded=base64.b64encode(data).decode("ascii")
+                if len(encoded)>1048576:
+                    raise ValueError("Choose a smaller image")
+            except (OSError,ValueError,tk.TclError) as error:
+                messagebox.showerror("Import background",str(error),parent=dialog)
+                return
+            custom=encoded
+            custom_button.state(["!disabled"])
+            selected.set("custom")
+        ttk.Button(body,text="Import image…",command=import_image).grid(row=9,column=0,sticky="e")
+        actions=ttk.Frame(body)
+        actions.grid(row=10,column=0,sticky="e",pady=(12,0))
+
+        # ------------------------=
+        # FUNC: apply_appearance
+        # DESC: Validates and commits all appearance fields as one undoable edit.
+        # ------------------=
+        def apply_appearance():
+            self.sync_source()
+            value=copy.deepcopy(self.project.data)
+            value.update(title=title.get().strip(),material=selected.get())
+            if value.get("form_type")!="widget":
+                value.update(search_label=caption.get().strip(),menus=[
+                    [part.strip() for part in line.split("|")] for line in menus.get("1.0","end-1c").splitlines() if line.strip()])
+            if custom:
+                value["background_image"]=custom
+            try:
+                self.project.replace(value)
+            except ValueError as error:
+                messagebox.showerror("Form appearance",str(error),parent=dialog)
+                return
+            dialog.destroy()
+            self.render()
+        ttk.Button(actions,text="Cancel",command=dialog.destroy).pack(side="left",padx=4)
+        ttk.Button(actions,text="Apply",style="Accent.TButton",command=apply_appearance).pack(side="left")
+        fields={key:body.grid_slaves(row=row)[0] for row,key in enumerate((
+            "title_label","title","search_label","search","menu_label","commands","menu_hint","background_label","gallery"))}
+        fields.update(body=body,actions=actions,custom=custom_button)
+        fields["import"]=next(child for child in body.grid_slaves(row=9) if child!=custom_button)
+        for index,key in enumerate(("plain",*BACKGROUNDS)):
+            fields[key]=gallery.grid_slaves(column=index)[0]
+        fields["cancel"],fields["apply"]=actions.winfo_children()
+        registry={}
+        for key,widget in fields.items():
+            parent=next((name for name,node in fields.items() if node==widget.master),None)
+            kind={"TFrame":"panel","TLabel":"label","TEntry":"field","Text":"field"}.get(widget.winfo_class(),"button")
+            registry[key]=(parent,kind)
+        from infinity_app_scene import load, ScreenBindings
+        try:
+            records=load("code","form_appearance",registry,self.scene_path)
+        except (OSError,ValueError):
+            dialog.scene=None
+        else:
+            dialog.geometry("488x496")
+            body.configure(padding=0)
+            dialog.scene=ScreenBindings(dialog,records,fields)
+        if project.get("form_type")=="widget":
+            unused={"search_label","search","menu_label","commands","menu_hint"}
+            if dialog.scene:
+                dialog.scene.hidden=unused
+                dialog.scene.schedule()
+            else:
+                for key in unused:
+                    fields[key].grid_remove()
+        dialog.thumbnails=thumbnails
+        dialog.bind("<Escape>",lambda event:dialog.destroy())
+        title_entry.focus_set()
+        dialog.grab_set()
+        return dialog
+
+    # ------------------------=
     # FUNC: new_widget
     # DESC: Opens a writable copy of the SDK widget example with its connected methods.
     # ------------------=
@@ -707,6 +944,17 @@ class Studio:
         kind = "Widget" if self.project.data.get("form_type") == "widget" else "Application"
         self.form_label.set(f"{kind} form   {width} x {height}")
         self.layout_form()
+        artwork=background_data(self.project.data)
+        if artwork!=self.background_key:
+            if self.backdrop is not None:
+                if self.backdrop.pending is not None:
+                    self.backdrop.after_cancel(self.backdrop.pending)
+                self.backdrop.destroy()
+            self.background_key=artwork
+            self.backdrop=form_background(self.canvas,artwork) if artwork else None
+            if self.backdrop is not None:
+                self.backdrop.bind("<Button-1>",lambda event:self.select(None))
+                self.backdrop.bind("<Button-3>",lambda event:self.form_appearance())
         for widget in self.widgets.values():
             widget.destroy()
         self.widgets.clear()
@@ -737,12 +985,13 @@ class Studio:
             field.delete(0, "end")
             if item:
                 field.insert(0, str(item.get(key, "")))
-        self.grip.place_forget()
+        for adornment in (*self.selection_edges,*self.object_grips.values()):
+            adornment.place_forget()
         if item:
             index = self.project.data["elements"].index(item)
             self.layers.selection_set(index)
             self.place_grip(item)
-            self.grip.lift()
+
 
     # ------------------------=
     # FUNC: layer_selected
@@ -780,10 +1029,12 @@ class Studio:
     # FUNC: resize_start
     # DESC: Starts a snapped resize transaction from the selected control's grip.
     # ------------------=
-    def resize_start(self, event):
+    def resize_start(self, event, axis="se"):
         if self.item():
-            self.start(event, self.selected)
-            self.drag = (*self.drag[:3], True)
+            self.sync_source()
+            if hasattr(event,"widget"):
+                event.widget.grab_set()
+            self.drag=(event.x_root,event.y_root,copy.deepcopy(self.item()),axis)
         return "break"
 
     # ------------------------=
@@ -802,8 +1053,16 @@ class Studio:
         dx, dy = round((event.x_root - x) / (step*self.scale)) * step, round((event.y_root - y) / (step*self.scale)) * step
         item = copy.deepcopy(original)
         if resize:
-            item["width"] = max(20, min(width - item["x"], original["width"] + dx))
-            item["height"] = max(20, min(height - item["y"], original["height"] + dy))
+            children = [child for child in self.project.data["elements"] if child.get("parent")==item["id"]]
+            for low,extent,limit,delta,near,far in (
+                    ("x","width",width,dx,"w","e"),("y","height",height,dy,"n","s")):
+                minimum = max([20]+[child[low]+child[extent] for child in children])
+                end = original[low]+original[extent]
+                if near in resize:
+                    item[low] = max(0,min(end-minimum,original[low]+delta))
+                    item[extent] = end-item[low]
+                elif far in resize:
+                    item[extent] = max(minimum,min(limit-original[low],original[extent]+delta))
         else:
             item["x"] = max(0, min(width - item["width"], original["x"] + dx))
             item["y"] = max(0, min(height - item["height"], original["y"] + dy))
@@ -819,6 +1078,8 @@ class Studio:
     # DESC: Commits a completed drag as one validated operation.
     # ------------------=
     def release(self, event):
+        if event and getattr(event,"widget",None) in self.object_grips.values():
+            event.widget.grab_release()
         if self.drag:
             original = self.drag[2]
             self.drag = None

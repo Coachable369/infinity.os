@@ -93,6 +93,8 @@ def frozen_library(source, arch):
                            ("infinitycode_model", "infinitycode_model.py"),
                            ("infinitycode_controls", "infinitycode_controls.py"),
                            ("infinitycode_toolbox", "infinitycode_toolbox.py"),
+                           ("infinitycode_form_header", "infinitycode_form_header.py"),
+                           ("infinitycode_canvas_art", "infinitycode_canvas_art.py"),
                            ("infinitycode_toolbox_art", "infinitycode_toolbox_art.py"),
                            ("infinity_app_design", "infinity_app_design.py"),
                            ("infinity_app_scene", "infinity_app_scene.py"),

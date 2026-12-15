@@ -249,6 +249,7 @@ struct NativePreviewSnapshot: Equatable, Sendable {
         case ("code", "methods"): return 2
         case ("code", "properties"): return 3
         case ("code", "tool_palette"): return 4
+        case ("code", "form_appearance"): return 5
         case ("fabric", "inspector"): return 2
         case ("files", "main"): return 1
         case ("files", "preview"), ("browser", "start"), ("media", "workspace"), ("memory", "workspace"), ("fabric", "overview"): return 0
