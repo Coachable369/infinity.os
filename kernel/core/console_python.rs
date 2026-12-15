@@ -1132,13 +1132,6 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
         if remaining==0 || next<=slice_now || next.saturating_sub(now)>=2_000_000 || !task.ready_for_resume(next) {break result;}
         slice_now=next;
     };
-    if inspector_draft {
-        console.set_ai_chat_enabled(true);
-        crate::runtime::ai::with_ai_runtime(|r|r.chat.set_minimized(false));
-        console.ai_chat_focus=2;
-        job.gui_keyboard=false;
-        console.redraw();
-    }
     #[cfg(feature="native-browser")]
     if let Some(len)=stream_length {super::browser_controller::request_access(console,&stream_url[..len]);}
     if let Some(h)=job.monitor {
@@ -1193,6 +1186,17 @@ pub(super) fn poll(console: &mut ConsoleRuntime) { unsafe {
             task.drain_errors();job.shown_errors=0;
         }
         if !job.pip && job.shown_output>0 {job.drained_output=job.drained_output.saturating_add(job.shown_output);task.drain_output();job.shown_output=0;}
+        if inspector_draft {
+            job.gui_keyboard=false;
+            let layout=crate::ui::system_layout::SystemLayout::new(display.width as usize,display.height as usize);
+            if console.assistant_owner().is_some_and(|(_,bounds)|bounds.intersects(layout.ai_chat_geometry(false).composer)) {
+                console.surface_desktop();
+            }
+            console.set_ai_chat_enabled(true);
+            crate::runtime::ai::with_ai_runtime(|r|r.chat.set_minimized(false));
+            console.ai_chat_focus=2;
+            changed=true;
+        }
         if changed{console.redraw();}return;
     }
     let execution = task.execution_id();
