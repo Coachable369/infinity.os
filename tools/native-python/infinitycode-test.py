@@ -98,6 +98,11 @@ class ProjectTests(unittest.TestCase):
             for width in (992,1180):
                 root.geometry(f"{width}x650")
                 root.update()
+                app.add("Button",50,50)
+                root.update()
+                status=app.controls["status_label"]
+                label_font=Font(root=root,font=app.style.lookup("TLabel","font"))
+                self.assertGreaterEqual(status.winfo_width(),label_font.measure(app.status.get()))
                 notebook_font=Font(root=root,font=app.style.lookup("Workspace.TNotebook.Tab","font"))
                 hits=[0,0,0]
                 for x in range(app.tabs.winfo_width()):
