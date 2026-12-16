@@ -7,6 +7,29 @@ pub struct Image {
     pub slot: u32,
     pub sha256: [u8; 32],
 }
+// Retain the expected digest and address of at most nine evenly spaced
+// sectors, including the first sector and the padded tail.
+#[derive(Debug)]
+pub struct DiskSamples {
+    sectors: [(u64, [u8; 32]); 9],
+    count: usize,
+}
+impl DiskSamples {
+    // ------------------------=
+    // FUNC: verify
+    // DESC: Checks flushed sectors against receipts captured during the authenticated copy.
+    // ------------------=
+    pub fn verify<D: BlockDevice>(&self, device: &mut D) -> Result<(), ()> {
+        use sha2::{Digest, Sha256};
+        let mut sector = [0u8; 512];
+        for (lba, digest) in &self.sectors[..self.count] {
+            if !device.read_blocks(*lba, &mut sector) || Sha256::digest(sector).as_slice() != digest {
+                return Err(());
+            }
+        }
+        Ok(())
+    }
+}
 pub struct TransferProgress {
     total:usize,start:u8,end:u8,last:u8,
 }
@@ -128,7 +151,7 @@ impl Image {
         lba: u64,
         verify: bool,
         mut progress: F,
-    ) -> Result<(), ()> {
+    ) -> Result<DiskSamples, ()> {
         use sha2::{Digest, Sha256};
         let blocks = (self.length as u64).checked_add(511).ok_or(())? / 512;
         if lba.checked_add(blocks).ok_or(())? > device.block_count() {
@@ -140,6 +163,8 @@ impl Image {
         let _lease = TransferLease;
         let buffer = unsafe { &mut (*(&raw mut TRANSFER_BUFFER)).0 };
         let mut hash = Sha256::new();
+        let mut samples = DiskSamples { sectors: [(0, [0; 32]); 9], count: 0 };
+        let sample_count = blocks.min(samples.sectors.len() as u64) as usize;
         let mut offset = 0usize;
         while offset < self.length {
             let count = (self.length - offset).min(buffer.len());
@@ -149,6 +174,15 @@ impl Image {
                 buffer[count..padded].fill(0);
             }
             let target = lba + offset as u64 / 512;
+            if !verify {
+                while samples.count < sample_count {
+                    let sector = (blocks - 1) * samples.count as u64 / sample_count.saturating_sub(1).max(1) as u64;
+                    let relative = sector as usize * 512 - offset;
+                    if relative >= padded { break; }
+                    samples.sectors[samples.count] = (lba + sector, Sha256::digest(&buffer[relative..relative + 512]).into());
+                    samples.count += 1;
+                }
+            }
             if verify {
                 if !device.read_blocks(target, &mut buffer[..padded])
                     || buffer[count..padded].iter().any(|&byte| byte != 0)
@@ -170,6 +204,6 @@ impl Image {
         if self.bytes.is_empty() && hash.finalize().as_slice() != self.sha256 {
             return Err(());
         }
-        Ok(())
+        Ok(samples)
     }
 }

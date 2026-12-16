@@ -157,10 +157,16 @@ fn streamed_copy_batches_source_reads() {
     let image = payload::Image { bytes: &[], length, crc: 0, slot: 1, sha256: Sha256::digest(&expected).into() };
     let mut disk = Disk { data: vec![255; length.div_ceil(512)*512], writes: 0, fail: false };
     payload::initialize(read as *const () as usize as u64);
-    image.transfer(&mut disk,0,false,|_|{}).unwrap();
+    let samples = image.transfer(&mut disk,0,false,|_|{}).unwrap();
     assert_eq!(CALLS.load(Ordering::Relaxed),3);
     assert_eq!(disk.writes,3);
     assert_eq!(&disk.data[..length],expected);
     payload::initialize(0);
+    samples.verify(&mut disk).unwrap();
+    for index in [0, (length.div_ceil(512) - 1) / 2 * 512, disk.data.len() - 1] {
+        disk.data[index] ^= 1;
+        assert!(samples.verify(&mut disk).is_err());
+        disk.data[index] ^= 1;
+    }
     image.transfer(&mut disk,0,true,|_|{}).unwrap();
 }

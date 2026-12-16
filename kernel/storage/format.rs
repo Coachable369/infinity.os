@@ -4,7 +4,7 @@ use super::{
     StorageDevice, StorageError, StorageProfile, StorageProvisioningPlan, StorageStrategy,
 };
 
-use super::payload::{Image,TransferProgress};
+use super::payload::{DiskSamples, Image, TransferProgress};
 #[cfg(all(target_arch = "x86_64",not(feature="streamed-payload")))]
 const ESP_IMAGE: Image = Image::embedded(include_bytes!("../../build/x86_64/installed-esp.img"));
 #[cfg(all(target_arch = "x86_64",not(feature="streamed-payload")))]
@@ -115,7 +115,7 @@ pub fn provision<D: BlockDevice, F: FnMut(u8, &[u8])>(
     progress(12, b"PARTITION TABLE WRITTEN");
     crate::output_text(b"[write] Partition table\n");
     progress(12, b"INSTALLING EFI BOOTLOADER AND BOOT ASSETS");
-    write_esp(device, plan, progress).map_err(|_| StorageError::WriteBootRegion)?;
+    let esp_samples = write_esp(device, plan, progress).map_err(|_| StorageError::WriteBootRegion)?;
     progress(24, b"EFI BOOT ENVIRONMENT INSTALLED");
     crate::output_text(b"[write] EFI boot environment\n");
     write_native_metadata(device, plan, 1).map_err(|_| StorageError::WriteContainer)?;
@@ -127,7 +127,7 @@ pub fn provision<D: BlockDevice, F: FnMut(u8, &[u8])>(
     crate::output_text(b"[generation] Generation 1 state=INSTALLING\n");
     crate::output_text(b"[write] System component manifest (CORE)\n");
     progress(43, b"INSTALLING KERNEL, DRIVERS AND CORE COMPONENTS");
-    write_kernel(device, plan, progress).map_err(|_| StorageError::WriteKernel)?;
+    let kernel_samples = write_kernel(device, plan, progress).map_err(|_| StorageError::WriteKernel)?;
     progress(56, b"KERNEL AND CORE COMPONENTS WRITTEN");
     let store_offset = super::layout::store_relative_lba((KERNEL_IMAGE.len() as u64 + 511) / 512)
         .map_err(|_| StorageError::InsufficientCapacity)?;
@@ -155,11 +155,11 @@ pub fn provision<D: BlockDevice, F: FnMut(u8, &[u8])>(
     drop(object_store);
     write_container_header(device, plan, 2).map_err(|_| StorageError::WriteContainer)?;
     crate::output_text(b"[provision] state=installing\n[write] InfinityOS kernel\n");
-    device.flush();
+    if !device.flush() { return Err(StorageError::WriteContainer); }
     write_container_header(device, plan, 3).map_err(|_| StorageError::WriteContainer)?;
     crate::output_text(b"[provision] state=verifying\n");
     progress(67, b"VERIFYING PARTITION TABLE AND BOOT ASSETS");
-    verify(device, plan, progress)?;
+    verify(device, plan, &esp_samples, &kernel_samples, progress)?;
     progress(79, b"STORAGE AND BOOT ASSETS VERIFIED");
     crate::output_text(b"[verify] Partition table\n[verify] EFI boot environment\n");
     crate::output_text(
@@ -185,7 +185,7 @@ pub fn provision<D: BlockDevice, F: FnMut(u8, &[u8])>(
     progress(98, b"GENERATION 1 ACTIVATED");
     crate::output_text(b"[generation] Generation 1 state=ACTIVE\n[verify] Generation activated\n");
     write_container_header(device, plan, 4).map_err(|_| StorageError::WriteContainer)?;
-    device.flush();
+    if !device.flush() { return Err(StorageError::ActivateGeneration); }
     verify_complete(device, plan)?;
     progress(100, b"INFINITYOS INSTALLATION VERIFIED");
     crate::output_text(b"[provision] state=complete\n[install] complete\n");
@@ -342,7 +342,7 @@ fn write_partition(
 // FUNC: write_esp
 // DESC: Writes or updates write esp data.
 // ------------------=
-fn write_esp<D: BlockDevice, F: FnMut(u8, &[u8])>(device: &mut D, plan: &StorageProvisioningPlan, progress: &mut F) -> Result<(), ()> {
+fn write_esp<D: BlockDevice, F: FnMut(u8, &[u8])>(device: &mut D, plan: &StorageProvisioningPlan, progress: &mut F) -> Result<DiskSamples, ()> {
     let mut transfer_progress=TransferProgress::new(ESP_IMAGE.len(),12,23);
     ESP_IMAGE.transfer(device,plan.esp_first_lba,false,|index| report_transfer(progress,index,ESP_IMAGE.len(),&mut transfer_progress,b"INSTALLING EFI BOOTLOADER AND BOOT ASSETS"))
 }
@@ -572,8 +572,7 @@ fn write_system_generation<D: BlockDevice>(
     ) {
         return Err(());
     }
-    device.flush();
-    Ok(())
+    device.flush().then_some(()).ok_or(())
 }
 
 #[allow(dead_code)]
@@ -668,7 +667,7 @@ fn report_transfer<F: FnMut(u8, &[u8])>(progress: &mut F, sectors: usize, bytes:
 // FUNC: write_kernel
 // DESC: Writes or updates write kernel data.
 // ------------------=
-fn write_kernel<D: BlockDevice, F: FnMut(u8, &[u8])>(device: &mut D, plan: &StorageProvisioningPlan, progress: &mut F) -> Result<(), ()> {
+fn write_kernel<D: BlockDevice, F: FnMut(u8, &[u8])>(device: &mut D, plan: &StorageProvisioningPlan, progress: &mut F) -> Result<DiskSamples, ()> {
     let mut transfer_progress=TransferProgress::new(KERNEL_IMAGE.len(),43,55);
     KERNEL_IMAGE.transfer(device,plan.kernel_lba,false,|index| report_transfer(progress,index,KERNEL_IMAGE.len(),&mut transfer_progress,b"INSTALLING KERNEL, DRIVERS AND CORE COMPONENTS"))
 }
@@ -680,6 +679,8 @@ fn write_kernel<D: BlockDevice, F: FnMut(u8, &[u8])>(device: &mut D, plan: &Stor
 fn verify<D: BlockDevice, F: FnMut(u8, &[u8])>(
     device: &mut D,
     plan: &StorageProvisioningPlan,
+    esp_samples: &DiskSamples,
+    kernel_samples: &DiskSamples,
     progress: &mut F,
 ) -> Result<(), StorageError> {
     let mut sector = [0u8; 512];
@@ -718,8 +719,8 @@ fn verify<D: BlockDevice, F: FnMut(u8, &[u8])>(
     if crc32_slices(&entries) != entries_crc {
         return Err(StorageError::VerifyGpt);
     }
-    let mut transfer_progress=TransferProgress::new(ESP_IMAGE.len(),67,73);
-    ESP_IMAGE.transfer(device,plan.esp_first_lba,true,|index| report_transfer(progress,index,ESP_IMAGE.len(),&mut transfer_progress,b"VERIFYING EFI BOOTLOADER AND BOOT ASSETS")).map_err(|_|StorageError::VerifyBootEnvironment)?;
+    esp_samples.verify(device).map_err(|_| StorageError::VerifyBootEnvironment)?;
+    progress(73, b"BOOT ENVIRONMENT CHECKED");
     if !device.read_sector(plan.container_first_lba, &mut sector)
         || &sector[..8] != b"INFCONT1"
         || !valid_record(&sector, 512, 508)
@@ -739,8 +740,8 @@ fn verify<D: BlockDevice, F: FnMut(u8, &[u8])>(
     {
         return Err(StorageError::VerifySpaces);
     }
-    let mut transfer_progress=TransferProgress::new(KERNEL_IMAGE.len(),73,78);
-    KERNEL_IMAGE.transfer(device,plan.kernel_lba,true,|index| report_transfer(progress,index,KERNEL_IMAGE.len(),&mut transfer_progress,b"VERIFYING INSTALLED KERNEL AND CORE COMPONENTS")).map_err(|_|StorageError::VerifyKernel)?;
+    kernel_samples.verify(device).map_err(|_| StorageError::VerifyKernel)?;
+    progress(78, b"KERNEL CHECKED");
     Ok(())
 }
 
