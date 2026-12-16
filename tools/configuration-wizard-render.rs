@@ -730,6 +730,44 @@ fn retained_frost_pixels() {
 }
 
 // ------------------------=
+// FUNC: node_input_pixels
+// DESC: Verifies field hit regions, text repaint, idle settling and independent primary-button feedback in the authored node form.
+// ------------------=
+pub(super) fn node_input_pixels() {
+    use crate::ui::system_layout::{SystemLayout, OnboardingTarget};
+    let template = InstallerTemplate::parse(CONFIGURATION_TEMPLATE_BYTES).unwrap();
+    let (w,h) = (2560,1440);
+    let layout = SystemLayout::new(w,h);
+    let role_rect = |role| scale_template_rect(template.element(2,role).unwrap().frame,w,h);
+    let field = role_rect(Role::Input);
+    let button = role_rect(Role::PrimaryButton);
+    for (role,target) in [(Role::Input,OnboardingTarget::Input),(Role::PrimaryButton,OnboardingTarget::Primary),
+        (Role::BackButton,OnboardingTarget::Back)] {
+        let r = role_rect(role);
+        assert_eq!(layout.onboarding_target(1, ((r.left+r.width/2)*1000/w) as i32,
+            ((r.top+r.height/2)*1000/h) as i32), Some(target));
+    }
+    assert_eq!(layout.onboarding_target(1,950,950),None);
+    access_style::animate_form(257,0,false,false);
+    access_style::animate_form(257,400,false,false);
+    assert!(!access_style::animate_form(257,1800,false,false));
+    let render = |text:&[u8],focus,pressed| {
+        access_style::animate_form(256+focus as u32,2000,pressed,true);
+        let mut pixels = vec![0;w*h];
+        assert!(display(&mut pixels,w,h).configuration_template_scene_data(CONFIGURATION_TEMPLATE_BYTES,1,focus,
+            template_compositor::ConfigurationViewState{input:text,masked:false,validation_error:false,network:None}));
+        let crop = |r:crate::ui::installer_layout::InstallerRect| (r.top..r.bottom()).flat_map(|y|
+            pixels[y*w+r.left..y*w+r.right()].iter().copied()).collect::<Vec<_>>();
+        (crop(field),crop(button))
+    };
+    let empty = render(b"",1,false);
+    let typed = render(b"Atlas",1,true);
+    assert_ne!(empty.0,typed.0);
+    assert_eq!(empty.1,typed.1);
+    assert_ne!(typed.1,render(b"Atlas",3,true).1);
+}
+
+// ------------------------=
 // FUNC: partial_scene_pixels
 // DESC: Replays completed configuration field and installer progress updates against full production frames without changing pixels outside caller damage.
 // ------------------=
@@ -1031,6 +1069,7 @@ pub(super) fn verify() {
     authored_progress_marker_pixels();
     frost_pixels();
     retained_frost_pixels();
+    node_input_pixels();
     partial_scene_pixels();
     ordered_live_layer_pixels();
     input_opacity_pixels();

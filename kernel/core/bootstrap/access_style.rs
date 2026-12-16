@@ -118,6 +118,23 @@ pub fn animate(key: u32, now_ms: u64, pressed: bool, reduced: bool) -> bool {
 }
 
 // ------------------------=
+// FUNC: animate_form
+// DESC: Settles the entry panel while the user types so idle glow cannot schedule full card paints.
+// ------------------=
+pub fn animate_form(key: u32, now_ms: u64, pressed: bool, reduced: bool) -> bool {
+    unsafe {
+        let panel = &mut *(&raw mut PANEL);
+        let now = now_ms / 16 * 16;
+        let scene = key >> 8;
+        let panel_time = if scene == panel.scene { now.min(panel.started_ms.saturating_add(360)) } else { now };
+        let panel_changed = panel.advance(scene, panel_time, reduced);
+        let focus_changed = (&mut *(&raw mut MOTION)).advance(key, now, pressed && matches!(key & 255, 0 | 3), reduced);
+        DIRTY |= panel_changed || focus_changed;
+        panel_changed || focus_changed
+    }
+}
+
+// ------------------------=
 // FUNC: animate_login
 // DESC: Animates authored login controls without invalidating the entire scene for the unused legacy panel's breathing rim.
 // ------------------=

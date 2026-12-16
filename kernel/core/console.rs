@@ -1358,6 +1358,19 @@ impl ConsoleRuntime {
     }
 
     // ------------------------=
+    // FUNC: access_control_pressed
+    // DESC: Confines form button feedback to the pressed button's authored hit region.
+    // ------------------=
+    fn access_control_pressed(&self) -> bool {
+        if !self.pointer_pressed || self.mode != ConsoleMode::Onboarding || !(1..=4).contains(&self.system_step) {
+            return self.pointer_pressed;
+        }
+        let layout = SystemLayout::new(self.system.framebuffer_width, self.system.framebuffer_height);
+        matches!((self.system_focus, layout.onboarding_target(self.system_step, self.pointer_x, self.pointer_y)),
+            (0, Some(OnboardingTarget::Back)) | (3, Some(OnboardingTarget::Primary)))
+    }
+
+    // ------------------------=
     // FUNC: redraw_scene
     // DESC: Composes a committed scene; spatial refresh suppresses physical presentation until its overlay is complete.
     // ------------------=
@@ -1371,11 +1384,13 @@ impl ConsoleRuntime {
         if matches!(self.mode, ConsoleMode::Onboarding | ConsoleMode::Authentication | ConsoleMode::Locked) {
             let time=crate::ui::performance::monotonic_ns();
             let key=(self.mode as u32)*65536+(self.system_step as u32)*256+self.system_focus as u32;
-            let animate=if self.mode!=ConsoleMode::Onboarding && !crate::ui::installer_layout::login_uses_legacy_animation(crate::ui::installer_layout::LOGIN_TEMPLATE_BYTES) {
+            let animate=if self.mode==ConsoleMode::Onboarding && (1..=4).contains(&self.system_step) {
+                crate::bootstrap::form_animation_tick
+            } else if self.mode!=ConsoleMode::Onboarding && !crate::ui::installer_layout::login_uses_legacy_animation(crate::ui::installer_layout::LOGIN_TEMPLATE_BYTES) {
                 crate::bootstrap::login_access_animation_tick
             } else {crate::bootstrap::access_animation_tick};
             animate(key,time.unwrap_or(0)/1_000_000,
-                self.pointer_pressed,self.spatial.state.reduced_motion || time.is_none());
+                self.access_control_pressed(),self.spatial.state.reduced_motion || time.is_none());
         } else {
             crate::bootstrap::access_animation_leave();
         }
@@ -1570,6 +1585,13 @@ impl ConsoleRuntime {
     // DESC: Implements the input operation.
     // ------------------=
     fn input(&mut self, key: ConsoleKey) {
+        if self.mode == ConsoleMode::Onboarding && (1..=4).contains(&self.system_step) {
+            self.session_idle.note_activity();
+            self.caret_visible = true;
+            self.input_onboarding(key);
+            self.redraw();
+            return;
+        }
         if crate::ui::drop_compass::current().center.is_some() {
             let mut compass=crate::ui::drop_compass::current();
             match key {
@@ -6754,6 +6776,16 @@ impl ConsoleRuntime {
             self.onboarding_validation_error = false;
             return;
         }
+        if (1..=3).contains(&self.system_step) {
+            if let ConsoleKey::Tab(reverse) = key {
+                self.system_focus = match (self.system_focus, reverse) {
+                    (0, false) | (3, true) => 1,
+                    (1, false) | (0, true) => 3,
+                    _ => 0,
+                };
+                return;
+            }
+        }
         if matches!(
             key,
             ConsoleKey::Tab(_) | ConsoleKey::Left | ConsoleKey::Right
@@ -9034,6 +9066,39 @@ impl ConsoleRuntime {
             }
             return;
         }
+        if self.mode == ConsoleMode::Onboarding && (1..=4).contains(&self.system_step) {
+            let layout = SystemLayout::new(self.system.framebuffer_width, self.system.framebuffer_height);
+            let target = layout.onboarding_target(self.system_step, self.pointer_x, self.pointer_y);
+            if clicked {
+                match target {
+                    Some(OnboardingTarget::Input) => {
+                        self.system_focus = 1;
+                        if let Some(field) = layout.onboarding_input_geometry(self.system_step) {
+                            self.command_cursor = self.clicked_caret_index(field, 16 * layout.scale(), self.command_length);
+                        }
+                        self.caret_visible = true;
+                    }
+                    Some(OnboardingTarget::Confirmation) => {
+                        self.system_focus = 2;
+                        if let Some(field) = layout.onboarding_confirmation_geometry(self.system_step) {
+                            self.confirmation_cursor = self.clicked_caret_index(field, 16 * layout.scale(), self.confirmation_length);
+                        }
+                        self.caret_visible = true;
+                    }
+                    Some(OnboardingTarget::Back | OnboardingTarget::Primary) => {
+                        self.system_focus = if target == Some(OnboardingTarget::Back) { 0 } else { 3 };
+                        self.input_onboarding(ConsoleKey::Enter);
+                    }
+                    _ => {}
+                }
+            }
+            if clicked && target.is_some() || released {
+                self.redraw();
+            } else {
+                crate::bootstrap::system_ui_cursor(self.pointer_x, self.pointer_y);
+            }
+            return;
+        }
         {
             let mut compass=crate::ui::drop_compass::current();
             if compass.center.is_some() {
@@ -9209,32 +9274,13 @@ impl ConsoleRuntime {
             } else if let Some(target) =
                 layout.onboarding_target(self.system_step.min(7), self.pointer_x, self.pointer_y)
             {
-                if self.system_step == 4 && !clicked {
-                    crate::bootstrap::system_ui_cursor(self.pointer_x,self.pointer_y);
-                    return;
-                }
                 match target {
-                    OnboardingTarget::Confirmation => self.system_focus = 2,
-                    OnboardingTarget::Primary if self.system_step == 4 => self.system_focus = 3,
                     OnboardingTarget::Back => self.system_focus = 0,
-                    OnboardingTarget::Primary | OnboardingTarget::Input => self.system_focus = 1,
+                    OnboardingTarget::Primary => self.system_focus = 1,
                     OnboardingTarget::NetworkChoice(index) => self.system_focus = index + 2,
+                    OnboardingTarget::Input | OnboardingTarget::Confirmation => return,
                 }
-                if clicked && matches!(target, OnboardingTarget::Input) {
-                    if let Some(field) = layout.onboarding_input_geometry(self.system_step) {
-                        self.command_cursor = self.clicked_caret_index(
-                            field,
-                            16 * layout.scale(),
-                            self.command_length,
-                        );
-                    }
-                }
-                if clicked && target == OnboardingTarget::Confirmation {
-                    if let Some(field) = layout.onboarding_confirmation_geometry(self.system_step) {
-                        self.confirmation_cursor = self.clicked_caret_index(field,16 * layout.scale(),self.confirmation_length);
-                    }
-                }
-                if clicked && !matches!(target, OnboardingTarget::Input | OnboardingTarget::Confirmation) {
+                if clicked {
                     self.input_onboarding(ConsoleKey::Enter);
                 }
             }
@@ -15606,11 +15652,13 @@ pub fn ui_animation_tick(defer_decoration: bool) -> bool {
         if matches!(runtime.mode, ConsoleMode::Onboarding | ConsoleMode::Authentication | ConsoleMode::Locked) {
             let time = crate::ui::performance::monotonic_ns();
             let key = (runtime.mode as u32)*65536 + (runtime.system_step as u32)*256 + runtime.system_focus as u32;
-            let animate=if runtime.mode!=ConsoleMode::Onboarding && !crate::ui::installer_layout::login_uses_legacy_animation(crate::ui::installer_layout::LOGIN_TEMPLATE_BYTES) {
+            let animate=if runtime.mode==ConsoleMode::Onboarding && (1..=4).contains(&runtime.system_step) {
+                crate::bootstrap::form_animation_tick
+            } else if runtime.mode!=ConsoleMode::Onboarding && !crate::ui::installer_layout::login_uses_legacy_animation(crate::ui::installer_layout::LOGIN_TEMPLATE_BYTES) {
                 crate::bootstrap::login_access_animation_tick
             } else {crate::bootstrap::access_animation_tick};
             if animate(key, time.unwrap_or(0)/1_000_000,
-                runtime.pointer_pressed, runtime.spatial.state.reduced_motion || time.is_none()) {
+                runtime.access_control_pressed(), runtime.spatial.state.reduced_motion || time.is_none()) {
                 runtime.redraw();
                 return true;
             }

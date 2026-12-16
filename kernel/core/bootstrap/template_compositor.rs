@@ -666,7 +666,7 @@ impl DisplayDevice {
                 {
                     let progress=(progress_index,screen.saturating_sub(1) as usize);
                     if element.role==InstallerTemplateRole::ProgressSegment as u8 {progress_index+=1;}
-                    if configuration_state.is_some_and(|state| state.masked) && element.role == InstallerTemplateRole::PrimaryButton as u8 {
+                    if configuration_state.is_some() && (2..=5).contains(&screen) && element.role == InstallerTemplateRole::PrimaryButton as u8 {
                         self.access_template_control_with_focus(element,navigation,progress,Some(navigation.is_some_and(|(focus,_,_)| focus == 3)));
                     } else { self.access_template_control(element, navigation, progress); }
                 } else if configuration

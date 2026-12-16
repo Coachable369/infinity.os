@@ -31,7 +31,12 @@ fn main() {
                 (Role::Content, layout.content), (Role::BackButton, layout.back_button),
                 (Role::PrimaryButton, layout.primary_button), (Role::Footer, layout.footer_rail),
             ] {
-                let frame = template.element(screen, role).unwrap().frame;
+                let element = template.element(screen, role);
+                if role == Role::Masthead && !element.is_some_and(|e| !e.hidden && e.opacity > 0) {
+                    assert_eq!((actual.width, actual.height), (0, 0));
+                    continue;
+                }
+                let frame = element.unwrap().frame;
                 assert_eq!(actual.left, display_width * usize::from(frame.x) / 1000);
                 assert_eq!(actual.top, display_height * usize::from(frame.y) / 1000);
                 if usize::from(frame.x) * 2 + usize::from(frame.width) == 1000 {
