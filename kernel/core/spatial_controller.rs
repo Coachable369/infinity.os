@@ -141,6 +141,10 @@ fn now() -> u64 {
     crate::ui::performance::monotonic_ns().unwrap_or(0) / 1_000_000
 }
 
+// Published scene state for the installed ARM input and animation harness.
+#[unsafe(no_mangle)]
+pub static mut INFINITY_GRAVITY_SCENE_STATE: [u64;8]=[0;8];
+
 impl ConsoleRuntime {
     // ------------------------=
     // FUNC: spatial_preserve_world_appearance
@@ -734,6 +738,10 @@ impl ConsoleRuntime {
     // DESC: Renders retained previews; no application query or layout work is performed in painting.
     // ------------------=
     pub(super) fn spatial_present(&self) {
+        unsafe {core::ptr::write_volatile(&raw mut INFINITY_GRAVITY_SCENE_STATE,[
+            self.spatial.open as u64,self.spatial.tab as u64,self.spatial.editing as u64,
+            self.spatial.galaxy_overview as u64,self.spatial.galaxy_planet.map_or(0,|i|i as u64+1),
+            self.spatial.state.items.iter().flatten().count() as u64,self.spatial.last_orb_phase,self.spatial.state.reduced_motion as u64]);}
         let mut painted = self.spatial.state;
         if let Some((index, x, y)) = self.spatial.settling {
             if let Some(item) = painted.items[index].as_mut() {

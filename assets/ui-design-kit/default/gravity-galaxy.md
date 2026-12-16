@@ -7,3 +7,5 @@ The galaxy fills the middle stage between navigation and collection controls. Ro
 The keyframe sheet sets the visual progression from the galaxy to a system. Use elapsed time, inclined orbits, differential angular velocities and depth-scaled bodies. On arrival ease the camera to its selected body. For reduced motion keep a stable composition and change views immediately.
 
 Each new idea or moon forms over 720 ms. Scale its sprite from one quarter to full size using a smoothstep curve as a small dust cloud contracts. Sample earlier orbital positions for faint particle trails. Draw system and moon orbits in the selected camera frame. Reduced motion bypasses formation and trails.
+
+Focused planets turn on a tilted axis under a fixed light. Move the longitude texture beneath the light and keep the silhouette stable. Wide views use a downsampled sheet for small bodies. Solar sunspots, ocean clouds, gas bands and lunar craters distinguish the four materials.

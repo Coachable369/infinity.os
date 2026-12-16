@@ -5,6 +5,60 @@ const PLATE: &[u8; 1024 * 512 * 3] =
     include_bytes!("../../../assets/ui-design-kit/default/gravity-galaxy.rgb");
 const BODIES: &[u8] = include_bytes!("../../../assets/ui-design-kit/default/gravity-bodies.bmp");
 
+const SMALL_BODIES: &[u8] =
+    include_bytes!("../../../assets/ui-design-kit/default/gravity-bodies-small.bmp");
+const SURFACES: &[u8; 4 * 256 * 128 * 3] =
+    include_bytes!("../../../assets/ui-design-kit/default/gravity-longitudes.rgb");
+const SPHERE: &[u8; 192 * 192 * 4] =
+    include_bytes!("../../../assets/ui-design-kit/default/gravity-globe.uvla");
+
+// ------------------------=
+// FUNC: globe
+// DESC: Rotates a full longitude texture on a tilted sphere with fixed directional light and antialiased limb coverage.
+// ------------------=
+pub(super) fn globe(
+    d: &mut DisplayDevice,
+    sprite: usize,
+    left: usize,
+    top: usize,
+    size: usize,
+    phase: i32,
+) {
+    let Some(region) = d.clipped_render_region(left, top, size, size) else {
+        return;
+    };
+    let offset = phase.wrapping_mul(64) as u32;
+    for y in region.top..region.bottom {
+        let row = (y - top) * 192 / size;
+        for x in region.left..region.right {
+            let at = (row * 192 + (x - left) * 192 / size) * 4;
+            let coverage = SPHERE[at + 3];
+            if coverage == 0 {
+                continue;
+            }
+            let longitude = (u32::from(SPHERE[at]) * 256 + offset) & 65535;
+            let base = (sprite * 128 + usize::from(SPHERE[at + 1])) * 256;
+            let a = (base + (longitude >> 8) as usize) * 3;
+            let b = (base + (((longitude >> 8) + 1) & 255) as usize) * 3;
+            let f = longitude & 255;
+            let shade = u32::from(SPHERE[at + 2]);
+            let channel = |i: usize| {
+                (((u32::from(SURFACES[a + i]) * (256 - f) + u32::from(SURFACES[b + i]) * f)
+                    * shade)
+                    >> 16) as u8
+            };
+            d.blend_color(
+                x as i32,
+                y as i32,
+                channel(0),
+                channel(1),
+                channel(2),
+                coverage,
+            );
+        }
+    }
+}
+
 // ------------------------=
 // FUNC: glint
 // DESC: Composites a soft, clipped astronomical particle with a luminous core and falloff.
@@ -199,7 +253,7 @@ pub(super) fn paint(
             let cy = sun.y as usize * h / 1000;
             let size = (sun.diameter as usize * h / 1000).max(8);
             d.paint_bitmap_alpha_atlas_cell(
-                BODIES,
+                if size <= 40 { SMALL_BODIES } else { BODIES },
                 2,
                 2,
                 0,
@@ -239,15 +293,21 @@ pub(super) fn paint(
         let t = usize::from(camera.formation[i]);
         let eased = t * t * (765 - 2 * t) / (255 * 255);
         let size = (b.diameter as usize * h / 1000 * (64 + 191 * eased / 255) / 255).max(3);
-        d.paint_bitmap_alpha_atlas_cell(
-            BODIES,
-            2,
-            2,
-            b.sprite,
-            cx.saturating_sub(size / 2),
-            cy.saturating_sub(size / 2),
-            size,
-        );
+        let left = cx.saturating_sub(size / 2);
+        let top = cy.saturating_sub(size / 2);
+        if camera.planet == Some(i) {
+            globe(d, b.sprite, left, top, size, camera.phase + i as i32 * 127);
+        } else {
+            d.paint_bitmap_alpha_atlas_cell(
+                if size <= 40 { SMALL_BODIES } else { BODIES },
+                2,
+                2,
+                b.sprite,
+                left,
+                top,
+                size,
+            );
+        }
         if camera.overview || (item.parent.is_some() && camera.planet.is_none() && i != focus) {
             continue;
         }

@@ -58,6 +58,28 @@ pub(super) fn render() {
         formation: [255; 16],
         phase: 0,
     };
+    // Isolate axial motion from camera, satellite and background motion.
+    for sprite in 1..4 {
+        pixels.fill(0);
+        gravity_galaxy::globe(&mut device, sprite, 0, 0, 96, 0);
+        let first = pixels.clone();
+        pixels.fill(0);
+        gravity_galaxy::globe(&mut device, sprite, 0, 0, 96, 181);
+        let mut changed = 0;
+        for y in 0..96 {
+            for x in 0..96 {
+                let at = y * w + x;
+                assert_eq!(first[at] != 0, pixels[at] != 0);
+                if first[at] != pixels[at] {
+                    changed += 1;
+                }
+            }
+        }
+        assert!(changed > 4000);
+        pixels.fill(0);
+        gravity_galaxy::globe(&mut device, sprite, 0, 0, 96, 1024);
+        assert_eq!(pixels, first);
+    }
     let mut previous = Vec::new();
     for frame in 0..144 {
         camera.phase = 105 + frame * 4;

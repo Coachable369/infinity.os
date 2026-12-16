@@ -50,7 +50,7 @@ impl Camera {
             (
                 500 + (self.origin.0 - 500) * t / 255,
                 394 + (self.origin.1 - 394) * t / 255,
-                55 + self.approach * 50 / 255,
+                55 + self.approach * 78 / 255,
             )
         };
         Some(Body {
@@ -97,7 +97,7 @@ impl Camera {
                 return Some(Body {
                     x: 500 + (self.origin.0 - 500) * t / 255,
                     y: 394 + (self.origin.1 - 394) * t / 255,
-                    diameter: 55 + self.approach * 65 / 255,
+                    diameter: 55 + self.approach * 145 / 255,
                     depth: 0,
                     sprite: 1 + index % 3,
                 });
