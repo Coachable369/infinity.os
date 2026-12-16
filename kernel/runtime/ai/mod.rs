@@ -591,9 +591,10 @@ impl AiRuntime {
             && (explicit_memory || hermes_profile::conversation::action(input,self.hermes_memory.as_ref().is_some_and(|d|d.enabled(b"learning_enabled")))!=hermes_profile::conversation::Action::None) {
             route = RequestRoute::Inference(InferenceMode::Conversation);
         }
-        let contextual_update=self.source_context.is_some() && source_intent::current_update(input);
+        let gravity_action=matches!(route, RequestRoute::Control(control::Command::Gravity(_)));
+        let contextual_update=!gravity_action && self.source_context.is_some() && source_intent::current_update(input);
         if contextual_update {route=RequestRoute::Inference(InferenceMode::DesktopTools);}
-        let software_goal=!contextual_update && crate::ui::app_assistant::editor_compile_intent::software_workflow(input);
+        let software_goal=!gravity_action && !contextual_update && crate::ui::app_assistant::editor_compile_intent::software_workflow(input);
         let semantic_source=if route==RequestRoute::Inference(InferenceMode::DesktopTools) && !explicit_memory {
             self.source_context.and_then(|context|source_intent::Ticket::admit(context,&request,self.hermes_session))
         }else{None};

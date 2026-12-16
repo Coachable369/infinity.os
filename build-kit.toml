@@ -441,3 +441,8 @@ domain = "studio"
 command = ["sh", "tools/source-stream-test.sh"]
 clean = false
 domain = "studio"
+
+[profiles.gravity-render]
+command = ["sh", "tools/gravity-render-proof.sh"]
+domain = "studio"
+clean = false

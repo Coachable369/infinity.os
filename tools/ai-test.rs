@@ -1499,16 +1499,28 @@ fn settings_mutation_contract() {
 fn instruction_mapping_contract() {
     use runtime::ai::{control::{Command,ContextRequest},mapping};
     assert!(mapping::validate(mapping::DEFAULT).is_ok());
-    assert_eq!(mapping::CAPABILITY_TARGETS.len(),128);
+    assert_eq!(mapping::CAPABILITY_TARGETS.len(),131);
+    use runtime::ai::control::gravity_command::Operation::*;
     for voice in [false,true] {
         let mut ai=AiRuntime::new();
         let owner=[0xA5;16];
         ai.bind_chat_owner(owner);
-        for byte in b"add planet Prototype to Research" {assert!(ai.chat.push_input(*byte));}
-        assert!(if voice {ai.submit_voice_chat()} else {ai.submit_chat()});
-        let Some(Command::Gravity(request))=ai.take_control(owner,true) else {panic!("missing authorized gravity action");};
-        assert_eq!(request.op,runtime::ai::control::gravity_command::Operation::Satellite);
-        assert_eq!(request.arguments(),(b"Research".as_slice(),b"Prototype".as_slice()));
+        for (prompt,op,name,value) in [
+            (b"create solar system Research".as_slice(),CreateSystem,b"Research".as_slice(),b"".as_slice()),
+            (b"add planet Prototype to Research",Planet,b"Research",b"Prototype"),
+            (b"add moon Optics to Prototype",Satellite,b"Prototype",b"Optics"),
+            (b"zoom into Prototype",Explore,b"Prototype",b""),
+            (b"update idea Optics to Lens",Update,b"Optics",b"Lens"),
+            (b"remove idea Lens",Remove,b"Lens",b""),
+            (b"return to the galaxy",Galaxy,b"",b"")
+        ] {
+            for byte in prompt {assert!(ai.chat.push_input(*byte));}
+            assert!(if voice {ai.submit_voice_chat()} else {ai.submit_chat()});
+            let resolved=ai.take_control(owner,true);
+            let Some(Command::Gravity(request))=resolved else {panic!("gravity dispatch for {:?} via voice={voice}: {resolved:?}",std::str::from_utf8(prompt));};
+            assert_eq!((request.op,request.arguments()),(op,(name,value)));
+            ai.finish_control(Command::Gravity(request),true);
+        }
     }
     assert!(matches!(mapping::resolve(mapping::DEFAULT,b"memory status").unwrap(),Some(Command::Memory(_))));
     assert_eq!(mapping::resolve(mapping::DEFAULT,b"set accent color to grey").unwrap(),

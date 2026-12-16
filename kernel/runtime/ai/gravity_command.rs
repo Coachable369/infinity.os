@@ -3,6 +3,9 @@
 pub enum Operation {
     Add,
     Satellite,
+    CreateSystem,
+    ExploreSystem,
+    Planet,
     Update,
     Remove,
     Explore,
@@ -60,16 +63,19 @@ impl Request {
                 (b"add a new idea ", Add),
                 (b"add an idea ", Add),
                 (b"add idea ", Add),
-                (b"create a solar system called ", Add),
+                (b"create a solar system called ", CreateSystem),
+                (b"create solar system ", CreateSystem),
+                (b"add solar system ", CreateSystem),
+                (b"add moon ", Satellite),
                 (b"add sub-idea ", Satellite),
-                (b"add planet ", Satellite),
+                (b"add planet ", Planet),
                 (b"update idea ", Update),
                 (b"rename idea ", Update),
                 (b"remove idea ", Remove),
                 (b"delete idea ", Remove),
                 (b"zoom into ", Explore),
-                (b"explore the solar system ", Explore),
-                (b"explore system ", Explore),
+                (b"explore the solar system ", ExploreSystem),
+                (b"explore system ", ExploreSystem),
             ]
             .into_iter()
             .find(|(p, _)| s.get(..p.len()).is_some_and(|v| v.eq_ignore_ascii_case(p)))?;
@@ -77,7 +83,7 @@ impl Request {
             if arg.is_empty() {
                 return None;
             }
-            if matches!(op, Update | Satellite) {
+            if matches!(op, Update | Satellite | Planet) {
                 let at = arg
                     .windows(4)
                     .position(|v| v.eq_ignore_ascii_case(b" to "))?;
@@ -85,7 +91,7 @@ impl Request {
                 if left.is_empty() || right.is_empty() {
                     return None;
                 }
-                if op == Satellite {
+                if matches!(op, Satellite | Planet) {
                     (op, right, left)
                 } else {
                     (op, left, right)

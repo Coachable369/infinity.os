@@ -719,7 +719,7 @@ pub fn present(
                         let p = rect(75, 238, 350, 88);
                         d.glass_panel_with_palette(p.0,p.1,p.2,p.3,false,(10,22,40),(100,149,190));
                         d.ui_text_centered_strong(p.0,p.2,p.1+16,b"Your idea galaxy",227,238,247,1);
-                        d.ui_text_centered(p.0,p.2,p.1+16+UI_FONT_CELL_HEIGHT+8,b"Add an idea to create a solar system.",151,193,214,1);
+                        d.ui_text_centered(p.0,p.2,p.1+16+UI_FONT_CELL_HEIGHT+8,b"Add a solar system, then add planets.",151,193,214,1);
                     } else {
                     let p = rect(240, if shelf { 710 } else { 410 }, 0, 0);
                     d.ui_text_strong(
@@ -798,7 +798,7 @@ pub fn present(
                 1 => [b"Switch", b"Save layout", b"Rename", b"Reduced motion"],
                 2 => [
                     b"Add idea",
-                    b"New category",
+                    b"New solar system",
                     b"Remove idea",
                     b"Read / edit idea",
                 ],
@@ -886,7 +886,7 @@ pub fn present(
                 d.ui_text(
                     p.0 + 20,
                     p.1 + 20,
-                    match kind {2|5=>b"New idea".as_slice(),4=>b"Edit idea",3=>b"New category",6=>b"Confirm removal",_=>b"Edit name"},
+                    match kind {2|5=>b"New idea".as_slice(),4=>b"Edit idea",3=>b"New solar system",6=>b"Confirm removal",_=>b"Edit name"},
                     140,
                     207,
                     243,

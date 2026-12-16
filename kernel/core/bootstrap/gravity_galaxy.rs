@@ -6,6 +6,134 @@ const PLATE: &[u8; 1024 * 512 * 3] =
 const BODIES: &[u8] = include_bytes!("../../../assets/ui-design-kit/default/gravity-bodies.bmp");
 
 // ------------------------=
+// FUNC: glint
+// DESC: Composites a soft, clipped astronomical particle with a luminous core and falloff.
+// ------------------=
+fn glint(d: &mut DisplayDevice, x: i32, y: i32, color: [u8; 3], power: u8) {
+    for (dx, dy, weight) in [
+        (0, 0, 255),
+        (-1, 0, 78),
+        (1, 0, 78),
+        (0, -1, 78),
+        (0, 1, 78),
+    ] {
+        d.blend_color(
+            x + dx,
+            y + dy,
+            color[0],
+            color[1],
+            color[2],
+            (u32::from(power) * weight / 255) as u8,
+        );
+    }
+}
+// ------------------------=
+// FUNC: tracks
+// DESC: Shows the governing body with faint continuous inclined orbit lanes in the detail views.
+// ------------------=
+fn tracks(d: &mut DisplayDevice, state: &SpatialState, camera: Camera) {
+    if camera.overview {
+        return;
+    }
+    for (index, slot) in state.items.iter().enumerate() {
+        let Some(item) = slot else {
+            continue;
+        };
+        if item.collection != state.selected_ring || item.parent.map(usize::from) != camera.planet {
+            continue;
+        }
+        let center = match camera.planet {
+            Some(parent) => camera.body(state, parent),
+            None => camera.sun(state, usize::from(item.collection)),
+        };
+        let Some(center) = center else {
+            continue;
+        };
+        let ordinal = state.items[..index]
+            .iter()
+            .flatten()
+            .filter(|v| v.parent == item.parent && v.collection == item.collection)
+            .count() as i32;
+        let radius = camera.radius(item.parent.is_some(), ordinal);
+        let rx = radius * d.width as i32 / 1000;
+        let ry = radius * d.height as i32 * 1024 / 3_000_000;
+        let cx = center.x * d.width as i32 / 1000;
+        let cy = center.y * d.height as i32 / 1000;
+        // Scan by column so shallow arcs stay continuous at every framebuffer scale.
+        for dx in -rx..=rx {
+            let frac =
+                1_000_000 - (dx as i64 * dx as i64 * 1_000_000 / (i64::from(rx).max(1).pow(2)));
+            let offset = frac.max(0).isqrt() as i32 * ry;
+            for sign in [-1, 1] {
+                let y = cy + sign * offset / 1000;
+                let remainder = (offset % 1000) as u32;
+                d.blend_color(
+                    cx + dx,
+                    y,
+                    153,
+                    184,
+                    210,
+                    (62 * (1000 - remainder) / 1000) as u8,
+                );
+                d.blend_color(
+                    cx + dx,
+                    y + sign,
+                    153,
+                    184,
+                    210,
+                    (62 * remainder / 1000) as u8,
+                );
+            }
+        }
+    }
+}
+
+// ------------------------=
+// FUNC: particles
+// DESC: Samples previous orbital phases for each body's dust trail and contracts particles toward newly created bodies.
+// ------------------=
+fn particles(d: &mut DisplayDevice, state: &SpatialState, camera: Camera) {
+    for i in 0..state.items.len() {
+        let Some(b) = camera.body(state, i) else {
+            continue;
+        };
+        let color = if b.sprite == 3 {
+            [174, 203, 235]
+        } else {
+            [106, 186, 220]
+        };
+        if camera.planet != Some(i) {
+            for k in 1..=12 {
+                let past = Camera {
+                    phase: camera.phase - k * 4,
+                    ..camera
+                };
+                if let Some(p) = past.body(state, i) {
+                    let jitter = orbit_sine(camera.phase * 3 + i as i32 * 937 + k * 609) * 2 / 1024;
+                    glint(
+                        d,
+                        p.x * d.width as i32 / 1000,
+                        p.y * d.height as i32 / 1000 + jitter,
+                        color,
+                        ((13 - k) * 7) as u8,
+                    );
+                }
+            }
+        }
+        let remaining = 255 - i32::from(camera.formation[i]);
+        if remaining > 0 {
+            let radius = (8 + remaining * 70 / 255) * d.height as i32 / 1000;
+            for k in 0..22 {
+                let phase = k * 1565 + camera.phase * 11;
+                let x = b.x * d.width as i32 / 1000 + orbit_sine(phase + 1024) * radius / 1024;
+                let y = b.y * d.height as i32 / 1000 + orbit_sine(phase) * radius / 1500;
+                glint(d, x, y, [232, 211, 166], remaining as u8);
+            }
+        }
+    }
+}
+
+// ------------------------=
 // FUNC: paint
 // DESC: Inverse-projects the rotating galactic plane with scanline increments and draws selectable bodies in depth order.
 // ------------------=
@@ -23,14 +151,14 @@ pub(super) fn paint(
     if let Some(r) = d.clipped_render_region(0, top, w, height) {
         let cos = orbit_sine(camera.phase / 2 + 1024);
         let sin = orbit_sine(camera.phase / 2);
-        let zoom = if camera.system.is_some() {
+        let zoom = if !camera.overview {
             1024 + camera.approach * 2
         } else {
             1024
         };
         let dx = cos * 1024 * 1024 / (w as i32 * zoom);
         let dy = -sin * 512 * 1024 / (w as i32 * zoom);
-        let gain = if camera.system.is_some() {
+        let gain = if !camera.overview {
             255 - camera.approach * 190 / 255
         } else {
             255
@@ -61,6 +189,41 @@ pub(super) fn paint(
             }
         }
     }
+    tracks(d, state, camera);
+    if !state.reduced_motion {
+        particles(d, state, camera);
+    }
+    for group in 0..state.categories.len() {
+        if let Some(sun) = camera.sun(state, group) {
+            let cx = sun.x as usize * w / 1000;
+            let cy = sun.y as usize * h / 1000;
+            let size = (sun.diameter as usize * h / 1000).max(8);
+            d.paint_bitmap_alpha_atlas_cell(
+                BODIES,
+                2,
+                2,
+                0,
+                cx.saturating_sub(size / 2),
+                cy.saturating_sub(size / 2),
+                size,
+            );
+            let label = crate::ui::spatial::collection_name(state, group);
+            if camera.overview {
+                let width = d.ui_text_width_weighted(label, 1, true) + 12;
+                d.ui_text_elided_strong(
+                    cx.saturating_sub(width / 2) + 6,
+                    cy + size / 2 + 2,
+                    width,
+                    label,
+                    252,
+                    218,
+                    171,
+                );
+            } else {
+                d.ui_text(top.min(w / 45), top + 8, label, 230, 211, 180, 1);
+            }
+        }
+    }
     let (order, count) = camera.order(state);
     for &i in &order[..count] {
         let b = camera.body(state, i).unwrap();
@@ -73,7 +236,9 @@ pub(super) fn paint(
         } else {
             (b.x as usize * w / 1000, b.y as usize * h / 1000)
         };
-        let size = (b.diameter as usize * h / 1000).max(12);
+        let t = usize::from(camera.formation[i]);
+        let eased = t * t * (765 - 2 * t) / (255 * 255);
+        let size = (b.diameter as usize * h / 1000 * (64 + 191 * eased / 255) / 255).max(3);
         d.paint_bitmap_alpha_atlas_cell(
             BODIES,
             2,
@@ -83,7 +248,10 @@ pub(super) fn paint(
             cy.saturating_sub(size / 2),
             size,
         );
-        let label_width = (w / 7).min(d.ui_text_width(item.name.get(), 1) + 12);
+        if camera.overview || (item.parent.is_some() && camera.planet.is_none() && i != focus) {
+            continue;
+        }
+        let label_width = (w / 3).min(d.ui_text_width_weighted(item.name.get(), 1, true) + 14);
         let left = cx.saturating_sub(label_width / 2);
         let label_y = cy + size / 2;
         d.fill_rounded_rect_alpha(

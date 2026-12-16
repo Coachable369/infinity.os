@@ -139,6 +139,8 @@ mod primitives;
 #[path = "../kernel/ui/mod.rs"]
 mod ui;
 use std::time::Instant;
+#[path="../kernel/core/bootstrap/gravity_galaxy.rs"] mod gravity_galaxy;
+#[path="gravity-render-proof.rs"] mod gravity_render_proof;
 
 // ------------------------=
 // FUNC: main
@@ -466,6 +468,7 @@ fn spatial_stage_blurs_to_screen_edges() {
 // ------------------=
 #[cfg(not(studio_native_preview))]
 fn main() {
+    if std::env::args().any(|arg|arg=="--gravity-galaxy"){gravity_render_proof::render();return;}
     if std::env::args().any(|arg|arg=="--interaction-performance") {configuration_wizard_render::interaction_performance();return;}
     if std::env::args().any(|arg|arg=="--source-stream-damage") {source_stream_damage();generated_source_pixels();return;}
     if std::env::args().any(|arg|arg=="--desktop-repaint-contract") {desktop_overlay_test::contract();desktop_cache_test::contract();return;}

@@ -71,7 +71,9 @@ pub(super) struct Controller {
     overflow_open: bool,
     collection_detail: Option<usize>,
     last_orb_phase: u64,
-    galaxy_system: Option<usize>,
+    galaxy_planet: Option<usize>,
+    galaxy_overview: bool,
+    galaxy_birth_ms: [u64;16],
     galaxy_approach: Motion,
     galaxy_origin: (i32,i32),
     galaxy_click: Option<(usize,u64)>,
@@ -122,7 +124,9 @@ impl Controller {
             overflow_open: false,
             collection_detail: None,
             last_orb_phase: 0,
-            galaxy_system: None,
+            galaxy_planet: None,
+            galaxy_overview: true,
+            galaxy_birth_ms: [0;16],
             galaxy_approach: Motion::settled(255),
             galaxy_origin:(500,394),
             galaxy_click:None,
@@ -232,8 +236,13 @@ impl ConsoleRuntime {
     // DESC: Previews a named destination without changing source files or empty selections.
     // ------------------=
     fn spatial_choose_collection(&mut self, group: u8) {
-        self.spatial.galaxy_system=None;
-        self.spatial.collection_detail = if self.spatial.collection_detail.is_some() && self.spatial.state.selected_ring==group {None} else {Some(0)};
+        self.spatial.galaxy_planet=None;
+        let origin=self.galaxy_camera().sun(&self.spatial.state,usize::from(group)).map_or((500,394),|b|(b.x,b.y));
+        self.spatial.collection_detail=None;
+        self.spatial.galaxy_overview=false;
+        self.spatial.galaxy_origin=origin;
+        self.spatial.galaxy_approach=Motion::settled(0);
+        self.spatial.galaxy_approach.retarget(255,now(),420,self.spatial.state.reduced_motion);
         if self.spatial.state.categories[group as usize]
             .get()
             .is_empty()
@@ -260,7 +269,7 @@ impl ConsoleRuntime {
             .position(|v| v.is_some_and(|i| i.collection == group))
             .unwrap_or(0);
         self.spatial_commit(old);
-        self.spatial.notice = b"Selected ring. Wheel or +/- zooms. Add idea attaches here; drag ideas to another category.";
+        self.spatial.notice = b"Solar system open. Add an idea planet or select a planet to explore its moons.";
     }
     // ------------------------=
     // FUNC: restore_font_preferences
@@ -422,7 +431,7 @@ impl ConsoleRuntime {
                     .get()
                     .is_empty()
                 {
-                    self.spatial.notice = b"Create that category first with New category.";
+                    self.spatial.notice = b"Create the solar system first.";
                     return;
                 }
                 self.spatial.state.selected_ring = group;
@@ -665,7 +674,7 @@ impl ConsoleRuntime {
         self.checkpoint_active_file_navigator();
         self.spatial.switcher = switcher;
         self.spatial.tab = tab.min(4);
-        self.spatial.galaxy_system=None;
+        self.spatial.galaxy_planet=None;
         self.spatial.focus = 0;
         self.spatial_previews();
         self.redraw();
@@ -1072,7 +1081,7 @@ impl ConsoleRuntime {
             ConsoleKey::Character(b'-') if self.spatial.tab == 0 => {
                 self.spatial_scroll(-1);
             }
-            ConsoleKey::Escape if self.spatial.tab==2 && self.spatial.galaxy_system.is_some()=>{self.galaxy_back();},
+            ConsoleKey::Escape if self.spatial.tab==2 && !self.spatial.galaxy_overview=>{self.galaxy_back();},
             ConsoleKey::Escape | ConsoleKey::Shortcut(b'K') => {
                 self.spatial.carousel_from = None;
                 crate::bootstrap::spatial_invalidate_transition();
@@ -1136,6 +1145,7 @@ impl ConsoleRuntime {
                     })
                 .min(count - 1)
             }
+            ConsoleKey::Enter if self.spatial.tab==2 && self.spatial.galaxy_overview => { self.spatial_choose_collection(self.spatial.state.selected_ring); },
             ConsoleKey::Enter if self.spatial.tab==2 => { self.galaxy_enter(self.spatial.focus); },
             ConsoleKey::Enter => self.spatial_action(if self.spatial.tab < 2 { 0 } else { 3 }),
             ConsoleKey::Delete if self.spatial.tab >= 2 => self.spatial_action(2),
@@ -1442,6 +1452,18 @@ impl ConsoleRuntime {
                 }
             }
         }
+        if self.spatial.tab==2 && self.spatial.galaxy_overview {
+            let camera=self.galaxy_camera();
+            for group in 0..4 {
+                if let Some(body)=camera.sun(&self.spatial.state,group) {
+                    let half=body.diameter/2;
+                    let hx=half*self.system.framebuffer_height as i32/self.system.framebuffer_width.max(1) as i32;
+                    if (x-body.x).abs()<=hx.max(12) && (y-body.y).abs()<=half+5 {
+                        self.spatial_choose_collection(group as u8);self.spatial_present();return;
+                    }
+                }
+            }
+        }
         let hit = if self.spatial.tab == 0 && !self.spatial.switcher {
             None
         } else if self.spatial.tab == 3 {
@@ -1671,7 +1693,7 @@ impl ConsoleRuntime {
         let s = &mut self.spatial;
         if s.editing == 6 {
             let _ = s.state.remove(self.current_user.0, s.focus);
-            if self.spatial_commit(old) {self.spatial.editing=0;self.spatial.length=0; if self.spatial.galaxy_system.is_some_and(|i|self.spatial.state.items[i].is_none()){self.spatial.galaxy_system=None;} }
+            if self.spatial_commit(old) {self.spatial.editing=0;self.spatial.length=0; if self.spatial.galaxy_planet.is_some_and(|i|self.spatial.state.items[i].is_none()){self.spatial.galaxy_planet=None;} }
             return;
         }
         if s.length == 0 {
@@ -1693,9 +1715,9 @@ impl ConsoleRuntime {
                 .state
                 .add_category(self.current_user.0, &s.text[..s.length])
             {
-                Ok(_) => {}
+                Ok(_) => {s.galaxy_overview=false;s.galaxy_planet=None;s.galaxy_approach=Motion::settled(255);}
                 Err(_) => {
-                    s.notice = b"Use a unique category name (24 characters). Maximum four rings.";
+                    s.notice = b"Use a unique system name (24 characters). Maximum four rings.";
                     return;
                 }
             }
@@ -1735,7 +1757,7 @@ impl ConsoleRuntime {
                         s.state.items[parent as usize].as_mut().unwrap().expanded = true;
                     }
                     s.focus = i;
-                    if s.tab==2 {s.galaxy_system=item.parent.map(usize::from);}
+                    if s.tab==2 {s.galaxy_overview=false;s.galaxy_planet=item.parent.map(usize::from);s.galaxy_approach=Motion::settled(255);}
                 }
                 Err(_) => {
                     s.notice = b"Shelf is full.";
@@ -1744,6 +1766,9 @@ impl ConsoleRuntime {
             }
         }
         if self.spatial_commit(old) {
+            if self.spatial.tab==2 && old.items[self.spatial.focus].is_none() && self.spatial.state.items[self.spatial.focus].is_some() {
+                self.spatial.galaxy_birth_ms[self.spatial.focus]=now().max(1);
+            }
             self.spatial.editing=0;self.spatial.text.fill(0);self.spatial.length=0;self.spatial.caret=0;
         } else { self.spatial.focus=old_focus; }
     }
@@ -1959,9 +1984,9 @@ impl ConsoleRuntime {
             self.spatial.length = 0;
             self.spatial.caret = 0;
             self.spatial.notice = if action == 0 {
-                b"Write an idea (192 characters). Enter adds it to the selected ring."
+                b"Write an idea (192 characters). Enter adds a planet to this system."
             } else {
-                b"Name a new category (24 characters). Enter creates its ring."
+                b"Name a new solar system (24 characters). Enter creates its sun."
             };
             return;
         }
@@ -1996,16 +2021,17 @@ impl ConsoleRuntime {
             return;
         }
         if tab == 2 && action == 4 {
+            if item.parent.is_some() {self.spatial.notice=b"Choose a planet to add a moon.";return;}
             self.spatial.editing = 5;
             self.spatial.length = 0;
             self.spatial.caret = 0;
             self.spatial.notice =
-                b"New sub-idea. Enter saves under the selected idea; Escape cancels.";
+                b"New moon. Enter saves this sub-idea under its planet.";
             return;
         }
         if tab == 2 && action == 5 {
             let old = self.spatial.state;
-            let entering = self.spatial.galaxy_system != Some(index);
+            let entering = self.spatial.galaxy_planet != Some(index);
             self.spatial.state.items[index].as_mut().unwrap().expanded = entering;
             if self.spatial_commit(old) {
                 if entering { self.galaxy_enter(index); } else { self.galaxy_back(); }
@@ -2112,7 +2138,21 @@ impl ConsoleRuntime {
         self.spatial.overflow_open=false;
         let (name,value)=request.arguments();
         if request.op==Galaxy {
-            self.spatial.galaxy_system=None;
+            self.spatial.galaxy_planet=None; self.spatial.galaxy_overview=true;
+        } else if request.op==CreateSystem {
+            let previous=self.spatial.state;
+            let Ok(group)=self.spatial.state.add_category(self.current_user.0,name) else {return false;};
+            if !self.spatial_commit(previous){return false;}
+            self.spatial_choose_collection(group as u8);
+        } else if request.op==Planet || request.op==ExploreSystem || (request.op==Explore && self.spatial.state.categories.iter().any(|c|c.get().eq_ignore_ascii_case(name))) {
+            let Some(group)=self.spatial.state.categories.iter().position(|c|!c.get().is_empty() && c.get().eq_ignore_ascii_case(name)) else{return false;};
+            self.spatial_choose_collection(group as u8);
+            if request.op==Planet {
+                self.spatial_action(0);
+                if self.spatial.editing!=2{return false;}
+                self.spatial.text[..value.len()].copy_from_slice(value);
+                self.spatial.length=value.len();self.spatial.caret=value.len();self.spatial_accept_text();
+            }
         } else {
             if request.op!=Add {
                 let mut matches=self.spatial.state.items.iter().enumerate().filter_map(|(i,item)| {
@@ -2122,8 +2162,9 @@ impl ConsoleRuntime {
                 if matches.next().is_some(){return false;}
                 self.spatial.focus=index;
                 self.spatial.state.selected_ring=item.collection;
-                self.spatial.galaxy_system=item.parent.map(usize::from);
-                if request.op==Explore {self.galaxy_enter(index);}
+                self.spatial.galaxy_planet=item.parent.map(usize::from);
+                self.spatial.galaxy_overview=false;
+                if request.op==Explore && !self.galaxy_enter(index){return false;}
             }
             if request.op!=Explore {
                 self.spatial_action(match request.op {Add=>0,Satellite=>4,Update=>3,Remove=>2,_=>return false});
@@ -2145,7 +2186,8 @@ impl ConsoleRuntime {
     // DESC: Uses the last displayed orbit phase for both geometry and picking.
     // ------------------=
     fn galaxy_camera(&self)->crate::ui::spatial::galaxy::Camera {
-        crate::ui::spatial::galaxy::Camera {system:self.spatial.galaxy_system,origin:self.spatial.galaxy_origin,
+        crate::ui::spatial::galaxy::Camera {planet:self.spatial.galaxy_planet,overview:self.spatial.galaxy_overview,
+            formation:self.spatial.galaxy_birth_ms.map(|born| if born==0 || self.spatial.state.reduced_motion {255} else {(now().saturating_sub(born).min(720)*255/720) as u8}),origin:self.spatial.galaxy_origin,
             phase:if self.spatial.state.reduced_motion {0} else {(self.spatial.last_orb_phase%8192) as i32},
             approach:self.spatial.galaxy_approach.value(now()).clamp(0,255)}
     }
@@ -2155,9 +2197,11 @@ impl ConsoleRuntime {
     // ------------------=
     fn galaxy_enter(&mut self,index:usize)->bool {
         let Some(item)=self.spatial.state.items.get(index).copied().flatten() else{return false;};
-        if self.spatial.galaxy_system!=Some(index) {
+        if item.parent.is_some() {return false;}
+        if self.spatial.galaxy_planet!=Some(index) {
             self.spatial.galaxy_origin=self.galaxy_camera().body(&self.spatial.state,index).map_or((500,394),|b|(b.x,b.y));
-            self.spatial.galaxy_system=Some(index);
+            self.spatial.galaxy_planet=Some(index);
+            self.spatial.galaxy_overview=false;
             self.spatial.focus=index;
             self.spatial.state.selected_ring=item.collection;
             self.spatial.galaxy_approach=Motion::settled(0);
@@ -2171,10 +2215,10 @@ impl ConsoleRuntime {
     // DESC: Ascends one level and retains the departing body's selection.
     // ------------------=
     fn galaxy_back(&mut self) {
-        if let Some(i)=self.spatial.galaxy_system.take() {
+        if let Some(i)=self.spatial.galaxy_planet.take() {
             self.spatial.focus=i;
-            self.spatial.galaxy_system=self.spatial.state.items[i].and_then(|v|v.parent).map(usize::from);
-        }
+            self.spatial.galaxy_planet=self.spatial.state.items[i].and_then(|v|v.parent).map(usize::from);
+        } else { self.spatial.galaxy_overview=true; }
         crate::bootstrap::spatial_invalidate_transition();
     }
     // ------------------------=
@@ -2186,7 +2230,7 @@ impl ConsoleRuntime {
             return false;
         }
         if self.spatial.tab == 2 {
-            if vertical>0 {self.galaxy_enter(self.spatial.focus);} else {self.galaxy_back();}
+            if vertical>0 && self.spatial.galaxy_overview { self.spatial_choose_collection(self.spatial.state.selected_ring); } else if vertical>0 {self.galaxy_enter(self.spatial.focus);} else {self.galaxy_back();}
             crate::bootstrap::spatial_invalidate_transition();
             self.spatial_present();
             return true;

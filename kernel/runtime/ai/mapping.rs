@@ -12,7 +12,7 @@ const _: () = assert!(DEFAULT.len() <= MAX_BYTES);
 const SCHEMA: &[u8] = b"infinityos.ai-instruction-map";
 const ARGUMENT: &[u8] = b"{argument}";
 const MAX_ALIASES: usize = 512;
-pub const CAPABILITY_TARGETS: [&[u8]; 128] = [
+pub const CAPABILITY_TARGETS: [&[u8]; 131] = [
     b"OS_OPEN:text_editor",
     b"OS_OPEN:file_navigator",
     b"OS_OPEN:browser",
@@ -137,6 +137,9 @@ pub const CAPABILITY_TARGETS: [&[u8]; 128] = [
     b"OS_SOURCE:update_current",
     b"OS_GRAVITY:add idea {argument}",
     b"OS_GRAVITY:add planet {argument}",
+    b"OS_GRAVITY:create solar system {argument}",
+    b"OS_GRAVITY:explore system {argument}",
+    b"OS_GRAVITY:add moon {argument}",
     b"OS_GRAVITY:update idea {argument}",
     b"OS_GRAVITY:remove idea {argument}",
     b"OS_GRAVITY:zoom into {argument}",
