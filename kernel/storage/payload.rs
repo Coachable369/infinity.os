@@ -148,26 +148,24 @@ impl Image {
                 self.read(offset, &mut buffer[..count])?;
                 buffer[count..padded].fill(0);
             }
-            // Keep target I/O and interactive-service callbacks at 64 KiB.
-            for chunk in buffer[..padded].chunks_mut(65536) {
-                let logical = chunk.len().min(self.length - offset);
-                let target = lba + offset as u64 / 512;
-                if verify {
-                    if !device.read_blocks(target, chunk) || chunk[logical..].iter().any(|&byte| byte != 0) {
-                        return Err(());
-                    }
-                    if !self.bytes.is_empty() && self.bytes[offset..offset + logical] != chunk[..logical] {
-                        return Err(());
-                    }
-                } else if !device.write_blocks(target, chunk) {
+            let target = lba + offset as u64 / 512;
+            if verify {
+                if !device.read_blocks(target, &mut buffer[..padded])
+                    || buffer[count..padded].iter().any(|&byte| byte != 0)
+                {
                     return Err(());
                 }
-                if self.bytes.is_empty() {
-                    hash.update(&chunk[..logical]);
+                if !self.bytes.is_empty() && self.bytes[offset..offset + count] != buffer[..count] {
+                    return Err(());
                 }
-                offset += logical;
-                progress(offset.div_ceil(512));
+            } else if !device.write_blocks(target, &buffer[..padded]) {
+                return Err(());
             }
+            if self.bytes.is_empty() {
+                hash.update(&buffer[..count]);
+            }
+            offset += count;
+            progress(offset.div_ceil(512));
         }
         if self.bytes.is_empty() && hash.finalize().as_slice() != self.sha256 {
             return Err(());

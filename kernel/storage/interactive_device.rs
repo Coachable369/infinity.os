@@ -1,6 +1,8 @@
 //! Bounded I/O adapter for foreground provisioning. It never owns or re-enters an installer.
 use super::BlockDevice;
 
+const BULK_BYTES: usize = 1024 * 1024;
+
 pub struct InteractiveDevice<'a, D, F> {
     pub device: &'a mut D,
     pub service: F,
@@ -9,7 +11,7 @@ pub struct InteractiveDevice<'a, D, F> {
 impl<D, F: FnMut()> InteractiveDevice<'_, D, F> {
     // ------------------------=
     // FUNC: progress
-    // DESC: Services a bounded input drain after at most 64 KiB of completed sector work.
+    // DESC: Services a bounded input drain after a bulk transaction or 128 individual sectors.
     // ------------------=
     fn progress(&mut self, sectors: usize) {
         self.sectors += sectors;
@@ -38,12 +40,12 @@ impl<D: BlockDevice, F: FnMut()> BlockDevice for InteractiveDevice<'_, D, F> {
     }
     // ------------------------=
     // FUNC: read_blocks
-    // DESC: Retains native bulk reads while bounding uninterruptible spans to 64 KiB.
+    // DESC: Retains native bulk reads while bounding uninterruptible spans to 1 MiB.
     // ------------------=
     fn read_blocks(&mut self, lba: u64, bytes: &mut [u8]) -> bool {
         if bytes.len() % 512 != 0 { return false; }
-        for (index, chunk) in bytes.chunks_mut(65536).enumerate() {
-            let result = self.device.read_blocks(lba + (index * 128) as u64, chunk);
+        for (index, chunk) in bytes.chunks_mut(BULK_BYTES).enumerate() {
+            let result = self.device.read_blocks(lba + (index * (BULK_BYTES / 512)) as u64, chunk);
             self.progress(chunk.len() / 512);
             if !result { return false; }
         }
@@ -55,8 +57,8 @@ impl<D: BlockDevice, F: FnMut()> BlockDevice for InteractiveDevice<'_, D, F> {
     // ------------------=
     fn write_blocks(&mut self, lba: u64, bytes: &[u8]) -> bool {
         if bytes.len() % 512 != 0 { return false; }
-        for (index, chunk) in bytes.chunks(65536).enumerate() {
-            let result = self.device.write_blocks(lba + (index * 128) as u64, chunk);
+        for (index, chunk) in bytes.chunks(BULK_BYTES).enumerate() {
+            let result = self.device.write_blocks(lba + (index * (BULK_BYTES / 512)) as u64, chunk);
             self.progress(chunk.len() / 512);
             if !result { return false; }
         }

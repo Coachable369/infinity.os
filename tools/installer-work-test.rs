@@ -99,8 +99,8 @@ pub fn run() {
     assert!(work.begin(batch.active()));
     assert!(!work.begin(false));
     let services = Cell::new(0);
-    let mut disk = Disk { bytes: vec![0; 256 * 1024], operations: Vec::new(), fail: false };
-    let content = vec![0x73; 192 * 1024];
+    let mut disk = Disk { bytes: vec![0; 4 * 1024 * 1024], operations: Vec::new(), fail: false };
+    let content = vec![0x73; 3 * 1024 * 1024];
     {
         let mut device = interactive_device::InteractiveDevice { device: &mut disk, service: || {
             assert!(work.busy());
@@ -108,7 +108,7 @@ pub fn run() {
             assert!(!work.begin(false));
             services.set(services.get() + 1);
         }, sectors: 0 };
-        assert_eq!(device.block_count(), 512);
+        assert_eq!(device.block_count(), 8192);
         assert!(device.write_blocks(0, &content));
         assert_eq!(services.get(), 3);
         let mut readback = vec![0; content.len()];
@@ -124,8 +124,8 @@ pub fn run() {
         assert!(!device.write_blocks(0, &[0;513]));
         assert_eq!(services.get(), 8);
     }
-    assert!(disk.operations.iter().all(|(_,size)| *size <= 65536));
-    assert_eq!(&disk.operations[..3], &[(0,65536), (128,65536), (256,65536)]);
+    assert!(disk.operations.iter().all(|(_,size)| *size <= 1048576));
+    assert_eq!(&disk.operations[..3], &[(0,1048576), (2048,1048576), (4096,1048576)]);
     let before = disk.bytes.clone();
     disk.fail = true;
     let count = disk.operations.len();

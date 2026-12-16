@@ -13,13 +13,21 @@ pub fn poll(mut service_input: impl FnMut()) {
     };
     crate::bootstrap::installer_progress_update(0, b"PREPARING INSTALLATION");
     let mut last_service = None;
+    #[cfg(feature="installer")]
+    let mut next_animation = 0;
     let mut heartbeat = || {
         let now = crate::ui::performance::monotonic_ns();
         if now.zip(last_service).is_some_and(|(now, last)| now.saturating_sub(last) < 16_000_000) { return; }
-        last_service = now;
         service_input();
         #[cfg(feature="installer")]
-        if let Some(now)=now { crate::bootstrap::installer_highlight_tick(now); }
+        if let Some(start) = now.filter(|time| *time >= next_animation) {
+            crate::bootstrap::installer_highlight_tick(start);
+            let end = crate::ui::performance::monotonic_ns().unwrap_or(start);
+            // Reserve disk time even when software composition exceeds one frame interval.
+            let recovery = end.saturating_sub(start).saturating_mul(4);
+            next_animation = end.saturating_add(recovery.max(50_000_000));
+        }
+        last_service = crate::ui::performance::monotonic_ns().or(now);
     };
     let authorized = crate::runtime::with_runtime(|runtime| runtime.installer_authorized(0)).unwrap_or(false);
     let result = if !authorized { Err(StorageError::InvalidPlan) } else {

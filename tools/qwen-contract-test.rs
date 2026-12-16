@@ -91,18 +91,18 @@ fn main() {
 
 // ------------------------=
 // FUNC: batched_installation_progress
-// DESC: Exercises production transfer callbacks across 128-sector boundaries and a partial final sector, including the retained x86 ESP geometry.
+// DESC: Exercises production transfer callbacks across firmware transfer boundaries and a partial final sector, including the retained x86 ESP geometry.
 // ------------------=
 fn batched_installation_progress(){
-    static SOURCE:[u8;65536*3+7]=[37;65536*3+7];
+    static SOURCE:[u8;1048576*3+7]=[37;1048576*3+7];
     let image=payload::Image::embedded(&SOURCE);
     let mut disk=Disk{data:vec![0;(SOURCE.len().div_ceil(512)+1)*512],writes:0,fail:false};
     for verify in [false,true]{
         let mut progress=payload::TransferProgress::new(SOURCE.len(),67,73);
         let mut callbacks=Vec::new();let mut reported=Vec::new();
         image.transfer(&mut disk,1,verify,|sectors|{callbacks.push(sectors);if let Some(value)=progress.advance(sectors){reported.push(value);}}).unwrap();
-        assert_eq!(callbacks,[128,256,384,385]);
-        assert_eq!(reported,[(68,128),(70,256),(72,384),(73,385)]);
+        assert_eq!(callbacks,[2048,4096,6144,6145]);
+        assert_eq!(reported,[(68,2048),(70,4096),(72,6144),(73,6145)]);
         assert_eq!(progress.advance(385),None);assert_eq!(progress.advance(128),None);
     }
     let bytes=5_771_362_304usize;let mut progress=payload::TransferProgress::new(bytes,67,73);let mut reported=Vec::new();
@@ -159,7 +159,7 @@ fn streamed_copy_batches_source_reads() {
     payload::initialize(read as *const () as usize as u64);
     image.transfer(&mut disk,0,false,|_|{}).unwrap();
     assert_eq!(CALLS.load(Ordering::Relaxed),3);
-    assert_eq!(disk.writes,33);
+    assert_eq!(disk.writes,3);
     assert_eq!(&disk.data[..length],expected);
     payload::initialize(0);
     image.transfer(&mut disk,0,true,|_|{}).unwrap();
