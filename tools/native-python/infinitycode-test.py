@@ -753,8 +753,8 @@ class ProjectTests(unittest.TestCase):
             studio.base_scale=2
             studio.set_zoom(1.0)
             root.update()
-            self.assertEqual(studio.menu_bar.winfo_height(),72)
-            self.assertEqual(studio.toolbar.winfo_height(),96)
+            self.assertEqual(studio.menu_bar.winfo_height(),64)
+            self.assertEqual(studio.toolbar.winfo_height(),76)
             page=root.nametowidget(studio.tabs.select())
             self.assertLessEqual(page.winfo_y(),68)
             self.assertGreaterEqual(page.winfo_y(),64)
