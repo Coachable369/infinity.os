@@ -19,6 +19,7 @@ typedef struct TkWmInfo {
     int state, width, height, min_width, min_height, max_width, max_height;
     int resize_width, resize_height, grid_width, grid_height, width_step, height_step;
     Tk_Window grid_window, menu;
+    Window transient_parent;
 } WmInfo;
 
 // ------------------------=
@@ -355,6 +356,16 @@ static int wm_protocol(Tcl_Interp *interp, TkWindow *window, int objc, Tcl_Obj *
 }
 
 // ------------------------=
+// FUNC: TkSetTransientFor
+// DESC: Records a native drawable's real parent relationship through the backend's window property contract.
+// ------------------=
+void TkSetTransientFor(Tk_Window tkwin, Tk_Window parent) {
+    Tk_MakeWindowExist(tkwin);
+    if (parent) { Tk_MakeWindowExist(parent); XSetTransientForHint(Tk_Display(tkwin), Tk_WindowId(tkwin), Tk_WindowId(parent)); }
+    else XDeleteProperty(Tk_Display(tkwin), Tk_WindowId(tkwin), Tk_InternAtom(tkwin, "WM_TRANSIENT_FOR"));
+}
+
+// ------------------------=
 // FUNC: Tk_WmObjCmd
 // DESC: Implements real Tk window controls and rejects unsupported desktop protocols with a useful Tcl error.
 // ------------------=
@@ -366,6 +377,25 @@ int Tk_WmObjCmd(ClientData client, Tcl_Interp *interp, int objc, Tcl_Obj *const 
     if (!wm) return wm_error(interp, "window is not a native top-level");
     const char *option = Tcl_GetString(objv[1]);
     if (!strcmp(option, "protocol")) return wm_protocol(interp, window, objc, objv);
+    if (!strcmp(option, "transient")) {
+        Tk_Window owner = Tk_IdToWindow(window->display, wm->transient_parent);
+        if (objc == 3) {
+            if (owner) Tcl_SetObjResult(interp, Tcl_NewStringObj(Tk_PathName(owner), -1));
+            return TCL_OK;
+        }
+        if (objc != 4) goto arguments;
+        const char *name = Tcl_GetString(objv[3]);
+        owner = *name ? Tk_NameToWindow(interp, name, (Tk_Window)window) : NULL;
+        if (*name && !owner) return TCL_ERROR;
+        if (owner && !Tk_IsTopLevel(owner)) return wm_error(interp, "transient parent must be a top-level window");
+        for (TkWindow *ancestor = (TkWindow *)owner; ancestor && ancestor->wmInfoPtr;
+             ancestor = (TkWindow *)Tk_IdToWindow(window->display, ancestor->wmInfoPtr->transient_parent)) {
+            if (ancestor == window) return wm_error(interp, "cyclic transient window relationship");
+        }
+        TkSetTransientFor((Tk_Window)window, owner);
+        wm->transient_parent = owner ? Tk_WindowId(owner) : None;
+        return TCL_OK;
+    }
     /* Tkinter inherits this metadata when constructing every Toplevel. */
     if (!strcmp(option, "iconname")) {
         if (objc == 3) { Tcl_SetObjResult(interp, wm->icon_name); return TCL_OK; }
@@ -591,16 +621,6 @@ void TkGetPointerCoords(Tk_Window tkwin, int *x, int *y) {
     Window root, child; int local_x, local_y; unsigned mask;
     Tk_MakeWindowExist(tkwin);
     if (!XQueryPointer(Tk_Display(tkwin), Tk_WindowId(tkwin), &root, &child, x, y, &local_x, &local_y, &mask)) *x = *y = -1;
-}
-
-// ------------------------=
-// FUNC: TkSetTransientFor
-// DESC: Records a native drawable's real parent relationship through the backend's window property contract.
-// ------------------=
-void TkSetTransientFor(Tk_Window tkwin, Tk_Window parent) {
-    Tk_MakeWindowExist(tkwin);
-    if (parent) { Tk_MakeWindowExist(parent); XSetTransientForHint(Tk_Display(tkwin), Tk_WindowId(tkwin), Tk_WindowId(parent)); }
-    else XDeleteProperty(Tk_Display(tkwin), Tk_WindowId(tkwin), Tk_InternAtom(tkwin, "WM_TRANSIENT_FOR"));
 }
 
 // ------------------------=

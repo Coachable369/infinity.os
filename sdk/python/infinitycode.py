@@ -53,8 +53,8 @@ class Studio:
         self.scene = None
         self.scene_id = None
         menus = (
-            ("File", (("New Project…", self.new_project), ("New widget", self.new_widget), ("Form appearance…", self.form_appearance),
-                      ("Open Project…", self.open_project), ("Save", self.save), ("Save As…", self.save_as),
+            ("File", (("New Project...", self.new_project), ("New widget", self.new_widget), ("Form appearance...", self.form_appearance),
+                      ("Open Project...", self.open_project), ("Save", self.save), ("Save As...", self.save_as),
                       ("Export Python", self.export), ("Exit", self.close))),
             ("Edit", (("Undo", lambda:self.edit_command("Undo")), ("Redo", lambda:self.edit_command("Redo")),
                       ("Cut", lambda: self.edit_command("Cut")), ("Copy", lambda: self.edit_command("Copy")),

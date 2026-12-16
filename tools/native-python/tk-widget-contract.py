@@ -36,4 +36,16 @@ root.geometry("520x400")
 root.update()
 assert frame.winfo_width() == 520 and frame.winfo_height() == 400, (
     frame.winfo_width(), frame.winfo_height(), root.winfo_width(), root.winfo_height())
+panel = tk.Toplevel(root)
+panel.transient(root)
+assert str(panel.transient()) == str(root)
+try:
+    root.transient(panel)
+except tk.TclError:
+    pass
+else:
+    raise AssertionError("A cyclic transient relationship was accepted")
+panel.transient("")
+assert not str(panel.transient())
+panel.destroy()
 root.destroy()

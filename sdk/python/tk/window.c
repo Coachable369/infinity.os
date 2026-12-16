@@ -37,6 +37,7 @@ static int presentation_pending;
 static Window keyboard_window,hover_window,captured_window,keyboard_grab;
 static int pointer_x,pointer_y;
 static unsigned pointer_state;
+static Bool pointer_owner_events;
 static XAfterFunction synchronous_hook;
 extern void InfinityTclSetEventPump(int (*pump)(void));
 static int pump(void);
@@ -221,7 +222,7 @@ static void route_input(NativeWindow *top,const InfinityEvent *packet){
     if(data[1]==3){int x=(int32_t)data[4],y=(int32_t)data[5];pointer_x=top->x+x;pointer_y=top->y+y;
         NativeWindow *target=hit_window(top,&x,&y,0);if(!target)return;
         NativeWindow *captured=lookup_window(captured_window);
-        if(captured&&top_window(captured)==top){int rx,ry;if(root_position(captured_window,&rx,&ry)){target=captured;x=pointer_x-rx;y=pointer_y-ry;}}
+        if(captured && !pointer_owner_events && top_window(captured)==top){int rx,ry;if(root_position(captured_window,&rx,&ry)){target=captured;x=pointer_x-rx;y=pointer_y-ry;}}
         infinity_gui_cursor(top->native,target->cursor);
         if(hover_window!=target->id){int rx=pointer_x-x,ry=pointer_y-y;root_position(hover_window,&rx,&ry);
             cross_event(hover_window,LeaveNotify,pointer_x-rx,pointer_y-ry,time);cross_event(target->id,EnterNotify,x,y,time);hover_window=target->id;}
@@ -531,9 +532,12 @@ Bool XQueryPointer(Display *d,Window id,Window *root,Window *child,int *rx,int *
 // DESC: Captures pointer input only using the owning native toplevel's exact capability.
 // ------------------=
 int XGrabPointer(Display *d,Window id,Bool events,unsigned mask,int pmode,int kmode,Window confine,Cursor cursor,Time time){
-    (void)d;(void)events;(void)mask;(void)pmode;(void)kmode;(void)cursor;(void)time;if(confine!=None)return GrabNotViewable;
+    (void)d;(void)mask;(void)pmode;(void)kmode;(void)cursor;(void)time;if(confine!=None)return GrabNotViewable;
     NativeWindow *w=lookup_window(id),*top=top_window(w);if(!w||!top||!native_create(top))return GrabNotViewable;
-    if(infinity_window_capture(top->capture,top->native)<0)return AlreadyGrabbed;captured_window=id;return GrabSuccess;}
+    if(infinity_window_capture(top->capture,top->native)<0)return AlreadyGrabbed;
+    /* Tk's temporary modal grab requests normal child delivery inside the owning application. */
+    pointer_owner_events=events;
+    captured_window=id;return GrabSuccess;}
 // ------------------------=
 // FUNC: XUngrabPointer
 // DESC: Releases only this application's native pointer capture.
