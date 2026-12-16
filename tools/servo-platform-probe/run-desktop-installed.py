@@ -1241,7 +1241,8 @@ def main():
             guest.stop()
             checker=ROOT/"build/tests/browser-installed-object-test"
             subprocess.run(["rustc","--edition=2021","-O",str(ROOT/"tools/installed-object-test.rs"),"-o",str(checker)],check=True)
-            subprocess.run([str(checker),str(work/"node-1/installed.raw"),"--browser-download"],check=True)
+            subprocess.run([str(checker),str(work/"node-1/installed.raw"),"--browser-download",
+                f"/home/ms9node0{guest.number}/downloads/native-browser-test.txt"],check=True)
             receipt["download_persisted"]=True
         if args.navigation:
             receipt["navigation"] = []

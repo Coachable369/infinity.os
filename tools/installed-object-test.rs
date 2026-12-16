@@ -234,8 +234,10 @@ fn main() {
         let mut state = [0u8; 16_384];
         assert_eq!(store.read(node, None, &mut state).unwrap(), 12_288);
     }
-    if std::env::args().any(|argument| argument == "--browser-download") {
-        let id=store.resolve(b"/home/default/downloads/native-browser-test.txt").unwrap();
+    let mut arguments = std::env::args();
+    if arguments.any(|argument| argument == "--browser-download") {
+        let destination = arguments.next().expect("selected download path");
+        let id = store.resolve(destination.as_bytes()).expect("file at selected destination");
         let length=store.read(id,None,&mut bytes).unwrap();
         assert_eq!(&bytes[..length],b"{\n  \"Content-Disposition\": [\n    \"attachment; filename=native-browser-test.txt\"\n  ],\n  \"Content-Type\": [\n    \"text/plain\"\n  ]\n}\n");
         let metadata=store.metadata(id).unwrap();
