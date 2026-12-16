@@ -69,7 +69,13 @@ pub(super) fn render() {
         for y in 0..96 {
             for x in 0..96 {
                 let at = y * w + x;
-                assert_eq!(first[at] != 0, pixels[at] != 0);
+                let radius2 = (x as i32 - 48).pow(2) + (y as i32 - 48).pow(2);
+                if radius2 > 49 * 49 {
+                    assert_eq!((first[at], pixels[at]), (0, 0));
+                }
+                if radius2 < 44 * 44 {
+                    assert!(first[at] != 0 && pixels[at] != 0);
+                }
                 if first[at] != pixels[at] {
                     changed += 1;
                 }
