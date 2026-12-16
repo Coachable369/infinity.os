@@ -1222,6 +1222,14 @@ def main():
             time.sleep(.5)
             guest.screenshot("browser-download-consent")
             guest.click(740,595)
+            picker, size = base.symbol(artifacts / "installed-kernel.elf", "INFINITY_NAVIGATOR_DIAGNOSTIC_SNAPSHOT")
+            assert size == 64 * 8
+            deadline = time.monotonic() + 30
+            while int.from_bytes(guest.memory(picker + 9 * 8, 8), "little") != 6:
+                assert time.monotonic() < deadline, "Save As did not open"
+                time.sleep(.1)
+            guest.screenshot("browser-download-save-as")
+            guest.key("ret")
             deadline=time.monotonic()+30
             while time.monotonic()<deadline:
                 status=int.from_bytes(guest.memory(*counters["DOWNLOAD_STATE"]),"little")

@@ -66,7 +66,7 @@ pub static COMMANDS: &[Entry] = &[
     entry!(b"list",b"list [-l|--long] [-a|--all] [-R|--tree] [PATH]",b"List native Type, Owner, Size (B), Modified (UTC), and Name columns. ls and dir are aliases; directories end with /. Legacy timestamps are not recorded. -l remains accepted; -a includes hidden entries and -R includes descendants."),
     entry!(b"ls",b"ls [-laR] [PATH]",b"Alias for list; identical options and permissions."),
     entry!(b"dir",b"dir [-laR] [PATH]",b"Alias for list; identical options and permissions."),
-    entry!(b"edit",b"edit FILE",b"Local terminal text editor, new or existing file (16 KiB ASCII). Arrows/Home/End move; Ctrl+S/O saves, Ctrl+X exits, Ctrl+W finds, Ctrl+G goes to a line, Ctrl+K cuts a line, Ctrl+U pastes it, Ctrl+Z/Y undo/redo. Unsaved exit asks Save/Discard/Cancel."),
+    entry!(b"edit",b"edit [FILE]",b"Local text editor (16 KiB ASCII). On the desktop, edit opens the file chooser. Arrows/Home/End move; Ctrl+S saves, Ctrl+O opens Save As, Ctrl+X exits, Ctrl+W finds, Ctrl+G goes to a line, Ctrl+K cuts a line, Ctrl+U pastes it, Ctrl+Z/Y undo/redo. Unsaved exit asks Save/Discard/Cancel."),
     entry!(b"cd",b"cd [PATH|home|parent|previous]",b"Change this Console's namespace. idir is an alias; relative paths are resolved from the current location."),
     entry!(b"idir",b"idir [PATH|home|parent|previous]",b"Native namespace navigation; alias of cd."),
     entry!(b"path",b"path",b"Print the current namespace."),

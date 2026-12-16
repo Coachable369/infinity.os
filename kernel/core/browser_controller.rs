@@ -760,8 +760,10 @@ pub(super) fn chrome_pointer(console:&mut ConsoleRuntime)->bool {
     }
     if !view.settings_open && view.download_state!=0 && layout.download_card.local(x,y).is_some() {
         if layout.download_save.local(x,y).is_some() {
-            if matches!(view.download_state,2|5){let path=infinity_browser_core::download::owner_directory(console.current_user.0);let saved=unsafe{SAVED_FOLDER};
-                let folder=if view.download_state==2 {saved.as_ref().map_or(path.as_slice(),|entry|entry.bytes())}else{&path};
+            if matches!(view.download_state,2|5){
+                let Some(path)=crate::storage::provision_user_home(console.current_user.0).ok().and_then(|home|home.child(b"downloads")) else{return true;};
+                let saved=unsafe{SAVED_FOLDER};
+                let folder=if view.download_state==2 {saved.as_ref().map_or(path.as_bytes(),|entry|entry.bytes())}else{path.as_bytes()};
                 let _=console.open_file_navigator_window(folder);}
             else if view.download_state!=4 {if let Some(download)=unsafe{(&*(&raw const DOWNLOAD)).as_ref()} {
                 let Ok(home)=crate::storage::provision_user_home(console.current_user.0) else{return true;};

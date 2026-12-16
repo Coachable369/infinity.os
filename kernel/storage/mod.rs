@@ -763,12 +763,14 @@ pub fn object_save_download<P:object::ObjectCapabilityPolicy>(request:object::Do
 // ------------------=
 pub(crate) fn browser_downloads(owner:[u8;16],session:[u8;16])->Result<([infinity_browser_core::download::Receipt;8],usize),object::ObjectError>{
     let _=browser_favorites_path(owner,session)?;
-    let directory=infinity_browser_core::download::owner_directory(owner);
+    let directory=provision_user_home(owner)?.child(b"downloads").ok_or(object::ObjectError::InvalidPath)?;
     with_store(|store|{let mut entries=[infinity_browser_core::download::Receipt::EMPTY;8];let mut count=0;
         for index in 0..object::NAMESPACE_CAPACITY {if let Some((path,id))=store.namespace_entry(index){
-            if path.len()<=49 || !path.starts_with(&directory) || path[48]!=b'/' || path[49..].contains(&b'/'){continue;}
-            let metadata=store.metadata(id)?;if metadata.owner!=object::ObjectId(owner){continue;}
-            let mut entry=infinity_browser_core::download::Receipt::EMPTY;entry.length=(path.len()-49).min(63);entry.name[..entry.length].copy_from_slice(&path[49..49+entry.length]);entry.bytes=store.current_size(id)?;
+            let Some(name)=path.strip_prefix(directory.as_bytes()).and_then(|tail|tail.strip_prefix(b"/")) else{continue;};
+            if name.is_empty() || name.contains(&b'/'){continue;}
+            let metadata=store.metadata(id)?;
+            if metadata.owner!=object::ObjectId(owner) || metadata.kind!=object::ObjectType::Blob {continue;}
+            let mut entry=infinity_browser_core::download::Receipt::EMPTY;entry.length=name.len().min(63);entry.name[..entry.length].copy_from_slice(&name[..entry.length]);entry.bytes=store.current_size(id)?;
             entries.copy_within(0..7,1);entries[0]=entry;count=(count+1).min(8);
         }}Ok((entries,count))})
 }
