@@ -2966,7 +2966,7 @@ impl ConsoleRuntime {
                 }
                 self.editor_picker.error=0;return;
             }
-            if self.editor_dialog == EditorDialog::Open && matches!(key, ConsoleKey::Shortcut(b'f' | b'l')) {
+            if matches!(key, ConsoleKey::Shortcut(b'f' | b'l')) {
                 self.select_editor_picker_field(if matches!(key, ConsoleKey::Shortcut(b'f')) {3} else {1});
                 return;
             }
@@ -2976,15 +2976,13 @@ impl ConsoleRuntime {
                         else {(self.editor_picker.field+1)%3};
                     self.select_editor_picker_field(next);
                 }
-                ConsoleKey::Up | ConsoleKey::Down if self.editor_dialog == EditorDialog::Open => {
+                ConsoleKey::Up | ConsoleKey::Down => {
                     let rows = self.editor_open_geometry().rows;
                     let picker = &mut self.editor_picker;
                     picker.selected = if matches!(key, ConsoleKey::Up) {picker.selected.saturating_sub(1)}
                         else {(picker.selected+1).min(picker.count.saturating_sub(1))};
                     picker.offset = picker.offset.min(picker.selected).max((picker.selected+1).saturating_sub(rows));
                 }
-                ConsoleKey::Up => self.editor_picker.selected=self.editor_picker.selected.saturating_sub(1),
-                ConsoleKey::Down => self.editor_picker.selected=(self.editor_picker.selected+1).min(self.editor_picker.count.saturating_sub(1)),
                 ConsoleKey::Enter => self.accept_editor_picker(),
                 ConsoleKey::Escape => self.close_editor_dialog(),
                 _ => {}
@@ -4701,7 +4699,7 @@ impl ConsoleRuntime {
         let layout = SystemLayout::new(self.system.framebuffer_width,self.system.framebuffer_height);
         let content = layout.desktop_app_window_geometry(self.app_window_x,self.app_window_y,
             self.app_window_width,self.app_window_height,self.app_window_maximized).content;
-        crate::ui::object_picker::geometry(content,layout.scale(),false)
+        crate::ui::object_picker::geometry(content,layout.scale(),self.editor_dialog==EditorDialog::SaveAs)
     }
 
     // ------------------------=
@@ -4758,6 +4756,7 @@ impl ConsoleRuntime {
     // ------------------=
     fn open_editor_save_as_dialog(&mut self) {
         self.editor_dialog=EditorDialog::SaveAs;
+        self.editor_picker.query=crate::ui::object_picker::Entry::empty();
         if self.editor_picker.location.len==0
             || self.editor_picker.location.bytes()==crate::storage::object::LEGACY_DOCUMENTS_PATH {
             self.editor_picker.set_location(crate::storage::object::DOCUMENTS_PATH);
@@ -8383,7 +8382,7 @@ impl ConsoleRuntime {
     // DESC: Consumes wheel motion inside Settings as content scrolling instead of changing the selected navigation section.
     // ------------------=
     fn pointer_scroll(&mut self, vertical: i8) -> bool {
-        if self.editor_dialog == EditorDialog::Open && self.mode == ConsoleMode::Desktop {
+        if matches!(self.editor_dialog,EditorDialog::Open|EditorDialog::SaveAs) && self.mode == ConsoleMode::Desktop {
             let g = self.editor_open_geometry();
             let layout = SystemLayout::new(self.system.framebuffer_width, self.system.framebuffer_height);
             if g.list.contains(layout.point(self.pointer_x,self.pointer_y)) || g.rail.contains(layout.point(self.pointer_x,self.pointer_y)) {
@@ -9419,7 +9418,7 @@ impl ConsoleRuntime {
                         let content=layout.desktop_app_window_geometry(self.app_window_x,self.app_window_y,
                             self.app_window_width,self.app_window_height,self.app_window_maximized).content;
                         let g=crate::ui::object_picker::geometry(content,layout.scale(),self.editor_dialog==EditorDialog::SaveAs);
-                        let first = if self.editor_dialog==EditorDialog::Open { self.editor_picker.offset } else { self.editor_picker.selected/g.rows*g.rows };
+                        let first = self.editor_picker.offset;
                         match target {
                             EditorDialogTarget::Scroll(offset) => self.editor_picker.offset = offset,
                             EditorDialogTarget::Search => self.select_editor_picker_field(3),
@@ -9428,8 +9427,7 @@ impl ConsoleRuntime {
                                 let folder = home.and_then(|h| h.child([b"desktop".as_slice(), b"documents", b"downloads"][i-1]));
                                 let path = match i {0 => Some(b"/".as_slice()), 4 => Some(b"/System".as_slice()), _ => folder.as_ref().map(|p|p.as_bytes())};
                                 if let Some(path) = path {
-                                    self.editor_picker.field=2;
-                                    self.reset_input();
+                                    self.select_editor_picker_field(2);
                                     self.editor_picker.set_location(path);
                                     self.refresh_editor_open_list();
                                 }

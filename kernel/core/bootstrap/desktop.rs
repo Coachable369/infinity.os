@@ -2859,53 +2859,8 @@ impl super::DisplayDevice {
     ) {
         let picker=crate::ui::object_picker::presentation();
         let g=crate::ui::object_picker::geometry(content,scale,!open_picker);
-        if open_picker {self.open_pool_sheet(&g,&picker,name_input,scale);return;}
         let _=(output_lines,output_lengths,output_count,focus);
-        let x=g.sheet.x.max(0) as usize; let y=g.sheet.y.max(0) as usize;
-        self.glass_window_substrate(g.sheet,true);
-        self.ui_text_strong(x+24*scale,y+18*scale,b"Save As - Infinity Pool",234,244,250,1);
-        let clip=self.render_clip;
-        for (field,rect,value,label) in [
-            (0u8,g.name,if picker.field==0 {name_input}else{picker.name.bytes()},b"File name" as &[u8]),
-            (1u8,g.location,if picker.field==1 {name_input}else{picker.location.bytes()},b"Location" as &[u8])] {
-            let fx=rect.x.max(0) as usize; let fy=rect.y.max(0) as usize;
-            self.fill_rounded_rect_alpha(fx,fy,rect.width as usize,rect.height as usize,8*scale,2,16,29,245);
-            self.outline_rounded_rect(fx,fy,rect.width as usize,rect.height as usize,8*scale,78,195,242);
-            let text_y=fy+(rect.height as usize).saturating_sub(28)/2;
-            self.ui_text(fx+10*scale,text_y,label,158,187,204,1);
-            let value_x=fx+120*scale;
-            self.intersect_render_clip(value_x,fy,rect.width.saturating_sub((130*scale) as u32) as usize,rect.height as usize);
-            self.ui_text(value_x,text_y,value,231,241,247,1);
-            self.text_field_caret(value_x,fy,rect.height as usize,value,picker.field==field,1);
-            self.render_clip=clip;
-        }
-        let page=picker.selected/g.rows;
-        for row in 0..g.rows {
-            let index=page*g.rows+row; if index>=picker.count {break;}
-            let entry=picker.entries[index]; let top=g.list.y.max(0) as usize+row*g.row_height;
-            let left=g.list.x.max(0) as usize;
-            if index==picker.selected {
-                self.fill_rounded_rect_alpha(left,top,g.list.width as usize,g.row_height,7*scale,11,72,108,235);
-            }
-            self.themed_icon(left+14*scale,top+g.row_height/2,if entry.folder {2}else{4},20*scale);
-            self.intersect_render_clip(left+30*scale,top,g.list.width.saturating_sub((38*scale) as u32) as usize,g.row_height);
-            self.ui_text(left+32*scale,top+g.row_height.saturating_sub(28)/2,crate::runtime::object_navigation::namespace_basename(entry.bytes()),218,234,244,1);
-            self.render_clip=clip;
-        }
-        if picker.count==0 {self.ui_text(g.list.x.max(0) as usize,g.list.y.max(0) as usize,b"This location is empty.",160,184,199,1);}
-        for (r,label,primary) in [(g.parent,b"UP" as &[u8],false),(g.previous,b"PREV",false),
-            (g.next,b"NEXT",false),(g.cancel,b"CANCEL",false),(g.accept,b"SAVE",true)] {
-            self.polished_button(r.x.max(0) as usize,r.y.max(0) as usize,r.width as usize,r.height as usize,label,primary,false);
-        }
-        let error:&[u8]=match picker.error {1=>b"Enter a valid location and filename.",2=>b"That name exists. Choose another.",
-            3=>b"Cannot open this object as editable text.",4=>b"Save failed. Check storage and location.",
-            5=>b"Too many entries. Enter a narrower location.",_=>b"Tab: fields   Arrows: select   Enter: accept"};
-        self.intersect_render_clip(x+24*scale,g.cancel.y.saturating_sub((32*scale) as i32).max(0) as usize,
-            g.sheet.width.saturating_sub((48*scale) as u32) as usize,28*scale);
-        self.ui_text(x+24*scale,g.cancel.y.saturating_sub((32*scale) as i32).max(0) as usize,error,
-            if picker.error>0 {255}else{150},if picker.error>0 {120}else{185},if picker.error>0 {120}else{207},1);
-        self.render_clip=clip;
-        self.precision_window_frame(g.sheet,true,scale);
+        self.open_pool_sheet(&g,&picker,name_input,scale,!open_picker);
     }
 
     // ------------------------=

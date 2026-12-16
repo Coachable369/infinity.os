@@ -108,7 +108,7 @@ def main():
             value = 'Some(include_bytes!("manifest.json"))'
         else:
             value = 'Some(include_bytes!("../../' + sources[relative] + '"))'
-        is_text = data is not None and PurePosixPath(path).suffix in (".md", ".json", ".infinityui", ".py", ".c", ".h")
+        is_text = data is not None and PurePosixPath(path).suffix in (".md", ".json", ".icproj", ".infinityui", ".py", ".c", ".h")
         crc = zlib.crc32(data) if data is not None else 0
         lines.append(f'    Entry {{ path: b"{path}", id: ObjectId([{ident}]), data: {value}, text: {str(is_text).lower()}, crc: {crc} }},')
     # Built-in shell resources use the same immutable object service, but do not

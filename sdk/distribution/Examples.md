@@ -6,6 +6,7 @@ an example. Copy files into your workspace; never modify the installed SDK.
 
 | Request or task | Starting point | Adaptation and acceptance |
 | --- | --- | --- |
+| Edit a visual project in InfinityCode | InfinityCode/Counter.icproj, InfinityCode/Greeting.icproj, or InfinityCode/Temperature.icproj | Choose File → Open Project, then Save As to keep an editable copy |
 | Create a native app controlled by voice or clicks | Python/counter.py or C/counter.c | Replace domain logic; verify click and AI each change state exactly once |
 | Create a calculator | C/calculator.c | Preserve validated operations and error handling; check arithmetic results |
 | Create a terminal program | Python/hello.py or C/hello.c | Replace output with requested behavior; check exit status and output |

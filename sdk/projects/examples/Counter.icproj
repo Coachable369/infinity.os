@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "form_type": "widget",
+  "elements": [
+    {
+      "id": "title",
+      "kind": "Label",
+      "text": "Session counter",
+      "x": 20,
+      "y": 16,
+      "width": 300,
+      "height": 32
+    },
+    {
+      "id": "count",
+      "kind": "Label",
+      "text": "0",
+      "x": 20,
+      "y": 58,
+      "width": 300,
+      "height": 42
+    },
+    {
+      "id": "add",
+      "kind": "Button",
+      "text": "Add one",
+      "handler": "increment",
+      "x": 20,
+      "y": 126,
+      "width": 148,
+      "height": 40
+    },
+    {
+      "id": "reset",
+      "kind": "Button",
+      "text": "Reset",
+      "handler": "reset_count",
+      "x": 184,
+      "y": 126,
+      "width": 148,
+      "height": 40
+    }
+  ],
+  "source": "",
+  "methods": "total = 0\n\n# ------------------------=\n# FUNC: increment\n# DESC: Adds one to the displayed count.\n# ------------------=\ndef increment():\n    global total\n    total += 1\n    controls['count'].configure(text=str(total))\n\n# ------------------------=\n# FUNC: reset_count\n# DESC: Resets the counter and its label together.\n# ------------------=\ndef reset_count():\n    global total\n    total = 0\n    controls['count'].configure(text='0')\n"
+}

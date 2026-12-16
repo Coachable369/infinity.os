@@ -79,6 +79,8 @@ def frozen_library(source, arch):
             if body.count(before) != 1:
                 raise SystemExit("CPython HTTPS ALPN feature contract changed")
             body = body.replace(before, b"    if http_version == 11 and ssl.HAS_ALPN:\n        context.set_alpn_protocols(['http/1.1'])")
+        if name == "tkinter.filedialog":
+            body += b"\nfrom infinity_file_dialog import show as _system_panel\nOpen.show = lambda self, **options: _system_panel(self, False, **options)\nSaveAs.show = lambda self, **options: _system_panel(self, True, **options)\n"
         names[name] = (relative.as_posix(), body)
     for name, filename in (("_socket", "socket.py"), ("_ssl", "ssl.py"), ("select", "select_unavailable.py"),
                            ("_infinity_modules", "_infinity_modules.py"),
@@ -90,6 +92,7 @@ def frozen_library(source, arch):
                            ("infinity_log", "infinity_log.py"),
                            ("infinity_network", "infinity_network.py"),
                            ("infinitycode", "infinitycode.py"),
+                           ("infinity_file_dialog", "infinity_file_dialog.py"),
                            ("infinitycode_model", "infinitycode_model.py"),
                            ("infinitycode_controls", "infinitycode_controls.py"),
                            ("infinitycode_style", "infinitycode_style.py"),
@@ -109,6 +112,9 @@ def frozen_library(source, arch):
                            ("infinity_widget", "infinity_widget.py"),
                            ("_infinity_platform", "platform.py")):
         names[name] = (name + ".py", (ROOT / "sdk/python" / filename).read_bytes())
+    import runpy
+    icons = runpy.run_path(str(ROOT / "sdk/python/infinity_file_icons.py"))["ART"]
+    names["infinity_file_icons"] = ("infinity_file_icons.py", ("ART = " + repr(icons)).encode())
     resources, metadata = {}, {}
     wheel = library / "ensurepip/_bundled/pip-26.2.1-py3-none-any.whl"
     with zipfile.ZipFile(wheel) as bundle:

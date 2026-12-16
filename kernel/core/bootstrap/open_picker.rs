@@ -28,7 +28,7 @@ impl DisplayDevice {
     // FUNC: open_pool_sheet
     // DESC: Draws live locations, searchable native entries and standard actions with the selected Infinity kit.
     // ------------------=
-    pub(super) fn open_pool_sheet(&mut self, g: &Geometry, p: &Picker, input: &[u8], scale: usize) {
+    pub(super) fn open_pool_sheet(&mut self, g: &Geometry, p: &Picker, input: &[u8], scale: usize, save: bool) {
         let x = g.sheet.x.max(0) as usize;
         let y = g.sheet.y.max(0) as usize;
         let left = g.list.x.max(0) as usize;
@@ -48,7 +48,7 @@ impl DisplayDevice {
         self.ui_text_strong(
             x + 16 * scale,
             y + 8 * scale,
-            b"Open File",
+            if save { b"Save As" } else { b"Open File" },
             240,
             246,
             252,
@@ -110,6 +110,12 @@ impl DisplayDevice {
                 );
             }
             self.render_clip = clip;
+        }
+        if save {
+            self.kit_text_field(g.name, None, p.field==0, scale);
+            let text = if p.field==0 {input} else {p.name.bytes()};
+            self.picker_label(g.name,12*scale,if text.is_empty(){b"File name"}else{text},text.is_empty());
+            if p.field==0 {self.text_field_caret(g.name.x as usize+12*scale,g.name.y as usize,g.name.height as usize,text,true,1);}
         }
         let side = g.places[0];
         let header = top - 26 * scale;
@@ -292,13 +298,15 @@ impl DisplayDevice {
         for (r, label, primary) in [
             (g.parent, b"Up".as_slice(), false),
             (g.cancel, b"Cancel", false),
-            (g.accept, b"Open", true),
+            (g.accept, if save { b"Save" } else { b"Open" }, true),
         ] {
             self.app_button(r, label, primary, scale);
         }
         if p.error != 0 {
             let message: &[u8] = match p.error {
                 1 => b"Enter a valid path.",
+                2 => b"That name exists. Choose another.",
+                4 => b"Cannot save in this location.",
                 3 => b"Choose an editable text file.",
                 5 => b"Narrow your search.",
                 _ => b"Unable to open file.",

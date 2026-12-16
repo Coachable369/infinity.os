@@ -183,6 +183,9 @@ fn prepare_packages(console: &ConsoleRuntime, job: &mut Job, writable: bool, bun
     job.extensions.clear();
     job.child.clear();
     job.filesystem.reset(writable); job.archive.fill(0); job.count = 0; job.generated = None;
+    let family = crate::runtime::with_runtime(|runtime| runtime.ui.icons.active() as u8).unwrap_or(0);
+    job.filesystem.mount_readonly(b"/System/icon-family", &[family])
+        .map_err(|_| b"Cannot initialize file dialog theme.".as_slice())?;
     job.recovery = None; job.exception = None;
     job.data = app_data::Data::new();
     job.interaction_objective.fill(0);job.interaction_length=0;
@@ -334,6 +337,17 @@ unsafe fn start_snapshot(console:&ConsoleRuntime,path:&[u8],arguments:&[&[u8]],e
         }
     }
     if bundled_ide {
+        for name in [b"Counter.icproj".as_slice(), b"Temperature.icproj", b"Greeting.icproj"] {
+            let mut path = [0u8; 96];
+            let prefix = b"/InfinitySDK/Examples/InfinityCode/";
+            path[..prefix.len()].copy_from_slice(prefix);
+            path[prefix.len()..prefix.len()+name.len()].copy_from_slice(name);
+            let path = &path[..prefix.len()+name.len()];
+            let (_, length) = crate::storage::object_read_path(path, None, &mut job.archive)
+                .map_err(|_| b"Cannot read SDK example project.".as_slice())?;
+            job.filesystem.mount_readonly(path, &job.archive[..length])
+                .map_err(|_| b"Cannot mount SDK example project.".as_slice())?;
+        }
         // The bundled IDE imports only the read-only interpreter library. Keep its original owned /data identity.
         job.filesystem.mount_readonly(path,&job.files[0].bytes[..job.files[0].len]).map_err(|_|b"Cannot mount InfinityCode.".as_slice())?;
         return start_task(console,job,arguments);

@@ -229,7 +229,7 @@ class Player:
         self.title = tk.StringVar(value="Media library")
         self.status = tk.StringVar(value="Ready")
         menus = (
-            ("File", (("Open library", self.library), ("YouTube web player…", lambda: self.provider(0)),
+            ("File", (("Open file…", self.open_file), ("Open library", self.library), ("YouTube web player…", lambda: self.provider(0)),
                       ("Spotify web player…", lambda: self.provider(1)),
                       ("Amazon Music web player…", lambda: self.provider(2)),
                       ("Search genre on YouTube…", lambda: self.genre(3)),
@@ -281,7 +281,7 @@ class Player:
             self.navigation.insert("", "end", iid=name, text="   " + name)
         self.navigation.selection_set(self.category)
         self.navigation.bind("<<TreeviewSelect>>", self.select_category)
-        self.play_selection = self.button(library, "Open file…", self.library)
+        self.play_selection = self.button(library, "Open file…", self.open_file)
         self.play_selection.pack(fill="x", padx=16, pady=16)
         self.library_items.bind("<Return>", self.choose)
         self.library_items.bind("<Double-Button-1>", self.choose)
@@ -528,6 +528,19 @@ class Player:
                 break
             self.paths.append(path)
         self.paths.sort(key=str.casefold)
+
+    # ------------------------=
+    # FUNC: open_file
+    # DESC: Opens the OS file panel on media objects available to this player.
+    # ------------------=
+    def open_file(self):
+        from tkinter.filedialog import Open
+        from infinity_file_dialog import Catalog, show
+        self.scan()
+        path = show(Open(self.root), False, parent=self.root, title="Open media",
+                    initialdir="/", catalog=Catalog(self.paths))
+        if path:
+            self.open(path)
 
     # ------------------------=
     # FUNC: library

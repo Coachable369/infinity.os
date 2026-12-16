@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "title": "Greeting",
+  "material": "sapphire-wave",
+  "elements": [
+    {
+      "kind": "Label",
+      "id": "prompt",
+      "text": "Your name",
+      "x": 32,
+      "y": 28,
+      "width": 280,
+      "height": 40
+    },
+    {
+      "kind": "Entry",
+      "id": "input",
+      "text": "",
+      "x": 32,
+      "y": 80,
+      "width": 280,
+      "height": 40
+    },
+    {
+      "kind": "Button",
+      "id": "submit_button",
+      "text": "Say hello",
+      "x": 32,
+      "y": 132,
+      "width": 280,
+      "height": 40,
+      "handler": "submit"
+    },
+    {
+      "kind": "Label",
+      "id": "result",
+      "text": "",
+      "x": 32,
+      "y": 184,
+      "width": 280,
+      "height": 40
+    }
+  ],
+  "source": "",
+  "methods": "# ------------------------=\n# FUNC: submit\n# DESC: Updates the result from the current input.\n# ------------------=\ndef submit():\n    value = controls[\"input\"].get().strip()\n    result = f\"Hello, {value}!\" if value else \"Enter your name.\"\n    controls[\"result\"].configure(text=result)\n"
+}

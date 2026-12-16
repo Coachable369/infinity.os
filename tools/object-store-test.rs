@@ -94,6 +94,17 @@ fn sdk_package_access() {
     }
     assert_eq!(store.generation(), generation);
     assert_eq!(store.persistent_namespace_count(), slots);
+    for (filename, expected) in [
+        ("Counter.icproj", include_bytes!("../sdk/projects/examples/Counter.icproj").as_slice()),
+        ("Temperature.icproj", include_bytes!("../sdk/projects/examples/Temperature.icproj").as_slice()),
+        ("Greeting.icproj", include_bytes!("../sdk/projects/examples/Greeting.icproj").as_slice()),
+    ] {
+        let path = format!("/InfinitySDK/Examples/InfinityCode/{filename}");
+        let id = store.resolve(path.as_bytes()).unwrap();
+        let mut actual = vec![0; store.metadata(id).unwrap().logical_size as usize];
+        assert_eq!(store.read(id, None, &mut actual).unwrap(), expected.len());
+        assert_eq!(actual.as_slice(), expected);
+    }
     let example = b"/InfinitySDK/Examples/Python/counter.py";
     for owner in [ObjectId([1; 16]), ObjectId([2; 16])] {
         let mut bytes = [0; 16384];

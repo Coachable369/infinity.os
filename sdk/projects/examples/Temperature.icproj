@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "title": "Temperature",
+  "material": "sapphire-wave",
+  "elements": [
+    {
+      "kind": "Label",
+      "id": "prompt",
+      "text": "Degrees Celsius",
+      "x": 32,
+      "y": 28,
+      "width": 280,
+      "height": 40
+    },
+    {
+      "kind": "Entry",
+      "id": "input",
+      "text": "",
+      "x": 32,
+      "y": 80,
+      "width": 280,
+      "height": 40
+    },
+    {
+      "kind": "Button",
+      "id": "submit_button",
+      "text": "Convert to Fahrenheit",
+      "x": 32,
+      "y": 132,
+      "width": 280,
+      "height": 40,
+      "handler": "submit"
+    },
+    {
+      "kind": "Label",
+      "id": "result",
+      "text": "",
+      "x": 32,
+      "y": 184,
+      "width": 280,
+      "height": 40
+    }
+  ],
+  "source": "",
+  "methods": "# ------------------------=\n# FUNC: submit\n# DESC: Updates the result from the current input.\n# ------------------=\ndef submit():\n    value = controls[\"input\"].get().strip()\n    try:\n        result = f\"{float(value) * 1.8 + 32:g} \u00b0F\"\n    except ValueError:\n        result = \"Enter a number.\"\n    controls[\"result\"].configure(text=result)\n"
+}

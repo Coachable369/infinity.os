@@ -53,8 +53,8 @@ class Studio:
         self.scene = None
         self.scene_id = None
         menus = (
-            ("File", (("New form", self.new_form), ("New widget", self.new_widget), ("Form appearance…", self.form_appearance),
-                      ("Open...", self.open_project), ("Save", self.save), ("Save As...", self.save_as),
+            ("File", (("New Project…", self.new_project), ("New widget", self.new_widget), ("Form appearance…", self.form_appearance),
+                      ("Open Project…", self.open_project), ("Save", self.save), ("Save As…", self.save_as),
                       ("Export Python", self.export), ("Exit", self.close))),
             ("Edit", (("Undo", lambda:self.edit_command("Undo")), ("Redo", lambda:self.edit_command("Redo")),
                       ("Cut", lambda: self.edit_command("Cut")), ("Copy", lambda: self.edit_command("Copy")),
@@ -194,7 +194,8 @@ class Studio:
         path_label = ttk.Label(footer, text="Project")
         path_label.pack(side="left", padx=(0,6))
         self.path = ttk.Entry(footer, width=38)
-        self.path.insert(0, "/data/project.yaml" if sys.platform == "infinityos" else os.path.abspath("project.yaml"))
+        self.path.insert(0, "/data/Untitled.icproj" if sys.platform == "infinityos" else os.path.abspath("Untitled.icproj"))
+        self.unbound_path = self.path.get()
         self.path.pack(side="left")
         self.status = tk.StringVar(root, "Ready")
         status_label = ttk.Label(footer, textvariable=self.status)
@@ -662,18 +663,48 @@ class Studio:
             self.selected=None
             self.generated=""
             self.path.delete(0,"end")
-            self.path.insert(0,"/data/project.yaml" if sys.platform=="infinityos" else os.path.abspath("project.yaml"))
+            self.path.insert(0,"/data/Untitled.icproj" if sys.platform=="infinityos" else os.path.abspath("Untitled.icproj"))
+            self.unbound_path = self.path.get()
             self.restore()
             self.saved=copy.deepcopy(self.project.data)
             self.tabs.select(0)
+
+    # ------------------------=
+    # FUNC: new_project
+    # DESC: Creates a named empty project before switching away from the current document.
+    # ------------------=
+    def new_project(self):
+        if not self.discard():
+            return
+        path = self.choose_path("New Project")
+        if path:
+            project = Project()
+            project.data = application_form()
+            project.data["title"] = os.path.splitext(os.path.basename(path))[0]
+            project.save(path)
+            self.activate_project(project, path)
 
     # ------------------------=
     # FUNC: choose_path
     # DESC: Choose a project path in the application namespace.
     # ------------------=
     def choose_path(self,title):
-        from tkinter import simpledialog
-        return simpledialog.askstring(title,"Project path",initialvalue=self.path.get(),parent=self.root)
+        from tkinter import filedialog
+        examples = "/InfinitySDK/Examples/InfinityCode"
+        current = self.path.get()
+        opening = title == "Open project"
+        directory = os.path.dirname(current)
+        if opening and os.path.isdir(examples) and not os.path.isfile(current):
+            directory = examples
+        if not opening and directory.startswith("/InfinitySDK/"):
+            directory = "/data"
+        options = dict(parent=self.root, title=title, initialdir=directory,
+                       filetypes=[("InfinityCode project", "*.icproj")])
+        if opening:
+            options["filetypes"].extend([("Legacy project", "*.yaml *.yml *.json"), ("All files", "*")])
+            return filedialog.askopenfilename(**options)
+        name = "Untitled" if title == "New Project" else os.path.splitext(os.path.basename(current))[0]
+        return filedialog.asksaveasfilename(initialfile=name + ".icproj", defaultextension=".icproj", **options)
 
     # ------------------------=
     # FUNC: save_as
@@ -686,6 +717,7 @@ class Studio:
             self.project.save(path)
             self.path.delete(0,"end")
             self.path.insert(0,path)
+            self.unbound_path = None
             self.saved=copy.deepcopy(self.project.data)
             self.status.set("Saved "+path)
 
@@ -698,14 +730,23 @@ class Studio:
         if path and self.discard():
             project=Project()
             project.load(path)
-            self.project=project
-            self.generated=""
-            self.selected=None
-            self.path.delete(0,"end")
-            self.path.insert(0,path)
-            self.restore()
-            self.saved=copy.deepcopy(project.data)
-            self.tabs.select(0)
+            self.activate_project(project, path)
+
+    # ------------------------=
+    # FUNC: activate_project
+    # DESC: Switches all editor tabs to a successfully created or loaded project.
+    # ------------------=
+    def activate_project(self, project, path):
+        self.project = project
+        self.generated = ""
+        self.selected = None
+        self.path.delete(0, "end")
+        self.path.insert(0, path)
+        self.unbound_path = None
+        self.restore()
+        self.saved = copy.deepcopy(project.data)
+        self.tabs.select(0)
+        self.status.set("Opened " + path)
 
     # ------------------------=
     # FUNC: help
@@ -961,7 +1002,8 @@ class Studio:
         self.generated = self.project.data["source"]
         self.selected = None
         self.path.delete(0, "end")
-        self.path.insert(0, "/data/widget.yaml" if sys.platform == "infinityos" else os.path.abspath("widget.yaml"))
+        self.path.insert(0, "/data/Widget.icproj" if sys.platform == "infinityos" else os.path.abspath("Widget.icproj"))
+        self.unbound_path = self.path.get()
         self.restore()
         self.tabs.select(0)
         self.status.set("Widget form  |  Select a control to edit its event method")
@@ -1220,6 +1262,8 @@ class Studio:
     # DESC: Saves both manual Python and layout to the user-selected project path.
     # ------------------=
     def save(self):
+        if self.path.get().startswith("/InfinitySDK/") or self.path.get() == self.unbound_path:
+            return self.save_as()
         self.sync_source()
         self.project.save(self.path.get())
         self.saved = copy.deepcopy(self.project.data)

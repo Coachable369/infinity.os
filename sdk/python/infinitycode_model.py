@@ -363,7 +363,7 @@ class Project:
             body = stream.read(3145729)
         if len(body) > 3145728:
             raise ValueError("Project file is too large")
-        if str(path).lower().endswith(".json"):
+        if str(path).lower().endswith((".json", ".icproj")):
             value = json.loads(body)
         else:
             import yaml
@@ -381,7 +381,7 @@ class Project:
         import os
         value = validate(self.data)
         with open(path + ".tmp", "w", encoding="utf-8") as stream:
-            if str(path).lower().endswith(".json"):
+            if str(path).lower().endswith((".json", ".icproj")):
                 json.dump(value, stream, ensure_ascii=False, indent=2)
             else:
                 import yaml

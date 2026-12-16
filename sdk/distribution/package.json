@@ -71,6 +71,7 @@
     "UIKit/FabricWorkspace.md": "assets/ui-design-kit/default/fabric-workspace/README.md"
   },
   "trees": {
+    "Examples/InfinityCode": "sdk/projects/examples",
     "widgets/examples": "sdk/widgets/examples",
     "APIKit/C/include": "sdk/c/include"
   }

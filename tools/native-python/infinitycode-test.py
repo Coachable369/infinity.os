@@ -15,6 +15,58 @@ from infinitycode_model import Project, CLASSIC_KINDS, KINDS, WIDTH, validate, e
 
 class ProjectTests(unittest.TestCase):
     # ------------------------=
+    # FUNC: test_sdk_projects
+    # DESC: Loads every bundled form, compiles its generated application and checks a saved copy.
+    # ------------------=
+    def test_sdk_projects(self):
+        paths = sorted((ROOT / "sdk/projects/examples").glob("*.icproj"))
+        self.assertEqual(len(paths), 3)
+        with tempfile.TemporaryDirectory() as directory:
+            for path in paths:
+                model = Project()
+                model.load(path)
+                compile(export_source(model.data), str(path), "exec")
+                copy_path = str(Path(directory) / path.name)
+                model.save(copy_path)
+                restored = Project()
+                restored.load(copy_path)
+                self.assertEqual(model.data, restored.data)
+
+    # ------------------------=
+    # FUNC: test_shared_picker
+    # DESC: Exercises filtered navigation, icon decoding, selection, and save confirmation.
+    # ------------------=
+    @unittest.skipUnless(os.environ.get("INFINITYCODE_GUI_TEST") == "1", "requires Tk")
+    def test_shared_picker(self):
+        import tkinter as tk
+        from infinity_file_dialog import FilePanel
+        from infinity_file_icons import ART
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        for icons in ART.values():
+            for data in icons.values():
+                image = tk.PhotoImage(master=root, data=data)
+                self.assertEqual((image.width(), image.height()), (24, 24))
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "sample.icproj"
+            target.touch()
+            (Path(directory) / "other.txt").touch()
+            options = dict(initialdir=directory, filetypes=[("Projects", "*.icproj")])
+            panel = FilePanel(root, **options)
+            self.assertEqual(panel.files.get_children(), (str(target),))
+            panel.files.selection_set(str(target))
+            panel.accept()
+            self.assertEqual(panel.result, str(target))
+            panel = FilePanel(root, True, defaultextension=".icproj", **options)
+            panel.name.set("sample")
+            with patch("tkinter.messagebox.askyesno", return_value=False):
+                panel.accept()
+            self.assertTrue(panel.window.winfo_exists())
+            panel.name.set("saved")
+            panel.accept()
+            self.assertEqual(panel.result, str(Path(directory) / "saved.icproj"))
+
+    # ------------------------=
     # FUNC: test_selection_inspector
     # DESC: Exercise inspector tabs, folded sections, atomic edits and portable form behavior.
     # ------------------=
