@@ -52,9 +52,10 @@ pub(super) fn render() {
     };
     let mut camera = Camera {
         overview: true,
+        aspect:1000,
         planet: None,
         approach: 255,
-        origin: (500, 394),
+        origin: (500, 480),
         formation: [255; 16],
         phase: 0,
     };
@@ -87,7 +88,7 @@ pub(super) fn render() {
         assert_eq!(pixels, first);
     }
     let mut previous = Vec::new();
-    for frame in 0..144 {
+    for frame in 0..204 {
         camera.phase = 105 + frame * 4;
         if frame == 42 {
             let sun = camera.sun(&state, 0).unwrap();
@@ -107,14 +108,19 @@ pub(super) fn render() {
             20
         };
         camera.approach = (elapsed * 255 / 14).min(255);
+        if frame>=144 {
+            camera.planet=None;
+            camera.overview=true;
+            camera.approach=((frame-144)*255/32).min(255);
+        }
         camera.formation[3] = if frame >= 100 {
             ((frame - 100) * 255 / 22).min(255) as u8
         } else {
             255
         };
         gravity_galaxy::paint(&mut device, &state, camera, 0, None);
-        let mut rgb = Vec::with_capacity(w * 292 * 3);
-        for pixel in &pixels[(h * 211 / 1000) * w..(h * 211 / 1000 + 292) * w] {
+        let mut rgb = Vec::with_capacity(w * 544 * 3);
+        for pixel in &pixels[(h * 140 / 1000) * w..(h * 140 / 1000 + 544) * w] {
             rgb.extend_from_slice(&pixel.to_le_bytes()[..3]);
         }
         assert_ne!(

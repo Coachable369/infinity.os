@@ -128,7 +128,7 @@ impl Controller {
             galaxy_overview: true,
             galaxy_birth_ms: [0;16],
             galaxy_approach: Motion::settled(255),
-            galaxy_origin:(500,394),
+            galaxy_origin:(500,480),
             galaxy_click:None,
         }
     }
@@ -241,12 +241,13 @@ impl ConsoleRuntime {
     // ------------------=
     fn spatial_choose_collection(&mut self, group: u8) {
         self.spatial.galaxy_planet=None;
-        let origin=self.galaxy_camera().sun(&self.spatial.state,usize::from(group)).map_or((500,394),|b|(b.x,b.y));
+        let start=if self.spatial.galaxy_overview && self.spatial.state.selected_ring==group { self.galaxy_camera().flight() } else {0};
+        let origin=self.galaxy_camera().sun(&self.spatial.state,usize::from(group)).map_or((500,480),|b|(b.x,b.y));
         self.spatial.collection_detail=None;
         self.spatial.galaxy_overview=false;
         self.spatial.galaxy_origin=origin;
-        self.spatial.galaxy_approach=Motion::settled(0);
-        self.spatial.galaxy_approach.retarget(255,now(),420,self.spatial.state.reduced_motion);
+        self.spatial.galaxy_approach=Motion::settled(start);
+        self.spatial.galaxy_approach.retarget(255,now(),1040,self.spatial.state.reduced_motion);
         if self.spatial.state.categories[group as usize]
             .get()
             .is_empty()
@@ -886,7 +887,7 @@ impl ConsoleRuntime {
             let orb_phase = now() / 34;
             if orb_phase != self.spatial.last_orb_phase {
                 self.spatial.last_orb_phase = orb_phase;
-                self.spatial.damage = Some((0, 205, 1000, 378));
+                self.spatial.damage = Some((0, 140, 1000, 680));
                 self.spatial_present();
                 self.spatial.damage = None;
                 return true;
@@ -2146,7 +2147,7 @@ impl ConsoleRuntime {
         self.spatial.overflow_open=false;
         let (name,value)=request.arguments();
         if request.op==Galaxy {
-            self.spatial.galaxy_planet=None; self.spatial.galaxy_overview=true;
+            self.spatial.galaxy_planet=None; self.galaxy_back();
         } else if request.op==CreateSystem {
             let previous=self.spatial.state;
             let Ok(group)=self.spatial.state.add_category(self.current_user.0,name) else {return false;};
@@ -2195,6 +2196,7 @@ impl ConsoleRuntime {
     // ------------------=
     fn galaxy_camera(&self)->crate::ui::spatial::galaxy::Camera {
         crate::ui::spatial::galaxy::Camera {planet:self.spatial.galaxy_planet,overview:self.spatial.galaxy_overview,
+            aspect:(self.system.framebuffer_height as i32*1000/self.system.framebuffer_width.max(1) as i32).min(2000),
             formation:self.spatial.galaxy_birth_ms.map(|born| if born==0 || self.spatial.state.reduced_motion {255} else {(now().saturating_sub(born).min(720)*255/720) as u8}),origin:self.spatial.galaxy_origin,
             phase:if self.spatial.state.reduced_motion {0} else {(self.spatial.last_orb_phase%8192) as i32},
             approach:self.spatial.galaxy_approach.value(now()).clamp(0,255)}
@@ -2207,13 +2209,13 @@ impl ConsoleRuntime {
         let Some(item)=self.spatial.state.items.get(index).copied().flatten() else{return false;};
         if item.parent.is_some() {return false;}
         if self.spatial.galaxy_planet!=Some(index) {
-            self.spatial.galaxy_origin=self.galaxy_camera().body(&self.spatial.state,index).map_or((500,394),|b|(b.x,b.y));
+            self.spatial.galaxy_origin=self.galaxy_camera().body(&self.spatial.state,index).map_or((500,480),|b|(b.x,b.y));
             self.spatial.galaxy_planet=Some(index);
             self.spatial.galaxy_overview=false;
             self.spatial.focus=index;
             self.spatial.state.selected_ring=item.collection;
             self.spatial.galaxy_approach=Motion::settled(0);
-            self.spatial.galaxy_approach.retarget(255,now(),420,self.spatial.state.reduced_motion);
+            self.spatial.galaxy_approach.retarget(255,now(),1040,self.spatial.state.reduced_motion);
         }
         crate::bootstrap::spatial_invalidate_transition();
         true
@@ -2226,7 +2228,12 @@ impl ConsoleRuntime {
         if let Some(i)=self.spatial.galaxy_planet.take() {
             self.spatial.focus=i;
             self.spatial.galaxy_planet=self.spatial.state.items[i].and_then(|v|v.parent).map(usize::from);
-        } else { self.spatial.galaxy_overview=true; }
+        } else if !self.spatial.galaxy_overview {
+            let start=255-self.spatial.galaxy_approach.value(now());
+            self.spatial.galaxy_overview=true;
+            self.spatial.galaxy_approach=Motion::settled(start);
+            self.spatial.galaxy_approach.retarget(255,now(),1040,self.spatial.state.reduced_motion);
+        }
         crate::bootstrap::spatial_invalidate_transition();
     }
     // ------------------------=

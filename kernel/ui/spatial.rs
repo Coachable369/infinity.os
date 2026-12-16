@@ -177,7 +177,7 @@ pub fn ring_hit(state: &SpatialState, x: i32, y: i32) -> Option<u8> {
 // DESC: Shares collection geometry between painting, clicks, and drops.
 // ------------------=
 pub fn collection_card(index: usize) -> (usize, usize, usize, usize) {
-    (180 + index * 175, 580, 130, 170)
+    (48 + index * 132, 836, 126, 44)
 }
 // ------------------------=
 // FUNC: collection_hit
@@ -212,14 +212,14 @@ pub const fn collection_detail_action(index: usize) -> (usize, usize, usize, usi
 // DESC: Shares the compact primary action geometry between painting and pointer routing.
 // ------------------=
 pub const fn gravity_primary_action(index: usize) -> (usize, usize, usize, usize) {
-    (300 + index * 184, 815, 170, 48)
+    (588 + index * 149, 836, 143, 44)
 }
 // ------------------------=
 // FUNC: gravity_overflow_button
 // DESC: Returns the compact secondary-action disclosure geometry.
 // ------------------=
 pub const fn gravity_overflow_button() -> (usize, usize, usize, usize) {
-    (668, 815, 54, 48)
+    (890, 836, 62, 44)
 }
 // ------------------------=
 // FUNC: gravity_overflow_action

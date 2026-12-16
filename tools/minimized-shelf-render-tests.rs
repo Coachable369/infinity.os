@@ -75,19 +75,20 @@ fn paint_card(d: &mut DisplayDevice, preview: &crate::ui::spatial::Preview,
 
 #[test]
 // ------------------------=
-// FUNC: gravity_collections_render_circular_glass
-// DESC: Checks untouched circle corners, distinct accent pixels, and renders production collection controls for visual review.
+// FUNC: gravity_collections_render_compact_glass
+// DESC: Checks that system selectors use one compact strip and the shared selected surface.
 // ------------------=
-fn gravity_collections_render_circular_glass() {
+fn gravity_collections_render_compact_glass() {
     let (width, height) = (1200, 420);
     let mut pixels = vec![0x201005u32; width * height];
     let mut d = DisplayDevice { buffer:pixels.as_mut_ptr(),width,height,stride:width,
         format:0,render_clip:None,fast_motion_frame:false,submissions:0,template_typography: [0; 3], recording_surface: false };
     for (i,label) in [b"Ideas".as_slice(),b"Projects",b"Inspiration",b"Archive"].iter().enumerate() {
-        d.gravity_collection(30+i*290,40,240,240,label,0,i,i==0);
-        assert_eq!(pixels[40*width+30+i*290],0x201005);
-        assert_ne!(pixels[100*width+150+i*290],0x201005);
-        assert_ne!(pixels[215*width+150+i*290],0x201005); // reflected lower hemisphere
+        let x=30+i*290;
+        d.spatial_glass_action(x,40,240,44,label,i==0);
+        assert_ne!(pixels[61*width+x+20],0x201005);
+        assert_eq!(pixels[100*width+x+20],0x201005);
+
     }
     d.spatial_glass_action(300,330,260,56,b"+ Add idea",true);
     d.spatial_glass_action(600,330,260,56,b"New category",false);

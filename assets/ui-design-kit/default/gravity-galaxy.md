@@ -9,3 +9,9 @@ The keyframe sheet sets the visual progression from the galaxy to a system. Use 
 Each new idea or moon forms over 720 ms. Scale its sprite from one quarter to full size using a smoothstep curve as a small dust cloud contracts. Sample earlier orbital positions for faint particle trails. Draw system and moon orbits in the selected camera frame. Reduced motion bypasses formation and trails.
 
 Focused planets turn on a tilted axis under a fixed light. Move the longitude texture beneath the light and keep the silhouette stable. Wide views use a downsampled sheet for small bodies. Solar sunspots, ocean clouds, gas bands and lunar craters distinguish the four materials.
+
+## Fibonacci navigation
+
+Use a dark sapphire star chart with a luminous nucleus and one logarithmic ribbon per occupied solar system. The radius grows by the golden ratio each quarter turn. Offset successive ribbons by the golden angle. Keep scale uniform in framebuffer pixels and tilt the orbital plane diagonally as in the supplied navigational reference. Reuse the textured celestial atlas for stars and orbiting bodies. The photographic plate supplies star colors only.
+
+Reserve the band from 14% to 82% of window height for the chart. Place system selectors and creation actions in a single glass strip below it. Fly along a curved dolly path with changing heading, pitch and perspective toward the selected star. Reverse the same path when returning. A reduced-motion preference cuts directly to the destination.

@@ -7,6 +7,8 @@ pub struct Camera {
     pub overview: bool,
     pub formation: [u8; 16],
     pub phase: i32,
+    /// Height / width in thousandths, shared with pointer projection.
+    pub aspect: i32,
     pub origin: (i32, i32),
     pub approach: i32,
 }
@@ -20,12 +22,53 @@ pub struct Body {
 }
 impl Camera {
     // ------------------------=
+    // FUNC: flight
+    // DESC: Gives both travel directions the same continuous galaxy-to-system camera coordinate.
+    // ------------------=
+    pub fn flight(self) -> i32 {
+        if self.planet.is_some() { 255 } else if self.overview { 255 - self.approach } else { self.approach }
+    }
+
+    // ------------------------=
+    // FUNC: spiral
+    // DESC: Samples a golden spiral with radius multiplied by phi every quarter turn.
+    // ------------------=
+    pub fn spiral(self, group: usize, step: usize, offset: i32) -> (i32,i32) {
+        const RADII: [i32; 65] = [24, 25, 26, 27, 28, 30, 31, 32, 33, 35, 36, 38, 39, 41, 42, 44, 46, 48, 50, 52, 54, 56, 58, 61, 63, 66, 69, 71, 74, 77, 81, 84, 87, 91, 95, 98, 102, 107, 111, 116, 120, 125, 130, 136, 141, 147, 153, 159, 166, 173, 180, 187, 195, 203, 211, 220, 229, 238, 248, 258, 268, 279, 291, 303, 315];
+        let angle = self.phase / 2 + group as i32 * 1565 + step as i32 * 1024 / 12 + offset;
+        let r = RADII[step];
+        (orbit_sine(angle + 1024)*r/1024, orbit_sine(angle)*r/1024)
+    }
+
+    // ------------------------=
+    // FUNC: project
+    // DESC: Banks and dollies toward the selected star, projecting camera-space depth onto a uniformly scaled viewport.
+    // ------------------=
+    pub fn project(self, target: usize, point: (i32,i32)) -> (i32,i32,i32) {
+        let t = self.flight();
+        let star = self.spiral(target,64,0);
+        let bend = t*(255-t)/255;
+        let x = point.0 - star.0*t/255 + star.1*bend/330;
+        let z = point.1 - star.1*t/255 - star.0*bend/330;
+        let yaw = t * 2;
+        let side = (x*orbit_sine(yaw+1024)-z*orbit_sine(yaw))/1024;
+        let away = (x*orbit_sine(yaw)+z*orbit_sine(yaw+1024))/1024;
+        let depth = (1200 - 800*t/255 + away*(130+t/3)/512).max(260);
+        let scale = 1200000/depth;
+        let rise = away*(780-t)/1024;
+        let roll = -350 + t;
+        let px = (side*orbit_sine(roll+1024)-rise*orbit_sine(roll))/1024;
+        let py = (side*orbit_sine(roll)+rise*orbit_sine(roll+1024))/1024;
+        (500 + (px*scale/1000)*self.aspect/1000, 480 + py*scale/1000, scale)
+    }
+
+    // ------------------------=
     // FUNC: sun
     // DESC: Projects an existing idea group as its own star, independent of any idea slot.
     // ------------------=
     pub fn sun(self, state: &SpatialState, group: usize) -> Option<Body> {
         let category = state.categories.get(group)?;
-        if self.planet.is_some() || (!self.overview && group != usize::from(state.selected_ring)) {
+        if self.planet.is_some() || (self.flight() == 255 && group != usize::from(state.selected_ring)) {
             return None;
         }
         if category.get().is_empty()
@@ -37,22 +80,8 @@ impl Camera {
         {
             return None;
         }
-        let angle = self.phase + group as i32 * 1024;
-        let depth = orbit_sine(angle);
-        let (x, y, diameter) = if self.overview {
-            (
-                500 + orbit_sine(angle + 1024) * 280 / 1024,
-                394 + depth * 83 / 1024,
-                55 + depth * 10 / 1024,
-            )
-        } else {
-            let t = 255 - self.approach;
-            (
-                500 + (self.origin.0 - 500) * t / 255,
-                394 + (self.origin.1 - 394) * t / 255,
-                55 + self.approach * 78 / 255,
-            )
-        };
+        let (x,y,scale) = self.project(usize::from(state.selected_ring),self.spiral(group,64,0));
+        let diameter = 44*scale/1000;
         Some(Body {
             x,
             y,
@@ -67,7 +96,7 @@ impl Camera {
     // ------------------=
     pub fn body(self, state: &SpatialState, index: usize) -> Option<Body> {
         let item = state.items.get(index).copied().flatten()?;
-        if !self.overview && item.collection != state.selected_ring {
+        if self.flight() == 255 && item.collection != state.selected_ring {
             return None;
         }
         let mut parent = item.parent.map(usize::from);
@@ -96,7 +125,7 @@ impl Camera {
                 let t = 255 - self.approach;
                 return Some(Body {
                     x: 500 + (self.origin.0 - 500) * t / 255,
-                    y: 394 + (self.origin.1 - 394) * t / 255,
+                    y: 480 + (self.origin.1 - 480) * t / 255,
                     diameter: 55 + self.approach * 145 / 255,
                     depth: 0,
                     sprite: 1 + index % 3,
@@ -127,20 +156,14 @@ impl Camera {
         let depth = orbit_sine(angle);
         let diameter = if close {
             34
-        } else if self.overview {
-            if moon {
-                6
-            } else {
-                17
-            }
         } else if moon {
-            18
+            6 + 12*self.flight()/255
         } else {
-            53
+            17 + 36*self.flight()/255
         };
         Some(Body {
-            x: center.x + orbit_sine(angle + 1024) * radius / 1024,
-            y: center.y + depth * radius / 3000,
+            x: center.x + (orbit_sine(angle + 1024) * radius / 1024)*self.aspect/1000,
+            y: center.y + depth * radius / 2100,
             diameter: diameter + depth * diameter / 8192,
             depth: center.depth + depth,
             sprite: if moon { 3 } else { 1 + index % 3 },
@@ -153,16 +176,10 @@ impl Camera {
     pub fn radius(self, moon: bool, ordinal: i32) -> i32 {
         if self.planet.is_some() {
             165 + ordinal * 12
-        } else if self.overview {
-            if moon {
-                12 + ordinal * 2
-            } else {
-                40 + ordinal * 4
-            }
         } else if moon {
-            52 + ordinal * 4
+            12 + ordinal * 2 + (40 + ordinal * 2)*self.flight()/255
         } else {
-            215 + ordinal * 10
+            40 + ordinal * 4 + (175 + ordinal * 6)*self.flight()/255
         }
     }
     // ------------------------=

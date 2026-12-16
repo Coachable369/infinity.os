@@ -109,8 +109,8 @@ fn tracks(d: &mut DisplayDevice, state: &SpatialState, camera: Camera) {
             .filter(|v| v.parent == item.parent && v.collection == item.collection)
             .count() as i32;
         let radius = camera.radius(item.parent.is_some(), ordinal);
-        let rx = radius * d.width as i32 / 1000;
-        let ry = radius * d.height as i32 * 1024 / 3_000_000;
+        let rx = radius * d.height as i32 / 1000;
+        let ry = radius * d.height as i32 * 1024 / 2_100_000;
         let cx = center.x * d.width as i32 / 1000;
         let cy = center.y * d.height as i32 / 1000;
         // Scan by column so shallow arcs stay continuous at every framebuffer scale.
@@ -200,46 +200,60 @@ pub(super) fn paint(
 ) {
     let w = d.width;
     let h = d.height;
-    let top = h * 211 / 1000;
-    let height = (h * 366 / 1000).max(1);
-    if let Some(r) = d.clipped_render_region(0, top, w, height) {
-        let cos = orbit_sine(camera.phase / 2 + 1024);
-        let sin = orbit_sine(camera.phase / 2);
-        let zoom = if !camera.overview {
-            1024 + camera.approach * 2
-        } else {
-            1024
-        };
-        let dx = cos * 1024 * 1024 / (w as i32 * zoom);
-        let dy = -sin * 512 * 1024 / (w as i32 * zoom);
-        let gain = if !camera.overview {
-            255 - camera.approach * 190 / 255
-        } else {
-            255
-        };
-        for y in r.top..r.bottom {
-            let row = (y - top) as i32 * 1024 / height as i32 - 512;
-            let xoff = r.left as i32 - w as i32 / 2;
-            let mut u = (512 << 10) + dx * xoff + row * sin * 1024 / zoom;
-            let mut v = (256 << 10) + dy * xoff + row * cos * 512 / zoom;
-            for x in r.left..r.right {
-                let sx = (u >> 10) as usize;
-                let sy = (v >> 10) as usize;
-                let rgb = if sx < 1024 && sy < 512 {
-                    let i = (sy * 1024 + sx) * 3;
-                    [PLATE[i], PLATE[i + 1], PLATE[i + 2]]
-                } else {
-                    [2, 5, 12]
-                };
-                d.write_rgb_unchecked(
-                    x,
-                    y,
-                    (rgb[0] as i32 * gain / 255) as u8,
-                    (rgb[1] as i32 * gain / 255) as u8,
-                    (rgb[2] as i32 * gain / 255) as u8,
-                );
-                u += dx;
-                v += dy;
+    let top = h * 140 / 1000;
+    let height = h * 680 / 1000;
+    let previous_clip = d.render_clip;
+    d.intersect_render_clip(0,top,w,height);
+    d.fill_rect(0,top,w,height,3,9,22);
+    let target = usize::from(state.selected_ring);
+    let fade = 255-camera.flight();
+    for i in 0..320u32 {
+        let hash = i.wrapping_mul(2654435761).rotate_left(13).wrapping_mul(2246822519);
+        let drift = camera.flight()*(1+(hash%5) as i32)/5;
+        let x = ((hash as usize % w) as i32 - drift).rem_euclid(w as i32);
+        let y = top as i32 + (((hash >> 16) as usize % height.max(1)) as i32 + drift/3).rem_euclid(height.max(1) as i32);
+        let tone = PLATE[(hash as usize % (1024*512))*3+2];
+        glint(d,x,y,[138,184,238],32 + tone/3 + (hash%70) as u8);
+    }
+    if fade>0 {
+        let (cx,cy,_) = camera.project(target,(0,0));
+        let (cx,cy) = (cx*w as i32/1000,cy*h as i32/1000);
+        let radius=(h as i32/19).max(4);
+        for y in -radius..=radius {
+            for x in -radius..=radius {
+                let dist=x*x+y*y;
+                if dist>=radius*radius {continue;}
+                let light=radius*radius*2/(2+dist*80/(radius*radius).max(1));
+                let alpha=(light*fade/(radius*radius)).min(255) as u8;
+                d.blend_color(cx+x,cy+y,121,193,248,alpha);
+            }
+        }
+        glint(d,cx,cy,[239,251,255],fade as u8);
+        for group in 0..state.categories.len() {
+            if camera.sun(state,group).is_none() {continue;}
+            let base=[[87,194,255],[176,143,249],[238,192,124],[133,225,222]][group];
+            for lane in [-50,-17,0,21,54] {
+                let mut last=None;
+                for step in 0..=64 {
+                    let point=camera.spiral(group,step,lane);
+                    let (x,y,_) = camera.project(target,point);
+                    let (x,y)=(x*w as i32/1000,y*h as i32/1000);
+                    if let Some((px,py))=last {
+                        let dx:i32=x-px;
+                        let dy:i32=y-py;
+                        let n=dx.abs().max(dy.abs()).max(1);
+                        let opacity=if lane==0 {170} else if lane.abs()<30 {70} else {32};
+                        for k in 1..=n {
+                            let sx=px+dx*k/n;
+                            let sy=py+dy*k/n;
+                            glint(d,sx,sy,base,(opacity*fade/255) as u8);
+                        }
+                    }
+                    if lane==0 && step%4==0 {
+                        glint(d,x,y,[218,240,255],fade as u8);
+                    }
+                    last=Some((x,y));
+                }
             }
         }
     }
@@ -249,6 +263,7 @@ pub(super) fn paint(
     }
     for group in 0..state.categories.len() {
         if let Some(sun) = camera.sun(state, group) {
+            if !(0..1000).contains(&sun.x) || !(140..820).contains(&sun.y) {continue;}
             let cx = sun.x as usize * w / 1000;
             let cy = sun.y as usize * h / 1000;
             let size = (sun.diameter as usize * h / 1000).max(8);
@@ -262,7 +277,7 @@ pub(super) fn paint(
                 size,
             );
             let label = crate::ui::spatial::collection_name(state, group);
-            if camera.overview {
+            if camera.flight()<120 {
                 let width = d.ui_text_width_weighted(label, 1, true) + 12;
                 d.ui_text_elided_strong(
                     cx.saturating_sub(width / 2) + 6,
@@ -273,7 +288,7 @@ pub(super) fn paint(
                     218,
                     171,
                 );
-            } else {
+            } else if group==target {
                 d.ui_text(top.min(w / 45), top + 8, label, 230, 211, 180, 1);
             }
         }
@@ -281,6 +296,7 @@ pub(super) fn paint(
     let (order, count) = camera.order(state);
     for &i in &order[..count] {
         let b = camera.body(state, i).unwrap();
+        if !(0..1000).contains(&b.x) || !(140..820).contains(&b.y) {continue;}
         let item = state.items[i].unwrap();
         let (cx, cy) = if dragging == Some(i) {
             (
@@ -335,4 +351,5 @@ pub(super) fn paint(
             255,
         );
     }
+    d.render_clip = previous_clip;
 }

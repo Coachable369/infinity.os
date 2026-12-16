@@ -600,7 +600,7 @@ fn galaxy_hierarchy_motion_and_camera() {
     state.items[2]=Some(Item{parent:Some(1),..clipping()});
     state.categories[0].set(b"Research");
     state.categories[1].set(b"Engineering");
-    let view=galaxy::Camera{planet:None,overview:false,formation:[255;16],phase:0,approach:255,origin:(500,394)};
+    let view=galaxy::Camera{aspect:1000,planet:None,overview:false,formation:[255;16],phase:0,approach:255,origin:(500,480)};
     let sun=view.sun(&state,usize::from(state.selected_ring)).unwrap();
     let planet=view.body(&state,0).unwrap();
     assert_ne!(planet.sprite,sun.sprite);
@@ -613,11 +613,23 @@ fn galaxy_hierarchy_motion_and_camera() {
     assert_eq!(sun.x,later.sun(&state,usize::from(state.selected_ring)).unwrap().x);
     let wide=galaxy::Camera{overview:true,..view};
     assert_ne!(wide.sun(&state,0).unwrap().x,wide.sun(&state,1).unwrap().x);
+    let group=usize::from(state.selected_ring);
+    for t in [0,64,128,191,255] {
+        let inward=galaxy::Camera{approach:t,..view};
+        let outward=galaxy::Camera{overview:true,approach:255-t,..view};
+        let tip=inward.spiral(group,64,0);
+        assert_eq!(inward.project(group,tip),outward.project(group,tip));
+        let sun=inward.sun(&state,group).unwrap();
+        assert_eq!((sun.x,sun.y),(inward.project(group,tip).0,inward.project(group,tip).1));
+    }
+    assert!(wide.sun(&state,2).is_none());
+    state.categories[2].set(b"New system");
+    assert!(wide.sun(&state,2).is_some());
     let arrival=galaxy::Camera{planet:Some(0),origin:(planet.x,planet.y),approach:0,..view};
     let initial=arrival.body(&state,0).unwrap();
     assert_eq!((initial.x,initial.y),(planet.x,planet.y));
     let orbit=galaxy::Camera{approach:255,..arrival};
-    assert_eq!((orbit.body(&state,0).unwrap().x,orbit.body(&state,0).unwrap().y),(500,394));
+    assert_eq!((orbit.body(&state,0).unwrap().x,orbit.body(&state,0).unwrap().y),(500,480));
     assert!(orbit.body(&state,1).is_some() && orbit.body(&state,2).is_some());
     let (order,n)=orbit.order(&state);
     assert_eq!(n,3);

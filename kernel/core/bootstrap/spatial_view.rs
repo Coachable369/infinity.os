@@ -505,7 +505,7 @@ pub fn present(
             if shelf {
                 d.glass_panel(panel.0, panel.1, panel.2, panel.3, false);
             } else {
-                let footer = rect(if tab == 2 { 278 } else { 65 }, 795, if tab == 2 { 466 } else { 870 }, 82);
+                let footer = if tab == 2 {rect(35,827,930,62)} else {rect(65,795,870,82)};
                 d.glass_panel(footer.0, footer.1, footer.2, footer.3, false);
             }
             if !shelf && !switcher && tab >= 2 {
@@ -756,16 +756,7 @@ pub fn present(
                         let (a, b, w, h) = crate::ui::spatial::collection_card(i);
                         let p = rect(a, b, w, h);
                         let selected = state.selected_ring as usize == i;
-                        d.gravity_collection(
-                            p.0,
-                            p.1,
-                            p.2,
-                            p.3,
-                            crate::ui::spatial::collection_name(state, i),
-                            state.items.iter().flatten().filter(|item| item.collection as usize == i).count(),
-                            i,
-                            selected,
-                        );
+                        d.spatial_glass_action(p.0,p.1,p.2,p.3,crate::ui::spatial::collection_name(state,i),selected);
                     }
                 }
             }
