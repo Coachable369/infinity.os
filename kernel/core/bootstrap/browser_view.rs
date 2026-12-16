@@ -138,7 +138,7 @@ impl DisplayDevice {
         } else if !view.settings_open && view.download_state!=0 {
             let card=offset(layout.download_card);
             self.glass_panel(card.x as usize,card.y as usize,card.width as usize,card.height as usize,true);
-            let title:&[u8]=match view.download_state {2=>b"Saved to your Downloads",3=>b"Download failed",4=>b"Downloading image...",5=>b"Downloads",6=>b"Cancelling download...",_=>b"Ready to save download"};
+            let title:&[u8]=match view.download_state {2=>b"Download saved",3=>b"Download failed",4=>b"Downloading image...",5=>b"Downloads",6=>b"Cancelling download...",_=>b"Ready to save download"};
             self.ui_text_elided_strong(card.x as usize+16*scale,card.y as usize+10*scale,
                 card.width as usize-244*scale,title,231,242,250);
             if view.download_state!=5 && view.download_state!=4 {self.ui_text_elided_strong(card.x as usize+16*scale,card.y as usize+38*scale,
@@ -159,7 +159,7 @@ impl DisplayDevice {
                     self.ui_text_elided_strong(card.x as usize+card.width as usize-136*scale,y,120*scale,&value[..number.len()+6],168,196,216);
                 }
             }
-            if !matches!(view.download_state,4|6) {self.browser_download_button(offset(layout.download_save),if matches!(view.download_state,2|5){b"Open folder"}else if view.download_state==3{b"Retry"}else{b"Save"},true,scale);}
+            if !matches!(view.download_state,4|6) {self.browser_download_button(offset(layout.download_save),if matches!(view.download_state,2|5){b"Open folder"}else if view.download_state==3{b"Retry"}else{b"Save As..."},true,scale);}
             if view.download_state!=6{self.browser_download_button(offset(layout.download_discard),if matches!(view.download_state,2|5){b"Done"}else{b"Cancel"},false,scale);}
         }
         let status=offset(layout.status);

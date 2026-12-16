@@ -8,7 +8,7 @@ pub enum Tab { Processes, Services, Scheduled }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode { Browse, Create, Edit, Delete }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Target { None, Tab(Tab), Row(usize), New, Edit, Delete, Start, Stop, Restart, Kill, Output, Enabled, Trigger, RestartPolicy, TriggerOption(u8), RestartOption(u8), Field(usize), Save, Cancel, Confirm, Previous, Next }
+pub enum Target { None, Tab(Tab), Row(usize), New, Edit, Delete, Start, Stop, Restart, Kill, Output, Enabled, Trigger, RestartPolicy, TriggerOption(u8), RestartOption(u8), Field(usize), Save, Cancel, Confirm, Previous, Next, BrowseScript }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Feedback { None, Saved, Requested, Failed, Invalid, InvalidName, InvalidPath, InvalidTiming, TooLong, Clipboard, SaveOrCancel, Deleted, SignIn, ReadOnly, Duplicate, Full, Busy, Storage, Clock, Protected, Script, Conflict, Unavailable, TerminalBusy }
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -317,6 +317,12 @@ pub fn layout(content:Rect,toolbar:Rect,view:&View,scale:usize)->Layout {
         }));}
     }
     bind_controls(&mut l,view,content,toolbar,s);
+    if let Some(field) = l.controls[..l.count].iter_mut().find(|c|c.target==Target::Field(1)) {
+        let total = field.bounds;
+        let width = (84*s as u32).min(total.width/3);
+        field.bounds.width = total.width.saturating_sub(width+4*s as u32);
+        l.push(Target::BrowseScript,Rect{x:total.right()-width as i32,width,..total},view.can_manage);
+    }
     if view.state.choice!=0 && matches!(view.state.mode,Mode::Create|Mode::Edit) {
         let count=if view.state.choice==2{3}else if view.state.tab==Tab::Services{2}else{5};
         let target=if view.state.choice==1{Target::Trigger}else{Target::RestartPolicy};

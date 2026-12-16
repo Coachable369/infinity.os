@@ -2189,6 +2189,11 @@ impl super::DisplayDevice {
             self.render_native_uikit(geometry.content,scale);
             return;
         }
+        if screen == 8 && matches!(editor_dialog,5|7) {
+            if !self.terminal_edit_view(geometry.content,scale) {self.command_terminal_view(geometry.content,geometry.toolbar,scale);}
+            self.desktop_editor_dialog(geometry.content,editor_dialog==5,editor_dialog_input,output_lines,output_lengths,output_count,editor_dialog_focus,scale);
+            return;
+        }
         if screen==8 && self.terminal_edit_view(geometry.content,scale) {return;}
         if screen==8 && crate::ui::command_terminal::inspect(|s|s.authorized) {self.command_terminal_view(geometry.content,geometry.toolbar,scale);if app_menu==21{self.native_application_file_menu(geometry.toolbar,geometry.content.height,terminal_header,scale);}if app_menu==20{self.desktop_native_performance_menu(crate::ui::command_terminal::Layout::performance_panel_left(geometry.toolbar,scale).max(0) as usize,menus[2].bottom().max(0) as usize,screen,scale);}return;}
         if screen == 10 {
@@ -2198,6 +2203,10 @@ impl super::DisplayDevice {
                 task_menu_open,
                 scale,
             );
+            if editor_dialog == 4 {
+                self.desktop_editor_dialog(geometry.content,true,editor_dialog_input,output_lines,output_lengths,output_count,editor_dialog_focus,scale);
+                return;
+            }
         } else {
             self.app_card(crate::ui::geometry::Rect {
                 x:content_left as i32,y:content_top as i32,
@@ -3022,7 +3031,15 @@ impl super::DisplayDevice {
                     self.render_settings_window(stack.settings_section,if screen==4 {input}else{b""},settings_window,scale);
                 } else if id==5 {
                     #[cfg(feature="native-browser")]
-                    self.browser_window(crate::console::browser_window());
+                    {
+                        let state=crate::console::browser_window();
+                        self.browser_window(state);
+                        if screen==11 && editor_dialog==6 {
+                            let content=crate::ui::system_layout::SystemLayout::new(self.width,self.height)
+                                .desktop_app_window_geometry(state.x,state.y,state.width,state.height,state.maximized).content;
+                            self.desktop_editor_dialog(content,false,editor_dialog_input,output_lines,output_lengths,output_count,editor_dialog_focus,scale);
+                        }
+                    }
                 } else {
                     let (kind,state,text)=match id {
                         1=>(8,command_window,command_input),
@@ -6174,7 +6191,7 @@ pub fn system_ui_present(
                 && crate::console::browser_window().visible && matches!(screen,2|4|8|9|10|11);
             let thinking_header_changed = core::mem::replace(&mut *(&raw mut THINKING_HEADER_DIRTY), false);
             let thinking_body_changed = (&mut *(&raw mut THINKING_ANIMATION)).take_body_damage();
-            let command_input_only = screen == 8 && console.last_system_screen == 8
+            let command_input_only = editor_dialog == 0 && screen == 8 && console.last_system_screen == 8
                 && crate::ui::installer_template::navigation::scene()==0
                 && !assistant_changed && !task_changed
                 && content_changed && static_content == console.last_system_static_content

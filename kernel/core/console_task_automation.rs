@@ -111,6 +111,10 @@ impl ConsoleRuntime {
         match target {
             Target::Tab(tab)=>{view.state.switch(tab);self.shell_menu=0;},
             Target::Row(index)=>view.select(index,layout.rows),
+            Target::BrowseScript=>{
+                self.browse_task_script();
+                return;
+            }
             Target::New=>view.state.begin(Mode::Create,None),
             Target::Edit=>{let selected=view.selected();view.state.begin(Mode::Edit,selected);view.state.focus=Target::Field(1);},
             Target::Delete=>{let selected=view.selected();view.state.begin(Mode::Delete,selected);},

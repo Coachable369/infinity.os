@@ -309,6 +309,7 @@ impl DisplayDevice {
                 4 => b"Cannot save in this location.",
                 3 => b"Choose an editable text file.",
                 5 => b"Narrow your search.",
+                6 => b"Choose an accessible Python script.",
                 _ => b"Unable to open file.",
             };
             self.picker_label(

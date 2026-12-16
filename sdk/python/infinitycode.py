@@ -1299,8 +1299,16 @@ class Studio:
         if not source.strip():
             self.generate()
             source = self.source.get("1.0", "end-1c")
-        path = os.path.splitext(self.path.get())[0] + ".py"
-        compile(source, path, "exec")
+        from tkinter import filedialog
+        current = self.path.get()
+        directory = os.path.dirname(current)
+        name = os.path.splitext(os.path.basename(current))[0] or "Untitled"
+        compile(source, name + ".py", "exec")
+        path = filedialog.asksaveasfilename(parent=self.root, title="Export Python",
+            initialdir="/data" if directory.startswith("/InfinitySDK/") else directory,
+            initialfile=name + ".py", defaultextension=".py", filetypes=[("Python source", "*.py")])
+        if not path:
+            return
         with open(path + ".tmp", "w", encoding="utf-8") as stream:
             stream.write(source)
         os.replace(path + ".tmp", path)

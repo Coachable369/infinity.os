@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 //! Uses production keyboard/pointer controller with the real typed catalog authority.
+#[path="../kernel/storage/fabric_provider_state.rs"] pub mod fabric_provider_state;
+mod storage { pub mod object {pub use crate::fabric_provider_state;} }
 #[path="../kernel/runtime/mod.rs"]mod runtime;
 #[path="../kernel/ui/mod.rs"]mod ui;
 use ui::system_layout::{DesktopAppWindowState,SystemLayout};
@@ -10,7 +12,7 @@ mod console {pub use super::ConsoleKey;}
 enum DesktopAppKind{TaskManager,CommandWindow}
 struct SshTerminal{active:bool}
 struct System{framebuffer_width:usize,framebuffer_height:usize}
-struct ConsoleRuntime{current_user:runtime::identity::StableId,current_session:runtime::identity::StableId,system:System,app_window_x:i32,app_window_y:i32,app_window_width:i32,app_window_height:i32,app_window_maximized:bool,task_manager_window:DesktopAppWindowState,shell_menu:u8,allowed:bool,commits:usize,fail:Option<runtime::automation::Error>,ssh_terminal:SshTerminal,command_length:usize,desktop_app:DesktopAppKind,logs:usize}
+struct ConsoleRuntime{picker_requests:usize,current_user:runtime::identity::StableId,current_session:runtime::identity::StableId,system:System,app_window_x:i32,app_window_y:i32,app_window_width:i32,app_window_height:i32,app_window_maximized:bool,task_manager_window:DesktopAppWindowState,shell_menu:u8,allowed:bool,commits:usize,fail:Option<runtime::automation::Error>,ssh_terminal:SshTerminal,command_length:usize,desktop_app:DesktopAppKind,logs:usize}
 // ------------------------=
 // FUNC: output_text
 // DESC: Supplies an inert diagnostic transport without using text as an assertion oracle.
@@ -23,6 +25,12 @@ fn output_text(_:&[u8]){}
 fn text_edit_key(k:ConsoleKey)->Option<ui::text_input::TextEditKey>{use ui::text_input::TextEditKey as T;Some(match k{ConsoleKey::Character(c)=>T::Character(c),ConsoleKey::Backspace=>T::Backspace,ConsoleKey::Delete=>T::Delete,ConsoleKey::Left=>T::Left,ConsoleKey::Right=>T::Right,ConsoleKey::Home=>T::Home,ConsoleKey::End=>T::End,_=>return None})}
 #[path="../kernel/core/console_task_automation.rs"]mod controller;
 impl ConsoleRuntime{
+    // ------------------------=
+    // FUNC: browse_task_script
+    // DESC: Records requests at the boundary between the Task Manager and system picker.
+    // ------------------=
+    fn browse_task_script(&mut self){self.picker_requests+=1;}
+
     // ------------------------=
     // FUNC: desktop_app_windows
     // DESC: Supplies explicit independent window fixtures to the production controller without duplicating its geometry policy.
@@ -128,10 +136,10 @@ fn background_refresh(c:&mut ConsoleRuntime){
 // ------------------=
 fn main(){
     use ui::task_management::{self as m,Tab,Target,Mode,Feedback};use runtime::automation::{Kind,State,Trigger,Restart};
-    runtime::initialize(false);runtime::with_runtime(|r|r.automation_ready=true);let mut c=ConsoleRuntime{current_user:runtime::identity::StableId([1;16]),current_session:runtime::identity::StableId([10;16]),system:System{framebuffer_width:1280,framebuffer_height:800},app_window_x:80,app_window_y:100,app_window_width:760,app_window_height:650,app_window_maximized:false,task_manager_window:DesktopAppWindowState::new(80,100,760,650),shell_menu:0,allowed:true,commits:0,fail:None,ssh_terminal:SshTerminal{active:false},command_length:0,desktop_app:DesktopAppKind::TaskManager,logs:0};
+    runtime::initialize(false);runtime::with_runtime(|r|r.automation_ready=true);let mut c=ConsoleRuntime{picker_requests:0,current_user:runtime::identity::StableId([1;16]),current_session:runtime::identity::StableId([10;16]),system:System{framebuffer_width:1280,framebuffer_height:800},app_window_x:80,app_window_y:100,app_window_width:760,app_window_height:650,app_window_maximized:false,task_manager_window:DesktopAppWindowState::new(80,100,760,650),shell_menu:0,allowed:true,commits:0,fail:None,ssh_terminal:SshTerminal{active:false},command_length:0,desktop_app:DesktopAppKind::TaskManager,logs:0};
     background_refresh(&mut c);
     ui::clipboard::with_shared(|clip|clip.session(c.current_session.0,true));
-    c.refresh_task_automation();click(&mut c,Target::Tab(Tab::Services));click(&mut c,Target::New);
+    c.refresh_task_automation();click(&mut c,Target::Tab(Tab::Services));click(&mut c,Target::New);click(&mut c,Target::BrowseScript);assert_eq!(c.picker_requests,1);
     type_field(&mut c,0,b"worker");type_field(&mut c,1,b"/home/default/my worker.py");click(&mut c,Target::Trigger);assert_eq!(m::current().state.trigger,0);c.input_task_management(ConsoleKey::Escape);assert_eq!(m::current().state.trigger,0);click(&mut c,Target::Trigger);c.input_task_management(ConsoleKey::Down);assert_eq!(m::current().state.trigger,0);c.input_task_management(ConsoleKey::Enter);assert_eq!(m::current().state.trigger,1);type_field(&mut c,2,b"15");click(&mut c,Target::RestartPolicy);click(&mut c,Target::RestartOption(1));click(&mut c,Target::Save);
     let e=runtime::with_runtime(|r|r.automation.find(Kind::Daemon,b"worker").unwrap()).unwrap();assert_eq!(e.trigger,Trigger::Boot{delay_seconds:15});assert_eq!(e.restart,Restart::OnFailure);assert_eq!(m::current().state.feedback,Feedback::Saved);
     click(&mut c,Target::Start);assert_eq!(runtime::with_runtime(|r|r.automation.get(e.id).unwrap().state),Some(State::Queued));

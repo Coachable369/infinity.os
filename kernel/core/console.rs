@@ -128,6 +128,23 @@ enum EditorDialog {
     SaveAs,
     Open,
     Unsaved,
+    TaskScript,
+    TerminalOpen,
+    BrowserSave,
+    TerminalSave,
+}
+
+impl EditorDialog {
+    // ------------------------=
+    // FUNC: saves_file
+    // DESC: Identifies requests for a destination filename.
+    // ------------------=
+    fn saves_file(self) -> bool { matches!(self, Self::SaveAs | Self::BrowserSave | Self::TerminalSave) }
+    // ------------------------=
+    // FUNC: opens_file
+    // DESC: Identifies requests to open an existing file.
+    // ------------------=
+    fn opens_file(self) -> bool { matches!(self, Self::Open | Self::TaskScript | Self::TerminalOpen) }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -968,7 +985,7 @@ impl ConsoleRuntime {
                 self.ai_chat_focus == 2
                     || self.desktop_app == DesktopAppKind::CommandWindow
                     || self.desktop_app == DesktopAppKind::TextEditor
-                    || self.editor_dialog == EditorDialog::SaveAs
+                    || self.editor_dialog.saves_file()
                     || crate::runtime::with_runtime(|runtime| {
                         runtime
                             .file_navigator
@@ -1032,7 +1049,7 @@ impl ConsoleRuntime {
                 {
                     return true;
                 }
-                if self.editor_dialog == EditorDialog::SaveAs {
+                if self.editor_dialog.saves_file() {
                     return matches!(
                         layout.desktop_editor_dialog_target(
                             self.pointer_x,
@@ -1589,6 +1606,12 @@ impl ConsoleRuntime {
             self.session_idle.note_activity();
             self.caret_visible = true;
             self.input_onboarding(key);
+            self.redraw();
+            return;
+        }
+        if self.mode == ConsoleMode::Desktop && matches!(self.editor_dialog, EditorDialog::TaskScript | EditorDialog::TerminalOpen | EditorDialog::BrowserSave | EditorDialog::TerminalSave) {
+            self.session_idle.note_activity();
+            self.input_text_editor(key);
             self.redraw();
             return;
         }
@@ -2972,7 +2995,7 @@ impl ConsoleRuntime {
             }
             match key {
                 ConsoleKey::Tab(_) => {
-                    let next=if self.editor_dialog==EditorDialog::Open {match (self.editor_picker.field,key) {(2,ConsoleKey::Tab(false))|(3,ConsoleKey::Tab(true))=>1,(1,ConsoleKey::Tab(false))|(2,ConsoleKey::Tab(true))=>3,_=>2}}
+                    let next=if self.editor_dialog.opens_file() {match (self.editor_picker.field,key) {(2,ConsoleKey::Tab(false))|(3,ConsoleKey::Tab(true))=>1,(1,ConsoleKey::Tab(false))|(2,ConsoleKey::Tab(true))=>3,_=>2}}
                         else {(self.editor_picker.field+1)%3};
                     self.select_editor_picker_field(next);
                 }
@@ -4611,7 +4634,36 @@ impl ConsoleRuntime {
     // DESC: Opens the native object picker after the active buffer has passed its dirty-document decision.
     // ------------------=
     fn open_editor_document_unchecked(&mut self) {
-        self.editor_dialog = EditorDialog::Open;
+        self.begin_file_picker(EditorDialog::Open);
+    }
+
+    // ------------------------=
+    // FUNC: task_script_selectable
+    // DESC: Lists Python files the active account may provide to an automation worker.
+    // ------------------=
+    fn task_script_selectable(&self, path: &[u8]) -> bool {
+        crate::runtime::automation::validate_path(path).is_ok() && crate::storage::object_inspect_path(path).is_ok_and(|(meta,_)|
+            crate::runtime::native_python_scope::readable(meta.owner.0,self.current_user.0,
+                meta.space == crate::storage::object::Space::Personal,path))
+    }
+
+    // ------------------------=
+    // FUNC: browse_task_script
+    // DESC: Starts the native chooser at the signed-in user's home directory.
+    // ------------------=
+    fn browse_task_script(&mut self) {
+        if let Ok(home)=crate::storage::provision_user_home(self.current_user.0) {
+            self.editor_picker.set_location(home.as_bytes());
+        }
+        self.begin_file_picker(EditorDialog::TaskScript);
+    }
+
+    // ------------------------=
+    // FUNC: begin_file_picker
+    // DESC: Opens the Pool chooser with the requesting action as its destination.
+    // ------------------=
+    fn begin_file_picker(&mut self, action: EditorDialog) {
+        self.editor_dialog = action;
         self.editor_picker.query = crate::ui::object_picker::Entry::empty();
         if self.editor_picker.location.len==0 { self.editor_picker.set_location(b"/"); }
         self.editor_picker.field=2; self.editor_picker.error=0;
@@ -4699,7 +4751,7 @@ impl ConsoleRuntime {
         let layout = SystemLayout::new(self.system.framebuffer_width,self.system.framebuffer_height);
         let content = layout.desktop_app_window_geometry(self.app_window_x,self.app_window_y,
             self.app_window_width,self.app_window_height,self.app_window_maximized).content;
-        crate::ui::object_picker::geometry(content,layout.scale(),self.editor_dialog==EditorDialog::SaveAs)
+        crate::ui::object_picker::geometry(content,layout.scale(),self.editor_dialog.saves_file())
     }
 
     // ------------------------=
@@ -4724,6 +4776,26 @@ impl ConsoleRuntime {
     // DESC: Opens a selected or directly addressed file through the same authenticated editor adapter.
     // ------------------=
     fn open_editor_entry(&mut self, entry: crate::ui::object_picker::Entry) {
+        if self.editor_dialog == EditorDialog::TerminalOpen {
+            if self.load_terminal_edit(entry.bytes()) { self.close_editor_dialog(); }
+            else { self.editor_picker.error = 3; }
+            return;
+        }
+        if self.editor_dialog == EditorDialog::TaskScript {
+            use crate::ui::task_management::{self as tasks, Field, Mode, Target};
+            let mut view = tasks::current();
+            if !view.can_manage || view.owner != self.current_user.0 || view.session != self.current_session.0
+                || !matches!(view.state.mode, Mode::Create | Mode::Edit) {
+                self.close_editor_dialog();
+                return;
+            }
+            if !self.task_script_selectable(entry.bytes()) { self.editor_picker.error=6; return; }
+            view.state.fields[1] = Field::from_bytes(entry.bytes());
+            view.state.focus = Target::Field(1);
+            tasks::publish(view);
+            self.close_editor_dialog();
+            return;
+        }
         if self.open_text_editor_path(entry.bytes()) { self.close_editor_dialog(); return; }
         self.editor_picker.error=3;
     }
@@ -4802,7 +4874,7 @@ impl ConsoleRuntime {
             let entry = self.editor_picker.location;
             self.editor_picker.field = 2;
             self.reset_input();
-            if self.editor_dialog == EditorDialog::Open && crate::storage::object_inspect_path(entry.bytes())
+            if self.editor_dialog.opens_file() && crate::storage::object_inspect_path(entry.bytes())
                 .is_ok_and(|(metadata, _)| metadata.kind != crate::storage::object::ObjectType::NamespaceNode)
             {
                 self.editor_picker.parent();
@@ -4817,7 +4889,7 @@ impl ConsoleRuntime {
             && self.editor_picker.entries[self.editor_picker.selected].folder {
             self.open_selected_editor_document();return;
         }
-        if self.editor_dialog==EditorDialog::Open {self.open_selected_editor_document();}
+        if self.editor_dialog.opens_file() {self.open_selected_editor_document();}
         else {self.save_editor_document_as();}
     }
 
@@ -4829,7 +4901,18 @@ impl ConsoleRuntime {
         if self.editor_picker.field==0 {self.select_editor_picker_field(2);}
         let name=self.editor_picker.name;
         let Some(path)=self.editor_picker.destination(name.bytes()) else {self.editor_picker.error=1;return;};
+        if self.editor_dialog == EditorDialog::TerminalSave {
+            if self.save_terminal_to(Some(path.bytes())) { self.close_editor_dialog(); }
+            else { self.editor_picker.error=if crate::storage::namespace_resolve(path.bytes()).is_ok(){2}else{4}; }
+            return;
+        }
         if crate::storage::namespace_resolve(path.bytes()).is_ok() {self.editor_picker.error=2;return;}
+        #[cfg(feature="native-browser")]
+        if self.editor_dialog == EditorDialog::BrowserSave {
+            if browser_controller::save_download(self,Some(path.bytes())) {self.close_editor_dialog();}
+            else {self.editor_picker.error=4;}
+            return;
+        }
         if crate::storage::object_create_note_at(name.bytes(),self.editor_document.bytes(),path.bytes()).is_err() {
             self.editor_picker.error=4;return;
         }
@@ -4861,6 +4944,11 @@ impl ConsoleRuntime {
     // DESC: Closes the editor naming or object-picker sheet and clears its transient input.
     // ------------------=
     fn close_editor_dialog(&mut self) {
+        if matches!(self.editor_dialog, EditorDialog::TerminalOpen | EditorDialog::TaskScript | EditorDialog::BrowserSave | EditorDialog::TerminalSave) {
+            self.editor_dialog = EditorDialog::None;
+            self.reset_input();
+            return;
+        }
         let mut panel = crate::ui::app_assistant::read(2);
         panel.finish_compile_save(false, self.assistant_revision());
         crate::ui::app_assistant::write(2, panel);
@@ -4897,7 +4985,9 @@ impl ConsoleRuntime {
             let path=&entry.path[..entry.path_len as usize];
             let folder=crate::storage::object_inspect_path(path).map(|(m,_)|
                 m.kind==crate::storage::object::ObjectType::NamespaceNode).unwrap_or(false);
-            self.editor_picker.add(path,folder);
+            if folder || self.editor_dialog != EditorDialog::TaskScript || self.task_script_selectable(path) {
+                self.editor_picker.add(path,folder);
+            }
         }
     }
 
@@ -8382,7 +8472,7 @@ impl ConsoleRuntime {
     // DESC: Consumes wheel motion inside Settings as content scrolling instead of changing the selected navigation section.
     // ------------------=
     fn pointer_scroll(&mut self, vertical: i8) -> bool {
-        if matches!(self.editor_dialog,EditorDialog::Open|EditorDialog::SaveAs) && self.mode == ConsoleMode::Desktop {
+        if matches!(self.editor_dialog,EditorDialog::Open|EditorDialog::SaveAs|EditorDialog::TaskScript|EditorDialog::TerminalOpen|EditorDialog::BrowserSave|EditorDialog::TerminalSave) && self.mode == ConsoleMode::Desktop {
             let g = self.editor_open_geometry();
             let layout = SystemLayout::new(self.system.framebuffer_width, self.system.framebuffer_height);
             if g.list.contains(layout.point(self.pointer_x,self.pointer_y)) || g.rail.contains(layout.point(self.pointer_x,self.pointer_y)) {
@@ -8993,6 +9083,105 @@ impl ConsoleRuntime {
     }
 
     // ------------------------=
+    // FUNC: file_panel_pointer
+    // DESC: Consumes modal input before the owning app or any covered window handles it.
+    // ------------------=
+    fn file_panel_pointer(&mut self, clicked: bool) {
+        let layout = SystemLayout::new(self.system.framebuffer_width,self.system.framebuffer_height);
+        if clicked {
+            if self.editor_dialog == EditorDialog::Unsaved {
+                if let Some(target) = layout.desktop_editor_unsaved_target(
+                    self.pointer_x,
+                    self.pointer_y,
+                    self.app_window_x,
+                    self.app_window_y,
+                    self.app_window_width,
+                    self.app_window_height,
+                    self.app_window_maximized,
+                ) {
+                    match target {
+                        EditorDialogTarget::Cancel => {
+                            self.resolve_editor_unsaved(UnsavedDecision::Cancel)
+                        }
+                        EditorDialogTarget::Discard => {
+                            self.resolve_editor_unsaved(UnsavedDecision::Discard)
+                        }
+                        EditorDialogTarget::Save => {
+                            self.resolve_editor_unsaved(UnsavedDecision::Save)
+                        }
+                        _ => {}
+                    }
+                }
+                self.redraw();
+                return;
+            }
+            let count = self.editor_document_count();
+            if let Some(target) = layout.desktop_editor_dialog_target(
+                self.pointer_x,
+                self.pointer_y,
+                self.app_window_x,
+                self.app_window_y,
+                self.app_window_width,
+                self.app_window_height,
+                self.app_window_maximized,
+                self.editor_dialog.opens_file(),
+                count,
+            ) {
+                let content=layout.desktop_app_window_geometry(self.app_window_x,self.app_window_y,
+                    self.app_window_width,self.app_window_height,self.app_window_maximized).content;
+                let g=crate::ui::object_picker::geometry(content,layout.scale(),self.editor_dialog.saves_file());
+                let first = self.editor_picker.offset;
+                match target {
+                    EditorDialogTarget::Scroll(offset) => self.editor_picker.offset = offset,
+                    EditorDialogTarget::Search => self.select_editor_picker_field(3),
+                    EditorDialogTarget::Place(i) => {
+                        let home = if (1..=3).contains(&i) {crate::storage::provision_user_home(self.current_user.0).ok()} else {None};
+                        let folder = home.and_then(|h| h.child([b"desktop".as_slice(), b"documents", b"downloads"][i-1]));
+                        let path = match i {0 => Some(b"/".as_slice()), 4 => Some(b"/System".as_slice()), _ => folder.as_ref().map(|p|p.as_bytes())};
+                        if let Some(path) = path {
+                            self.select_editor_picker_field(2);
+                            self.editor_picker.set_location(path);
+                            self.refresh_editor_open_list();
+                        }
+                    }
+                    EditorDialogTarget::NameField => self.select_editor_picker_field(0),
+                    EditorDialogTarget::LocationField => self.select_editor_picker_field(1),
+                    EditorDialogTarget::Parent => {
+                        self.select_editor_picker_field(2); self.editor_picker.parent(); self.refresh_editor_open_list();
+                    }
+                    EditorDialogTarget::Previous => self.editor_picker.selected=self.editor_picker.selected.saturating_sub(g.rows),
+                    EditorDialogTarget::Next => self.editor_picker.selected=(self.editor_picker.selected+g.rows).min(count.saturating_sub(1)),
+                    EditorDialogTarget::Row(index) => {
+                        self.select_editor_picker_field(2);
+                        self.editor_picker.selected=(first+index).min(count.saturating_sub(1));
+                        if self.editor_dialog.opens_file() {
+                            if first+index < count && self.title_double_click(256+self.editor_picker.selected) {
+                                self.open_selected_editor_document();
+                            }
+                        } else if count>0 && self.editor_picker.entries[self.editor_picker.selected].folder {
+                            self.open_selected_editor_document();
+                        } else if count>0 && self.editor_dialog.saves_file() {
+                            let entry=self.editor_picker.entries[self.editor_picker.selected];
+                            let name=crate::runtime::object_navigation::namespace_basename(entry.bytes());
+                            let n=name.len().min(47); self.editor_picker.name.path[..n].copy_from_slice(&name[..n]);
+                            self.editor_picker.name.len=n; self.select_editor_picker_field(0);
+                        }
+                    }
+                    EditorDialogTarget::Cancel => self.close_editor_dialog(),
+                    EditorDialogTarget::Accept => {
+                        if self.editor_dialog.saves_file() {
+                            if self.editor_picker.field==1 {self.select_editor_picker_field(2);}
+                            if self.editor_picker.field!=1 {self.save_editor_document_as();}
+                        } else {self.accept_editor_picker();}
+                    }
+                    EditorDialogTarget::Discard | EditorDialogTarget::Save => {}
+                }
+            }
+        }
+        if clicked { self.redraw(); } else { crate::bootstrap::system_ui_cursor(self.pointer_x,self.pointer_y); }
+    }
+
+    // ------------------------=
     // FUNC: pointer_interaction
     // DESC: Handles pointer interaction input or state transitions.
     // ------------------=
@@ -9048,6 +9237,10 @@ impl ConsoleRuntime {
         }
         self.pointer_pressed = left_button;
         self.pointer_buttons = buttons;
+        if self.mode == ConsoleMode::Desktop && self.editor_dialog != EditorDialog::None {
+            self.file_panel_pointer(clicked);
+            return;
+        }
         if matches!(self.mode, ConsoleMode::Startup | ConsoleMode::Installer) {
             let screen = self.installer_screen();
             let old_focus = self.installer_focus;
@@ -9375,100 +9568,7 @@ impl ConsoleRuntime {
             if clicked {
                 self.ai_chat_focus = 0;
             }
-            if self.editor_dialog != EditorDialog::None {
-                if clicked {
-                    if self.editor_dialog == EditorDialog::Unsaved {
-                        if let Some(target) = layout.desktop_editor_unsaved_target(
-                            self.pointer_x,
-                            self.pointer_y,
-                            self.app_window_x,
-                            self.app_window_y,
-                            self.app_window_width,
-                            self.app_window_height,
-                            self.app_window_maximized,
-                        ) {
-                            match target {
-                                EditorDialogTarget::Cancel => {
-                                    self.resolve_editor_unsaved(UnsavedDecision::Cancel)
-                                }
-                                EditorDialogTarget::Discard => {
-                                    self.resolve_editor_unsaved(UnsavedDecision::Discard)
-                                }
-                                EditorDialogTarget::Save => {
-                                    self.resolve_editor_unsaved(UnsavedDecision::Save)
-                                }
-                                _ => {}
-                            }
-                        }
-                        self.redraw();
-                        return;
-                    }
-                    let count = self.editor_document_count();
-                    if let Some(target) = layout.desktop_editor_dialog_target(
-                        self.pointer_x,
-                        self.pointer_y,
-                        self.app_window_x,
-                        self.app_window_y,
-                        self.app_window_width,
-                        self.app_window_height,
-                        self.app_window_maximized,
-                        self.editor_dialog == EditorDialog::Open,
-                        count,
-                    ) {
-                        let content=layout.desktop_app_window_geometry(self.app_window_x,self.app_window_y,
-                            self.app_window_width,self.app_window_height,self.app_window_maximized).content;
-                        let g=crate::ui::object_picker::geometry(content,layout.scale(),self.editor_dialog==EditorDialog::SaveAs);
-                        let first = self.editor_picker.offset;
-                        match target {
-                            EditorDialogTarget::Scroll(offset) => self.editor_picker.offset = offset,
-                            EditorDialogTarget::Search => self.select_editor_picker_field(3),
-                            EditorDialogTarget::Place(i) => {
-                                let home = if (1..=3).contains(&i) {crate::storage::provision_user_home(self.current_user.0).ok()} else {None};
-                                let folder = home.and_then(|h| h.child([b"desktop".as_slice(), b"documents", b"downloads"][i-1]));
-                                let path = match i {0 => Some(b"/".as_slice()), 4 => Some(b"/System".as_slice()), _ => folder.as_ref().map(|p|p.as_bytes())};
-                                if let Some(path) = path {
-                                    self.select_editor_picker_field(2);
-                                    self.editor_picker.set_location(path);
-                                    self.refresh_editor_open_list();
-                                }
-                            }
-                            EditorDialogTarget::NameField => self.select_editor_picker_field(0),
-                            EditorDialogTarget::LocationField => self.select_editor_picker_field(1),
-                            EditorDialogTarget::Parent => {
-                                self.select_editor_picker_field(2); self.editor_picker.parent(); self.refresh_editor_open_list();
-                            }
-                            EditorDialogTarget::Previous => self.editor_picker.selected=self.editor_picker.selected.saturating_sub(g.rows),
-                            EditorDialogTarget::Next => self.editor_picker.selected=(self.editor_picker.selected+g.rows).min(count.saturating_sub(1)),
-                            EditorDialogTarget::Row(index) => {
-                                self.select_editor_picker_field(2);
-                                self.editor_picker.selected=(first+index).min(count.saturating_sub(1));
-                                if self.editor_dialog == EditorDialog::Open {
-                                    if first+index < count && self.title_double_click(256+self.editor_picker.selected) {
-                                        self.open_selected_editor_document();
-                                    }
-                                } else if count>0 && self.editor_picker.entries[self.editor_picker.selected].folder {
-                                    self.open_selected_editor_document();
-                                } else if count>0 && self.editor_dialog==EditorDialog::SaveAs {
-                                    let entry=self.editor_picker.entries[self.editor_picker.selected];
-                                    let name=crate::runtime::object_navigation::namespace_basename(entry.bytes());
-                                    let n=name.len().min(47); self.editor_picker.name.path[..n].copy_from_slice(&name[..n]);
-                                    self.editor_picker.name.len=n; self.select_editor_picker_field(0);
-                                }
-                            }
-                            EditorDialogTarget::Cancel => self.close_editor_dialog(),
-                            EditorDialogTarget::Accept => {
-                                if self.editor_dialog==EditorDialog::SaveAs {
-                                    if self.editor_picker.field==1 {self.select_editor_picker_field(2);}
-                                    if self.editor_picker.field!=1 {self.save_editor_document_as();}
-                                } else {self.accept_editor_picker();}
-                            }
-                            EditorDialogTarget::Discard | EditorDialogTarget::Save => {}
-                        }
-                    }
-                }
-                self.redraw();
-                return;
-            } else if self.editor_scroll_dragging {
+            if self.editor_scroll_dragging {
                 let geometry = self.editor_scroll_geometry();
                 if left_button || released {
                     self.editor_scroll_row = layout.desktop_editor_scroll_offset_for_thumb(

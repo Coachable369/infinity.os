@@ -6,6 +6,8 @@ struct Launch {owner:SecurityIdentity,url:[u8;2048],length:usize,stage:u8,size:(
 static mut LAUNCH:Option<Launch>=None;
 static mut INPUT:infinity_browser_core::input_queue::Queue<64>=infinity_browser_core::input_queue::Queue::new();
 static mut POINTER:infinity_browser_core::pointer::Pointer=infinity_browser_core::pointer::Pointer::new();
+static mut PICKED_DOWNLOAD:Option<(u64,u64)>=None;
+static mut SAVED_FOLDER:Option<crate::ui::object_picker::Entry>=None;
 static mut DOWNLOAD:Option<crate::runtime::browser::Download>=None;
 static mut IMAGE_AUTO_SAVE:bool=false;
 static mut CANCEL_ACK:u64=0;
@@ -204,10 +206,11 @@ impl crate::storage::object::ObjectCapabilityPolicy for DownloadPolicy {
 // FUNC: save_download
 // DESC: Requires an active session and explicit native Save click before granting a one-operation object-write lease.
 // ------------------=
-fn save_download(console:&ConsoleRuntime) {unsafe {
-    let Some(download)=(&*(&raw const DOWNLOAD)).as_ref() else {return;};
+pub(super) fn save_download(console:&ConsoleRuntime, destination:Option<&[u8]>)->bool {unsafe {
+    let Some(download)=(&*(&raw const DOWNLOAD)).as_ref() else {return false;};
+    if destination.is_some() && PICKED_DOWNLOAD != Some((download.generation,download.epoch)) {return false;}
     let owner=SecurityIdentity(console.current_session.0);
-    if !(&*(&raw const LAUNCH)).as_ref().is_some_and(|launch|launch.owner==owner && launch.stage==2) {return;}
+    if !(&*(&raw const LAUNCH)).as_ref().is_some_and(|launch|launch.owner==owner && launch.stage==2) {return false;}
     let now=crate::runtime::node_client::clock();
     let capability=crate::runtime::with_runtime(|runtime| {
         let active=(0..crate::runtime::identity::MAX_SESSIONS).filter_map(|i|runtime.identity.session_nth(i))
@@ -216,21 +219,32 @@ fn save_download(console:&ConsoleRuntime) {unsafe {
         let now=now?;
         runtime.capabilities.grant(CapabilityType::ObjectWrite,0,1,0,owner,owner,Some(now.saturating_add(5)),0).ok()
     }).flatten();
-    let Some(capability)=capability else {crate::runtime::browser::download_presentation(&download.name[..download.name_length],3);return;};
+    let Some(capability)=capability else {crate::runtime::browser::download_presentation(&download.name[..download.name_length],3);return false;};
     let policy=DownloadPolicy{owner,capability};
     let mut saved_name=[0u8;63];let mut saved_length=0;
     let saved=crate::runtime::browser::with_download_bytes(owner,download.length,|bytes|{
-        for attempt in 0..100 {let(path,length)=infinity_browser_core::download::destination(console.current_user.0,&download.name[..download.name_length],attempt);
+        for attempt in 0..100 {let(generated,length)=infinity_browser_core::download::destination(console.current_user.0,&download.name[..download.name_length],attempt);
+            let path=destination.unwrap_or(&generated[..length]);
+            let name=crate::runtime::object_navigation::namespace_basename(path);
+            if destination.is_some() {
+                let parent=&path[..path.len().saturating_sub(name.len()+1)];
+                let Ok((meta,_))=crate::storage::object_inspect_path(parent) else {return false;};
+                if meta.owner.0!=console.current_user.0 || meta.kind!=crate::storage::object::ObjectType::NamespaceNode
+                    || meta.space!=crate::storage::object::Space::Personal {return false;}
+            }
             let result=crate::storage::object_save_download(crate::storage::object::DownloadCreateRequest {
-                name:&path[49..length],content:bytes,path:&path[..length],media_type:&download.media_type[..download.type_length],
+                name,content:bytes,path,media_type:&download.media_type[..download.type_length],
                 owner:crate::storage::object::ObjectId(console.current_user.0),
             },&policy);
-            match result {Ok(_)=>{saved_length=length-49;saved_name[..saved_length].copy_from_slice(&path[49..length]);return true;},Err(crate::storage::object::ObjectError::NameConflict)=>{},Err(_)=>return false}
+            match result {Ok(_)=>{saved_length=name.len();saved_name[..saved_length].copy_from_slice(name);
+                let mut folder=crate::ui::object_picker::Entry::empty();
+                folder.len=path.len()-name.len()-1;folder.path[..folder.len].copy_from_slice(&path[..folder.len]);SAVED_FOLDER=Some(folder);return true;},Err(crate::storage::object::ObjectError::NameConflict) if destination.is_none()=>{},Err(_)=>return false}
         }false
     }).unwrap_or(false);
     crate::runtime::with_runtime(|runtime|{let _=runtime.capabilities.retire_leaf(capability,owner);});
     crate::runtime::browser::download_presentation(if saved{&saved_name[..saved_length]}else{&download.name[..download.name_length]},if saved {2}else{3});
-    if saved {DOWNLOAD=None;crate::runtime::browser::discard_download();}
+    if saved {PICKED_DOWNLOAD=None;DOWNLOAD=None;crate::runtime::browser::discard_download();}
+    saved
 }}
 
 // ------------------------=
@@ -331,6 +345,7 @@ pub(super) fn execute(console:&mut ConsoleRuntime,command:&[u8])->bool {
 // DESC: Retains a close request until the worker mailbox accepts it, superseding pending navigation.
 // ------------------=
 pub(super) fn close() {unsafe {
+    SAVED_FOLDER=None;PICKED_DOWNLOAD=None;
     crate::runtime::browser::welcome_presentation(false,0,0);
     crate::runtime::browser::chrome_menu_presentation(0,0);
     NEW_TABS=0;
@@ -745,8 +760,21 @@ pub(super) fn chrome_pointer(console:&mut ConsoleRuntime)->bool {
     }
     if !view.settings_open && view.download_state!=0 && layout.download_card.local(x,y).is_some() {
         if layout.download_save.local(x,y).is_some() {
-            if matches!(view.download_state,2|5){let path=infinity_browser_core::download::owner_directory(console.current_user.0);let _=console.open_file_navigator_window(&path);}
-            else if view.download_state!=4 {if unsafe{DOWNLOAD.is_some()}{save_download(console);}else{save_context_image(console);}}
+            if matches!(view.download_state,2|5){let path=infinity_browser_core::download::owner_directory(console.current_user.0);let saved=unsafe{SAVED_FOLDER};
+                let folder=if view.download_state==2 {saved.as_ref().map_or(path.as_slice(),|entry|entry.bytes())}else{&path};
+                let _=console.open_file_navigator_window(folder);}
+            else if view.download_state!=4 {if let Some(download)=unsafe{(&*(&raw const DOWNLOAD)).as_ref()} {
+                let Ok(home)=crate::storage::provision_user_home(console.current_user.0) else{return true;};
+                let Some(folder)=home.child(b"downloads") else{return true;};
+                let (safe,len)=infinity_browser_core::download::destination(console.current_user.0,&download.name[..download.name_length],0);
+                console.editor_picker.set_location(folder.as_bytes());
+                unsafe{PICKED_DOWNLOAD=Some((download.generation,download.epoch));}
+                console.begin_file_picker(super::EditorDialog::BrowserSave);
+                console.editor_picker.name.len=len-49;
+                console.editor_picker.name.path[..len-49].copy_from_slice(&safe[49..len]);
+                console.select_editor_picker_field(0);
+                console.redraw();
+            }else{save_context_image(console);}}
         }
         if layout.download_discard.local(x,y).is_some() && unsafe{CANCEL_ACK==0} {
             if matches!(view.download_state,2|5){crate::runtime::browser::download_presentation(&[],0);}
@@ -940,7 +968,7 @@ pub(super) fn poll(console:&ConsoleRuntime) {
         if crate::runtime::browser::take_download(owner).is_some(){crate::runtime::browser::discard_download();}
         if crate::runtime::browser::download_cancel_ack()>=CANCEL_ACK{CANCEL_ACK=0;crate::runtime::browser::download_presentation(&[],0);}
     }}
-    if unsafe{IMAGE_AUTO_SAVE && DOWNLOAD.is_some()}{save_download(console);unsafe{IMAGE_AUTO_SAVE=false;}}
+    if unsafe{IMAGE_AUTO_SAVE && DOWNLOAD.is_some()}{save_download(console,None);unsafe{IMAGE_AUTO_SAVE=false;}}
     unsafe {
         let slot=&mut *(&raw mut LAUNCH);
         let Some(launch)=slot.as_mut() else {return;};
