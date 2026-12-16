@@ -4489,7 +4489,7 @@
                 "x": 0,
                 "y": 0,
                 "width": 1180,
-                "height": 36
+                "height": 32
               },
               "anchors": [
                 "left",
@@ -4507,10 +4507,10 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 4,
+                    "x": 8,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 48,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -4528,10 +4528,10 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 157,
+                    "x": 56,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 48,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -4549,10 +4549,10 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 310,
+                    "x": 104,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 56,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -4570,10 +4570,10 @@
                   "text": "Build",
                   "kind": "button",
                   "frame": {
-                    "x": 463,
+                    "x": 160,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 58,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -4591,13 +4591,13 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 1031,
+                    "x": 218,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 54,
+                    "height": 31
                   },
                   "anchors": [
-                    "right",
+                    "left",
                     "top"
                   ],
                   "fontSize": 16,
@@ -4615,9 +4615,9 @@
               "kind": "panel",
               "frame": {
                 "x": 0,
-                "y": 36,
+                "y": 32,
                 "width": 1180,
-                "height": 48
+                "height": 38
               },
               "anchors": [
                 "left",
@@ -4636,9 +4636,9 @@
                   "kind": "label",
                   "frame": {
                     "x": 12,
-                    "y": 13,
-                    "width": 146,
-                    "height": 21
+                    "y": 5,
+                    "width": 42,
+                    "height": 28
                   },
                   "anchors": [
                     "left",
@@ -4656,10 +4656,10 @@
                   "text": "",
                   "kind": "field",
                   "frame": {
-                    "x": 166,
-                    "y": 4,
-                    "width": 1002,
-                    "height": 40
+                    "x": 58,
+                    "y": 5,
+                    "width": 1110,
+                    "height": 28
                   },
                   "anchors": [
                     "left",
@@ -4681,9 +4681,9 @@
               "kind": "panel",
               "frame": {
                 "x": 0,
-                "y": 84,
+                "y": 70,
                 "width": 1180,
-                "height": 586
+                "height": 600
               },
               "anchors": [
                 "left",
@@ -4705,7 +4705,7 @@
                     "x": 8,
                     "y": 8,
                     "width": 308,
-                    "height": 570
+                    "height": 584
                   },
                   "anchors": [
                     "left",
@@ -4726,7 +4726,7 @@
                         "x": 8,
                         "y": 8,
                         "width": 278,
-                        "height": 554
+                        "height": 568
                       },
                       "anchors": [
                         "left",
@@ -4749,7 +4749,7 @@
                         "x": 286,
                         "y": 8,
                         "width": 14,
-                        "height": 554
+                        "height": 568
                       },
                       "anchors": [
                         "right",
@@ -4773,7 +4773,7 @@
                     "x": 830,
                     "y": 8,
                     "width": 342,
-                    "height": 570
+                    "height": 584
                   },
                   "anchors": [
                     "right",
@@ -4794,7 +4794,7 @@
                         "x": 12,
                         "y": 12,
                         "width": 304,
-                        "height": 546
+                        "height": 560
                       },
                       "anchors": [
                         "left",
@@ -4817,7 +4817,7 @@
                         "x": 316,
                         "y": 12,
                         "width": 14,
-                        "height": 546
+                        "height": 560
                       },
                       "anchors": [
                         "right",
@@ -4841,7 +4841,7 @@
                     "x": 326,
                     "y": 8,
                     "width": 494,
-                    "height": 570
+                    "height": 584
                   },
                   "anchors": [
                     "left",
@@ -4863,7 +4863,7 @@
                         "x": 2,
                         "y": 34,
                         "width": 490,
-                        "height": 534
+                        "height": 548
                       },
                       "anchors": [
                         "left",
@@ -4906,7 +4906,7 @@
                             "x": 10,
                             "y": 47,
                             "width": 456,
-                            "height": 463
+                            "height": 477
                           },
                           "anchors": [
                             "left",
@@ -4927,7 +4927,7 @@
                           "kind": "panel",
                           "frame": {
                             "x": 10,
-                            "y": 510,
+                            "y": 524,
                             "width": 470,
                             "height": 14
                           },
@@ -4951,7 +4951,7 @@
                             "x": 466,
                             "y": 47,
                             "width": 14,
-                            "height": 463
+                            "height": 477
                           },
                           "anchors": [
                             "right",
@@ -5074,7 +5074,7 @@
                 "x": 0,
                 "y": 0,
                 "width": 1180,
-                "height": 36
+                "height": 32
               },
               "anchors": [
                 "left",
@@ -5092,10 +5092,10 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 4,
+                    "x": 8,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 48,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -5113,10 +5113,10 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 157,
+                    "x": 56,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 48,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -5134,10 +5134,10 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 310,
+                    "x": 104,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 56,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -5155,10 +5155,10 @@
                   "text": "Build",
                   "kind": "button",
                   "frame": {
-                    "x": 463,
+                    "x": 160,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 58,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -5176,13 +5176,13 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 1031,
+                    "x": 218,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 54,
+                    "height": 31
                   },
                   "anchors": [
-                    "right",
+                    "left",
                     "top"
                   ],
                   "fontSize": 16,
@@ -5200,9 +5200,9 @@
               "kind": "panel",
               "frame": {
                 "x": 0,
-                "y": 36,
+                "y": 32,
                 "width": 1180,
-                "height": 48
+                "height": 38
               },
               "anchors": [
                 "left",
@@ -5221,9 +5221,9 @@
                   "kind": "label",
                   "frame": {
                     "x": 12,
-                    "y": 13,
-                    "width": 146,
-                    "height": 21
+                    "y": 5,
+                    "width": 42,
+                    "height": 28
                   },
                   "anchors": [
                     "left",
@@ -5241,10 +5241,10 @@
                   "text": "",
                   "kind": "field",
                   "frame": {
-                    "x": 166,
-                    "y": 4,
-                    "width": 1002,
-                    "height": 40
+                    "x": 58,
+                    "y": 5,
+                    "width": 1110,
+                    "height": 28
                   },
                   "anchors": [
                     "left",
@@ -5266,9 +5266,9 @@
               "kind": "panel",
               "frame": {
                 "x": 0,
-                "y": 84,
+                "y": 70,
                 "width": 1180,
-                "height": 586
+                "height": 600
               },
               "anchors": [
                 "left",
@@ -5290,7 +5290,7 @@
                     "x": 8,
                     "y": 8,
                     "width": 308,
-                    "height": 570
+                    "height": 584
                   },
                   "anchors": [
                     "left",
@@ -5311,7 +5311,7 @@
                         "x": 8,
                         "y": 8,
                         "width": 278,
-                        "height": 554
+                        "height": 568
                       },
                       "anchors": [
                         "left",
@@ -5334,7 +5334,7 @@
                         "x": 286,
                         "y": 8,
                         "width": 14,
-                        "height": 554
+                        "height": 568
                       },
                       "anchors": [
                         "right",
@@ -5358,7 +5358,7 @@
                     "x": 830,
                     "y": 8,
                     "width": 342,
-                    "height": 570
+                    "height": 584
                   },
                   "anchors": [
                     "right",
@@ -5379,7 +5379,7 @@
                         "x": 12,
                         "y": 12,
                         "width": 304,
-                        "height": 546
+                        "height": 560
                       },
                       "anchors": [
                         "left",
@@ -5402,7 +5402,7 @@
                         "x": 316,
                         "y": 12,
                         "width": 14,
-                        "height": 546
+                        "height": 560
                       },
                       "anchors": [
                         "right",
@@ -5426,7 +5426,7 @@
                     "x": 326,
                     "y": 8,
                     "width": 494,
-                    "height": 570
+                    "height": 584
                   },
                   "anchors": [
                     "left",
@@ -5448,7 +5448,7 @@
                         "x": 2,
                         "y": 34,
                         "width": 490,
-                        "height": 534
+                        "height": 548
                       },
                       "anchors": [
                         "left",
@@ -5470,7 +5470,7 @@
                             "x": 0,
                             "y": 0,
                             "width": 476,
-                            "height": 520
+                            "height": 534
                           },
                           "anchors": [
                             "left",
@@ -5491,7 +5491,7 @@
                           "kind": "panel",
                           "frame": {
                             "x": 0,
-                            "y": 520,
+                            "y": 534,
                             "width": 476,
                             "height": 14
                           },
@@ -5515,7 +5515,7 @@
                             "x": 476,
                             "y": 0,
                             "width": 14,
-                            "height": 534
+                            "height": 548
                           },
                           "anchors": [
                             "right",
@@ -5638,7 +5638,7 @@
                 "x": 0,
                 "y": 0,
                 "width": 1180,
-                "height": 36
+                "height": 32
               },
               "anchors": [
                 "left",
@@ -5656,10 +5656,10 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 4,
+                    "x": 8,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 48,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -5677,10 +5677,10 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 157,
+                    "x": 56,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 48,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -5698,10 +5698,10 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 310,
+                    "x": 104,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 56,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -5719,10 +5719,10 @@
                   "text": "Build",
                   "kind": "button",
                   "frame": {
-                    "x": 463,
+                    "x": 160,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 58,
+                    "height": 31
                   },
                   "anchors": [
                     "left",
@@ -5740,13 +5740,13 @@
                   "text": "",
                   "kind": "button",
                   "frame": {
-                    "x": 1031,
+                    "x": 218,
                     "y": 0,
-                    "width": 145,
-                    "height": 36
+                    "width": 54,
+                    "height": 31
                   },
                   "anchors": [
-                    "right",
+                    "left",
                     "top"
                   ],
                   "fontSize": 16,
@@ -5764,9 +5764,9 @@
               "kind": "panel",
               "frame": {
                 "x": 0,
-                "y": 36,
+                "y": 32,
                 "width": 1180,
-                "height": 48
+                "height": 38
               },
               "anchors": [
                 "left",
@@ -5785,9 +5785,9 @@
                   "kind": "label",
                   "frame": {
                     "x": 12,
-                    "y": 13,
-                    "width": 146,
-                    "height": 21
+                    "y": 5,
+                    "width": 42,
+                    "height": 28
                   },
                   "anchors": [
                     "left",
@@ -5805,10 +5805,10 @@
                   "text": "",
                   "kind": "field",
                   "frame": {
-                    "x": 166,
-                    "y": 4,
-                    "width": 1002,
-                    "height": 40
+                    "x": 58,
+                    "y": 5,
+                    "width": 1110,
+                    "height": 28
                   },
                   "anchors": [
                     "left",
@@ -5830,9 +5830,9 @@
               "kind": "panel",
               "frame": {
                 "x": 0,
-                "y": 84,
+                "y": 70,
                 "width": 1180,
-                "height": 586
+                "height": 600
               },
               "anchors": [
                 "left",
@@ -5854,7 +5854,7 @@
                     "x": 8,
                     "y": 8,
                     "width": 308,
-                    "height": 570
+                    "height": 584
                   },
                   "anchors": [
                     "left",
@@ -5875,7 +5875,7 @@
                         "x": 8,
                         "y": 8,
                         "width": 278,
-                        "height": 554
+                        "height": 568
                       },
                       "anchors": [
                         "left",
@@ -5898,7 +5898,7 @@
                         "x": 286,
                         "y": 8,
                         "width": 14,
-                        "height": 554
+                        "height": 568
                       },
                       "anchors": [
                         "right",
@@ -5922,7 +5922,7 @@
                     "x": 830,
                     "y": 8,
                     "width": 342,
-                    "height": 570
+                    "height": 584
                   },
                   "anchors": [
                     "right",
@@ -5943,7 +5943,7 @@
                         "x": 12,
                         "y": 12,
                         "width": 304,
-                        "height": 546
+                        "height": 560
                       },
                       "anchors": [
                         "left",
@@ -5966,7 +5966,7 @@
                         "x": 316,
                         "y": 12,
                         "width": 14,
-                        "height": 546
+                        "height": 560
                       },
                       "anchors": [
                         "right",
@@ -5990,7 +5990,7 @@
                     "x": 326,
                     "y": 8,
                     "width": 494,
-                    "height": 570
+                    "height": 584
                   },
                   "anchors": [
                     "left",
@@ -6012,7 +6012,7 @@
                         "x": 2,
                         "y": 34,
                         "width": 490,
-                        "height": 534
+                        "height": 548
                       },
                       "anchors": [
                         "left",
@@ -6034,7 +6034,7 @@
                             "x": 0,
                             "y": 62,
                             "width": 476,
-                            "height": 472
+                            "height": 486
                           },
                           "anchors": [
                             "left",
@@ -6078,7 +6078,7 @@
                             "x": 476,
                             "y": 62,
                             "width": 14,
-                            "height": 472
+                            "height": 486
                           },
                           "anchors": [
                             "right",

@@ -67,7 +67,7 @@ class Studio:
             ("Help", (("Designer help", self.help),)))
         commands = [(title, [(label, lambda fn=fn: self.perform(fn)) for label, fn in items])
                     for title, items in menus]
-        self.header = workspace_header(root, commands, "Find in workspace", self.search_workspace, dividers=True)
+        self.header = workspace_header(root, commands, "Find", self.search_workspace, dividers=True)
         self.menu_bar = self.header["menu"]
         self.control_copy = None
         self.toolbar = self.header["search"]
@@ -335,8 +335,20 @@ class Studio:
         self.style.configure("Heading.TLabel",font=("Inter",-round(16*self.scale),"bold"))
         self.toolbox.configure(width=round(308*self.scale))
         self.inspector.configure(width=round((self.app_design["inspectorWidth"] if self.app_design else 342)*self.scale))
-        self.menu_bar.configure(height=round(MENU_HEIGHT*self.scale))
-        self.toolbar.configure(height=round(TOOLBAR_HEIGHT*self.scale))
+        # File Navigator uses a 32-pixel menu and a 38-pixel location row.
+        header_font = ("Inter", -round(16*self.scale))
+        menu_surface, tool_surface = "#07192f", "#040f1b"
+        self.menu_bar.configure(height=round(32*self.scale), bg=menu_surface)
+        self.toolbar.configure(height=round(38*self.scale), bg=tool_surface)
+        self.style.configure("Navigator.Workspace.TMenubutton", background=menu_surface,
+                             foreground="#dde9f1", font=header_font, padding=(round(8*self.scale), 0))
+        for key, widget in self.header.items():
+            if key.startswith("menu."):
+                widget.configure(style="Navigator.Workspace.TMenubutton")
+                if widget.winfo_manager() == "pack":
+                    widget.pack_configure(side="left", padx=0)
+        self.header["search.label"].configure(background=tool_surface, foreground="#dde9f1", font=header_font)
+        self.header["search.field"].configure(font=header_font)
         from infinity_app_scene import zoom_document
         zoom_document(self.properties_scene, self.scale)
         self.tools.set_scale(self.scale)

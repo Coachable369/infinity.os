@@ -137,6 +137,18 @@ class ProjectTests(unittest.TestCase):
                 self.assertEqual(lines[0].winfo_width(),region.winfo_width())
                 self.assertEqual(lines[0].winfo_y(),region.winfo_height()-1)
             self.assertEqual(app.controls["workspace"].winfo_y(),app.header["search"].winfo_y()+app.header["search"].winfo_height())
+            self.assertEqual(app.menu_bar.winfo_height(), round(32 * app.scale))
+            self.assertEqual(app.toolbar.winfo_height(), round(38 * app.scale))
+            previous = None
+            for name in ("file", "edit", "view", "build", "help"):
+                item = app.header["menu." + name]
+                if previous is not None:
+                    self.assertEqual(item.winfo_x(), previous.winfo_x() + previous.winfo_width())
+                previous = item
+            field = app.header["search.field"]
+            self.assertEqual(field.winfo_height(), round(28 * app.scale))
+            self.assertEqual(app.toolbar.winfo_width() - field.winfo_x() - field.winfo_width(),
+                             round(12 * app.scale))
             build=root.nametowidget(app.controls["menu.build"].cget("menu"))
             build.invoke(1)
             self.assertEqual(app.tabs.index("current"),1)
@@ -695,8 +707,8 @@ class ProjectTests(unittest.TestCase):
                 self.assertEqual(x,max(16,(vw-WIDTH)//2))
                 inspector=studio.fields["id"].winfo_rootx()-root.winfo_rootx()
                 self.assertLess(width-inspector,280)
-            self.assertEqual(studio.menu_bar.winfo_height(),36)
-            self.assertEqual(studio.toolbar.winfo_height(),48)
+            self.assertEqual(studio.menu_bar.winfo_height(),32)
+            self.assertEqual(studio.toolbar.winfo_height(),38)
             view=studio.menu_bar.winfo_children()[2]
             menu=root.nametowidget(view.cget("menu"))
             view.event_generate("<ButtonPress-1>",x=8,y=8)
