@@ -67,6 +67,38 @@ class ProjectTests(unittest.TestCase):
             self.assertEqual(panel.result, str(Path(directory) / "saved.icproj"))
 
     # ------------------------=
+    # FUNC: test_project_file_menu
+    # DESC: Exercises the real File menu, independent saved copies, and cancellation.
+    # ------------------=
+    @unittest.skipUnless(os.environ.get("INFINITYCODE_GUI_TEST") == "1", "requires Tk")
+    def test_project_file_menu(self):
+        import tkinter as tk
+        from infinitycode import Studio
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        studio = Studio(root, ROOT / "runtime/install/System/app-screens.json")
+        menu = root.nametowidget(studio.controls["menu.file"].cget("menu"))
+        with tempfile.TemporaryDirectory() as directory:
+            first = str(Path(directory) / "First.icproj")
+            second = str(Path(directory) / "Second.icproj")
+            with patch("tkinter.filedialog.asksaveasfilename", return_value=first):
+                menu.invoke(0)
+            self.assertEqual(studio.path.get(), first)
+            self.assertTrue(Path(first).is_file())
+            studio.add("Button", 20, 20)
+            with patch("tkinter.filedialog.asksaveasfilename", return_value=second):
+                menu.invoke(5)
+            self.assertEqual(studio.path.get(), second)
+            self.assertEqual(len(studio.project.data["elements"]), 1)
+            with patch("tkinter.filedialog.askopenfilename", return_value=first):
+                menu.invoke(3)
+            self.assertEqual(studio.path.get(), first)
+            self.assertEqual(studio.project.data["elements"], [])
+            with patch("tkinter.filedialog.askopenfilename", return_value=""):
+                menu.invoke(3)
+            self.assertEqual(studio.path.get(), first)
+
+    # ------------------------=
     # FUNC: test_selection_inspector
     # DESC: Exercise inspector tabs, folded sections, atomic edits and portable form behavior.
     # ------------------=
