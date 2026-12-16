@@ -257,6 +257,7 @@ remove_stale_disk() {
 create_arm64_vm() {
     "$vboxmanage" createvm \
         --name "$vm_name" \
+        --basefolder "$machine_root" \
         --platform-architecture arm \
         --ostype Other_arm64 \
         --register
@@ -360,7 +361,19 @@ verify_vm() {
     printf '  State:     powered off\n'
 }
 
-vboxmanage=$(resolve_vboxmanage "${INFINITY_VBOXMANAGE:-}") || die "VBoxManage was not found in PATH or /Applications/VirtualBox.app. Set INFINITY_VBOXMANAGE to its executable path, or install VirtualBox."
+# Provision into the registry used by the normal VirtualBox Manager. The
+# repaired host remains available through an explicit INFINITY_VBOXMANAGE.
+if test -n "${INFINITY_VBOXMANAGE:-}"; then
+    vboxmanage=$(resolve_vboxmanage "$INFINITY_VBOXMANAGE") || die "Cannot execute $INFINITY_VBOXMANAGE."
+else
+    unset VBOX_USER_HOME VBOX_IPC_SOCKETID VBOX_APP_HOME
+    vboxmanage=/Applications/VirtualBox.app/Contents/MacOS/VBoxManage
+    test -x "$vboxmanage" || vboxmanage=$(command -v VBoxManage) || die "Install VirtualBox or set INFINITY_VBOXMANAGE."
+    manager_folder=$(default_machine_folder)
+    test -n "$manager_folder" || die "VirtualBox Manager did not report its machine folder."
+    INFINITY_VM_BASE_FOLDER=${INFINITY_VM_BASE_FOLDER:-$manager_folder/InfinityOS Manager}
+    trace_root=${INFINITY_VM_TRACE_ROOT:-$project_root/build/vm-logs/manager}
+fi
 test "$(uname -m)" = "arm64" || die "This reprovisioner is restricted to an ARM64 Mac host."
 
 case "$vm_name" in
