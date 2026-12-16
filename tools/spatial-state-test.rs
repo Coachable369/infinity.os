@@ -586,3 +586,32 @@ fn carousel_preserves_circular_neighbours() {
         }
     }
 }
+
+#[test]
+// ------------------------=
+// FUNC: galaxy_hierarchy_motion_and_camera
+// DESC: Verifies root and child visibility, orbital depth, a continuous approach, and reverse depth order for hit tests.
+// ------------------=
+fn galaxy_hierarchy_motion_and_camera() {
+    let mut state=SpatialState::new([1;16]);
+    state.items[0]=Some(clipping());
+    state.selected_ring=state.items[0].unwrap().collection;
+    state.items[1]=Some(Item{parent:Some(0),..clipping()});
+    state.items[2]=Some(Item{parent:Some(1),..clipping()});
+    let view=galaxy::Camera{system:None,phase:0,approach:255,origin:(500,394)};
+    let star=view.body(&state,0).unwrap();
+    assert!(view.body(&state,1).is_none());
+    let orbit=galaxy::Camera{phase:1024,..view}.body(&state,0).unwrap();
+    assert_ne!((orbit.x,orbit.y),(star.x,star.y));
+    let arrival=galaxy::Camera{system:Some(0),origin:(star.x,star.y),approach:0,..view};
+    let initial=arrival.body(&state,0).unwrap();
+    assert_eq!((initial.x,initial.y),(star.x,star.y));
+    let system=galaxy::Camera{approach:255,..arrival};
+    let center=system.body(&state,0).unwrap();
+    assert_eq!((center.x,center.y),(500,394));
+    assert!(center.diameter>initial.diameter);
+    assert!(system.body(&state,1).is_some() && system.body(&state,2).is_none());
+    let (order,n)=system.order(&state);
+    assert_eq!(n,2);
+    assert!(system.body(&state,order[0]).unwrap().depth<=system.body(&state,order[1]).unwrap().depth);
+}

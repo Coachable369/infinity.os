@@ -831,6 +831,7 @@ fn desktop_chat() {
 // DESC: Runs the Milestone 6 host acceptance suite.
 // ------------------=
 fn main() {
+    if std::env::args().any(|arg| arg == "--gravity-contract") { instruction_mapping_contract(); return; }
     if std::env::args().any(|arg|arg=="--concurrent-ingress-contract") {ai_concurrency_tests::contract();return;}
     if std::env::args().any(|arg|arg=="--widget-model-contract") {desktop_chat();return;}
     if std::env::args().any(|arg|arg=="--image-intent-contract"){image_intent_tests::contract();return;}
@@ -1498,7 +1499,17 @@ fn settings_mutation_contract() {
 fn instruction_mapping_contract() {
     use runtime::ai::{control::{Command,ContextRequest},mapping};
     assert!(mapping::validate(mapping::DEFAULT).is_ok());
-    assert_eq!(mapping::CAPABILITY_TARGETS.len(),122);
+    assert_eq!(mapping::CAPABILITY_TARGETS.len(),128);
+    for voice in [false,true] {
+        let mut ai=AiRuntime::new();
+        let owner=[0xA5;16];
+        ai.bind_chat_owner(owner);
+        for byte in b"add planet Prototype to Research" {assert!(ai.chat.push_input(*byte));}
+        assert!(if voice {ai.submit_voice_chat()} else {ai.submit_chat()});
+        let Some(Command::Gravity(request))=ai.take_control(owner,true) else {panic!("missing authorized gravity action");};
+        assert_eq!(request.op,runtime::ai::control::gravity_command::Operation::Satellite);
+        assert_eq!(request.arguments(),(b"Research".as_slice(),b"Prototype".as_slice()));
+    }
     assert!(matches!(mapping::resolve(mapping::DEFAULT,b"memory status").unwrap(),Some(Command::Memory(_))));
     assert_eq!(mapping::resolve(mapping::DEFAULT,b"set accent color to grey").unwrap(),
         Some(Command::Setting(runtime::ai::control::setting_command::Request::Accent(0x808080))));

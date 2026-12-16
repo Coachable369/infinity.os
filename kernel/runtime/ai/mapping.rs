@@ -12,7 +12,7 @@ const _: () = assert!(DEFAULT.len() <= MAX_BYTES);
 const SCHEMA: &[u8] = b"infinityos.ai-instruction-map";
 const ARGUMENT: &[u8] = b"{argument}";
 const MAX_ALIASES: usize = 512;
-pub const CAPABILITY_TARGETS: [&[u8]; 122] = [
+pub const CAPABILITY_TARGETS: [&[u8]; 128] = [
     b"OS_OPEN:text_editor",
     b"OS_OPEN:file_navigator",
     b"OS_OPEN:browser",
@@ -135,6 +135,12 @@ pub const CAPABILITY_TARGETS: [&[u8]; 122] = [
     b"OS_MEMORY:{argument}",
     b"OS_CONTEXT:in {argument}",
     b"OS_SOURCE:update_current",
+    b"OS_GRAVITY:add idea {argument}",
+    b"OS_GRAVITY:add planet {argument}",
+    b"OS_GRAVITY:update idea {argument}",
+    b"OS_GRAVITY:remove idea {argument}",
+    b"OS_GRAVITY:zoom into {argument}",
+    b"OS_GRAVITY:return to the galaxy",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -566,7 +572,7 @@ fn parse_action<'a>(
     if target.contains(&b'{') && !dynamic {
         return Err(Error::InvalidTarget);
     }
-    let sample: &[u8] = if target==b"OS_MEMORY:{argument}" {b"status"} else {b"x"};
+    let sample: &[u8] = if target.starts_with(b"OS_GRAVITY:") {b"x to y"} else if target==b"OS_MEMORY:{argument}" {b"status"} else {b"x"};
     let probe = AliasMatch {
         argument_start: 0,
         argument_end: sample.len(),
@@ -787,7 +793,7 @@ impl ConfiguredMap {
             // Older maps inherit additive native capabilities, exactly as alias resolution does.
             if !covered[index] && index < 103 { continue; }
             if everyday && !(target.starts_with(b"OS_OPEN:") || target.starts_with(b"OS_CLOCK:")
-                || target.starts_with(b"OS_SETTING:") || *target == b"OS_CLOSE:active"
+                || target.starts_with(b"OS_GRAVITY:") || target.starts_with(b"OS_SETTING:") || *target == b"OS_CLOSE:active"
                 || (target.ends_with(ARGUMENT) && (target.starts_with(b"OS_FOCUS:")
                     || target.starts_with(b"OS_CLOSE:") || target.starts_with(b"OS_MINIMIZE:")
                     || target.starts_with(b"OS_MAXIMIZE:") || target.starts_with(b"OS_RESTORE:")))) {

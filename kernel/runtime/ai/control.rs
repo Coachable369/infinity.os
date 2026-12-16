@@ -140,6 +140,8 @@ mod native_control_tests {
 }
 #[path = "../../ui/editor_compile_intent.rs"]
 mod editor_compile_intent;
+#[path = "gravity_command.rs"]
+pub mod gravity_command;
 #[path = "setting_command.rs"]
 pub mod setting_command;
 
@@ -147,6 +149,7 @@ pub mod setting_command;
 pub enum Command {
     Memory(super::memory_request::Native),
     Setting(setting_command::Request),
+    Gravity(gravity_command::Request),
     Clock(super::clock::Request),
     TextEditor,
     FileNavigator,
@@ -434,6 +437,7 @@ impl Command {
         if bytes==b"OS_IMAGE:generate" {return Some(Self::ImageGenerate);}
         if bytes==b"OS_SOURCE:update_current" {return Some(Self::SourceUpdateCurrent);}
         if let Some(request) = bytes.strip_prefix(b"OS_MEMORY:") {return super::memory_request::Native::decode(request).map(Self::Memory);}
+        if let Some(request)=bytes.strip_prefix(b"OS_GRAVITY:"){return gravity_command::Request::parse(request).filter(|r| r.op != gravity_command::Operation::Confirm).map(Self::Gravity);}
         if let Some(request) = bytes.strip_prefix(b"OS_SETTING:") {
             return setting_command::Request::protocol(request).map(Self::Setting);
         }
@@ -568,6 +572,7 @@ impl Command {
     // ------------------=
     pub fn explicit(input: &[u8]) -> Option<Self> {
         if super::session_request::logout(input){return Some(Self::Shell(ShellAction::Logout));}
+        if let Some(request)=gravity_command::Request::parse(input){return Some(Self::Gravity(request));}
         if let Some(request)=setting_command::Request::spoken(input) {return Some(Self::Setting(request));}
         if let Some(request) = super::clock::Request::parse(input) { return Some(Self::Clock(request)); }
         for (name, action) in [
@@ -749,6 +754,8 @@ impl Command {
             };
         }
         match self {
+            Self::Gravity(request) if request.op==gravity_command::Operation::Remove => b"Review the selected idea and its descendants. Say confirm idea removal to delete them.",
+            Self::Gravity(_) => b"Gravity Wall updated.",
             Self::ImageGenerate => b"Image generation request submitted.",
             Self::SourceUpdateCurrent => b"Updating the current owned source through its native validation workflow.",
             Self::Memory(_) => b"The authorized memory operation completed.",
@@ -808,6 +815,7 @@ pub fn protocol_output(bytes: &[u8]) -> bool {
         b"OS_CLOCK:",
         b"OS_MEMORY:",
         b"OS_SETTING:",
+        b"OS_GRAVITY:",
     ]
     .iter()
     .any(|prefix| prefix.starts_with(bytes) || bytes.starts_with(prefix))

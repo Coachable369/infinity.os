@@ -3272,6 +3272,7 @@ impl ConsoleRuntime {
         match command {
             Command::ImageGenerate => return Some(self.dispatch_image_generation()),
             Command::Setting(request) => return Some(self.dispatch_setting(request)),
+            Command::Gravity(request) => return Some(self.gravity_request(request)),
             Command::Clock(request) => return Some(self.dispatch_clock(request)),
             Command::Memory(request) => return Some(crate::runtime::ai::with_ai_runtime(|ai| ai.memory_action(self.current_user.0,self.current_session.0,request))),
             Command::Shell(action) => {

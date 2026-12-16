@@ -453,7 +453,7 @@ fn slot_angle(index: usize, count: usize) -> i32 {
 // FUNC: orbit_sine
 // DESC: Samples a smooth periodic sine without floating-point kernel instructions.
 // ------------------=
-fn orbit_sine(angle: i32) -> i32 {
+pub fn orbit_sine(angle: i32) -> i32 {
     let phase = angle.rem_euclid(4096);
     let x = phase % 2048;
     let product = x * (2048 - x);
@@ -1115,3 +1115,6 @@ fn checksum(bytes: &[u8]) -> u32 {
         (value ^ u32::from(*byte)).wrapping_mul(16777619)
     })
 }
+
+#[path = "gravity_scene.rs"]
+pub mod galaxy;

@@ -6,6 +6,8 @@ use crate::ui::spatial::{item_card, overview_bounds, world_card, Preview, Spatia
 mod carousel;
 #[path = "spatial_timing.rs"]
 mod timing;
+#[path = "gravity_galaxy.rs"]
+mod gravity_galaxy;
 static mut TIMINGS: timing::Timings = timing::Timings::new();
 static mut TRANSITION_KEY: Option<(usize, usize, usize, usize, usize, u8)> = None;
 static mut TRANSITION_ACTIVE: bool = false;
@@ -347,6 +349,7 @@ pub fn present(
     pending_drop: Option<crate::ui::spatial::DropRequest>,
     overflow_open: bool,
     collection_detail: Option<usize>,
+    galaxy: crate::ui::spatial::galaxy::Camera,
     carousel_frame: Option<(
         i32,
         u8,
@@ -624,43 +627,7 @@ pub fn present(
                 }
             } else {
                 if tab == 2 {
-                    let center = rect(500, 475, 0, 0);
-                    if !state.reduced_motion {
-                        let tick = crate::ui::performance::monotonic_ns().unwrap_or(0) / 34_000_000;
-                        for lane in 0..3 {
-                            let (radius_percent, alpha) = crate::ui::spatial::orb_pulse(tick, lane);
-                            let radius = dh * radius_percent / 1000;
-                            let radius=radius.max(14);
-                            d.fill_rounded_rect_alpha(center.0.saturating_sub(radius),center.1.saturating_sub(radius),radius*2,radius*2,radius,96,214,255,alpha/5);
-                        }
-                    }
-                    for i in 0..4 {
-                        if state.categories[i].get().is_empty() {
-                            continue;
-                        }
-                        let radius = crate::ui::spatial::ring_radius(state, i);
-                        d.spatial_orbit(
-                            center.0,
-                            center.1,
-                            radius * dw / 1000,
-                            (radius / 2) * dh / 1000,
-                            progress.wrapping_add((i * 61) as u8),
-                            i == state.selected_ring as usize,
-                        );
-                    }
-                    d.spatial_light(center.0 as i32, center.1 as i32, (dh / 24).max(8) as i32);
-                    let phase = if state.reduced_motion { 0 } else {
-                        (crate::ui::performance::monotonic_ns().unwrap_or(0) / 34_000_000) as u8
-                    };
-                    d.spatial_orbit(center.0,center.1,dh/14,dh/32,phase,true);
-                    d.spatial_orbit(center.0,center.1,dh/25,dh/14,255-phase,false);
-                    d.icon_circle(
-                        center.0 as i32,
-                        center.1 as i32,
-                        (dh / 18) as i32,
-                        (90, 206, 248),
-                        32,
-                    );
+                    gravity_galaxy::paint(d,state,galaxy,focus,dragging);
                 }
                 if tab == 4 {
                     for (i, item) in state.items.iter().enumerate() {
@@ -688,17 +655,12 @@ pub fn present(
                 }
                 for (i, item) in state.items.iter().enumerate() {
                     if let Some(item) = item {
-                        if tab == 2 && (item.collection != state.selected_ring || !state.visible(i))
-                        {
-                            continue;
-                        }
+                        if tab == 2 {continue;}
                         let (a, b, w, h) = if shelf {
                             let Some(bounds) = crate::ui::spatial::shelf_card(i, focus) else {
                                 continue;
                             };
                             bounds
-                        } else if tab == 2 && dragging != Some(i) {
-                            crate::ui::spatial::ring_card(state, i)
                         } else {
                             item_card(i, item)
                         };
@@ -744,30 +706,6 @@ pub fn present(
                             238,
                             248,
                         );
-                        if tab == 2 {
-                            d.ui_text(
-                                p.0 + 12,
-                                p.1 + size + 12 + UI_FONT_CELL_HEIGHT * d.ui_scale(),
-                                if state.branch(i).count_ones() > 1 {
-                                    if item.expanded {
-                                        b"[-] Expanded"
-                                    } else {
-                                        b"[+] Sub-ideas"
-                                    }
-                                } else if item.parent.is_some() {
-                                    b"Sub-idea"
-                                } else {
-                                    crate::ui::spatial::collection_name(
-                                        state,
-                                        item.collection as usize,
-                                    )
-                                },
-                                120,
-                                191,
-                                226,
-                                1,
-                            );
-                        }
                         if focus == i && shelf {
                             d.outline_rounded_rect(p.0, p.1, p.2, p.3, 12, 110, 214, 255);
                         }
@@ -778,17 +716,17 @@ pub fn present(
                         || (tab == 2 && v.is_some_and(|i| i.collection != state.selected_ring))
                 }) {
                     if tab == 2 {
-                        let p = rect(350, 344, 300, 88);
+                        let p = rect(75, 238, 350, 88);
                         d.glass_panel_with_palette(p.0,p.1,p.2,p.3,false,(10,22,40),(100,149,190));
-                        d.ui_text_centered_strong(p.0,p.2,p.1+16,b"Your ideas, organized in orbit.",227,238,247,1);
-                        d.ui_text_centered(p.0,p.2,p.1+16+UI_FONT_CELL_HEIGHT+8,b"Add an idea or create a category.",151,193,214,1);
+                        d.ui_text_centered_strong(p.0,p.2,p.1+16,b"Your idea galaxy",227,238,247,1);
+                        d.ui_text_centered(p.0,p.2,p.1+16+UI_FONT_CELL_HEIGHT+8,b"Add an idea to create a solar system.",151,193,214,1);
                     } else {
                     let p = rect(240, if shelf { 710 } else { 410 }, 0, 0);
                     d.ui_text_strong(
                         p.0,
                         p.1,
                         if tab == 2 {
-                            b"Your ideas, organized in orbit."
+                            b"Your idea galaxy"
                         } else {
                             b"Your ideas, deliberately connected."
                         },

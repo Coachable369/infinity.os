@@ -261,7 +261,7 @@ impl CapabilityDirectory {
 // DESC: Classifies an authoritative protocol target into its stable typed AIKit family.
 // ------------------=
 fn capability_family(target: &[u8]) -> Option<CapabilityFamily> {
-    let families: [(&[u8], CapabilityFamily); 16] = [
+    let families: [(&[u8], CapabilityFamily); 17] = [
         (b"OS_SETTING:", CapabilityFamily::Settings),
         (b"OS_OPEN:", CapabilityFamily::Open),
         (b"OS_LAUNCH:", CapabilityFamily::Launch),
@@ -272,6 +272,7 @@ fn capability_family(target: &[u8]) -> Option<CapabilityFamily> {
         (b"OS_RESTORE:", CapabilityFamily::Context),
         (b"OS_SETTINGS:", CapabilityFamily::Settings),
         (b"OS_SURFACE:", CapabilityFamily::Surface),
+        (b"OS_GRAVITY:", CapabilityFamily::Surface),
         (b"OS_MENU:", CapabilityFamily::Menu),
         (b"OS_SHELL:", CapabilityFamily::Shell),
         (b"OS_CONTEXT:", CapabilityFamily::Context),
@@ -496,6 +497,9 @@ impl ExecutionBroker {
             return Err(PolicyDenial::PermissionDenied);
         }
         if matches!(request.command,control::Command::Memory(_)) && matches!(request.origin,RequestOrigin::Model|RequestOrigin::Application(_)) {
+            self.record(request,AuditOutcome::Denied(PolicyDenial::PermissionDenied));return Err(PolicyDenial::PermissionDenied);
+        }
+        if request.origin==RequestOrigin::Model && matches!(request.command,control::Command::Gravity(r) if r.op==control::gravity_command::Operation::Confirm) {
             self.record(request,AuditOutcome::Denied(PolicyDenial::PermissionDenied));return Err(PolicyDenial::PermissionDenied);
         }
         self.active = Some(request);

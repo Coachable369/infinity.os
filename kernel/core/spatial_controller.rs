@@ -71,6 +71,10 @@ pub(super) struct Controller {
     overflow_open: bool,
     collection_detail: Option<usize>,
     last_orb_phase: u64,
+    galaxy_system: Option<usize>,
+    galaxy_approach: Motion,
+    galaxy_origin: (i32,i32),
+    galaxy_click: Option<(usize,u64)>,
 }
 impl Controller {
     // ------------------------=
@@ -117,7 +121,11 @@ impl Controller {
             last_carousel: -1,
             overflow_open: false,
             collection_detail: None,
-            last_orb_phase: u64::MAX,
+            last_orb_phase: 0,
+            galaxy_system: None,
+            galaxy_approach: Motion::settled(255),
+            galaxy_origin:(500,394),
+            galaxy_click:None,
         }
     }
 }
@@ -224,6 +232,7 @@ impl ConsoleRuntime {
     // DESC: Previews a named destination without changing source files or empty selections.
     // ------------------=
     fn spatial_choose_collection(&mut self, group: u8) {
+        self.spatial.galaxy_system=None;
         self.spatial.collection_detail = if self.spatial.collection_detail.is_some() && self.spatial.state.selected_ring==group {None} else {Some(0)};
         if self.spatial.state.categories[group as usize]
             .get()
@@ -656,6 +665,7 @@ impl ConsoleRuntime {
         self.checkpoint_active_file_navigator();
         self.spatial.switcher = switcher;
         self.spatial.tab = tab.min(4);
+        self.spatial.galaxy_system=None;
         self.spatial.focus = 0;
         self.spatial_previews();
         self.redraw();
@@ -755,13 +765,14 @@ impl ConsoleRuntime {
             self.spatial.damage,
             self.spatial.zoom.value(now()).clamp(0, 255) as u8,
             if self.spatial.tab == 2 {
-                self.spatial.drag.map(|d| d.0)
+                self.spatial.drag.filter(|(_,x,y,_)| (self.pointer_x-*x).abs()+(self.pointer_y-*y).abs()>6).map(|d|d.0)
             } else {
                 self.spatial.ghost.and(self.spatial.drag.map(|d| d.0))
             },
             self.spatial.pending_drop,
             self.spatial.overflow_open,
             self.spatial.collection_detail,
+            self.galaxy_camera(),
             if self.spatial.tab == 0 {
                 self.spatial
                     .carousel_from
@@ -854,11 +865,11 @@ impl ConsoleRuntime {
             self.spatial_close();
             return true;
         }
-        if self.spatial.tab == 2 && progress == 255 && !self.spatial.state.reduced_motion {
+        if self.spatial.tab == 2 && progress == 255 && !self.spatial.state.reduced_motion && self.spatial.editing==0 && self.spatial.drag.is_none() && self.spatial.collection_detail.is_none() && !self.spatial.overflow_open && self.spatial.pending_drop.is_none() {
             let orb_phase = now() / 34;
             if orb_phase != self.spatial.last_orb_phase {
                 self.spatial.last_orb_phase = orb_phase;
-                self.spatial.damage = Some((410, 375, 180, 190));
+                self.spatial.damage = Some((0, 205, 1000, 378));
                 self.spatial_present();
                 self.spatial.damage = None;
                 return true;
@@ -1061,6 +1072,7 @@ impl ConsoleRuntime {
             ConsoleKey::Character(b'-') if self.spatial.tab == 0 => {
                 self.spatial_scroll(-1);
             }
+            ConsoleKey::Escape if self.spatial.tab==2 && self.spatial.galaxy_system.is_some()=>{self.galaxy_back();},
             ConsoleKey::Escape | ConsoleKey::Shortcut(b'K') => {
                 self.spatial.carousel_from = None;
                 crate::bootstrap::spatial_invalidate_transition();
@@ -1091,7 +1103,7 @@ impl ConsoleRuntime {
                     for _ in 0..16 {
                         if self.spatial.state.items[self.spatial.focus]
                             .is_some_and(|i| i.collection == self.spatial.state.selected_ring)
-                            && self.spatial.state.visible(self.spatial.focus)
+                            && self.galaxy_camera().body(&self.spatial.state,self.spatial.focus).is_some()
                         {
                             break;
                         }
@@ -1124,6 +1136,7 @@ impl ConsoleRuntime {
                     })
                 .min(count - 1)
             }
+            ConsoleKey::Enter if self.spatial.tab==2 => { self.galaxy_enter(self.spatial.focus); },
             ConsoleKey::Enter => self.spatial_action(if self.spatial.tab < 2 { 0 } else { 3 }),
             ConsoleKey::Delete if self.spatial.tab >= 2 => self.spatial_action(2),
             _ => {}
@@ -1285,7 +1298,7 @@ impl ConsoleRuntime {
                 if moved {
                     let original = old.items[index].unwrap();
                     let (a, b, _, _) = if self.spatial.tab == 2 {
-                        crate::ui::spatial::ring_card(&old, index)
+                        self.galaxy_camera().body(&old,index).map(|b|((b.x-70).max(0) as usize,(b.y-35).max(0) as usize,140,90)).unwrap_or_else(||crate::ui::spatial::item_card(index,&original))
                     } else {
                         crate::ui::spatial::item_card(index, &original)
                     };
@@ -1316,7 +1329,7 @@ impl ConsoleRuntime {
             } else if moved && self.pointer_pressed {
                 let original = old.items[index].unwrap();
                 let (a, b, _, _) = if self.spatial.tab == 2 {
-                    crate::ui::spatial::ring_card(&old, index)
+                    self.galaxy_camera().body(&old,index).map(|b|((b.x-70).max(0) as usize,(b.y-35).max(0) as usize,140,90)).unwrap_or_else(||crate::ui::spatial::item_card(index,&original))
                 } else {
                     crate::ui::spatial::item_card(index, &original)
                 };
@@ -1439,15 +1452,12 @@ impl ConsoleRuntime {
                         .unwrap_or(false)
             })
         } else if self.spatial.tab == 2 {
-            (0..16).rev().find(|&i| {
-                self.spatial.state.items[i]
-                    .is_some_and(|item| item.collection == self.spatial.state.selected_ring)
-                    && self.spatial.state.visible(i)
-                    && crate::ui::spatial::contains(
-                        crate::ui::spatial::ring_card(&self.spatial.state, i),
-                        x,
-                        y,
-                    )
+            let camera=self.galaxy_camera();
+            let (order,count)=camera.order(&self.spatial.state);
+            order[..count].iter().rev().copied().find(|&i| {
+                let body=camera.body(&self.spatial.state,i).unwrap();
+                let half=(body.diameter/2+8)*self.system.framebuffer_height as i32/self.system.framebuffer_width.max(1) as i32;
+                (x-body.x).abs()<=half.max(16) && (y-body.y).abs()<=body.diameter/2+8
             })
         } else if self.spatial.tab >= 2 {
             crate::ui::spatial::hit_item(&self.spatial.state, x, y)
@@ -1472,6 +1482,15 @@ impl ConsoleRuntime {
                 self.spatial_action(0);
                 return;
             }
+            if self.spatial.tab==2 {
+                let time=now();
+                if self.spatial.galaxy_click.is_some_and(|(previous,stamp)|previous==i && time.saturating_sub(stamp)<450) {
+                    self.spatial.galaxy_click=None;
+                    self.galaxy_enter(i);
+                    self.spatial_present();return;
+                }
+                self.spatial.galaxy_click=Some((i,time));
+            }
             let previous_focus = self.spatial.focus;
             self.spatial.focus = i;
             if self.spatial.tab == 0 && i != previous_focus {
@@ -1479,10 +1498,6 @@ impl ConsoleRuntime {
             }
             if self.spatial.tab >= 2 {
                 self.spatial.drag = Some((i, x, y, self.spatial.state));
-            }
-        } else if self.spatial.tab == 2 {
-            if let Some(group) = crate::ui::spatial::ring_hit(&self.spatial.state, x, y) {
-                self.spatial_choose_collection(group);
             }
         }
         if self.spatial.tab == 2 {
@@ -1559,7 +1574,7 @@ impl ConsoleRuntime {
         self.spatial.notice = [
             b"Choose a window. Inspect its live surface, then return to work.".as_slice(),
             b"Your environments. Save this scene, or travel to another.",
-            b"Each category has a ring. Select a ring, add ideas, and use the wheel or +/- to zoom.",
+            b"Select a star. Enter explores its planets. Escape returns to the galaxy.",
             b"Lift a clipping into your work. T adds text; Enter inserts it in the editor.",
             b"Connect your work. Select a node, press L, then select its partner.",
         ][self.spatial.tab];
@@ -1656,7 +1671,7 @@ impl ConsoleRuntime {
         let s = &mut self.spatial;
         if s.editing == 6 {
             let _ = s.state.remove(self.current_user.0, s.focus);
-            if self.spatial_commit(old) {self.spatial.editing=0;self.spatial.length=0;}
+            if self.spatial_commit(old) {self.spatial.editing=0;self.spatial.length=0; if self.spatial.galaxy_system.is_some_and(|i|self.spatial.state.items[i].is_none()){self.spatial.galaxy_system=None;} }
             return;
         }
         if s.length == 0 {
@@ -1720,6 +1735,7 @@ impl ConsoleRuntime {
                         s.state.items[parent as usize].as_mut().unwrap().expanded = true;
                     }
                     s.focus = i;
+                    if s.tab==2 {s.galaxy_system=item.parent.map(usize::from);}
                 }
                 Err(_) => {
                     s.notice = b"Shelf is full.";
@@ -1966,7 +1982,7 @@ impl ConsoleRuntime {
         };
         if tab == 2
             && (item.collection != self.spatial.state.selected_ring
-                || !self.spatial.state.visible(index))
+                || self.galaxy_camera().body(&self.spatial.state,index).is_none())
         {
             self.spatial.notice = b"Select an idea on this ring first.";
             return;
@@ -1989,8 +2005,11 @@ impl ConsoleRuntime {
         }
         if tab == 2 && action == 5 {
             let old = self.spatial.state;
-            self.spatial.state.items[index].as_mut().unwrap().expanded = !item.expanded;
-            self.spatial_commit(old);
+            let entering = self.spatial.galaxy_system != Some(index);
+            self.spatial.state.items[index].as_mut().unwrap().expanded = entering;
+            if self.spatial_commit(old) {
+                if entering { self.galaxy_enter(index); } else { self.galaxy_back(); }
+            }
             return;
         }
         if tab == 2 && action == 2 {
@@ -2073,6 +2092,92 @@ impl ConsoleRuntime {
         }
     }
     // ------------------------=
+    // FUNC: gravity_request
+    // DESC: Resolves unique ideas in the authenticated workspace and reuses the native edit, confirmation and persistence paths.
+    // ------------------=
+    pub(super) fn gravity_request(&mut self,request:crate::runtime::ai::control::gravity_command::Request)->bool {
+        use crate::runtime::ai::control::gravity_command::Operation::*;
+        if self.current_session.is_zero(){return false;}
+        if !self.spatial.open {self.spatial_open();}
+        if !self.spatial.open || self.spatial.owner!=self.current_user.0 || !self.spatial.writable || self.spatial.pending_drop.is_some(){return false;}
+        if request.op==Confirm {
+            if self.spatial.tab!=2 || self.spatial.editing!=6{return false;}
+            self.spatial_input(ConsoleKey::Enter);
+            return self.spatial.editing==0;
+        }
+        if self.spatial.editing!=0 || self.spatial.drag.is_some(){return false;}
+        self.spatial.switcher=false;
+        self.spatial.tab=2;
+        self.spatial.collection_detail=None;
+        self.spatial.overflow_open=false;
+        let (name,value)=request.arguments();
+        if request.op==Galaxy {
+            self.spatial.galaxy_system=None;
+        } else {
+            if request.op!=Add {
+                let mut matches=self.spatial.state.items.iter().enumerate().filter_map(|(i,item)| {
+                    item.filter(|v|v.name.get().eq_ignore_ascii_case(name)||v.text.get().eq_ignore_ascii_case(name)).map(|v|(i,v))
+                });
+                let Some((index,item))=matches.next() else{return false;};
+                if matches.next().is_some(){return false;}
+                self.spatial.focus=index;
+                self.spatial.state.selected_ring=item.collection;
+                self.spatial.galaxy_system=item.parent.map(usize::from);
+                if request.op==Explore {self.galaxy_enter(index);}
+            }
+            if request.op!=Explore {
+                self.spatial_action(match request.op {Add=>0,Satellite=>4,Update=>3,Remove=>2,_=>return false});
+                if self.spatial.editing==0{return false;}
+                if request.op!=Remove {
+                    let content=if request.op==Add{name}else{value};
+                    self.spatial.text[..content.len()].copy_from_slice(content);
+                    self.spatial.length=content.len();self.spatial.caret=content.len();
+                    self.spatial_accept_text();
+                }
+            }
+        }
+        crate::bootstrap::spatial_invalidate_transition();
+        self.spatial_present();
+        self.spatial.editing==0 || (request.op==Remove && self.spatial.editing==6)
+    }
+    // ------------------------=
+    // FUNC: galaxy_camera
+    // DESC: Uses the last displayed orbit phase for both geometry and picking.
+    // ------------------=
+    fn galaxy_camera(&self)->crate::ui::spatial::galaxy::Camera {
+        crate::ui::spatial::galaxy::Camera {system:self.spatial.galaxy_system,origin:self.spatial.galaxy_origin,
+            phase:if self.spatial.state.reduced_motion {0} else {(self.spatial.last_orb_phase%8192) as i32},
+            approach:self.spatial.galaxy_approach.value(now()).clamp(0,255)}
+    }
+    // ------------------------=
+    // FUNC: galaxy_enter
+    // DESC: Reveals satellites without modifying saved ideas or their category.
+    // ------------------=
+    fn galaxy_enter(&mut self,index:usize)->bool {
+        let Some(item)=self.spatial.state.items.get(index).copied().flatten() else{return false;};
+        if self.spatial.galaxy_system!=Some(index) {
+            self.spatial.galaxy_origin=self.galaxy_camera().body(&self.spatial.state,index).map_or((500,394),|b|(b.x,b.y));
+            self.spatial.galaxy_system=Some(index);
+            self.spatial.focus=index;
+            self.spatial.state.selected_ring=item.collection;
+            self.spatial.galaxy_approach=Motion::settled(0);
+            self.spatial.galaxy_approach.retarget(255,now(),420,self.spatial.state.reduced_motion);
+        }
+        crate::bootstrap::spatial_invalidate_transition();
+        true
+    }
+    // ------------------------=
+    // FUNC: galaxy_back
+    // DESC: Ascends one level and retains the departing body's selection.
+    // ------------------=
+    fn galaxy_back(&mut self) {
+        if let Some(i)=self.spatial.galaxy_system.take() {
+            self.spatial.focus=i;
+            self.spatial.galaxy_system=self.spatial.state.items[i].and_then(|v|v.parent).map(usize::from);
+        }
+        crate::bootstrap::spatial_invalidate_transition();
+    }
+    // ------------------------=
     // FUNC: spatial_scroll
     // DESC: Keeps wheel input inside the modal surface instead of scrolling hidden applications.
     // ------------------=
@@ -2081,12 +2186,7 @@ impl ConsoleRuntime {
             return false;
         }
         if self.spatial.tab == 2 {
-            let old = self.spatial.state;
-            let ring = self.spatial.state.selected_ring as usize;
-            self.spatial.state.ring_zoom[ring] = (i32::from(self.spatial.state.ring_zoom[ring])
-                + i32::from(vertical) * 24)
-                .clamp(0, 255) as u8;
-            self.spatial_commit(old);
+            if vertical>0 {self.galaxy_enter(self.spatial.focus);} else {self.galaxy_back();}
             crate::bootstrap::spatial_invalidate_transition();
             self.spatial_present();
             return true;
