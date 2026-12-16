@@ -293,8 +293,8 @@ def show(dialog, save, **options):
     previous = parent.grab_current()
     try:
         panel = FilePanel(parent, save, **options)
-        if not panel.window.winfo_viewable():
-            panel.window.wait_visibility()
+        # Native Tk maps windows during idle layout and emits MapNotify.
+        panel.window.update_idletasks()
         panel.window.grab_set()
         parent.wait_window(panel.window)
         return panel.result
