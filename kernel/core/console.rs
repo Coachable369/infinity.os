@@ -9238,6 +9238,16 @@ impl ConsoleRuntime {
         }
         self.pointer_pressed = left_button;
         self.pointer_buttons = buttons;
+        if self.spatial.open {
+            self.spatial_finish_arrival();
+            if self.pointer_window_assistant(clicked) {
+                crate::bootstrap::spatial_invalidate_transition();
+                if clicked { self.redraw(); }
+            } else {
+                self.spatial_pointer(clicked,released);
+            }
+            return;
+        }
         if self.mode == ConsoleMode::Desktop && self.editor_dialog != EditorDialog::None {
             self.file_panel_pointer(clicked);
             return;
@@ -9326,8 +9336,7 @@ impl ConsoleRuntime {
         if right_clicked && self.desktop_preview_menu() {self.redraw();return;}
         let window_controls_changed=self.publish_window_controls();
         if window_controls_changed {self.redraw();}
-        if (self.spatial.open || self.mode==ConsoleMode::AppLauncher) && self.pointer_window_assistant(clicked) {
-            if self.spatial.open {crate::bootstrap::spatial_invalidate_transition();}
+        if self.mode==ConsoleMode::AppLauncher && self.pointer_window_assistant(clicked) {
             if clicked {self.redraw();}return;
         }
         if clicked || right_clicked {
@@ -9364,7 +9373,6 @@ impl ConsoleRuntime {
         #[cfg(feature="native-browser")]
         if browser_controller::pointer(self,buttons,true) {crate::bootstrap::system_ui_cursor(self.pointer_x,self.pointer_y);return;}
         self.spatial_finish_arrival();
-        if self.spatial.open { self.spatial_pointer(clicked, released); return; }
         #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
         if self.app_shortcuts_pointer(clicked, released) {return;}
         if self.ai_model_menu_pointer(clicked) { return; }
