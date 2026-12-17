@@ -43,9 +43,10 @@ pub(super) fn globe(
             let f = longitude & 255;
             let shade = u32::from(SPHERE[at + 2]);
             let channel = |i: usize| {
-                (((u32::from(SURFACES[a + i]) * (256 - f) + u32::from(SURFACES[b + i]) * f)
+                let lit = (((u32::from(SURFACES[a + i]) * (256 - f) + u32::from(SURFACES[b + i]) * f)
                     * shade)
-                    >> 16) as u8
+                    >> 16) as u8;
+                if sprite == 0 { lit.max([42, 12, 1][i]) } else { lit }
             };
             d.blend_color(
                 x as i32,
