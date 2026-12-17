@@ -147,6 +147,10 @@ fn gravity_actions_are_compact_distinct_and_bounded() {
     let first = gravity_primary_action(0);
     let second = gravity_primary_action(1);
     let more = gravity_overflow_button();
+    for (index,bounds) in [first,second,more].iter().enumerate() {
+        assert_eq!(gravity_footer_hover((bounds.0+bounds.2/2) as i32,(bounds.1+bounds.3/2) as i32),Some(index));
+        assert_eq!(gravity_footer_hover((bounds.0+bounds.2) as i32,bounds.1 as i32),None);
+    }
     assert!(first.0 + first.2 < second.0);
     assert!(second.0 + second.2 < more.0);
     assert!(more.0 + more.2 <= 1000 && more.1 + more.3 <= 900);

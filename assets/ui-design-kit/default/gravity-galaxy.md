@@ -19,3 +19,5 @@ Reserve the band from 14% to 82% of window height for the chart. Place system se
 ## Dust and exploration controls
 
 Use diffuse ice-blue light on sapphire, with sparse silver highlights. The arms are streams of overlapping dust, thickening toward the outer disk. Particles drift through each stream at different rates. The reduced-motion view holds the dust in place. Keep Reset, Zoom out and Zoom in together as compact glass buttons at the upper right of the chart. Reset returns directly to the galaxy from any depth. Place title, navigation tabs and close control on a continuous sapphire header. Click a star to enter its system or click a planet to follow it. Keep drag-to-collect distinct from a released click.
+
+The footer separates named destinations on the left from three compact actions on the right. A planet with a plus adds an idea, a sun with a plus creates a solar system, and the ellipsis opens more actions. Hovering an action highlights its surface and shows its description immediately above the dock.

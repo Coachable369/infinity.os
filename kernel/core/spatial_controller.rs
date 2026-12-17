@@ -69,6 +69,7 @@ pub(super) struct Controller {
     carousel: Motion,
     last_carousel: i32,
     overflow_open: bool,
+    footer_hover: Option<usize>,
     collection_detail: Option<usize>,
     last_orb_phase: u64,
     galaxy_planet: Option<usize>,
@@ -121,6 +122,7 @@ impl Controller {
             carousel: Motion::settled(255),
             last_carousel: -1,
             overflow_open: false,
+            footer_hover: None,
             collection_detail: None,
             last_orb_phase: 0,
             galaxy_planet: None,
@@ -1384,6 +1386,17 @@ impl ConsoleRuntime {
                         )
                     },
                 );
+                self.spatial_present();
+                self.spatial.damage = None;
+                return;
+            }
+        }
+        if self.spatial.tab == 2 && !clicked && !released && self.spatial.editing == 0 {
+            let hover = crate::ui::spatial::gravity_footer_hover(self.pointer_x,self.pointer_y);
+            if hover != self.spatial.footer_hover {
+                self.spatial.footer_hover = hover;
+                crate::bootstrap::spatial_invalidate_transition();
+                self.spatial.damage = Some((0,745,1000,150));
                 self.spatial_present();
                 self.spatial.damage = None;
                 return;

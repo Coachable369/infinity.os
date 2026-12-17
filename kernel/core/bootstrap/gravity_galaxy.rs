@@ -5,7 +5,7 @@ const PLATE: &[u8; 1024 * 512 * 3] =
     include_bytes!("../../../assets/ui-design-kit/default/gravity-galaxy.rgb");
 const BODIES: &[u8] = include_bytes!("../../../assets/ui-design-kit/default/gravity-bodies.bmp");
 
-const SMALL_BODIES: &[u8] =
+pub(super) const SMALL_BODIES: &[u8] =
     include_bytes!("../../../assets/ui-design-kit/default/gravity-bodies-small.bmp");
 const SURFACES: &[u8; 4 * 256 * 128 * 3] =
     include_bytes!("../../../assets/ui-design-kit/default/gravity-longitudes.rgb");

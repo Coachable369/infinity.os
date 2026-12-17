@@ -825,6 +825,9 @@ pub fn present(
                     b"Open",
                 ],
             };
+            let footer_hover = if editing.is_none() && pending_drop.is_none() && !overflow_open {
+                crate::ui::spatial::gravity_footer_hover(x,y)
+            } else { None };
             for (i, label) in labels.iter().enumerate() {
                 if !label.is_empty() {
                     let p = if tab == 2 {
@@ -833,7 +836,17 @@ pub fn present(
                         rect(80 + i * 210, 805, 190, 48)
                     };
                     if tab == 2 {
-                        d.spatial_glass_action(p.0,p.1,p.2,p.3,label,i==0);
+                        d.spatial_glass_action(p.0,p.1,p.2,p.3,b"",footer_hover==Some(i));
+                        let size = (p.3 * 3 / 4).min(p.2 / 2).max(1);
+                        let left = p.0 + (p.2-size)/2;
+                        let top = p.1 + (p.3-size)/2;
+                        d.paint_bitmap_alpha_atlas_cell(gravity_galaxy::SMALL_BODIES,2,2,if i==0 {1} else {0},left,top,size);
+                        let arm=(size/6).max(2);
+                        let cx=left+size;
+                        let cy=top+size-arm;
+                        d.icon_circle(cx as i32,cy as i32,(arm+2) as i32,(22,74,117),255);
+                        d.fill_rect(cx-arm,cy-1,arm*2+1,2,231,246,255);
+                        d.fill_rect(cx-1,cy-arm,2,arm*2+1,231,246,255);
                     } else {
                         d.polished_button(p.0, p.1, p.2, p.3, label, false, false);
                     }
@@ -842,7 +855,18 @@ pub fn present(
             if tab == 2 {
                 let (a,b,w,h)=crate::ui::spatial::gravity_overflow_button();
                 let p=rect(a,b,w,h);
-                d.polished_button(p.0,p.1,p.2,p.3,b"...",overflow_open,false);
+                d.spatial_glass_action(p.0,p.1,p.2,p.3,b"...",overflow_open || footer_hover==Some(2));
+                if let Some(action)=footer_hover {
+                    let tip:&[u8]=[b"Add an idea to this solar system".as_slice(),b"Create a solar system",b"More idea actions"][action];
+                    let button=if action<2 {crate::ui::spatial::gravity_primary_action(action)} else {crate::ui::spatial::gravity_overflow_button()};
+                    let anchor=rect(button.0,button.1,button.2,button.3);
+                    let width=(d.ui_text_width(tip,1)+24).min(dw);
+                    let height=UI_FONT_CELL_HEIGHT+12;
+                    let left=(anchor.0+anchor.2/2).saturating_sub(width/2).min(dw-width);
+                    let top=anchor.1.saturating_sub(height+6);
+                    d.glass_panel(left,top,width,height,true);
+                    d.ui_text_centered(left,width,top+6,tip,232,245,255,1);
+                }
                 if overflow_open {
                     let menu=rect(590,558,294,230);
                     d.glass_panel_with_palette(menu.0,menu.1,menu.2,menu.3,false,(8,27,45),(94,199,244));
