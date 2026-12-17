@@ -215,6 +215,13 @@ pub const fn gravity_zoom_button(inward:bool) -> (usize,usize,usize,usize) {
     (if inward {835} else {705},152,125,44)
 }
 // ------------------------=
+// FUNC: gravity_reset_button
+// DESC: Shares the return-to-galaxy button bounds with pointer routing.
+// ------------------=
+pub const fn gravity_reset_button() -> (usize,usize,usize,usize) {
+    (600,152,100,44)
+}
+// ------------------------=
 // FUNC: gravity_primary_action
 // DESC: Shares the compact primary action geometry between painting and pointer routing.
 // ------------------=
@@ -243,7 +250,7 @@ pub const fn spatial_tab(index: usize, shelf: bool) -> (usize, usize, usize, usi
     if shelf {
         (82 + index * 156, 635, 144, 42)
     } else {
-        (310 + index * 154, 72, 142, 48)
+        (287 + index * 198, 72, 188, 44)
     }
 }
 // ------------------------=

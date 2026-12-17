@@ -60,7 +60,7 @@ pub(super) fn render() {
         phase: 0,
     };
     // Isolate axial motion from camera, satellite and background motion.
-    for sprite in 1..4 {
+    for sprite in 0..4 {
         pixels.fill(0);
         gravity_galaxy::globe(&mut device, sprite, 0, 0, 96, 0);
         let first = pixels.clone();

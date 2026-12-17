@@ -524,7 +524,11 @@ pub fn present(
             let scale = d.ui_scale().max(1);
             let title = crate::ui::geometry::Rect { x: p.0 as i32, y: p.1.saturating_sub(12*scale) as i32,
                 width: (dw * 82 / 100) as u32, height: (48*scale) as u32 };
-            d.editor_window_substrate(title, scale);
+            if switcher || tab < 2 { d.editor_window_substrate(title, scale); }
+            let title = if !switcher && tab >= 2 && !shelf {
+                let (x,y,width,height) = rect(35,52,930,80);
+                crate::ui::geometry::Rect { x:x as i32, y:y as i32, width:width as u32, height:height as u32 }
+            } else { title };
             d.application_title(title, app, crate::ui::app_design::title(app, surface_title), scale);
             let p = rect(897, if shelf { 585 } else if tab >= 2 { 72 } else { 95 }, 44, 38);
             d.window_control(p.0 + (p.2.saturating_sub(p.3)) / 2, p.1, p.3, 2, false);
@@ -628,6 +632,10 @@ pub fn present(
             } else {
                 if tab == 2 {
                     gravity_galaxy::paint(d,state,galaxy,focus,dragging);
+                    let (a,b,w,h)=crate::ui::spatial::gravity_reset_button();
+                    let (x,y,width,height)=rect(a,b,w,h);
+                    d.spatial_glass_action(x,y,width,height,b"Reset",false);
+                    if galaxy.overview {d.fill_rounded_rect_alpha(x,y,width,height,height/2,5,12,24,140);}
                     for inward in [false,true] {
                         let (a,b,w,h)=crate::ui::spatial::gravity_zoom_button(inward);
                         let (x,y,width,height)=rect(a,b,w,h);

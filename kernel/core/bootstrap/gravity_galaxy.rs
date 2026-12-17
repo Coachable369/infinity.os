@@ -293,15 +293,13 @@ pub(super) fn paint(
             let cx = sun.x as usize * w / 1000;
             let cy = sun.y as usize * h / 1000;
             let size = (sun.diameter as usize * h / 1000).max(8);
-            d.paint_bitmap_alpha_atlas_cell(
-                if size <= 40 { SMALL_BODIES } else { BODIES },
-                2,
-                2,
-                0,
-                cx.saturating_sub(size / 2),
-                cy.saturating_sub(size / 2),
-                size,
-            );
+            let left = cx.saturating_sub(size / 2);
+            let top = cy.saturating_sub(size / 2);
+            if state.reduced_motion {
+                d.paint_bitmap_alpha_atlas_cell(if size <= 40 { SMALL_BODIES } else { BODIES }, 2, 2, 0, left, top, size);
+            } else {
+                globe(d, 0, left, top, size, camera.phase * (1 + group as i32 % 2) + group as i32 * 239);
+            }
             let label = crate::ui::spatial::collection_name(state, group);
             if camera.flight()<120 {
                 let width = d.ui_text_width_weighted(label, 1, true) + 12;
@@ -337,8 +335,8 @@ pub(super) fn paint(
         let size = (b.diameter as usize * h / 1000 * (64 + 191 * eased / 255) / 255).max(3);
         let left = cx.saturating_sub(size / 2);
         let top = cy.saturating_sub(size / 2);
-        if camera.planet == Some(i) {
-            globe(d, b.sprite, left, top, size, camera.phase + i as i32 * 127);
+        if !state.reduced_motion {
+            globe(d, b.sprite, left, top, size, camera.phase * (1 + i as i32 % 3) + i as i32 * 127);
         } else {
             d.paint_bitmap_alpha_atlas_cell(
                 if size <= 40 { SMALL_BODIES } else { BODIES },

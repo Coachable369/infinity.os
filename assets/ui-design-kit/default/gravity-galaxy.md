@@ -8,7 +8,7 @@ The keyframe sheet sets the visual progression from the galaxy to a system. Use 
 
 Each new idea or moon forms over 720 ms. Scale its sprite from one quarter to full size using a smoothstep curve as a small dust cloud contracts. Sample earlier orbital positions for faint particle trails. Draw system and moon orbits in the selected camera frame. Reduced motion bypasses formation and trails.
 
-Focused planets turn on a tilted axis under a fixed light. Move the longitude texture beneath the light and keep the silhouette stable. Wide views use a downsampled sheet for small bodies. Solar sunspots, ocean clouds, gas bands and lunar craters distinguish the four materials.
+Suns, planets and moons turn on a tilted axis under a fixed light. Move the longitude texture beneath the light and keep the silhouette stable. Every camera distance uses the same rotating material. Reduced motion uses the still atlas. Solar sunspots, ocean clouds, gas bands and lunar craters distinguish the four materials.
 
 ## Fibonacci navigation
 
@@ -18,4 +18,4 @@ Reserve the band from 14% to 82% of window height for the chart. Place system se
 
 ## Dust and exploration controls
 
-Use diffuse ice-blue light on sapphire, with sparse silver highlights. The arms are streams of overlapping dust, thickening toward the outer disk. Particles drift through each stream at different rates. The reduced-motion view holds the dust in place. Keep the two compact glass zoom buttons together at the upper right of the chart. Click a star to enter its system or click a planet to follow it. Keep drag-to-collect distinct from a released click.
+Use diffuse ice-blue light on sapphire, with sparse silver highlights. The arms are streams of overlapping dust, thickening toward the outer disk. Particles drift through each stream at different rates. The reduced-motion view holds the dust in place. Keep Reset, Zoom out and Zoom in together as compact glass buttons at the upper right of the chart. Reset returns directly to the galaxy from any depth. Place title, navigation tabs and close control on a continuous sapphire header. Click a star to enter its system or click a planet to follow it. Keep drag-to-collect distinct from a released click.

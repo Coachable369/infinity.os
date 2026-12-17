@@ -1452,6 +1452,16 @@ impl ConsoleRuntime {
             }
         }
         if self.spatial.tab == 2 {
+            if crate::ui::spatial::contains(crate::ui::spatial::gravity_reset_button(),x,y) {
+                if !self.spatial.galaxy_overview {
+                    if self.spatial.galaxy_planet.take().is_some() {
+                        self.spatial.galaxy_approach = Motion::settled(255);
+                    }
+                    self.galaxy_back();
+                    self.spatial_present();
+                }
+                return;
+            }
             for inward in [false,true] {
                 if crate::ui::spatial::contains(crate::ui::spatial::gravity_zoom_button(inward),x,y) {
                     self.spatial_scroll(if inward {1} else {-1});
