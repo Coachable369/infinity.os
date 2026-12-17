@@ -76,7 +76,6 @@ pub(super) struct Controller {
     galaxy_birth_ms: [u64;16],
     galaxy_approach: Motion,
     galaxy_origin: (i32,i32),
-    galaxy_click: Option<(usize,u64)>,
 }
 impl Controller {
     // ------------------------=
@@ -129,7 +128,6 @@ impl Controller {
             galaxy_birth_ms: [0;16],
             galaxy_approach: Motion::settled(255),
             galaxy_origin:(500,480),
-            galaxy_click:None,
         }
     }
 }
@@ -1312,6 +1310,15 @@ impl ConsoleRuntime {
             }
             if released {
                 self.spatial.drag = None;
+                if self.spatial.tab==2 && !moved && self.spatial.state==old {
+                    if self.spatial.galaxy_planet==Some(index) || old.items[index].is_some_and(|i|i.parent.is_some()) {
+                        self.spatial_action(3);
+                    } else {
+                        self.galaxy_enter(index);
+                    }
+                    self.spatial_present();
+                    return;
+                }
                 // Coalesced input may omit every intermediate held-motion frame.
                 // The release coordinate still owns the final placement.
                 if moved {
@@ -1445,6 +1452,12 @@ impl ConsoleRuntime {
             }
         }
         if self.spatial.tab == 2 {
+            for inward in [false,true] {
+                if crate::ui::spatial::contains(crate::ui::spatial::gravity_zoom_button(inward),x,y) {
+                    self.spatial_scroll(if inward {1} else {-1});
+                    return;
+                }
+            }
             if let Some(group) = crate::ui::spatial::collection_hit(x, y) {
                 self.spatial_choose_collection(group);
                 self.spatial_present();
@@ -1512,15 +1525,6 @@ impl ConsoleRuntime {
             {
                 self.spatial_action(0);
                 return;
-            }
-            if self.spatial.tab==2 {
-                let time=now();
-                if self.spatial.galaxy_click.is_some_and(|(previous,stamp)|previous==i && time.saturating_sub(stamp)<450) {
-                    self.spatial.galaxy_click=None;
-                    self.galaxy_enter(i);
-                    self.spatial_present();return;
-                }
-                self.spatial.galaxy_click=Some((i,time));
             }
             let previous_focus = self.spatial.focus;
             self.spatial.focus = i;
@@ -2245,7 +2249,12 @@ impl ConsoleRuntime {
             return false;
         }
         if self.spatial.tab == 2 {
-            if vertical>0 && self.spatial.galaxy_overview { self.spatial_choose_collection(self.spatial.state.selected_ring); } else if vertical>0 {self.galaxy_enter(self.spatial.focus);} else {self.galaxy_back();}
+            if vertical>0 {
+                let camera=self.galaxy_camera();
+                if let Some(i)=camera.zoom_target(&self.spatial.state,self.spatial.focus) {
+                    if camera.overview {self.spatial_choose_collection(i as u8);} else {self.galaxy_enter(i);}
+                }
+            } else {self.galaxy_back();}
             crate::bootstrap::spatial_invalidate_transition();
             self.spatial_present();
             return true;

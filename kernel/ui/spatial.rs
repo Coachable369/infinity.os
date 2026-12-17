@@ -208,6 +208,13 @@ pub const fn collection_detail_action(index: usize) -> (usize, usize, usize, usi
     }
 }
 // ------------------------=
+// FUNC: gravity_zoom_button
+// DESC: Shares the chart navigation bounds between the native painter and pointer routing.
+// ------------------=
+pub const fn gravity_zoom_button(inward:bool) -> (usize,usize,usize,usize) {
+    (if inward {835} else {705},152,125,44)
+}
+// ------------------------=
 // FUNC: gravity_primary_action
 // DESC: Shares the compact primary action geometry between painting and pointer routing.
 // ------------------=

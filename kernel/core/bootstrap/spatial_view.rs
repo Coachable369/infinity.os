@@ -628,6 +628,14 @@ pub fn present(
             } else {
                 if tab == 2 {
                     gravity_galaxy::paint(d,state,galaxy,focus,dragging);
+                    for inward in [false,true] {
+                        let (a,b,w,h)=crate::ui::spatial::gravity_zoom_button(inward);
+                        let (x,y,width,height)=rect(a,b,w,h);
+                        let enabled=if inward {galaxy.zoom_target(state,focus).is_some()} else {!galaxy.overview};
+                        let label=if inward {b"Zoom in".as_slice()} else {b"Zoom out"};
+                        d.spatial_glass_action(x,y,width,height,label,false);
+                        if !enabled {d.fill_rounded_rect_alpha(x,y,width,height,height/2,5,12,24,140);}
+                    }
                 }
                 if tab == 4 {
                     for (i, item) in state.items.iter().enumerate() {
@@ -716,10 +724,13 @@ pub fn present(
                         || (tab == 2 && v.is_some_and(|i| i.collection != state.selected_ring))
                 }) {
                     if tab == 2 {
+                        let systems=state.categories.iter().any(|c|!c.get().is_empty()) || state.items.iter().any(Option::is_some);
+                        if !galaxy.overview || !systems {
                         let p = rect(75, 238, 350, 88);
                         d.glass_panel_with_palette(p.0,p.1,p.2,p.3,false,(10,22,40),(100,149,190));
-                        d.ui_text_centered_strong(p.0,p.2,p.1+16,b"Your idea galaxy",227,238,247,1);
-                        d.ui_text_centered(p.0,p.2,p.1+16+UI_FONT_CELL_HEIGHT+8,b"Add a solar system, then add planets.",151,193,214,1);
+                        d.ui_text_centered_strong(p.0,p.2,p.1+16,if systems {b"Empty solar system"} else {b"Your idea galaxy"},227,238,247,1);
+                        d.ui_text_centered(p.0,p.2,p.1+16+UI_FONT_CELL_HEIGHT+8,if systems {b"Add an idea to create its first planet."} else {b"Create a solar system to begin."},151,193,214,1);
+                        }
                     } else {
                     let p = rect(240, if shelf { 710 } else { 410 }, 0, 0);
                     d.ui_text_strong(

@@ -625,6 +625,10 @@ fn galaxy_hierarchy_motion_and_camera() {
     assert!(wide.sun(&state,2).is_none());
     state.categories[2].set(b"New system");
     assert!(wide.sun(&state,2).is_some());
+    assert_eq!(wide.zoom_target(&state,99),Some(group));
+    assert_eq!(view.zoom_target(&state,1),Some(0));
+    assert_eq!(galaxy::Camera{planet:Some(0),..view}.zoom_target(&state,0),None);
+    assert_ne!(gravity_zoom_button(false),gravity_zoom_button(true));
     let arrival=galaxy::Camera{planet:Some(0),origin:(planet.x,planet.y),approach:0,..view};
     let initial=arrival.body(&state,0).unwrap();
     assert_eq!((initial.x,initial.y),(planet.x,planet.y));

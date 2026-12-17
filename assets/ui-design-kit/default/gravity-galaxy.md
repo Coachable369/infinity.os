@@ -15,3 +15,7 @@ Focused planets turn on a tilted axis under a fixed light. Move the longitude te
 Use a dark sapphire star chart with a luminous nucleus and one logarithmic ribbon per occupied solar system. The radius grows by the golden ratio each quarter turn. Offset successive ribbons by the golden angle. Keep scale uniform in framebuffer pixels and tilt the orbital plane diagonally as in the supplied navigational reference. Reuse the textured celestial atlas for stars and orbiting bodies. The photographic plate supplies star colors only.
 
 Reserve the band from 14% to 82% of window height for the chart. Place system selectors and creation actions in a single glass strip below it. Fly along a curved dolly path with changing heading, pitch and perspective toward the selected star. Reverse the same path when returning. A reduced-motion preference cuts directly to the destination.
+
+## Dust and exploration controls
+
+Use diffuse ice-blue light on sapphire, with sparse silver highlights. The arms are streams of overlapping dust, thickening toward the outer disk. Particles drift through each stream at different rates. The reduced-motion view holds the dust in place. Keep the two compact glass zoom buttons together at the upper right of the chart. Click a star to enter its system or click a planet to follow it. Keep drag-to-collect distinct from a released click.

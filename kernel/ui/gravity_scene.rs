@@ -30,6 +30,20 @@ impl Camera {
     }
 
     // ------------------------=
+    // FUNC: zoom_target
+    // DESC: Resolves the selected system or its focused root planet, skipping empty camera levels.
+    // ------------------=
+    pub fn zoom_target(self,state:&SpatialState,focus:usize)->Option<usize> {
+        if self.overview {
+            let selected=usize::from(state.selected_ring);
+            return core::iter::once(selected).chain(0..state.categories.len())
+                .find(|&group|self.sun(state,group).is_some());
+        }
+        if self.planet.is_some() {return None;}
+        core::iter::once(focus).chain(0..state.items.len()).find(|&i|
+            state.items.get(i).copied().flatten().is_some_and(|v|v.collection==state.selected_ring && v.parent.is_none()))
+    }
+    // ------------------------=
     // FUNC: spiral
     // DESC: Samples a golden spiral with radius multiplied by phi every quarter turn.
     // ------------------=

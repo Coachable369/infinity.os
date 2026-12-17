@@ -82,6 +82,55 @@ fn glint(d: &mut DisplayDevice, x: i32, y: i32, color: [u8; 3], power: u8) {
     }
 }
 // ------------------------=
+// FUNC: dust_glow
+// DESC: Composites a feathered blue-white footprint that fades continuously into space.
+// ------------------=
+fn dust_glow(d: &mut DisplayDevice, x: i32, y: i32, radius: i32, color: [u8;3], power: i32) {
+    let rr = radius*radius;
+    for dy in -radius..=radius {
+        for dx in -radius..=radius {
+            let weight = rr - dx*dx - dy*dy;
+            if weight > 0 {
+                let alpha = (power*weight/rr)*weight/rr;
+                if alpha > 0 { d.blend_color(x+dx,y+dy,color[0],color[1],color[2],alpha as u8); }
+            }
+        }
+    }
+}
+
+// ------------------------=
+// FUNC: dust_arm
+// DESC: Samples the camera-projected spiral and carries persistent grains through its luminous ribbon.
+// ------------------=
+fn dust_arm(d:&mut DisplayDevice, camera:Camera, target:usize, group:usize, fade:i32) {
+    let mut last = camera.project(target,camera.spiral(group,0,0));
+    let unit = (d.height as i32/550).clamp(1,3);
+    for step in 1..=64 {
+        let next = camera.project(target,camera.spiral(group,step,0));
+        let (x0,y0) = (last.0*d.width as i32/1000,last.1*d.height as i32/1000);
+        let (dx,dy) = (next.0*d.width as i32/1000-x0,next.1*d.height as i32/1000-y0);
+        let radius = unit*(4+step as i32/10);
+        let samples = (dx.abs().max(dy.abs())/(radius/3).max(1)).max(1);
+        for j in 0..samples {
+            let x=x0+dx*j/samples;
+            let y=y0+dy*j/samples;
+            dust_glow(d,x,y,radius,[106,166,240],10*fade/255);
+            dust_glow(d,x,y,(radius/2).max(2),[178,216,255],22*fade/255);
+        }
+        for lane in 0..12u32 {
+            let seed=((step as u32)*73+lane*491+group as u32*173).wrapping_mul(2654435761);
+            let phase=camera.phase*(1+(lane%3) as i32)+((seed>>8)&4095) as i32;
+            let along=((seed&255) as i32 + orbit_sine(phase)/16).clamp(0,255);
+            let spread=(radius*(6+((seed>>12)&15) as i32))/10;
+            let x=x0+dx*along/255+spread*orbit_sine(phase+1024)/1024;
+            let y=y0+dy*along/255+spread*orbit_sine(phase*2)/1400;
+            let intensity=(54+((seed>>18)&95) as i32+orbit_sine(phase)/32)*fade/255;
+            glint(d,x,y,[180,216,254],intensity as u8);
+        }
+        last=next;
+    }
+}
+// ------------------------=
 // FUNC: tracks
 // DESC: Shows the governing body with faint continuous inclined orbit lanes in the detail views.
 // ------------------=
@@ -231,30 +280,7 @@ pub(super) fn paint(
         glint(d,cx,cy,[239,251,255],fade as u8);
         for group in 0..state.categories.len() {
             if camera.sun(state,group).is_none() {continue;}
-            let base=[[87,194,255],[176,143,249],[238,192,124],[133,225,222]][group];
-            for lane in [-50,-17,0,21,54] {
-                let mut last=None;
-                for step in 0..=64 {
-                    let point=camera.spiral(group,step,lane);
-                    let (x,y,_) = camera.project(target,point);
-                    let (x,y)=(x*w as i32/1000,y*h as i32/1000);
-                    if let Some((px,py))=last {
-                        let dx:i32=x-px;
-                        let dy:i32=y-py;
-                        let n=dx.abs().max(dy.abs()).max(1);
-                        let opacity=if lane==0 {170} else if lane.abs()<30 {70} else {32};
-                        for k in 1..=n {
-                            let sx=px+dx*k/n;
-                            let sy=py+dy*k/n;
-                            glint(d,sx,sy,base,(opacity*fade/255) as u8);
-                        }
-                    }
-                    if lane==0 && step%4==0 {
-                        glint(d,x,y,[218,240,255],fade as u8);
-                    }
-                    last=Some((x,y));
-                }
-            }
+            dust_arm(d,camera,target,group,fade);
         }
     }
     tracks(d, state, camera);
@@ -284,9 +310,9 @@ pub(super) fn paint(
                     cy + size / 2 + 2,
                     width,
                     label,
-                    252,
-                    218,
-                    171,
+                    210,
+                    231,
+                    255,
                 );
             } else if group==target {
                 d.ui_text(top.min(w / 45), top + 8, label, 230, 211, 180, 1);
