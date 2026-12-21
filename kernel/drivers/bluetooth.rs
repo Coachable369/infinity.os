@@ -1,8 +1,13 @@
-//! Bluetooth Classic host management. All HCI requests and state changes are owned by the desktop event loop.
+//! Bluetooth host management. All HCI requests and state changes are owned by the desktop event loop.
 use core::sync::atomic::{AtomicUsize, Ordering};
 #[path = "bluetooth/h4.rs"]
 mod h4;
 
+const FEATURES: u16 = 0x1003;
+const LE_CONNECT: u16 = 0x200d;
+const LE_MASK: u16 = 0x2001;
+const LE_SCAN_PARAMS: u16 = 0x200b;
+const LE_SCAN_ENABLE: u16 = 0x200c;
 const RESET: u16 = 0x0c03;
 const EVENTS: u16 = 0x0c01;
 const SSP: u16 = 0x0c56;
@@ -20,6 +25,11 @@ type Address = [u8; 6];
 #[derive(Clone, Copy)]
 struct Peer {
     addr: Address,
+    le_type: Option<u8>,
+    connectable: bool,
+    battery: Option<u8>,
+    battery_pending: bool,
+    battery_until: u64,
     name: [u8; 32],
     key: Option<[u8; 16]>,
     handle: u16,
@@ -28,6 +38,11 @@ struct Peer {
 impl Peer {
     const EMPTY: Self = Self {
         addr: [0; 6],
+        le_type: None,
+        connectable: false,
+        battery: None,
+        battery_pending: false,
+        battery_until: 0,
         name: [0; 32],
         key: None,
         handle: NO_HANDLE,
@@ -40,6 +55,8 @@ enum Stage {
     Starting,
     Ready,
     Scan,
+    LeScan,
+    StoppingScan,
     Pair,
     Connect,
     Disconnect,
@@ -88,6 +105,8 @@ pub(crate) struct Host {
     authenticated: bool,
     commands: [Command; 8],
     queued: usize,
+    supports_le: bool,
+    classic: bool,
     credits: u8,
     waiting: u16,
     command_until: u64,
@@ -125,6 +144,8 @@ impl Host {
             authenticated: false,
             commands: [Command::EMPTY; 8],
             queued: 0,
+            supports_le: false,
+            classic: true,
             credits: 1,
             waiting: 0,
             command_until: 0,
@@ -187,7 +208,17 @@ impl Host {
     // DESC: Preserves stable slots while deduplicating discovery and controller bond records.
     // ------------------=
     fn peer(&mut self, addr: Address) -> Option<usize> {
-        if let Some(i) = self.peers[..self.count].iter().position(|p| p.addr == addr) {
+        self.radio_peer(addr, None)
+    }
+    // ------------------------=
+    // FUNC: radio_peer
+    // DESC: Keeps Classic, LE public and LE random identities in distinct slots.
+    // ------------------=
+    fn radio_peer(&mut self, addr: Address, le_type: Option<u8>) -> Option<usize> {
+        if let Some(i) = self.peers[..self.count]
+            .iter()
+            .position(|p| p.addr == addr && p.le_type == le_type)
+        {
             return Some(i);
         }
         if self.count == self.peers.len() {
@@ -197,6 +228,7 @@ impl Host {
         self.count += 1;
         self.peers[i] = Peer {
             addr,
+            le_type,
             ..Peer::EMPTY
         };
         Some(i)
@@ -248,6 +280,10 @@ impl Host {
             self.peers[keep..].fill(Peer::EMPTY);
             self.count = keep;
             self.selected = 0;
+            if !self.classic {
+                self.begin_le_scan(now);
+                return;
+            }
             self.stage = Stage::Scan;
             self.until = now + 15000;
             self.status = b"Discovering nearby devices";
@@ -261,6 +297,29 @@ impl Host {
         match a {
             Action::Next => self.selected = (self.selected + 1) % self.count,
             Action::Pair | Action::Connect => {
+                if let Some(kind) = p.le_type {
+                    if a == Action::Pair {
+                        self.status = b"LE pairing is unavailable";
+                        return;
+                    }
+                    if p.handle != NO_HANDLE {
+                        self.status = b"Already connected";
+                        return;
+                    }
+                    if !p.connectable {
+                        self.status = b"Broadcast-only device";
+                        return;
+                    }
+                    let mut params = [0u8; 25];
+                    params[..6].copy_from_slice(&[0x20, 0, 0x10, 0, 0, kind]);
+                    params[6..12].copy_from_slice(&p.addr);
+                    params[13..21].copy_from_slice(&[24, 0, 40, 0, 0, 0, 200, 0]);
+                    self.stage = Stage::Connect;
+                    self.until = now + 15000;
+                    self.status = b"Connecting to LE device";
+                    self.command(LE_CONNECT, &params);
+                    return;
+                }
                 if (a == Action::Pair) != p.key.is_none() {
                     self.status = b"Choose Pair for a new device";
                     return;
@@ -300,6 +359,63 @@ impl Host {
         }
     }
     // ------------------------=
+    // FUNC: begin_le_scan
+    // DESC: Starts a bounded active scan to obtain advertising and scan-response names.
+    // ------------------=
+    fn begin_le_scan(&mut self, now: u64) {
+        self.stage = Stage::LeScan;
+        self.until = now + 10000;
+        self.status = b"Scanning Bluetooth LE";
+        self.command(LE_SCAN_PARAMS, &[1, 0x20, 0, 0x10, 0, 0, 0]);
+    }
+    // ------------------------=
+    // FUNC: reports
+    // DESC: Consumes variable-length legacy advertising reports including the trailing RSSI octet.
+    // ------------------=
+    fn reports(&mut self, data: &[u8]) {
+        let Some((&count, mut records)) = data.split_first() else {
+            return;
+        };
+        for _ in 0..count {
+            if records.len() < 10 {
+                return;
+            }
+            let end = 9 + records[8] as usize;
+            if end >= records.len() {
+                return;
+            }
+            let rec = &records[..end];
+            records = &records[end + 1..];
+            if rec[0] > 4 || rec[1] > 1 {
+                continue;
+            }
+            if let Some(i) = self.radio_peer(rec[2..8].try_into().unwrap(), Some(rec[1])) {
+                if rec[0] != 4 {
+                    self.peers[i].connectable = matches!(rec[0], 0 | 1);
+                }
+                let mut fields = &rec[9..];
+                while let Some((&n, tail)) = fields.split_first() {
+                    let n = n as usize;
+                    if n == 0 || n > tail.len() {
+                        break;
+                    }
+                    if tail[0] == 9 || tail[0] == 8 && self.peers[i].name[0] == 0 {
+                        let name = &mut self.peers[i].name;
+                        name.fill(0);
+                        for (dst, &b) in name.iter_mut().zip(&tail[1..n]) {
+                            *dst = if b.is_ascii_graphic() || b == 32 {
+                                b
+                            } else {
+                                b'?'
+                            };
+                        }
+                    }
+                    fields = &tail[n..];
+                }
+            }
+        }
+    }
+    // ------------------------=
     // FUNC: store_key
     // DESC: Persists an authenticated link key only after successful user comparison and authentication.
     // ------------------=
@@ -330,7 +446,10 @@ impl Host {
             return;
         }
         match op {
-            RESET => {
+            RESET => self.command(FEATURES, &[]),
+            FEATURES if r.len() == 9 => {
+                self.supports_le = r[5] & 0x40 != 0;
+                self.classic = r[5] & 0x20 == 0;
                 let mut mask = 0u64;
                 for event in [
                     1, 2, 3, 5, 6, 8, 0x0e, 0x0f, 0x15, 0x16, 0x17, 0x18, 0x22, 0x2f, 0x31, 0x33,
@@ -338,9 +457,25 @@ impl Host {
                 ] {
                     mask |= 1u64 << (event - 1);
                 }
+                if self.supports_le {
+                    mask |= 1 << 61;
+                }
                 self.command(EVENTS, &mask.to_le_bytes());
             }
-            EVENTS => self.command(SSP, &[1]),
+            FEATURES => self.fail(b"Invalid controller features"),
+            EVENTS if self.supports_le => self.command(LE_MASK, &3u64.to_le_bytes()),
+            LE_MASK if !self.classic => {
+                self.ready(b"Bluetooth LE ready");
+                self.action(Action::Scan, now);
+            }
+            EVENTS | LE_MASK => self.command(SSP, &[1]),
+            LE_SCAN_PARAMS => self.command(LE_SCAN_ENABLE, &[1, 1]),
+            LE_SCAN_ENABLE if self.stage == Stage::LeScan => self.until = now + 6000,
+            LE_SCAN_ENABLE if self.stage == Stage::StoppingScan => self.ready(if self.count > 0 {
+                b"Select a device below"
+            } else {
+                b"No devices found"
+            }),
             SSP => self.command(0x0c45, &[2]),
             0x0c45 => self.command(READ_KEYS, &[0, 0, 0, 0, 0, 0, 1]),
             READ_KEYS => {
@@ -436,6 +571,36 @@ impl Host {
                     }
                 }
             }
+            0x3e if d.len() == 19 && d[0] == 1 => {
+                if self.stage == Stage::Connect && p.le_type.is_some() && d[1] != 0 {
+                    self.ready(b"LE connection failed");
+                    return;
+                }
+                if d[1] != 0 {
+                    return;
+                }
+                let handle = u16::from_le_bytes([d[2], d[3]]);
+                if self.stage == Stage::Connect
+                    && d[4] == 0
+                    && Some(d[5]) == p.le_type
+                    && d[6..12] == p.addr
+                {
+                    self.peers[self.selected].handle = handle;
+                    self.ready(b"LE connected (unpaired)");
+                    // Read only the public Battery Level characteristic at the default ATT MTU.
+                    let [lo, hi] = handle.to_le_bytes();
+                    let mut read = [lo, hi, 11, 0, 7, 0, 4, 0, 8, 1, 0, 255, 255, 0x19, 0x2a];
+                    self.peers[self.selected].battery_until = now + 5000;
+                    self.peers[self.selected].battery_pending =
+                        self.exchange(3, &mut read) == read.len() as i64;
+                } else {
+                    self.command(DISCONNECT, &[d[2], d[3], 0x13]);
+                }
+            }
+            0x3e if self.stage == Stage::LeScan && d.first() == Some(&2) => self.reports(&d[1..]),
+            1 if self.stage == Stage::Scan && d == [0] && self.supports_le => {
+                self.begin_le_scan(now)
+            }
             1 if self.stage == Stage::Scan && d == [0] => self.ready(if self.count == 0 {
                 b"No devices found"
             } else {
@@ -518,6 +683,8 @@ impl Host {
                     .iter()
                     .position(|p| p.handle == handle)
                 {
+                    self.peers[i].battery = None;
+                    self.peers[i].battery_pending = false;
                     self.peers[i].handle = NO_HANDLE;
                     self.peers[i].encrypted = false;
                     if i == self.selected {
@@ -634,6 +801,12 @@ impl Host {
             return false;
         }
         self.next_poll = now + if self.dedicated_uart { 1 } else { 24 };
+        if self.stage == Stage::LeScan && now >= self.until && self.waiting == 0 && self.queued == 0
+        {
+            self.stage = Stage::StoppingScan;
+            self.until = now + 5000;
+            self.command(LE_SCAN_ENABLE, &[0, 0]);
+        }
         if self.until != 0 && now >= self.until || self.waiting != 0 && now >= self.command_until {
             self.fail(b"Operation timed out; scan again");
             return true;
@@ -651,15 +824,67 @@ impl Host {
             self.command_until = now + 5000;
         }
         let mut buf = [0u8; 257];
+        for peer in &mut self.peers[..self.count] {
+            if peer.battery_pending && now >= peer.battery_until {
+                peer.battery_pending = false;
+            }
+        }
+        let mut profile_changed = false;
+        if self.peers[..self.count].iter().any(|p| p.battery_pending) {
+            let mut acl = [0; 1028];
+            let n = self.exchange(4, &mut acl);
+            if (9..=1028).contains(&n) {
+                profile_changed = self.battery_response(&acl[..n as usize]);
+            }
+        }
         let n = self.exchange(2, &mut buf);
         if n == 0 {
-            return false;
+            return profile_changed;
         }
         if !(2..=257).contains(&n) {
             self.fail(b"Lost Bluetooth controller");
             return true;
         }
         self.event(&buf[..n as usize], now);
+        true
+    }
+    // ------------------------=
+    // FUNC: battery_response
+    // DESC: Accepts a Battery Level read response only from the requested connection and ATT channel.
+    // ------------------=
+    fn battery_response(&mut self, packet: &[u8]) -> bool {
+        if packet.len() < 9 {
+            return false;
+        }
+        let flags = u16::from_le_bytes([packet[0], packet[1]]);
+        if flags >> 12 != 2 && flags >> 12 != 0 {
+            return false;
+        }
+        let acl_len = u16::from_le_bytes([packet[2], packet[3]]) as usize;
+        let sdu_len = u16::from_le_bytes([packet[4], packet[5]]) as usize;
+        if acl_len + 4 != packet.len() || sdu_len + 8 != packet.len() || packet[6..8] != [4, 0] {
+            return false;
+        }
+        let Some(peer) = self.peers[..self.count]
+            .iter_mut()
+            .find(|p| p.handle == flags & 0xfff && p.battery_pending)
+        else {
+            return false;
+        };
+        let att = &packet[8..];
+        match att {
+            [9, 3, items @ ..]
+                if items.len() >= 3
+                    && items.len() % 3 == 0
+                    && items[..2] != [0, 0]
+                    && items[2] <= 100 =>
+            {
+                peer.battery = Some(items[2])
+            }
+            [1, 8, _, _, _] => {}
+            _ => return false,
+        }
+        peer.battery_pending = false;
         true
     }
     // ------------------------=
@@ -696,6 +921,27 @@ impl Host {
                 buf[n] = hex[(b >> 4) as usize];
                 buf[n + 1] = hex[(b & 15) as usize];
                 n += 2;
+            }
+            if p.le_type.is_some() {
+                buf[n..n + 3].copy_from_slice(b" LE");
+                n += 3;
+            }
+            if let Some(level) = p.battery {
+                buf[n] = 32;
+                n += 1;
+                if level == 100 {
+                    buf[n..n + 3].copy_from_slice(b"100");
+                    n += 3;
+                } else {
+                    if level >= 10 {
+                        buf[n] = 48 + level / 10;
+                        n += 1;
+                    }
+                    buf[n] = 48 + level % 10;
+                    n += 1;
+                }
+                buf[n] = b'%';
+                n += 1;
             }
             return n;
         }
@@ -752,6 +998,45 @@ pub(crate) fn read_label(row: usize, buf: &mut [u8; 64]) -> usize {
 mod tests {
     use super::*;
 
+    // ------------------------=
+    // FUNC: profile_reply_is_bound_to_peer_and_request
+    // DESC: Rejects unsolicited, cross-peer and invalid Battery Level responses.
+    // ------------------=
+    #[test]
+    fn profile_reply_is_bound_to_peer_and_request() {
+        let mut host = Host::new();
+        host.radio_peer([1; 6], Some(0));
+        host.peers[0].handle = 23;
+        let mut packet = [23, 32, 9, 0, 5, 0, 4, 0, 9, 3, 7, 0, 20];
+        assert!(!host.battery_response(&packet));
+        host.peers[0].battery_pending = true;
+        packet[0] = 24;
+        assert!(!host.battery_response(&packet));
+        packet[0] = 23;
+        packet[12] = 101;
+        assert!(!host.battery_response(&packet));
+        packet[12] = 20;
+        assert!(host.battery_response(&packet));
+        assert_eq!(host.peers[0].battery, Some(20));
+    }
+    // ------------------------=
+    // FUNC: le_only_controller_skips_classic_setup
+    // DESC: Ensures a BLE-only controller can scan without Classic pairing or inquiry commands.
+    // ------------------=
+    #[test]
+    fn le_only_controller_skips_classic_setup() {
+        let mut host = Host::new();
+        host.complete(FEATURES, &[0, 0, 0, 0, 0, 0x60, 0, 0, 0], 0);
+        host.complete(EVENTS, &[0], 1);
+        host.complete(LE_MASK, &[0], 2);
+        assert_eq!(host.stage, Stage::LeScan);
+        assert_eq!(&host.commands[2].data[..3], &[11, 32, 7]);
+        host.reports(&[1, 3, 1, 6, 5, 4, 3, 2, 1, 0, 200]);
+        host.ready(b"");
+        host.action(Action::Connect, 3);
+        assert_eq!(host.stage, Stage::Ready);
+        assert_eq!(host.queued, 3);
+    }
     // ------------------------=
     // FUNC: discovery_and_peer_selection
     // DESC: Exercises batched inquiry records, duplicate addresses, and independent selection.
@@ -852,7 +1137,25 @@ mod controller_tests {
                 let command = unsafe { core::slice::from_raw_parts(data, n) };
                 let opcode = u16::from_le_bytes([command[0], command[1]]);
                 ISSUED.lock().unwrap().push(opcode);
-                if opcode == INQUIRY {
+                if opcode == FEATURES {
+                    let mut event = vec![14, 12, 1, command[0], command[1], 0];
+                    event.resize(14, 0);
+                    event[10] = 0x40;
+                    events.push_back(event);
+                } else if opcode == LE_SCAN_ENABLE && command[3] == 1 {
+                    events.push_back(vec![14, 4, 1, command[0], command[1], 0]);
+                    events.push_back(vec![
+                        0x3e, 16, 2, 1, 0, 1, 6, 5, 4, 3, 2, 1, 4, 3, 9, 65, 66, 196,
+                    ]);
+                } else if opcode == LE_CONNECT {
+                    events.push_back(vec![15, 4, 0, 1, command[0], command[1]]);
+                    events.push_back(vec![
+                        62, 19, 1, 0, 23, 0, 0, 1, 6, 5, 4, 3, 2, 1, 24, 0, 0, 0, 200, 0, 0,
+                    ]);
+                } else if opcode == DISCONNECT {
+                    events.push_back(vec![15, 4, 0, 1, command[0], command[1]]);
+                    events.push_back(vec![5, 4, 0, 23, 0, 0x13]);
+                } else if opcode == INQUIRY {
                     events.push_back(vec![15, 4, 0, 1, command[0], command[1]]);
                     let mut peer = vec![2, 15, 1, 6, 5, 4, 3, 2, 1];
                     peer.resize(17, 0);
@@ -875,6 +1178,21 @@ mod controller_tests {
                 }
                 event.len() as i64
             }
+            3 => {
+                let bytes = unsafe { core::slice::from_raw_parts(data, n) };
+                if bytes != [23, 0, 11, 0, 7, 0, 4, 0, 8, 1, 0, 255, 255, 25, 42] {
+                    return -1;
+                }
+                n as i64
+            }
+            4 => {
+                let reply = [23, 32, 9, 0, 5, 0, 4, 0, 9, 3, 7, 0, 87];
+                if n < reply.len() {
+                    return -1;
+                }
+                unsafe { core::ptr::copy_nonoverlapping(reply.as_ptr(), data, reply.len()) };
+                reply.len() as i64
+            }
             _ => -1,
         }
     }
@@ -887,16 +1205,44 @@ mod controller_tests {
         install(virtual_radio as *const () as usize);
         let mut host = Host::new();
         host.request(0, 0);
-        for now in (0..1000).step_by(25) {
+        for now in (0..8000).step_by(25) {
             host.poll(now);
         }
         assert_eq!(host.stage, Stage::Ready);
-        assert_eq!(host.count, 1);
+        assert_eq!(host.count, 2);
+        assert_eq!(host.peers[1].le_type, Some(1));
+        assert_eq!(&host.peers[1].name[..2], b"AB");
         assert_eq!(host.peers[0].addr, [6, 5, 4, 3, 2, 1]);
         assert_eq!(
             *ISSUED.lock().unwrap(),
-            [RESET, EVENTS, SSP, 0x0c45, READ_KEYS, INQUIRY]
+            [
+                RESET,
+                FEATURES,
+                EVENTS,
+                LE_MASK,
+                SSP,
+                0x0c45,
+                READ_KEYS,
+                INQUIRY,
+                LE_SCAN_PARAMS,
+                LE_SCAN_ENABLE,
+                LE_SCAN_ENABLE
+            ]
         );
+        host.request(1, 8000);
+        host.request(3, 8001);
+        for now in (8025..8250).step_by(25) {
+            host.poll(now);
+        }
+        assert_eq!(host.peers[1].handle, 23);
+        assert_eq!(host.peers[1].battery, Some(87));
+        assert!(host.peers[1].key.is_none());
+        host.request(4, 8250);
+        for now in (8250..8500).step_by(25) {
+            host.poll(now);
+        }
+        assert_eq!(host.peers[1].handle, NO_HANDLE);
+        assert_eq!(host.peers[1].battery, None);
         install(0);
     }
 }

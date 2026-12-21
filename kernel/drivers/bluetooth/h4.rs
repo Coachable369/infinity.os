@@ -6,6 +6,9 @@ pub(super) struct Serial {
     tx_len: usize,
     sent: usize,
     rx: [u8; 257],
+    acl: [u8; 1028],
+    acl_len: usize,
+    building_acl: [u8; 1028],
     received: usize,
     packet_type: u8,
     discard: usize,
@@ -21,6 +24,9 @@ impl Serial {
             tx_len: 0,
             sent: 0,
             rx: [0; 257],
+            acl: [0; 1028],
+            acl_len: 0,
+            building_acl: [0; 1028],
             received: 0,
             packet_type: 0,
             discard: 0,
@@ -41,6 +47,26 @@ impl Serial {
             }
             self.packet_type = b;
             self.received = 0;
+            return 0;
+        }
+        if self.packet_type == 2 {
+            self.building_acl[self.received] = b;
+            self.received += 1;
+            if self.received >= 4 {
+                let length =
+                    u16::from_le_bytes([self.building_acl[2], self.building_acl[3]]) as usize;
+                if length > 1024 {
+                    self.discard = length;
+                    self.packet_type = 0;
+                } else if self.received == length + 4 {
+                    if self.acl_len == 0 {
+                        self.acl[..self.received]
+                            .copy_from_slice(&self.building_acl[..self.received]);
+                        self.acl_len = self.received;
+                    }
+                    self.packet_type = 0;
+                }
+            }
             return 0;
         }
         self.rx[self.received] = b;
@@ -93,12 +119,25 @@ impl Serial {
                 *self = Self::new();
                 0
             }
-            1 if self.sent == self.tx_len && buf.len() <= 32 => {
-                self.tx[0] = 1;
+            1 | 3 if self.sent == self.tx_len && buf.len() <= 32 => {
+                self.tx[0] = if op == 3 { 2 } else { 1 };
                 self.tx[1..buf.len() + 1].copy_from_slice(buf);
                 self.tx_len = buf.len() + 1;
                 self.sent = 0;
-                0
+                if op == 3 {
+                    buf.len() as i64
+                } else {
+                    0
+                }
+            }
+            4 => {
+                let len = self.acl_len;
+                if len > buf.len() {
+                    return -1;
+                }
+                buf[..len].copy_from_slice(&self.acl[..len]);
+                self.acl_len = 0;
+                len as i64
             }
             2 => {
                 if self.sent < self.tx_len && read(5) & 0x20 != 0 {
