@@ -27,8 +27,10 @@ def main():
                             memory_mb=8192, width=1024, height=768)
         guest.boot_timeout_seconds = 600
         guest.install_timeout_seconds = 1800
+        installed = False
         try:
             guest.install()
+            installed = True
         except Exception:
             log = guest.work / ("installer.log" if guest.installer else "installed.log")
             if log.exists():
@@ -38,6 +40,10 @@ def main():
             guest.stop()
             evidence = ROOT / "builds/validation/lite-x86_64" / os.environ["INFINITY_BUILD_ID"]
             evidence.mkdir(parents=True, exist_ok=True)
+            if installed:
+                # Keep the tested disk for the subsequent paired-node chat check.
+                (evidence / "node-1").mkdir()
+                guest.disk.rename(evidence / "node-1/installed.raw")
             for pattern in ("*.log", "installed-complete.ppm", "detached-onboarding.ppm"):
                 for path in guest.work.glob(pattern):
                     shutil.copyfile(path, evidence / path.name)
