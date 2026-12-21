@@ -161,6 +161,7 @@ sleep 4
         for key in ("INFINITY_VBOXMANAGE", "INFINITY_VM_DISK_SIZE_MB"):
             environment.pop(key, None)
         environment.update(INFINITY_VBOX_HOST=str(repair), INFINITY_VBOX_VIEWER=str(viewer),
+            INFINITY_VBOXMANAGE=str(repair / "manage"),
             INFINITY_VM_WEBCAM="facetime", TEST_INITIAL_STATE="poweroff",
             TEST_CAMERA_MISSING="0", TEST_CAMERA_FAILURE="0")
         result = subprocess.run(["sh", str(work / "re-provision.sh"), "infinityos-4", str(iso)],
