@@ -63,6 +63,8 @@ impl DisplayDevice {
         {
             scene.size = (0, 0);
         }
+        // Facial enrollment uses the right-hand sweep area for live controls.
+        if page==9 {return;}
         let Some(panel) = t.element(page, InstallerTemplateRole::Console) else {
             return;
         };

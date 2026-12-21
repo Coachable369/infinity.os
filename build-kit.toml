@@ -292,6 +292,11 @@ domain = "studio"
 command = ["python3", "tools/studio-face-scan-test.py"]
 clean = false
 
+[profiles.studio-camera-performance]
+domain = "studio"
+command = ["builds/.studio-work/face-scan/painter-test", "--interaction-performance"]
+clean = false
+
 [profiles.studio-menu-native-tests]
 domain = "studio"
 command = ["sh", "tools/studio-menu-test.sh"]

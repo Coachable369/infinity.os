@@ -96,9 +96,24 @@ fn face_notice(state:&crate::runtime::face_setup::Setup,error:bool,camera_availa
 // DESC: Updates only live camera pixels, preserving cursor backing and avoiding whole-scene blur and artwork repaint.
 // ------------------=
 #[cfg(target_os="none")]
-pub fn face_preview_present() {unsafe {
-    let Some(console)=(*core::ptr::addr_of_mut!(super::CONSOLE)).as_mut() else{return;};
+pub fn face_preview_present()->bool {unsafe {
+    let Some(console)=(*core::ptr::addr_of_mut!(super::CONSOLE)).as_mut() else{return false;};
+    let Ok(template)=crate::ui::installer_layout::configuration_template(crate::ui::installer_layout::CONFIGURATION_TEMPLATE_BYTES) else{return false;};
+    let Some(layers)=template.paint_order(9) else{return false;};
     let r=Layout::new(console.display.width,console.display.height).preview;
+    if r.width==0 || r.height==0 {return true;}
+    let mut seen=false;
+    for e in layers {
+        if e.hidden || e.opacity==0 {continue;}
+        if e.code_identifier==b"facePreview" {
+            if e.opacity!=100 {return false;}
+            seen=true;
+        } else if seen {
+            let other=crate::ui::installer_layout::scale_template_rect(e.frame,console.display.width,console.display.height);
+            if (other.left as i32)<r.right() && (other.top as i32)<r.bottom()
+                && (other.left+other.width) as i32>r.x && (other.top+other.height) as i32>r.y {return false;}
+        }
+    }
     console.restore_cursor();
     crate::runtime::face_setup_host::view(|state| {
         if let Some(pixels)=state.preview() {
@@ -111,6 +126,7 @@ pub fn face_preview_present() {unsafe {
     });
     console.save_and_draw_cursor(console.cursor_x,console.cursor_y);
     console.display.present_damage();
+    true
 }}
 impl DisplayDevice {
     // ------------------------=
@@ -119,16 +135,36 @@ impl DisplayDevice {
     // ------------------=
     pub(super) fn face_image(&mut self, left:usize, top:usize, width:usize, height:usize,
         pixels:&[u8], source_width:usize, source_height:usize, opacity:u8) {
+        if width==0 || height==0 || source_width==0 || source_height==0 || opacity==0 {return;}
+        let Some(required)=source_width.checked_mul(source_height).and_then(|n|n.checked_mul(3)) else{return;};
+        if pixels.len()<required {return;}
         let Some(region)=self.clipped_render_region(left,top,width,height) else {return;};
         // Reuse the exact nearest-neighbour column mapping across scanlines.
         let mut columns = [0usize; 256];
+        let mut packed = [0u32; 256];
         for left_edge in (region.left..region.right).step_by(columns.len()) {
             let count = columns.len().min(region.right - left_edge);
             for (dx, column) in columns[..count].iter_mut().enumerate() {
                 *column = (left_edge + dx - left) * source_width / width * 3;
             }
+            let mut previous_row=usize::MAX;
             for y in region.top..region.bottom {
                 let row = (y-top)*source_height/height*source_width*3;
+                if opacity==255 {
+                    if row!=previous_row {
+                        for (dx,column) in columns[..count].iter().enumerate() {
+                            let i=row+column;
+                            let (red,green,blue)=(pixels[i] as u32,pixels[i+1] as u32,pixels[i+2] as u32);
+                            packed[dx]=(if self.format==0 {red|green<<8|blue<<16}else{blue|green<<8|red<<16})
+                                | if self.recording_surface {0xff000000}else{0};
+                        }
+                        previous_row=row;
+                    }
+                    for (dx,color) in packed[..count].iter().enumerate() {
+                        unsafe {core::ptr::write_volatile(self.buffer.add(y*self.stride+left_edge+dx),*color);}
+                    }
+                    continue;
+                }
                 for (dx, column) in columns[..count].iter().enumerate() {
                     let i = row + column;
                     let x = left_edge + dx;
@@ -358,6 +394,8 @@ impl DisplayDevice {
                 self.face_alignment_guide(r.left,r.top,r.width,r.height);
             }
         }
+        // The right-hand capture workspace occupies the circuit sweep area.
+        // Do not restore animated decorative strips over live camera evidence.
         self.configuration_circuits(&template,9);
         true
     }

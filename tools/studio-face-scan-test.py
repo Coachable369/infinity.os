@@ -22,10 +22,13 @@ def main():
     compiler = ["rustc", "--edition=2021", "-O", "-Awarnings", "--extern", f"infinity_browser_core={library}", "tools/active-painter-test.rs"]
     subprocess.run([*compiler, "-o", str(work / "painter-test")], check=True)
     subprocess.run([str(work / "painter-test"), "--face-enrollment-only"], check=True)
+    subprocess.run([str(work / "painter-test"), "--interaction-performance"], check=True)
     renderer = root / "builds/.studio-work/behavior-tests/infinity-studio-native-renderer"
     renderer.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run([*compiler, "--cfg", "studio_native_preview", "-o", str(work / "native-renderer")], check=True)
+    subprocess.run([*compiler, "--emit=link,dep-info", "--cfg", "studio_native_preview", "-o", str(work / "native-renderer")], check=True)
     (work / "native-renderer").replace(renderer)
+    (work / "native-renderer.d").replace(renderer.with_suffix(".d"))
+    subprocess.run(["python3", "tools/studio-renderer-manifest.py", str(renderer)], check=True)
     subprocess.run(["swift", "test", "--scratch-path", "builds/.studio-work/swift", "--cache-path", "builds/.studio-work/cache/swiftpm", "--config-path", "builds/.studio-work/cache/swiftpm-config", "--security-path", "builds/.studio-work/cache/swiftpm-security", "--package-path", "tools/installer-designer", "--filter", "NativePreviewTests.testFace"], check=True)
 
 

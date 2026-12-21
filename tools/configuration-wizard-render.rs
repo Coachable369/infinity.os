@@ -1377,6 +1377,24 @@ pub(super) fn interaction_performance() {
         let i=((y*sh/480)*sw+x*sw/640)*3;
         assert_eq!(pixels[y*640+x],u32::from_le_bytes([rgb[i],rgb[i+1],rgb[i+2],0]));
     }}
+    let valid=pixels.clone();
+    for (w,h,data,sw,sh) in [(0,480,rgb.as_slice(),sw,sh),(640,480,&rgb[..1],sw,sh),
+        (640,480,rgb.as_slice(),0,sh),(640,480,rgb.as_slice(),usize::MAX,sh)] {
+        d.face_image(0,0,w,h,data,sw,sh,255);
+        assert_eq!(pixels,valid);
+    }
+    for format in [0,1] {for opacity in [0,127,255] {for recording in [false,true] {
+        pixels.fill(0x00302010);d.format=format;d.recording_surface=recording;
+        d.render_clip=Some(Region{left:17,top:23,right:610,bottom:455});
+        d.face_image(9,11,620,450,&rgb,sw,sh,opacity);
+        let result=pixels.clone();pixels.fill(0x00302010);
+        for y in 23..455 {for x in 17..610 {
+            let i=(((y-11)*sh/450)*sw+(x-9)*sw/620)*3;
+            if opacity==255 {d.write_rgb_unchecked(x,y,rgb[i],rgb[i+1],rgb[i+2]);}
+            else if opacity!=0 {d.blend_color_unchecked(x,y,rgb[i],rgb[i+1],rgb[i+2],opacity);}
+        }}
+        assert_eq!(pixels,result);
+    }}}
     let mut source=String::from("REPLACE_COMPILE\n");
     for i in 0..240 {source.push_str(&format!("value_{i} = count + {i}\n"));}
     let start=Instant::now();

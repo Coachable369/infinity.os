@@ -15394,7 +15394,7 @@ fn poll_native_ai_inner() {
             if visible && crate::runtime::face_setup_host::view(|s|s.saved()) {
                 runtime.system_focus=1;runtime.redraw();
             }
-            else if visible && before==after {crate::bootstrap::face_preview_present();}
+            else if visible && before==after {if !crate::bootstrap::face_preview_present(){runtime.redraw();}}
             else {runtime.redraw();}
         }
     }}

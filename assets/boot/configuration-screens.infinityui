@@ -9886,10 +9886,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 870,
-            "width" : 910,
-            "x" : 45,
-            "y" : 65
+            "x" : 40,
+            "y" : 90,
+            "width" : 340,
+            "height" : 840
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000002",
@@ -9907,6 +9907,59 @@
           "textGlow" : 0,
           "textSharpness" : 0,
           "zIndex" : 1
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 0,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "faceWorkspace",
+          "cornerRadius" : 14,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "red" : 7,
+            "green" : 20,
+            "blue" : 40,
+            "alpha" : 210
+          },
+          "fontFamily" : 0,
+          "fontSize" : 20,
+          "frame" : {
+            "x" : 400,
+            "y" : 90,
+            "width" : 575,
+            "height" : 840
+          },
+          "hidden" : false,
+          "id" : "105388CE-5F1A-52E3-BC7F-41D7D46E28B2",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Enrollment workspace",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 2,
+          "surfaceMaterial" : 1,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 2
         },
         {
           "actionCaptionMode" : 0,
@@ -9937,12 +9990,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 22,
+          "fontSize" : 20,
           "frame" : {
-            "height" : 30,
-            "width" : 480,
-            "x" : 85,
-            "y" : 92
+            "x" : 415,
+            "y" : 105,
+            "width" : 550,
+            "height" : 25
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000003",
@@ -9956,10 +10009,10 @@
           "role" : 0,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "SECURE SIGN-IN",
+          "text" : "FACIAL SIGN-IN",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 2
+          "zIndex" : 3
         },
         {
           "actionCaptionMode" : 0,
@@ -9990,12 +10043,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 64,
+          "fontSize" : 40,
           "frame" : {
-            "height" : 80,
-            "width" : 530,
-            "x" : 85,
-            "y" : 130
+            "x" : 415,
+            "y" : 140,
+            "width" : 550,
+            "height" : 55
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000004",
@@ -10009,10 +10062,10 @@
           "role" : 4,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "Create your facial identity",
+          "text" : "Set up facial sign-in",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 3
+          "zIndex" : 4
         },
         {
           "actionCaptionMode" : 0,
@@ -10043,12 +10096,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 28,
+          "fontSize" : 24,
           "frame" : {
-            "height" : 40,
-            "width" : 530,
-            "x" : 85,
-            "y" : 200
+            "x" : 415,
+            "y" : 195,
+            "width" : 550,
+            "height" : 40
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000005",
@@ -10062,10 +10115,10 @@
           "role" : 0,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "Capture three views to set up facial sign-in.",
+          "text" : "Capture three views, then verify your identity.",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 4
+          "zIndex" : 5
         },
         {
           "actionCaptionMode" : 0,
@@ -10095,13 +10148,14 @@
             "green" : 32,
             "red" : 10
           },
+          "fillToken" : 0,
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 310,
-            "width" : 300,
-            "x" : 85,
-            "y" : 270
+            "x" : 415,
+            "y" : 260,
+            "width" : 280,
+            "height" : 285
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000098",
@@ -10118,7 +10172,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 5
+          "zIndex" : 6
         },
         {
           "actionCaptionMode" : 0,
@@ -10151,10 +10205,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 260,
-            "width" : 185,
-            "x" : 145,
-            "y" : 295
+            "x" : 425,
+            "y" : 300,
+            "width" : 260,
+            "height" : 235
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000006",
@@ -10171,7 +10225,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 6
+          "zIndex" : 7
         },
         {
           "actionCaptionMode" : 0,
@@ -10204,10 +10258,10 @@
           "fontFamily" : 0,
           "fontSize" : 18,
           "frame" : {
-            "height" : 32,
-            "width" : 260,
-            "x" : 100,
-            "y" : 280
+            "x" : 428,
+            "y" : 270,
+            "width" : 250,
+            "height" : 26
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000007",
@@ -10224,7 +10278,7 @@
           "text" : "Live camera",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 7
+          "zIndex" : 8
         },
         {
           "actionCaptionMode" : 0,
@@ -10255,12 +10309,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 23,
+          "fontSize" : 22,
           "frame" : {
-            "height" : 90,
-            "width" : 190,
-            "x" : 405,
-            "y" : 400
+            "x" : 730,
+            "y" : 442,
+            "width" : 230,
+            "height" : 115
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000008",
@@ -10277,7 +10331,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 8
+          "zIndex" : 9
         },
         {
           "actionCaptionMode" : 0,
@@ -10308,12 +10362,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 16,
+          "fontSize" : 20,
           "frame" : {
-            "height" : 26,
-            "width" : 180,
-            "x" : 405,
-            "y" : 490
+            "x" : 730,
+            "y" : 270,
+            "width" : 230,
+            "height" : 28
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000009",
@@ -10330,7 +10384,7 @@
           "text" : "Identity name",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 9
+          "zIndex" : 10
         },
         {
           "actionCaptionMode" : 0,
@@ -10361,12 +10415,12 @@
             "red" : 16
           },
           "fontFamily" : 0,
-          "fontSize" : 19,
+          "fontSize" : 22,
           "frame" : {
-            "height" : 46,
-            "width" : 190,
-            "x" : 405,
-            "y" : 522
+            "x" : 730,
+            "y" : 310,
+            "width" : 230,
+            "height" : 55
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-00000000000A",
@@ -10383,7 +10437,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 10
+          "zIndex" : 11
         },
         {
           "actionCaptionMode" : 0,
@@ -10413,13 +10467,14 @@
             "green" : 32,
             "red" : 10
           },
+          "fillToken" : 0,
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 200,
-            "width" : 158,
-            "x" : 85,
-            "y" : 600
+            "x" : 415,
+            "y" : 575,
+            "width" : 174,
+            "height" : 185
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-00000000000B",
@@ -10436,7 +10491,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 11
+          "zIndex" : 12
         },
         {
           "actionCaptionMode" : 0,
@@ -10469,10 +10524,10 @@
           "fontFamily" : 0,
           "fontSize" : 21,
           "frame" : {
-            "height" : 30,
-            "width" : 134,
-            "x" : 97,
-            "y" : 612
+            "x" : 427,
+            "y" : 585,
+            "width" : 150,
+            "height" : 30
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-00000000000C",
@@ -10489,7 +10544,7 @@
           "text" : "1   Front",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 12
+          "zIndex" : 13
         },
         {
           "actionCaptionMode" : 0,
@@ -10522,10 +10577,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 145,
-            "width" : 114,
-            "x" : 107,
-            "y" : 631
+            "x" : 459,
+            "y" : 615,
+            "width" : 86,
+            "height" : 112
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000064",
@@ -10542,7 +10597,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 13
+          "zIndex" : 14
         },
         {
           "actionCaptionMode" : 0,
@@ -10575,10 +10630,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 109,
-            "width" : 82,
-            "x" : 123,
-            "y" : 650
+            "x" : 438,
+            "y" : 620,
+            "width" : 128,
+            "height" : 98
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-00000000000D",
@@ -10595,7 +10650,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 14
+          "zIndex" : 15
         },
         {
           "actionCaptionMode" : 0,
@@ -10628,10 +10683,10 @@
           "fontFamily" : 0,
           "fontSize" : 21,
           "frame" : {
-            "height" : 26,
-            "width" : 134,
-            "x" : 97,
-            "y" : 765
+            "x" : 427,
+            "y" : 730,
+            "width" : 150,
+            "height" : 26
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-00000000000E",
@@ -10648,7 +10703,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 15
+          "zIndex" : 16
         },
         {
           "actionCaptionMode" : 0,
@@ -10678,13 +10733,14 @@
             "green" : 32,
             "red" : 10
           },
+          "fillToken" : 0,
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 200,
-            "width" : 158,
-            "x" : 255,
-            "y" : 600
+            "x" : 603,
+            "y" : 575,
+            "width" : 174,
+            "height" : 185
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-00000000000F",
@@ -10701,7 +10757,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 16
+          "zIndex" : 17
         },
         {
           "actionCaptionMode" : 0,
@@ -10734,10 +10790,10 @@
           "fontFamily" : 0,
           "fontSize" : 21,
           "frame" : {
-            "height" : 30,
-            "width" : 134,
-            "x" : 267,
-            "y" : 612
+            "x" : 615,
+            "y" : 585,
+            "width" : 150,
+            "height" : 30
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000010",
@@ -10751,10 +10807,10 @@
           "role" : 0,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "2   Left",
+          "text" : "2   Slight Left",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 17
+          "zIndex" : 18
         },
         {
           "actionCaptionMode" : 0,
@@ -10787,10 +10843,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 145,
-            "width" : 114,
-            "x" : 277,
-            "y" : 631
+            "x" : 647,
+            "y" : 615,
+            "width" : 86,
+            "height" : 112
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000065",
@@ -10807,7 +10863,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 18
+          "zIndex" : 19
         },
         {
           "actionCaptionMode" : 0,
@@ -10840,10 +10896,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 109,
-            "width" : 82,
-            "x" : 293,
-            "y" : 650
+            "x" : 626,
+            "y" : 620,
+            "width" : 128,
+            "height" : 98
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000011",
@@ -10860,7 +10916,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 19
+          "zIndex" : 20
         },
         {
           "actionCaptionMode" : 0,
@@ -10893,10 +10949,10 @@
           "fontFamily" : 0,
           "fontSize" : 21,
           "frame" : {
-            "height" : 26,
-            "width" : 134,
-            "x" : 267,
-            "y" : 765
+            "x" : 615,
+            "y" : 730,
+            "width" : 150,
+            "height" : 26
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000012",
@@ -10913,7 +10969,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 20
+          "zIndex" : 21
         },
         {
           "actionCaptionMode" : 0,
@@ -10943,13 +10999,14 @@
             "green" : 32,
             "red" : 10
           },
+          "fillToken" : 0,
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 200,
-            "width" : 158,
-            "x" : 425,
-            "y" : 600
+            "x" : 791,
+            "y" : 575,
+            "width" : 174,
+            "height" : 185
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000013",
@@ -10966,7 +11023,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 21
+          "zIndex" : 22
         },
         {
           "actionCaptionMode" : 0,
@@ -10999,10 +11056,10 @@
           "fontFamily" : 0,
           "fontSize" : 21,
           "frame" : {
-            "height" : 30,
-            "width" : 134,
-            "x" : 437,
-            "y" : 612
+            "x" : 803,
+            "y" : 585,
+            "width" : 150,
+            "height" : 30
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000014",
@@ -11016,10 +11073,10 @@
           "role" : 0,
           "surfaceCorners" : 0,
           "surfaceMaterial" : 0,
-          "text" : "3   Right",
+          "text" : "3   Slight Right",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 22
+          "zIndex" : 23
         },
         {
           "actionCaptionMode" : 0,
@@ -11052,10 +11109,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 145,
-            "width" : 114,
-            "x" : 447,
-            "y" : 631
+            "x" : 835,
+            "y" : 615,
+            "width" : 86,
+            "height" : 112
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000066",
@@ -11072,7 +11129,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 23
+          "zIndex" : 24
         },
         {
           "actionCaptionMode" : 0,
@@ -11105,10 +11162,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 109,
-            "width" : 82,
-            "x" : 463,
-            "y" : 650
+            "x" : 814,
+            "y" : 620,
+            "width" : 128,
+            "height" : 98
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000015",
@@ -11125,7 +11182,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 24
+          "zIndex" : 25
         },
         {
           "actionCaptionMode" : 0,
@@ -11158,10 +11215,10 @@
           "fontFamily" : 0,
           "fontSize" : 21,
           "frame" : {
-            "height" : 26,
-            "width" : 134,
-            "x" : 437,
-            "y" : 765
+            "x" : 803,
+            "y" : 730,
+            "width" : 150,
+            "height" : 26
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000016",
@@ -11178,7 +11235,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 25
+          "zIndex" : 26
         },
         {
           "actionCaptionMode" : 0,
@@ -11211,10 +11268,10 @@
           "fontFamily" : 0,
           "fontSize" : 19,
           "frame" : {
-            "height" : 700,
-            "width" : 340,
-            "x" : 600,
-            "y" : 85
+            "x" : 78,
+            "y" : 240,
+            "width" : 264,
+            "height" : 510
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000099",
@@ -11231,7 +11288,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 26
+          "zIndex" : 27
         },
         {
           "actionCaptionMode" : 0,
@@ -11264,10 +11321,10 @@
           "fontFamily" : 0,
           "fontSize" : 20,
           "frame" : {
-            "height" : 700,
-            "width" : 340,
-            "x" : 600,
-            "y" : 85
+            "x" : 78,
+            "y" : 240,
+            "width" : 264,
+            "height" : 510
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000017",
@@ -11284,7 +11341,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 27
+          "zIndex" : 28
         },
         {
           "actionCaptionMode" : 0,
@@ -11315,12 +11372,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 15,
+          "fontSize" : 17,
           "frame" : {
-            "height" : 115,
-            "width" : 420,
-            "x" : 85,
-            "y" : 810
+            "x" : 415,
+            "y" : 775,
+            "width" : 550,
+            "height" : 85
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000018",
@@ -11337,15 +11394,15 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 28
+          "zIndex" : 29
         },
         {
           "actionCaptionMode" : 0,
           "border" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 199,
-            "red" : 134
+            "red" : 85,
+            "green" : 140,
+            "blue" : 205,
+            "alpha" : 255
           },
           "captionColor" : {
             "alpha" : 255,
@@ -11362,18 +11419,18 @@
             "top" : 0
           },
           "fill" : {
-            "alpha" : 255,
-            "blue" : 38,
-            "green" : 15,
-            "red" : 9
+            "red" : 14,
+            "green" : 28,
+            "blue" : 54,
+            "alpha" : 255
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 23,
           "frame" : {
-            "height" : 58,
-            "width" : 100,
-            "x" : 515,
-            "y" : 835
+            "x" : 415,
+            "y" : 865,
+            "width" : 140,
+            "height" : 58
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000019",
@@ -11381,7 +11438,7 @@
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 5,
-          "locked" : true,
+          "locked" : false,
           "name" : "faceBack",
           "opacity" : 100,
           "role" : 7,
@@ -11390,15 +11447,15 @@
           "text" : "Back",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 29
+          "zIndex" : 30
         },
         {
           "actionCaptionMode" : 0,
           "border" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 199,
-            "red" : 134
+            "red" : 85,
+            "green" : 140,
+            "blue" : 205,
+            "alpha" : 255
           },
           "captionColor" : {
             "alpha" : 255,
@@ -11415,18 +11472,18 @@
             "top" : 0
           },
           "fill" : {
-            "alpha" : 255,
-            "blue" : 38,
-            "green" : 15,
-            "red" : 9
+            "red" : 14,
+            "green" : 28,
+            "blue" : 54,
+            "alpha" : 255
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 23,
           "frame" : {
-            "height" : 58,
-            "width" : 125,
-            "x" : 625,
-            "y" : 835
+            "x" : 568,
+            "y" : 865,
+            "width" : 155,
+            "height" : 58
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-00000000001A",
@@ -11443,15 +11500,15 @@
           "text" : "Skip for now",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 30
+          "zIndex" : 31
         },
         {
           "actionCaptionMode" : 0,
           "border" : {
-            "alpha" : 255,
-            "blue" : 255,
-            "green" : 199,
-            "red" : 134
+            "red" : 85,
+            "green" : 140,
+            "blue" : 205,
+            "alpha" : 255
           },
           "captionColor" : {
             "alpha" : 255,
@@ -11468,18 +11525,18 @@
             "top" : 0
           },
           "fill" : {
-            "alpha" : 255,
-            "blue" : 255,
+            "red" : 35,
             "green" : 107,
-            "red" : 35
+            "blue" : 255,
+            "alpha" : 255
           },
           "fontFamily" : 0,
-          "fontSize" : 24,
+          "fontSize" : 23,
           "frame" : {
-            "height" : 58,
-            "width" : 170,
-            "x" : 760,
-            "y" : 835
+            "x" : 736,
+            "y" : 865,
+            "width" : 225,
+            "height" : 58
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-00000000001B",
@@ -11487,7 +11544,7 @@
           "imageFit" : 0,
           "inputVariable" : "",
           "kind" : 5,
-          "locked" : true,
+          "locked" : false,
           "name" : "facePrimary",
           "opacity" : 100,
           "role" : 8,
@@ -11496,7 +11553,7 @@
           "text" : "",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 31
+          "zIndex" : 32
         },
         {
           "actionCaptionMode" : 0,
@@ -11527,12 +11584,12 @@
             "red" : 241
           },
           "fontFamily" : 0,
-          "fontSize" : 32,
+          "fontSize" : 28,
           "frame" : {
-            "height" : 48,
-            "width" : 190,
-            "x" : 405,
-            "y" : 342
+            "x" : 730,
+            "y" : 390,
+            "width" : 230,
+            "height" : 44
           },
           "hidden" : false,
           "id" : "FAC20000-0000-4000-8000-000000000097",
@@ -11549,7 +11606,590 @@
           "text" : "Face the camera",
           "textGlow" : 0,
           "textSharpness" : 0,
-          "zIndex" : 32
+          "zIndex" : 33
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "privacyMark",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 221,
+            "green" : 186,
+            "red" : 170
+          },
+          "fontFamily" : 0,
+          "fontSize" : 16,
+          "frame" : {
+            "height" : 24,
+            "width" : 101,
+            "x" : 242,
+            "y" : 120
+          },
+          "hidden" : false,
+          "id" : "C07557E3-CD43-51AB-B80C-29D6EB45DFDD",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 3,
+          "locked" : false,
+          "name" : "Privacy Mark",
+          "opacity" : 100,
+          "role" : 9,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "LOCAL | PRIVATE",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 34
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "infinityOSWordmark",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 246,
+            "red" : 241
+          },
+          "fontFamily" : 0,
+          "fontSize" : 20,
+          "frame" : {
+            "height" : 24,
+            "width" : 125,
+            "x" : 72,
+            "y" : 120
+          },
+          "hidden" : false,
+          "id" : "C721CEEE-C125-58B5-A04B-483374F114F6",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 3,
+          "locked" : false,
+          "name" : "InfinityOS Wordmark",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "INFINITYOS",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 35
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "progressSegment.1",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 111,
+            "red" : 62
+          },
+          "fontFamily" : 0,
+          "fontSize" : 8,
+          "frame" : {
+            "height" : 20,
+            "width" : 31,
+            "x" : 72,
+            "y" : 170
+          },
+          "hidden" : false,
+          "id" : "D5A98CBD-4421-545E-9842-047D5C2EF6F1",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Progress Segment 1",
+          "opacity" : 100,
+          "role" : 18,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 36
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "progressSegment.2",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 99,
+            "green" : 46,
+            "red" : 26
+          },
+          "fontFamily" : 0,
+          "fontSize" : 8,
+          "frame" : {
+            "height" : 20,
+            "width" : 31,
+            "x" : 107,
+            "y" : 170
+          },
+          "hidden" : false,
+          "id" : "F5DB3077-2864-5A1B-9B9F-5A9A58610034",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Progress Segment 2",
+          "opacity" : 100,
+          "role" : 18,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 37
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "progressSegment.3",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 99,
+            "green" : 46,
+            "red" : 26
+          },
+          "fontFamily" : 0,
+          "fontSize" : 8,
+          "frame" : {
+            "height" : 20,
+            "width" : 31,
+            "x" : 142,
+            "y" : 170
+          },
+          "hidden" : false,
+          "id" : "9F3741E8-6EA7-5A37-B904-6206EF2965E5",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Progress Segment 3",
+          "opacity" : 100,
+          "role" : 18,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 38
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "progressSegment.4",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 99,
+            "green" : 46,
+            "red" : 26
+          },
+          "fontFamily" : 0,
+          "fontSize" : 8,
+          "frame" : {
+            "height" : 20,
+            "width" : 31,
+            "x" : 177,
+            "y" : 170
+          },
+          "hidden" : false,
+          "id" : "7A534CE1-C22E-50AC-BE96-38455617B897",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Progress Segment 4",
+          "opacity" : 100,
+          "role" : 18,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 39
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "progressSegment.5",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 99,
+            "green" : 46,
+            "red" : 26
+          },
+          "fontFamily" : 0,
+          "fontSize" : 8,
+          "frame" : {
+            "height" : 20,
+            "width" : 31,
+            "x" : 212,
+            "y" : 170
+          },
+          "hidden" : false,
+          "id" : "B11C949F-AE75-5115-86EE-BBA7BF2ED068",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Progress Segment 5",
+          "opacity" : 100,
+          "role" : 18,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 40
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "progressSegment.6",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 99,
+            "green" : 46,
+            "red" : 26
+          },
+          "fontFamily" : 0,
+          "fontSize" : 8,
+          "frame" : {
+            "height" : 20,
+            "width" : 31,
+            "x" : 247,
+            "y" : 170
+          },
+          "hidden" : false,
+          "id" : "9E1DF1D1-165B-5371-9876-55E79D607AEB",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Progress Segment 6",
+          "opacity" : 100,
+          "role" : 18,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 41
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "progressSegment.7",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 99,
+            "green" : 46,
+            "red" : 26
+          },
+          "fontFamily" : 0,
+          "fontSize" : 8,
+          "frame" : {
+            "height" : 20,
+            "width" : 31,
+            "x" : 282,
+            "y" : 170
+          },
+          "hidden" : false,
+          "id" : "367E9CC7-0254-50DA-BFF3-C3B2F241BF95",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Progress Segment 7",
+          "opacity" : 100,
+          "role" : 18,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 42
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "progressSegment.8",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 99,
+            "green" : 46,
+            "red" : 26
+          },
+          "fontFamily" : 0,
+          "fontSize" : 8,
+          "frame" : {
+            "height" : 20,
+            "width" : 31,
+            "x" : 317,
+            "y" : 170
+          },
+          "hidden" : false,
+          "id" : "645948C7-C3B0-5EC8-A2A1-D9396EB10BC6",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 1,
+          "locked" : false,
+          "name" : "Progress Segment 8",
+          "opacity" : 100,
+          "role" : 18,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 43
+        },
+        {
+          "actionCaptionMode" : 0,
+          "border" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 199,
+            "red" : 134
+          },
+          "captionColor" : {
+            "alpha" : 255,
+            "blue" : 255,
+            "green" : 255,
+            "red" : 255
+          },
+          "codeIdentifier" : "faceGuideCaption",
+          "cornerRadius" : 10,
+          "crop" : {
+            "bottom" : 0,
+            "left" : 0,
+            "right" : 0,
+            "top" : 0
+          },
+          "fill" : {
+            "alpha" : 255,
+            "blue" : 250,
+            "green" : 245,
+            "red" : 241
+          },
+          "fontFamily" : 0,
+          "fontSize" : 24,
+          "frame" : {
+            "x" : 110,
+            "y" : 790,
+            "width" : 230,
+            "height" : 40
+          },
+          "hidden" : false,
+          "id" : "295E25E5-137A-592C-B600-6677A1A8969E",
+          "imageAsset" : "",
+          "imageFit" : 0,
+          "inputVariable" : "",
+          "kind" : 3,
+          "locked" : false,
+          "name" : "Pose guide caption",
+          "opacity" : 100,
+          "role" : 0,
+          "surfaceCorners" : 0,
+          "surfaceMaterial" : 0,
+          "text" : "Follow the pose guide",
+          "textGlow" : 0,
+          "textSharpness" : 0,
+          "zIndex" : 44
         }
       ],
       "id" : 9,
