@@ -38,6 +38,10 @@ clean = false
 command = ["sh", "build.sh", "--package-only", "--target", "x86_64"]
 clean = false
 
+[profiles.lite-x86_64]
+command = ["sh", "tools/build-lite-x86.sh"]
+clean = false
+
 [profiles.update-iso]
 command = ["python3", "tools/update-ui-iso.py"]
 clean = false

@@ -39,6 +39,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--arch", choices=("aarch64", "x86_64"))
     parser.add_argument("--iso", type=Path, help="Inspect this packaged live kernel instead of an intermediate kernel.elf")
+    parser.add_argument("--report", type=Path, help="Edition-specific parity receipt")
     args = parser.parse_args()
     if args.iso and not args.arch:
         parser.error("--iso requires --arch")
@@ -67,7 +68,7 @@ def main():
                         payload = payloads[name]
                         assert payload and image.find(payload) >= 0, (arch, path.name, name)
         evidence[arch] = {name: hashlib.sha256(payload).hexdigest() for name, payload in payloads.items()}
-    destination = ROOT / "builds/validation/native-python" / (f"parity-{args.arch}.json" if args.arch else "parity.json")
+    destination = args.report or ROOT / "builds/validation/native-python" / (f"parity-{args.arch}.json" if args.arch else "parity.json")
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(evidence, indent=2) + "\n")
 

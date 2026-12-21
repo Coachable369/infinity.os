@@ -8,6 +8,10 @@ impl ConsoleRuntime {
     // DESC: Uses the authenticated Console identity for listener configuration, public-key provisioning, and outbound connections.
     // ------------------=
     pub(super) fn ssh_command(&mut self, command: &[u8]) -> bool {
+        if let Some(target) = command.strip_prefix(b"fabric chat ") {
+            self.paired_chat_connect(target.trim_ascii());
+            return true;
+        }
         if command.trim_ascii().split(u8::is_ascii_whitespace).next() != Some(b"ssh".as_slice()) { return false; }
         if self.ssh_connect_command(command) { return true; }
         match management::parse(command) {

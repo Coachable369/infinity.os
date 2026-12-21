@@ -119,3 +119,26 @@ See [docs/CONSOLE.md](docs/CONSOLE.md),
 Individual developer targets remain available as `make x86`, `make x86_64`,
 and `make aarch64`. See [docs/BOOT.md](docs/BOOT.md) for the exact sequence and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the milestone boundary.
+
+## Intel Lite installer
+
+Build the third installer with `./build-kit lite-x86_64`. The output is
+`builds/InfinityOS-Lite-x86_64.iso`. It targets a single-socket x86_64 UEFI
+PC with 8 GiB RAM and a basic framebuffer. The release check installs from
+the ISO to an empty 32 GiB virtual disk with one virtual CPU and standard
+VGA, then boots with the installer detached.
+
+Lite packages the desktop, browser, native applications, Fabric and Infinity
+Pool. The local Hermes, Qwen Coder, Bonsai and SDXL weight bundles are omitted.
+Offline desktop use does not require a provider. To share resources, follow
+[Connect installed InfinityOS nodes](docs/fabric-connect-nodes.md).
+A compute job reserves memory on the node executing it. Pool objects use
+storage on participating nodes. Accelerator availability depends on the
+provider's driver and workload implementation.
+
+For terminal chat, enable SSH on port 22 on the full node and open a Fabric
+session with it. On Lite, enter `fabric chat USER@NODE_ID` in Command Window,
+using the provider account and full node ID. Confirm the SSH fingerprint
+against the provider's `ssh status` output and sign in. Enter `ai ask`
+followed by your message. The full node runs its own model. Press Ctrl+]
+to disconnect. This is a separate terminal session from the desktop widget.

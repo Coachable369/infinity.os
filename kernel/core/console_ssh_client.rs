@@ -65,6 +65,39 @@ impl ConsoleRuntime {
         self.ssh_terminal.eof=true;true
     }
     // ------------------------=
+    // FUNC: paired_chat_connect
+    // DESC: Resolves a paired mesh node for an explicitly requested SSH advisory session.
+    // ------------------=
+    pub(super) fn paired_chat_connect(&mut self, target: &[u8]) {
+        use crate::runtime::{network::types::IpAddress, node::types::{Reachability, SessionState, TrustState}};
+        let Some((user, peer)) = core::str::from_utf8(target).ok().and_then(|s| s.split_once('@'))
+            .and_then(|(user, id)| Some((user, super::parse_node_id(id.as_bytes())?)))
+            .filter(|(user, _)| !user.is_empty() && !user.bytes().any(|b| b.is_ascii_control() || b.is_ascii_whitespace()))
+        else {
+            self.output.write_line(b"Use fabric chat USER@NODE_ID with the full paired node ID.");
+            return;
+        };
+        let address = crate::runtime::node_client::clock().and_then(|now| crate::runtime::with_runtime(|runtime| {
+            let nodes = &runtime.nodes;
+            nodes.discovered_nodes().iter().flatten().find(|node| node.id == peer
+                && node.trust == TrustState::Trusted && node.reachability == Reachability::Online)?;
+            nodes.mesh_members().iter().flatten().find(|m| m.node == peer && m.enabled)?;
+            nodes.sessions().iter().flatten().find(|s| s.peer == peer && s.state == SessionState::Established && now < s.expires_at)?;
+            match runtime.node_transport.peer_link(peer)?.remote.address {
+                IpAddress::V4(address) => Some(address), _ => None,
+            }
+        }).flatten());
+        let Some(address) = address else {
+            self.output.write_line(b"Chat provider unavailable. Check pairing, mesh membership and the open Fabric session.");
+            return;
+        };
+        self.output.write_line(b"After signing in to the provider, use ai ask followed by your message. Ctrl+] returns here.");
+        let (endpoint, length) = super::node_endpoint_text(&address, 22);
+        let host = core::str::from_utf8(&endpoint[..length - 3]).unwrap();
+        self.start_ssh_terminal(host, 22, user);
+    }
+
+    // ------------------------=
     // FUNC: ssh_connect_command
     // DESC: Opens an outbound SSH terminal without accepting passwords in command arguments.
     // ------------------=
@@ -80,8 +113,17 @@ impl ConsoleRuntime {
         if words.next().is_some() || port.is_none_or(|p| p == 0) || host.is_empty() {
             self.output.write_line(b"Use ssh user@host [-p port]. Enter the password at the private prompt."); return true;
         }
+        self.start_ssh_terminal(host, port.unwrap(), user);
+        true
+    }
+
+    // ------------------------=
+    // FUNC: start_ssh_terminal
+    // DESC: Connects using existing per-session host verification and private authentication.
+    // ------------------=
+    fn start_ssh_terminal(&mut self, host: &str, port: u16, user: &str) {
         let now = crate::runtime::ai::qwen::workers::clock_ns() / 1_000_000;
-        match ssh_client::begin_host(self.current_session, host, port.unwrap(), user, now) {
+        match ssh_client::begin_host(self.current_session, host, port, user, now) {
             Ok(()) => {
                 self.ssh_terminal.erase();self.ssh_terminal.eof=false;self.ssh_terminal.eof_sent=false; self.ssh_terminal.active = true;
                 self.ssh_terminal.session = self.current_session; self.ssh_terminal.shown = None;
@@ -89,7 +131,6 @@ impl ConsoleRuntime {
             }
             Err(_) => self.output.write_line(b"SSH connection could not start. Check your session, network and destination."),
         }
-        true
     }
     // ------------------------=
     // FUNC: ssh_terminal_input

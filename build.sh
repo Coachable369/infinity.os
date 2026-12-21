@@ -428,6 +428,7 @@ chmod +x "$output_dir/configure-virtualbox-arm64.sh" "$output_dir/start-virtualb
 verification_dir=$(mktemp -d "$temporary_dir/release-verification.XXXXXX")
 trap 'rm -rf "$verification_dir"' EXIT HUP INT TERM
 for image in "$output_dir"/*.iso; do
+    [ "$(basename "$image")" != InfinityOS-Lite-x86_64.iso ] || continue
     test -s "$image" || { echo "ERROR: missing image: $image" >&2; exit 1; }
     python3 tools/full-bundle-iso-test.py "$image"
     case "$image" in
