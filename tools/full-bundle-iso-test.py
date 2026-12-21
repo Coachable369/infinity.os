@@ -22,9 +22,7 @@ MODELS = (
     (3, 7_206_168_928, "3907dc1658db1f78a9826bf8d5bcb8dc65db0d466388937af57f2294fae62ec1"),
     (4, 2_019_373_888, "91776fe0f6cd7483d9d5e06162fdd1f8f0262c15ced269791b4d96a655e8a5a2"),
 )
-LITE = "InfinityOS-Lite-x86_64.iso"
 MEDIA = {
-    LITE: ("x86_64", "virtualbox"),
     "InfinityOS-aarch64.iso": ("aarch64", "virtualbox"),
     "InfinityOS-x86_64.iso": ("x86_64", "virtualbox"),
     "InfinityOS-aarch64-qemu-models.bootmedia": ("aarch64", "qemu"),
@@ -294,21 +292,11 @@ def verify_iso(iso: Path) -> None:
         reassemble_installed_esp(live_esp, installed_esp)
         verify_precision_artwork(live_esp, installed_esp, architecture, platform)
         verify_boot_loader(iso, live_esp, installed_esp, work)
-        if iso.name.removesuffix(".partial") == LITE:
-            # This is the ESP the installer writes to disk. Match every byte
-            # against the desktop-only generation and bound the loader's RAM copy.
-            expected = ROOT / "build/x86_64/installed-esp.img"
-            if installed_esp.stat().st_size > 1024**3:
-                raise RuntimeError("Lite installed ESP exceeds the 1 GiB preload budget")
-            with expected.open("rb") as source, installed_esp.open("rb") as actual:
-                if hashlib.file_digest(source, "sha256").digest() != hashlib.file_digest(actual, "sha256").digest():
-                    raise RuntimeError("Lite installed ESP differs from the desktop generation")
-        else:
-            for model in MODELS:
-                verify_model(installed_esp, *model)
-            verify_model_notices(installed_esp)
-            verify_image_model(installed_esp)
-    print(f"PASS: edition payload and live/installed Precision artwork verified in {iso}")
+        for model in MODELS:
+            verify_model(installed_esp, *model)
+        verify_model_notices(installed_esp)
+        verify_image_model(installed_esp)
+    print(f"PASS: complete native model bundle and live/installed Precision artwork verified in {iso}")
 
 
 # ------------------------=

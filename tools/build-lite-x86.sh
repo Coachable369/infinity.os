@@ -15,7 +15,7 @@ python3 tools/iso-staging.py check builds "$(( $(wc -c < "$stage/disc/efi.img") 
 xorriso -as mkisofs -iso-level 3 -R -V INFINITYOS_LITE -e efi.img -no-emul-boot \
     -o "$stage/$image" "$stage/disc"
 python3 tools/iso-kernel-freshness.py "$stage/$image" build/x86_64/kernel.elf build/x86_64/installed-kernel.elf
-python3 tools/full-bundle-iso-test.py "$stage/$image"
+python3 tools/lite-iso-parity.py "$stage/$image"
 python3 tools/voice-kokoro/install-parity.py --installer-media "$stage/disc/efi.img" \
     build/x86_64/installed-kernel.elf build/x86_64/kernel.elf
 python3 tools/native-python/parity.py --arch x86_64 --iso "$stage/$image" --report builds/validation/native-python/parity-lite-x86_64.json
