@@ -1,5 +1,6 @@
 //! Central-role LE Secure Connections with explicit authenticated numeric comparison.
 #![no_std]
+pub mod bcm4388;
 use cmac::{Cmac, Mac};
 use p256::{elliptic_curve::sec1::ToEncodedPoint, PublicKey, SecretKey};
 use subtle::ConstantTimeEq;

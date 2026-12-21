@@ -1,5 +1,9 @@
 /* ARM firmware bus adapters for native kernel HCI management. */
 static EFI_BOOT_SERVICES *bt_boot;
+static EFI_HANDLE bt_image;
+static EFI_PCI_IO_PROTOCOL *bt_pci;
+static EFI_HANDLE bt_pci_handle;
+#include "bcm4388_platform.h"
 static EFI_HANDLE bt_handle;
 static uint8_t bt_endpoint, bt_acl_in, bt_acl_out;
 
@@ -28,7 +32,7 @@ static int bt_probe_pcie(void) {
         uint32_t cfg[3]={0};
         if (bt_boot->handle_protocol(handles[i],&guid,(void **)&pci)==EFI_SUCCESS && pci && pci->pci.read &&
             pci->pci.read(pci,2,0,3,cfg)==EFI_SUCCESS &&
-            cfg[0]==0x5f7214e4 && (cfg[2]>>16)==0x0280) found=1;
+            cfg[0]==0x5f7214e4 && (cfg[2]>>16)==0x0280) { bt_pci=pci; bt_pci_handle=handles[i]; found=1; }
     }
     bt_boot->free_pool(handles);
     return found;
@@ -59,6 +63,7 @@ static int64_t EFIAPI bt_exchange(uint32_t operation, uint8_t *data, size_t leng
     EFI_GUID guid={0x2b2f68d6,0x0cd2,0x44cf,{0x8e,0x8b,0xbb,0xa2,0x0b,0x1b,0x5b,0x75}};
     EFI_USB_IO_PROTOCOL *usb=NULL;
     if (!bt_boot) return -1;
+    if (operation>=10 && operation<=14) return bcm_platform(operation,data,length);
     if (operation==0) {
         EFI_HANDLE *handles=NULL;
         size_t count=0;

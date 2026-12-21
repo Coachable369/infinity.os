@@ -357,6 +357,13 @@ struct EFI_PCI_IO_PROTOCOL {
     void *io_read;
     void *io_write;
     EFI_PCI_CONFIG_ACCESS_PAIR pci;
+    void *copy_mem;
+    EFI_STATUS (EFIAPI *map)(EFI_PCI_IO_PROTOCOL *,uint32_t,void *,size_t *,uint64_t *,void **);
+    EFI_STATUS (EFIAPI *unmap)(EFI_PCI_IO_PROTOCOL *,void *);
+    EFI_STATUS (EFIAPI *allocate_buffer)(EFI_PCI_IO_PROTOCOL *,uint32_t,uint32_t,size_t,void **,uint64_t);
+    EFI_STATUS (EFIAPI *free_buffer)(EFI_PCI_IO_PROTOCOL *,size_t,void *);
+    void *flush, *get_location;
+    EFI_STATUS (EFIAPI *attributes)(EFI_PCI_IO_PROTOCOL *,uint32_t,uint64_t,uint64_t *);
 };
 
 typedef struct {
@@ -1753,6 +1760,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system) {
         info->boot_flags |= 2;
         serial_write("[BOOT] firmware input bridge ready\n");
     }
+    bt_image = image;
     InfinityFirmwarePointers *pointers = gather_firmware_pointers(system);
     if (pointers) {
         info->firmware_pointer = (uint64_t)(uintptr_t)pointers;

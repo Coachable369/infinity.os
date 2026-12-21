@@ -1,5 +1,7 @@
 //! Bluetooth host management. All HCI requests and state changes are owned by the desktop event loop.
 use core::sync::atomic::{AtomicUsize, Ordering};
+#[path = "bluetooth/bcm4388.rs"]
+mod bcm4388;
 #[path = "bluetooth/h4.rs"]
 mod h4;
 #[path = "bluetooth/security.rs"]
@@ -61,6 +63,7 @@ impl Peer {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Stage {
     Offline,
+    RadioBoot,
     Starting,
     Ready,
     Scan,
@@ -102,6 +105,7 @@ impl Command {
     };
 }
 pub(crate) struct Host {
+    radio: Option<bcm4388::Radio>,
     pairing: Option<infinity_bluetooth::Pairing>,
     local: Address,
     bonds_ready: bool,
@@ -144,6 +148,7 @@ impl Host {
         if self.dedicated_uart {
             return self.serial.exchange(op, buf);
         }
+        if let Some(radio)=self.radio.as_mut(){return radio.exchange(op,buf);}
         exchange(op, buf)
     }
     // ------------------------=
@@ -152,6 +157,7 @@ impl Host {
     // ------------------=
     pub(crate) const fn new() -> Self {
         Self {
+            radio: None,
             pairing: None,
             local: [0; 6],
             bonds_ready: false,
@@ -212,7 +218,9 @@ impl Host {
             Stage::Pair | Stage::Connect | Stage::Forget | Stage::Disconnect
         );
         let use_uart = self.dedicated_uart;
+        let radio=self.radio.take();
         *self = Self::new();
+        self.radio=radio;
         self.dedicated_uart = use_uart;
         self.stage = Stage::Failed;
         self.status = message;
@@ -930,6 +938,14 @@ impl Host {
         };
         if action == Action::Scan && matches!(self.stage, Stage::Offline | Stage::Failed) {
             let probe = self.exchange(0, &mut []);
+            if probe == -2 && self.radio.is_none() {
+                match bcm4388::Radio::start() {
+                    Ok(radio) => {self.radio=Some(radio);self.stage=Stage::RadioBoot;
+                        self.until=now+60000;self.status=b"Starting BCM4388 firmware";}
+                    Err(reason)=>self.fail(reason),
+                }
+                return;
+            }
             if probe != 0 {
                 self.fail(if probe == -2 {
                     b"BCM4388 found; radio not initialized"
@@ -939,7 +955,9 @@ impl Host {
                 return;
             }
             let use_uart = self.dedicated_uart;
+            let radio=self.radio.take();
             *self = Self::new();
+            self.radio=radio;
             self.dedicated_uart = use_uart;
             self.stage = Stage::Starting;
             self.until = now + 10000;
@@ -969,6 +987,15 @@ impl Host {
             return false;
         }
         self.next_poll = now + if self.dedicated_uart { 1 } else { 24 };
+        if self.stage == Stage::RadioBoot{
+            if now>=self.until {self.fail(b"BCM4388 startup timed out");return true;}
+            match self.radio.as_mut().unwrap().advance(){
+                Ok(true)=>{self.stage=Stage::Starting;self.until=now+10000;self.command(RESET,&[]);}
+                Ok(false)=>return false,
+                Err(_)=>self.fail(b"BCM4388 startup failed"),
+            }
+            return true;
+        }
         if self.stage == Stage::LeScan && now >= self.until && self.waiting == 0 && self.queued == 0
         {
             self.stage = Stage::StoppingScan;
