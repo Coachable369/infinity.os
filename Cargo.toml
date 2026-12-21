@@ -20,6 +20,7 @@ browser-qemu-payload = ["browser-installer-payload"]
 native-browser = []
 
 [dependencies]
+infinity-bluetooth = { path = "sdk/infinity-bluetooth" }
 infinity-speaker-core = { path = "sdk/infinity-speaker-core", optional = true }
 infinity-enterprise-core = { path = "sdk/infinity-enterprise-core" }
 infinity-browser-core = { path = "sdk/infinity-browser-core" }

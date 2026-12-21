@@ -2,7 +2,7 @@
 const COM2: u16 = 0x2f8;
 
 pub(super) struct Serial {
-    tx: [u8; 33],
+    tx: [u8; 74],
     tx_len: usize,
     sent: usize,
     rx: [u8; 257],
@@ -20,7 +20,7 @@ impl Serial {
     // ------------------=
     pub(super) const fn new() -> Self {
         Self {
-            tx: [0; 33],
+            tx: [0; 74],
             tx_len: 0,
             sent: 0,
             rx: [0; 257],
@@ -119,7 +119,7 @@ impl Serial {
                 *self = Self::new();
                 0
             }
-            1 | 3 if self.sent == self.tx_len && buf.len() <= 32 => {
+            1 | 3 if self.sent == self.tx_len && buf.len() < self.tx.len() => {
                 self.tx[0] = if op == 3 { 2 } else { 1 };
                 self.tx[1..buf.len() + 1].copy_from_slice(buf);
                 self.tx_len = buf.len() + 1;

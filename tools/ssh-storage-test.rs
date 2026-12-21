@@ -78,6 +78,7 @@ fn main() {
     let impostor = store.create_attached(b"@ssh-host-key", ObjectType::Metadata, Space::System,
         &bytes, b"/system/security/ssh/wrong-owner").unwrap();
     assert_eq!(store.read_ssh_private(impostor, b"@ssh-host-key", &mut out), Err(ObjectError::Unauthorized));
+    bluetooth_bond_remount();
     account_key_transactions();
     enrollment_namespace_capacity();
 }
@@ -224,4 +225,28 @@ fn enrollment_namespace_capacity() {
     let mut cold=ObjectStore::mount(disk,0).unwrap();
     let mut bytes=[0;11120];assert_eq!(cold.read(face,None,&mut bytes),Ok(record.len()));assert_eq!(bytes,record);
     assert_eq!(cold.read(source,None,&mut bytes),Ok(8));assert_eq!(&bytes[..8],b"retained");
+}
+
+#[path="../kernel/storage/bluetooth.rs"] mod bluetooth_storage;
+use storage::object;
+// ------------------------=
+// FUNC: bluetooth_bond_remount
+// DESC: Checks bond records across cold remount, generic access denial and durable removal.
+// ------------------=
+fn bluetooth_bond_remount(){
+    use bluetooth_storage::bond_record;
+    let disk=Disk(Rc::new(RefCell::new(BTreeMap::new())),Rc::new(Cell::new(None)),SECTORS);
+    let mut store=ObjectStore::format(disk.clone(),0,SECTORS,[91;16]).unwrap();
+    let radio=[1,2,3,4,5,6];let mut bytes=[0;376];bytes[..8].copy_from_slice(b"INFBOND1");
+    bytes[8]=1;bytes[9..15].fill(7);bytes[15..31].fill(9);
+    bond_record(&mut store,radio,&mut bytes,true).unwrap();drop(store);
+    let mut store=ObjectStore::mount(disk.clone(),0).unwrap();
+    let mut out=[0;376];assert_eq!(bond_record(&mut store,radio,&mut out,false),Ok(376));assert_eq!(out,bytes);
+    let id=store.resolve(b"/system/security/bluetooth/010203040506").unwrap();
+    assert_eq!(store.read(id,None,&mut out),Err(ObjectError::Unauthorized));
+    assert_eq!(store.attach(b"/personal/bond-alias",id),Err(ObjectError::Unauthorized));
+    assert_eq!(bond_record(&mut store,[2;6],&mut out,false),Ok(0));
+    bytes[8..].fill(0);bond_record(&mut store,radio,&mut bytes,true).unwrap();drop(store);
+    let mut store=ObjectStore::mount(disk,0).unwrap();
+    assert_eq!(bond_record(&mut store,radio,&mut out,false),Ok(376));assert_eq!(out,bytes);
 }

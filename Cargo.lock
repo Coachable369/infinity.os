@@ -178,6 +178,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cmac"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8543454e3c3f5126effff9cd44d562af4e31fb8ce1cc0d3dcd8f084515dbc1aa"
+dependencies = [
+ "cipher 0.4.4",
+ "dbl",
+ "digest 0.10.7",
+]
+
+[[package]]
 name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -298,6 +309,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn",
+]
+
+[[package]]
+name = "dbl"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bd2735a791158376708f9347fe8faba9667589d82427ef3aed6794a8981de3d9"
+dependencies = [
+ "generic-array",
 ]
 
 [[package]]
@@ -575,6 +595,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "infinity-bluetooth"
+version = "0.1.0"
+dependencies = [
+ "aes 0.8.4",
+ "cmac",
+ "p256",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
 name = "infinity-browser-core"
 version = "0.1.0"
 
@@ -617,6 +648,7 @@ dependencies = [
  "chacha20poly1305",
  "ed25519-dalek",
  "hkdf 0.13.0",
+ "infinity-bluetooth",
  "infinity-browser-core",
  "infinity-enterprise-core",
  "infinity-http",

@@ -1,0 +1,16 @@
+[package]
+name = "infinity-bluetooth"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+aes = { version = "0.8.4", default-features = false }
+cmac = { version = "0.7.2", default-features = false }
+p256 = { version = "0.13.2", default-features = false, features = ["ecdh"] }
+subtle = { version = "2.6", default-features = false }
+zeroize = { version = "1.8", default-features = false }
+
+[[test]]
+name = "controller"
+path = "../../kernel/drivers/bluetooth.rs"

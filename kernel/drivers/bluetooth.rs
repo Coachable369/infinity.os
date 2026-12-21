@@ -2,6 +2,9 @@
 use core::sync::atomic::{AtomicUsize, Ordering};
 #[path = "bluetooth/h4.rs"]
 mod h4;
+#[path = "bluetooth/security.rs"]
+mod security;
+const READ_ADDRESS: u16 = 0x1009;
 
 const FEATURES: u16 = 0x1003;
 const LE_CONNECT: u16 = 0x200d;
@@ -28,6 +31,9 @@ struct Peer {
     le_type: Option<u8>,
     connectable: bool,
     battery: Option<u8>,
+    model_pending: bool,
+    model: [u8; 20],
+    show_model: bool,
     battery_pending: bool,
     battery_until: u64,
     name: [u8; 32],
@@ -41,6 +47,9 @@ impl Peer {
         le_type: None,
         connectable: false,
         battery: None,
+        model_pending: false,
+        model: [0; 20],
+        show_model: false,
         battery_pending: false,
         battery_until: 0,
         name: [0; 32],
@@ -93,6 +102,17 @@ impl Command {
     };
 }
 pub(crate) struct Host {
+    pairing: Option<infinity_bluetooth::Pairing>,
+    local: Address,
+    bonds_ready: bool,
+    acl_limit: usize,
+    smp_tx: [u8; 69],
+    tx_pos: usize,
+    tx_end: usize,
+    tx_credit: bool,
+    smp_buf: [u8; 65],
+    smp_len: usize,
+    smp_target: usize,
     serial: h4::Serial,
     dedicated_uart: bool,
     peers: [Peer; 16],
@@ -132,6 +152,17 @@ impl Host {
     // ------------------=
     pub(crate) const fn new() -> Self {
         Self {
+            pairing: None,
+            local: [0; 6],
+            bonds_ready: false,
+            acl_limit: 0,
+            smp_tx: [0; 69],
+            tx_pos: 0,
+            tx_end: 0,
+            tx_credit: true,
+            smp_buf: [0; 65],
+            smp_len: 0,
+            smp_target: 0,
             serial: h4::Serial::new(),
             dedicated_uart: false,
             peers: [Peer::EMPTY; 16],
@@ -195,6 +226,12 @@ impl Host {
     // DESC: Completes the active operation and discards ephemeral pairing data.
     // ------------------=
     fn ready(&mut self, message: &'static [u8]) {
+        self.tx_pos = 0;
+        self.tx_end = 0;
+        self.tx_credit = true;
+        self.pairing = None;
+        self.smp_len = 0;
+        self.smp_target = 0;
         self.stage = Stage::Ready;
         self.prompt = Prompt::None;
         self.pending_key = None;
@@ -243,6 +280,15 @@ impl Host {
             if matches!(a, Action::Confirm | Action::Cancel) {
                 self.accepted = a == Action::Confirm;
                 self.prompt = Prompt::None;
+                if self.pairing.is_some() {
+                    let result = if self.accepted {
+                        self.pairing.as_mut().and_then(|s| s.approve())
+                    } else {
+                        None
+                    };
+                    self.smp_output(result);
+                    return;
+                }
                 self.command(if self.accepted { 0x042c } else { 0x042d }, &p.addr);
                 self.status = if self.accepted {
                     b"Waiting for remote confirmation"
@@ -254,6 +300,15 @@ impl Host {
         }
         if self.prompt == Prompt::Forget {
             if a == Action::Confirm {
+                if p.le_type.is_some() {
+                    self.peers[self.selected].key = None;
+                    if self.bonds(true) {
+                        self.ready(b"Device forgotten");
+                    } else {
+                        self.fail(b"Could not confirm bond removal");
+                    }
+                    return;
+                }
                 let mut param = [0; 7];
                 param[..6].copy_from_slice(&p.addr);
                 self.stage = Stage::Forget;
@@ -298,11 +353,27 @@ impl Host {
             Action::Next => self.selected = (self.selected + 1) % self.count,
             Action::Pair | Action::Connect => {
                 if let Some(kind) = p.le_type {
-                    if a == Action::Pair {
-                        self.status = b"LE pairing is unavailable";
+                    if a == Action::Pair
+                        && (p.key.is_some()
+                            || !self.bonds_ready
+                            || kind == 1 && p.addr[5] >> 6 != 3)
+                    {
+                        self.status = if p.key.is_some() {
+                            b"Device already paired"
+                        } else if !self.bonds_ready {
+                            b"Bond storage unavailable"
+                        } else {
+                            b"Private peer identity unsupported"
+                        };
                         return;
                     }
                     if p.handle != NO_HANDLE {
+                        if a == Action::Pair {
+                            self.stage = Stage::Pair;
+                            self.until = now + 60000;
+                            self.begin_pairing();
+                            return;
+                        }
                         self.status = b"Already connected";
                         return;
                     }
@@ -314,7 +385,11 @@ impl Host {
                     params[..6].copy_from_slice(&[0x20, 0, 0x10, 0, 0, kind]);
                     params[6..12].copy_from_slice(&p.addr);
                     params[13..21].copy_from_slice(&[24, 0, 40, 0, 0, 0, 200, 0]);
-                    self.stage = Stage::Connect;
+                    self.stage = if a == Action::Pair {
+                        Stage::Pair
+                    } else {
+                        Stage::Connect
+                    };
                     self.until = now + 15000;
                     self.status = b"Connecting to LE device";
                     self.command(LE_CONNECT, &params);
@@ -437,7 +512,7 @@ impl Host {
     // DESC: Advances initialization and bond operations using controller-confirmed results.
     // ------------------=
     fn complete(&mut self, op: u16, r: &[u8], now: u64) {
-        if r.first() != Some(&0) && op != 0x0c45 {
+        if r.first() != Some(&0) && op != 0x0c45 && !(op == READ_KEYS && r.first() == Some(&1)) {
             self.fail(b"Controller rejected operation");
             return;
         }
@@ -446,14 +521,20 @@ impl Host {
             return;
         }
         match op {
-            RESET => self.command(FEATURES, &[]),
+            RESET => self.command(READ_ADDRESS, &[]),
+            READ_ADDRESS if r.len() == 7 => {
+                self.local.copy_from_slice(&r[1..]);
+                self.bonds_ready = self.bonds(false);
+                self.command(FEATURES, &[]);
+            }
+            READ_ADDRESS => self.fail(b"Invalid controller address"),
             FEATURES if r.len() == 9 => {
                 self.supports_le = r[5] & 0x40 != 0;
                 self.classic = r[5] & 0x20 == 0;
                 let mut mask = 0u64;
                 for event in [
                     1, 2, 3, 5, 6, 8, 0x0e, 0x0f, 0x15, 0x16, 0x17, 0x18, 0x22, 0x2f, 0x31, 0x33,
-                    0x36,
+                    0x36, 0x13,
                 ] {
                     mask |= 1u64 << (event - 1);
                 }
@@ -464,11 +545,19 @@ impl Host {
             }
             FEATURES => self.fail(b"Invalid controller features"),
             EVENTS if self.supports_le => self.command(LE_MASK, &3u64.to_le_bytes()),
-            LE_MASK if !self.classic => {
-                self.ready(b"Bluetooth LE ready");
-                self.action(Action::Scan, now);
+            LE_MASK => self.command(0x2002, &[]),
+            0x2002 if r.len() == 4 && r[3] == 0 => self.command(0x1005, &[]),
+            0x2002 | 0x1005 if r.len() >= 4 => {
+                self.acl_limit = usize::from(u16::from_le_bytes([r[1], r[2]])).min(69);
+                if self.classic {
+                    self.command(SSP, &[1]);
+                } else {
+                    self.ready(b"Bluetooth LE ready");
+                    self.action(Action::Scan, now);
+                }
             }
-            EVENTS | LE_MASK => self.command(SSP, &[1]),
+            0x2002 | 0x1005 => self.fail(b"Invalid controller buffers"),
+            EVENTS => self.command(SSP, &[1]),
             LE_SCAN_PARAMS => self.command(LE_SCAN_ENABLE, &[1, 1]),
             LE_SCAN_ENABLE if self.stage == Stage::LeScan => self.until = now + 6000,
             LE_SCAN_ENABLE if self.stage == Stage::StoppingScan => self.ready(if self.count > 0 {
@@ -509,6 +598,14 @@ impl Host {
         let p = self.peers[self.selected];
         let target = matches!(self.stage, Stage::Pair | Stage::Connect);
         match e {
+            0x13 if !d.is_empty() && d.len() == 1 + 4 * d[0] as usize => {
+                for entry in d[1..].chunks_exact(4) {
+                    if u16::from_le_bytes([entry[0], entry[1]]) == p.handle && entry[2..] != [0, 0]
+                    {
+                        self.tx_credit = true;
+                    }
+                }
+            }
             0x0e if d.len() >= 3 => {
                 self.credits = d[0];
                 let op = u16::from_le_bytes([d[1], d[2]]);
@@ -572,7 +669,7 @@ impl Host {
                 }
             }
             0x3e if d.len() == 19 && d[0] == 1 => {
-                if self.stage == Stage::Connect && p.le_type.is_some() && d[1] != 0 {
+                if target && p.le_type.is_some() && d[1] != 0 {
                     self.ready(b"LE connection failed");
                     return;
                 }
@@ -580,19 +677,18 @@ impl Host {
                     return;
                 }
                 let handle = u16::from_le_bytes([d[2], d[3]]);
-                if self.stage == Stage::Connect
-                    && d[4] == 0
-                    && Some(d[5]) == p.le_type
-                    && d[6..12] == p.addr
-                {
+                if target && d[4] == 0 && Some(d[5]) == p.le_type && d[6..12] == p.addr {
                     self.peers[self.selected].handle = handle;
-                    self.ready(b"LE connected (unpaired)");
-                    // Read only the public Battery Level characteristic at the default ATT MTU.
-                    let [lo, hi] = handle.to_le_bytes();
-                    let mut read = [lo, hi, 11, 0, 7, 0, 4, 0, 8, 1, 0, 255, 255, 0x19, 0x2a];
-                    self.peers[self.selected].battery_until = now + 5000;
-                    self.peers[self.selected].battery_pending =
-                        self.exchange(3, &mut read) == read.len() as i64;
+                    if self.stage == Stage::Pair {
+                        self.until = now + 60000;
+                        self.status = b"Negotiating secure pairing";
+                        self.begin_pairing();
+                    } else if let Some(key) = p.key {
+                        self.encrypt_le(key);
+                    } else {
+                        self.ready(b"LE connected (unpaired)");
+                        self.read_battery(handle, now);
+                    }
                 } else {
                     self.command(DISCONNECT, &[d[2], d[3], 0x13]);
                 }
@@ -606,7 +702,35 @@ impl Host {
             } else {
                 b"Select a device below"
             }),
-            3 if d.len() == 11 && target && d[3..9] == p.addr => {
+            8 if d.len() == 4
+                && target
+                && p.le_type.is_some()
+                && u16::from_le_bytes([d[1], d[2]]) == p.handle =>
+            {
+                if d[0] != 0 || d[3] != 1 {
+                    self.fail(b"LE encryption failed");
+                    return;
+                }
+                if self.stage == Stage::Pair {
+                    if !self.accepted || self.pending_key.is_none() {
+                        self.fail(b"Pairing not authenticated");
+                        return;
+                    }
+                    self.peers[self.selected].key = self.pending_key.take();
+                    if !self.bonds(true) {
+                        self.peers[self.selected].key = None;
+                        self.fail(b"Could not save authenticated bond");
+                        return;
+                    }
+                } else if p.key.is_none() {
+                    self.fail(b"No trusted LE bond");
+                    return;
+                }
+                self.peers[self.selected].encrypted = true;
+                self.ready(b"Secure LE connection");
+                self.read_battery(p.handle, now);
+            }
+            3 if d.len() == 11 && p.le_type.is_none() && target && d[3..9] == p.addr => {
                 if d[0] != 0 {
                     self.ready(b"Connection failed");
                     return;
@@ -616,7 +740,7 @@ impl Host {
                 self.command(AUTH, &handle.to_le_bytes());
             }
             0x31 if d.len() == 6 => {
-                if self.stage == Stage::Pair && d == p.addr {
+                if p.le_type.is_none() && self.stage == Stage::Pair && d == p.addr {
                     let mut args = [0; 9];
                     args[..6].copy_from_slice(d);
                     args[6] = 1;
@@ -631,7 +755,11 @@ impl Host {
             }
             0x33 if d.len() == 10 => {
                 let number = u32::from_le_bytes(d[6..10].try_into().unwrap());
-                if self.stage == Stage::Pair && d[..6] == p.addr && number < 1000000 {
+                if p.le_type.is_none()
+                    && self.stage == Stage::Pair
+                    && d[..6] == p.addr
+                    && number < 1000000
+                {
                     self.prompt = Prompt::Number(number);
                     self.status = b"Compare code on both devices";
                 } else {
@@ -640,7 +768,10 @@ impl Host {
             }
             0x16 if d.len() == 6 => self.command(0x040e, d),
             0x17 if d.len() == 6 => {
-                if let Some(key) = p.key.filter(|_| target && d == p.addr) {
+                if let Some(key) = p
+                    .key
+                    .filter(|_| p.le_type.is_none() && target && d == p.addr)
+                {
                     let mut args = [0; 22];
                     args[..6].copy_from_slice(d);
                     args[6..].copy_from_slice(&key);
@@ -649,7 +780,11 @@ impl Host {
                     self.command(0x040c, d);
                 }
             }
-            0x18 if d.len() == 23 && self.stage == Stage::Pair && d[..6] == p.addr => {
+            0x18 if d.len() == 23
+                && p.le_type.is_none()
+                && self.stage == Stage::Pair
+                && d[..6] == p.addr =>
+            {
                 if !self.accepted || !matches!(d[22], 5 | 8) {
                     self.fail(b"Authenticated comparison required");
                     return;
@@ -657,7 +792,11 @@ impl Host {
                 self.pending_key = Some(d[6..22].try_into().unwrap());
                 self.store_key();
             }
-            6 if d.len() == 3 && target && u16::from_le_bytes([d[1], d[2]]) == p.handle => {
+            6 if d.len() == 3
+                && p.le_type.is_none()
+                && target
+                && u16::from_le_bytes([d[1], d[2]]) == p.handle =>
+            {
                 if d[0] != 0 {
                     self.fail(b"Authentication failed");
                     return;
@@ -683,6 +822,8 @@ impl Host {
                     .iter()
                     .position(|p| p.handle == handle)
                 {
+                    self.peers[i].show_model = false;
+                    self.peers[i].model_pending = false;
                     self.peers[i].battery = None;
                     self.peers[i].battery_pending = false;
                     self.peers[i].handle = NO_HANDLE;
@@ -752,6 +893,28 @@ impl Host {
             };
             return;
         }
+        if row == 9 && self.stage == Stage::Ready && self.count > 0 && self.prompt == Prompt::None {
+            let p = self.peers[self.selected];
+            if p.le_type.is_none() || p.handle == NO_HANDLE {
+                self.status = b"Connect an LE device first";
+                return;
+            }
+            if p.battery_pending || p.model_pending {
+                self.status = b"Waiting for device response";
+                return;
+            }
+            let [lo, hi] = p.handle.to_le_bytes();
+            let mut request = [lo, hi, 11, 0, 7, 0, 4, 0, 8, 1, 0, 255, 255, 0x24, 0x2a];
+            if self.exchange(3, &mut request) == request.len() as i64 {
+                self.peers[self.selected].model_pending = true;
+                self.peers[self.selected].show_model = false;
+                self.peers[self.selected].battery_until = now + 5000;
+                self.status = b"Reading device model";
+            } else {
+                self.status = b"Device information unavailable";
+            }
+            return;
+        }
         let Some(&action) = [
             Action::Scan,
             Action::Next,
@@ -766,8 +929,13 @@ impl Host {
             return;
         };
         if action == Action::Scan && matches!(self.stage, Stage::Offline | Stage::Failed) {
-            if self.exchange(0, &mut []) != 0 {
-                self.fail(b"No supported controller found");
+            let probe = self.exchange(0, &mut []);
+            if probe != 0 {
+                self.fail(if probe == -2 {
+                    b"BCM4388 found; radio not initialized"
+                } else {
+                    b"No supported controller found"
+                });
                 return;
             }
             let use_uart = self.dedicated_uart;
@@ -823,18 +991,30 @@ impl Host {
             self.waiting = u16::from_le_bytes([cmd.data[0], cmd.data[1]]);
             self.command_until = now + 5000;
         }
+        if self.tx_end > 0 && self.tx_credit {
+            self.send_smp_fragment();
+        }
         let mut buf = [0u8; 257];
         for peer in &mut self.peers[..self.count] {
+            if peer.model_pending && now >= peer.battery_until {
+                peer.model_pending = false;
+                self.status = b"Device information timed out";
+            }
             if peer.battery_pending && now >= peer.battery_until {
                 peer.battery_pending = false;
             }
         }
         let mut profile_changed = false;
-        if self.peers[..self.count].iter().any(|p| p.battery_pending) {
+        if self.pairing.is_some()
+            || self.peers[..self.count]
+                .iter()
+                .any(|p| p.battery_pending || p.model_pending)
+        {
             let mut acl = [0; 1028];
             let n = self.exchange(4, &mut acl);
-            if (9..=1028).contains(&n) {
-                profile_changed = self.battery_response(&acl[..n as usize]);
+            if (4..=1028).contains(&n) {
+                profile_changed = self.receive_smp(&acl[..n as usize])
+                    || self.battery_response(&acl[..n as usize]);
             }
         }
         let n = self.exchange(2, &mut buf);
@@ -867,11 +1047,36 @@ impl Host {
         }
         let Some(peer) = self.peers[..self.count]
             .iter_mut()
-            .find(|p| p.handle == flags & 0xfff && p.battery_pending)
+            .find(|p| p.handle == flags & 0xfff && (p.battery_pending || p.model_pending))
         else {
             return false;
         };
         let att = &packet[8..];
+        if peer.model_pending {
+            match att {
+                [9, size, items @ ..]
+                    if *size > 2
+                        && items.len() >= *size as usize
+                        && items.len() % *size as usize == 0
+                        && items[..2] != [0, 0] =>
+                {
+                    peer.model.fill(0);
+                    for (dst, &src) in peer.model.iter_mut().zip(&items[2..*size as usize]) {
+                        *dst = if src.is_ascii_graphic() || src == 32 {
+                            src
+                        } else {
+                            b'?'
+                        };
+                    }
+                    peer.show_model = true;
+                    self.status = b"Device model";
+                }
+                [1, 8, _, _, _] => self.status = b"Model information unavailable",
+                _ => return false,
+            }
+            peer.model_pending = false;
+            return true;
+        }
         match att {
             [9, 3, items @ ..]
                 if items.len() >= 3
@@ -888,11 +1093,33 @@ impl Host {
         true
     }
     // ------------------------=
+    // FUNC: read_battery
+    // DESC: Reads the Battery Level characteristic over an established ATT link.
+    // ------------------=
+    fn read_battery(&mut self, handle: u16, now: u64) {
+        // Read only the public Battery Level characteristic at the default ATT MTU.
+        let [lo, hi] = handle.to_le_bytes();
+        let mut read = [lo, hi, 11, 0, 7, 0, 4, 0, 8, 1, 0, 255, 255, 0x19, 0x2a];
+        self.peers[self.selected].battery_until = now + 5000;
+        self.peers[self.selected].battery_pending =
+            self.exchange(3, &mut read) == read.len() as i64;
+    }
+    // ------------------------=
     // FUNC: label
     // DESC: Formats only public device information and the current confirmation challenge for the menu.
     // ------------------=
     pub(crate) fn label(&self, row: usize, buf: &mut [u8; 64]) -> usize {
         if row == 0 {
+            if self.status == b"Device model"
+                && self.count != 0
+                && self.peers[self.selected].show_model
+            {
+                let model = &self.peers[self.selected].model;
+                let n = model.iter().position(|x| *x == 0).unwrap_or(model.len());
+                buf[..7].copy_from_slice(b"Model: ");
+                buf[7..7 + n].copy_from_slice(&model[..n]);
+                return 7 + n;
+            }
             let n = self.status.len();
             buf[..n].copy_from_slice(self.status);
             return n;
@@ -1029,13 +1256,14 @@ mod tests {
         host.complete(FEATURES, &[0, 0, 0, 0, 0, 0x60, 0, 0, 0], 0);
         host.complete(EVENTS, &[0], 1);
         host.complete(LE_MASK, &[0], 2);
+        host.complete(0x2002, &[0, 27, 0, 1], 3);
         assert_eq!(host.stage, Stage::LeScan);
-        assert_eq!(&host.commands[2].data[..3], &[11, 32, 7]);
+        assert_eq!(&host.commands[3].data[..3], &[11, 32, 7]);
         host.reports(&[1, 3, 1, 6, 5, 4, 3, 2, 1, 0, 200]);
         host.ready(b"");
         host.action(Action::Connect, 3);
         assert_eq!(host.stage, Stage::Ready);
-        assert_eq!(host.queued, 3);
+        assert_eq!(host.queued, 4);
     }
     // ------------------------=
     // FUNC: discovery_and_peer_selection
@@ -1137,7 +1365,11 @@ mod controller_tests {
                 let command = unsafe { core::slice::from_raw_parts(data, n) };
                 let opcode = u16::from_le_bytes([command[0], command[1]]);
                 ISSUED.lock().unwrap().push(opcode);
-                if opcode == FEATURES {
+                if opcode == 0x2002 {
+                    events.push_back(vec![14, 7, 1, 2, 32, 0, 27, 0, 1]);
+                } else if opcode == READ_ADDRESS {
+                    events.push_back(vec![14, 10, 1, 9, 16, 0, 1, 2, 3, 4, 5, 6]);
+                } else if opcode == FEATURES {
                     let mut event = vec![14, 12, 1, command[0], command[1], 0];
                     event.resize(14, 0);
                     event[10] = 0x40;
@@ -1217,9 +1449,11 @@ mod controller_tests {
             *ISSUED.lock().unwrap(),
             [
                 RESET,
+                READ_ADDRESS,
                 FEATURES,
                 EVENTS,
                 LE_MASK,
+                0x2002,
                 SSP,
                 0x0c45,
                 READ_KEYS,
@@ -1246,3 +1480,7 @@ mod controller_tests {
         install(0);
     }
 }
+
+#[cfg(test)]
+#[path = "bluetooth/secure_tests.rs"]
+mod secure_tests;

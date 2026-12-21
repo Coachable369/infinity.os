@@ -53,6 +53,7 @@ pub fn items(menu: usize) -> &'static [(&'static [u8], Action)] {
             (b"Forget device", Action::Bluetooth(6)),
             (b"Confirm", Action::Bluetooth(7)),
             (b"Cancel", Action::Bluetooth(8)),
+            (b"Read device model", Action::Bluetooth(10)),
             #[cfg(target_arch="x86_64")]
             (b"Select dedicated H4 UART (COM2)", Action::Bluetooth(9)),
         ],

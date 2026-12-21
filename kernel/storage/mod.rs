@@ -43,6 +43,8 @@ pub(crate) fn append_fabric_log(entry: &[u8]) -> Result<(), object::ObjectError>
 }
 #[cfg(any(target_arch="aarch64",target_arch="x86_64"))]
 pub(crate) mod ssh;
+#[cfg(any(target_arch="aarch64",target_arch="x86_64"))]
+pub(crate) mod bluetooth;
 mod hermes_memory_store;
 pub(crate) mod aikit_memory;
 pub(crate) mod editor_objects;

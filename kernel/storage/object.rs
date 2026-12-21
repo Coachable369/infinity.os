@@ -2009,11 +2009,28 @@ impl<D: BlockDevice> ObjectStore<D> {
         let name = &record.name[..record.name_len as usize];
         if self.is_identity_state(id)? || matches!(name, b"@ssh-user-private" | b"@ssh-user-public" | b"@ssh-user-directory")
             || record.space == Space::System as u8
-            && matches!(name, b"@ssh-host-key" | b"@ssh-config" | b"automation-state" | b"fabric-provider") {
+            && matches!(name, b"@bluetooth-bonds" | b"@ssh-host-key" | b"@ssh-config" | b"automation-state" | b"fabric-provider") {
             Err(ObjectError::Unauthorized)
         } else { Ok(()) }
     }
 
+    // ------------------------=
+    // FUNC: check_bluetooth_record
+    // DESC: Validates immutable service ownership before allowing access to bond credentials.
+    // ------------------=
+    pub(crate) fn check_bluetooth_record(&self,id:ObjectId)->Result<(),ObjectError>{
+        let r=&self.state.objects[self.object_index(id)?];
+        if r.owner!=ObjectId(*b"InfinityBT000001") || r.space!=Space::System as u8 || r.kind!=ObjectType::Metadata as u8 ||
+           &r.name[..r.name_len as usize]!=b"@bluetooth-bonds"{return Err(ObjectError::Unauthorized);}
+        Ok(())
+    }
+    // ------------------------=
+    // FUNC: read_bluetooth_record
+    // DESC: Reads current bond data after validating the service object identity.
+    // ------------------=
+    pub(crate) fn read_bluetooth_record(&mut self,id:ObjectId,out:&mut[u8])->Result<usize,ObjectError>{
+        self.check_bluetooth_record(id)?;self.read_internal(id,None,out)
+    }
     // ------------------------=
     // FUNC: read_identity_state
     // DESC: Reads current private identity bytes only through the trusted loader after validating exact object metadata.
