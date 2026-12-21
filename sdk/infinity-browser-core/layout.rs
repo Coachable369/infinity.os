@@ -93,7 +93,7 @@ impl Layout {
     // ------------------=
     pub fn new(width: u32, height: u32, scale: u32) -> Option<Self> {
         if !(1..=4).contains(&scale) || width > i32::MAX as u32 || height > i32::MAX as u32
-            || width < 760 * scale || height < 272 * scale { return None; }
+            || width < 760 * scale || height < 304 * scale { return None; }
         let gap = crate::skin::GAP * scale;
         let gutter = crate::skin::GUTTER * scale;
         let control = crate::skin::CONTROL_HEIGHT * scale;
@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn tab_targets_never_overlap_navigation() {
         for scale in 1..=4 {
-            let layout=Layout::new(760*scale,272*scale,scale).unwrap().with_download_list(8);
+            let layout=Layout::new(760*scale,304*scale,scale).unwrap().with_download_list(8);
             for count in 1..=8 {
                 let mut right=layout.tabs.x;
                 for index in 0..count {
@@ -259,7 +259,7 @@ mod tests {
                     right=tab.x+tab.width as i32;
                 }
                 assert!(right<layout.new_tab.x);
-                let fitted=Layout::new(760*scale,272*scale,scale).unwrap().with_tab_count(count);
+                let fitted=Layout::new(760*scale,304*scale,scale).unwrap().with_tab_count(count);
                 assert_eq!(fitted.new_tab.x,right+(8*scale) as i32);
                 assert_eq!(fitted.hit(fitted.new_tab.x,fitted.new_tab.y),Some(Control::NewTab));
                 for y in 0..fitted.new_tab.height {for x in 0..fitted.new_tab.width {
@@ -278,7 +278,8 @@ mod tests {
     #[test]
     fn download_consent_stays_inside_viewport_with_separate_actions() {
         for scale in 1..=4 {
-            let layout=Layout::new(760*scale,272*scale,scale).unwrap();
+            assert!(Layout::new(760*scale,304*scale-1,scale).is_none());
+            let layout=Layout::new(760*scale,304*scale,scale).unwrap();
             for button in [layout.download_save,layout.download_discard] {
                 assert!(layout.download_card.local(button.x,button.y).is_some());
                 assert!(layout.download_card.local(button.x+button.width as i32-1,button.y+button.height as i32-1).is_some());
