@@ -68,7 +68,7 @@ class Guest:
         self.mesh_port = None
         self.mesh_connect = False
         self.width, self.height = width, height
-        assert 512 <= memory_mb <= 20480
+        assert 512 <= memory_mb <= 32768
         self.memory_mb = memory_mb
         self.last_pairing = None
         self.last_remote = None

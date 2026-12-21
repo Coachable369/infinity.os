@@ -215,6 +215,8 @@ def main():
     parser.add_argument("--reuse", type=Path, help="Explicitly reuse a private LLM or automation harness fixture; no fresh-install claim")
     parser.add_argument("--firmware", type=Path)
     parser.add_argument("--timeout", type=int, default=240, help="Maximum seconds to observe each model response")
+    parser.add_argument("--memory-mib", type=int, choices=(20480, 32768), default=20480,
+                        help="Use 32768 for full Intel media with preloaded installer payloads")
     args = parser.parse_args()
     assert 1 <= args.timeout <= 900
     iso = args.iso.resolve()
@@ -251,7 +253,7 @@ def main():
             marker.write_text(json.dumps(dict(harness="llm-advice-installed-v1", architecture=args.arch,
                                              iso_sha256=iso_digest, media=media), indent=2) + "\n")
     firmware = args.firmware or Path(f"/opt/homebrew/share/qemu/edk2-{args.arch}-code.fd")
-    guest = AdviceGuest(work, 1, str(firmware), reuse=reuse, width=1024, height=768, memory_mb=20480)
+    guest = AdviceGuest(work, 1, str(firmware), reuse=reuse, width=1024, height=768, memory_mb=args.memory_mib)
     guest.arch = args.arch
     guest.acceleration = "hvf" if args.arch == "aarch64" and platform.system() == "Darwin" and platform.machine() == "arm64" else "tcg"
     guest.patched = True
