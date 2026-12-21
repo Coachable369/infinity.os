@@ -2331,6 +2331,9 @@ impl super::DisplayDevice {
                     220,
                 );
             }
+            let mut device_label=[0;64];
+            let length=if menu==10 {crate::drivers::bluetooth::read_label(index,&mut device_label)}else{0};
+            let label=if length>0 {&device_label[..length]}else{*label};
             self.ui_text(x + 18 * scale, top + 5 * scale, label, 220, 237, 248, 1);
         }
         if !matches!(menu,15|16) {

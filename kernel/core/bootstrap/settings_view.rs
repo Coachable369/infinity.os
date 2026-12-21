@@ -76,7 +76,7 @@ pub(super) fn basic_settings_rows<'a>(focus:usize,input:&'a[u8],snapshot:BasicSe
                 (b"Pointer", crate::ui::personalization::CURSOR_NAMES[preferences.cursor_style as usize]),
                 (b"Audio Input", if snapshot.audio_input {b"Ready"} else {b"Unavailable"}),
                 (b"Audio Output", if snapshot.audio_output {b"Ready"} else {b"Unavailable"}),
-                (b"", b""),
+                (b"Bluetooth", b"Manage devices"),
                 (b"", b""),
                 (b"", b""),
             ],

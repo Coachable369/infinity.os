@@ -243,6 +243,12 @@ pub fn initialize(info: &BootInfo) -> InputStatus {
             POINTERS = info.firmware_pointer as usize as *mut FirmwarePointers;
         }
         if let Some(pointers) = unsafe { POINTERS.as_ref() } {
+            if info.boot_flags & 256 != 0 {
+                let offset = core::mem::size_of::<FirmwarePointers>() + core::mem::size_of::<usize>()
+                    + core::mem::size_of::<super::pointer_edges::Queue>();
+                let address = unsafe { core::ptr::read_unaligned(POINTERS.cast::<u8>().add(offset).cast::<usize>()) };
+                crate::drivers::bluetooth::install(address);
+            }
             if pointers.reserved3==0x43414d31 {
                 // The magic asserts the appended field exists. Keep the base
                 // reference compatible with older firmware handoff allocations.

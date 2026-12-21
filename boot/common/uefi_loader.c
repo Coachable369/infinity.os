@@ -139,6 +139,7 @@ typedef struct {
     EFI_BLOCK_IO_PROTOCOL *blocks[INFINITY_POINTER_PROTOCOLS];
     void *camera_exchange;
     InfinityPointerEdges mouse_edges;
+    void *bluetooth_exchange;
 } InfinityFirmwarePointers;
 
 typedef EFI_STATUS (EFIAPI *EFI_ALLOCATE_PAGES)(uint32_t, uint32_t, size_t, uint64_t *);
@@ -1290,6 +1291,7 @@ static EFI_STATUS EFIAPI usb_mouse_report(void *data, size_t length, void *conte
 
 #include "pointer_transport.h"
 #include "uefi_camera.h"
+#include "uefi_bluetooth.h"
 // ------------------------=
 // FUNC: gather_firmware_pointers
 // DESC: Reads gather firmware pointers from firmware or device state.
@@ -1300,6 +1302,8 @@ static InfinityFirmwarePointers *gather_firmware_pointers(EFI_SYSTEM_TABLE *syst
                                              (void **)&set) != EFI_SUCCESS) return NULL;
     memset(set, 0, sizeof(*set));
     set->check_event = system->boot_services->unused_07_15[5];
+    bt_boot = system->boot_services;
+    set->bluetooth_exchange = (void *)bt_exchange;
     infinity_camera_system = system;
     set->reserved3 = 0x43414d31u;
     set->reserved2 = INFINITY_POINTER_EDGE_MAGIC;
@@ -1752,7 +1756,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system) {
     InfinityFirmwarePointers *pointers = gather_firmware_pointers(system);
     if (pointers) {
         info->firmware_pointer = (uint64_t)(uintptr_t)pointers;
-        info->boot_flags |= 16;
+        info->boot_flags |= 16 | 256;
         if (pointers->absolute_count) info->boot_flags |= 8;
         if (pointers->relative_count) info->boot_flags |= 4;
         serial_write("[BOOT] firmware pointer set ready\n");

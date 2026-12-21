@@ -1,0 +1,902 @@
+//! Bluetooth Classic host management. All HCI requests and state changes are owned by the desktop event loop.
+use core::sync::atomic::{AtomicUsize, Ordering};
+#[path = "bluetooth/h4.rs"]
+mod h4;
+
+const RESET: u16 = 0x0c03;
+const EVENTS: u16 = 0x0c01;
+const SSP: u16 = 0x0c56;
+const READ_KEYS: u16 = 0x0c0d;
+const WRITE_KEY: u16 = 0x0c11;
+const DELETE_KEY: u16 = 0x0c12;
+const INQUIRY: u16 = 0x0401;
+const CONNECT: u16 = 0x0405;
+const DISCONNECT: u16 = 0x0406;
+const AUTH: u16 = 0x0411;
+const ENCRYPT: u16 = 0x0413;
+const NO_HANDLE: u16 = 0xffff;
+type Address = [u8; 6];
+
+#[derive(Clone, Copy)]
+struct Peer {
+    addr: Address,
+    name: [u8; 32],
+    key: Option<[u8; 16]>,
+    handle: u16,
+    encrypted: bool,
+}
+impl Peer {
+    const EMPTY: Self = Self {
+        addr: [0; 6],
+        name: [0; 32],
+        key: None,
+        handle: NO_HANDLE,
+        encrypted: false,
+    };
+}
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Stage {
+    Offline,
+    Starting,
+    Ready,
+    Scan,
+    Pair,
+    Connect,
+    Disconnect,
+    Forget,
+    Failed,
+    Resetting,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Action {
+    Scan,
+    Next,
+    Pair,
+    Connect,
+    Disconnect,
+    Forget,
+    Confirm,
+    Cancel,
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Prompt {
+    None,
+    Number(u32),
+    Forget,
+}
+#[derive(Clone, Copy)]
+struct Command {
+    data: [u8; 32],
+    len: usize,
+}
+impl Command {
+    const EMPTY: Self = Self {
+        data: [0; 32],
+        len: 0,
+    };
+}
+pub(crate) struct Host {
+    serial: h4::Serial,
+    dedicated_uart: bool,
+    peers: [Peer; 16],
+    count: usize,
+    selected: usize,
+    stage: Stage,
+    prompt: Prompt,
+    accepted: bool,
+    pending_key: Option<[u8; 16]>,
+    authenticated: bool,
+    commands: [Command; 8],
+    queued: usize,
+    credits: u8,
+    waiting: u16,
+    command_until: u64,
+    until: u64,
+    next_poll: u64,
+    status: &'static [u8],
+}
+impl Host {
+    // ------------------------=
+    // FUNC: exchange
+    // DESC: Routes HCI through the selected kernel controller transport.
+    // ------------------=
+    fn exchange(&mut self, op: u32, buf: &mut [u8]) -> i64 {
+        #[cfg(all(target_arch = "x86_64", target_os = "none"))]
+        if self.dedicated_uart {
+            return self.serial.exchange(op, buf);
+        }
+        exchange(op, buf)
+    }
+    // ------------------------=
+    // FUNC: new
+    // DESC: Starts with empty controller state and no trusted peers.
+    // ------------------=
+    pub(crate) const fn new() -> Self {
+        Self {
+            serial: h4::Serial::new(),
+            dedicated_uart: false,
+            peers: [Peer::EMPTY; 16],
+            count: 0,
+            selected: 0,
+            stage: Stage::Offline,
+            prompt: Prompt::None,
+            accepted: false,
+            pending_key: None,
+            authenticated: false,
+            commands: [Command::EMPTY; 8],
+            queued: 0,
+            credits: 1,
+            waiting: 0,
+            command_until: 0,
+            until: 0,
+            next_poll: 0,
+            status: b"Scan to find an adapter",
+        }
+    }
+    // ------------------------=
+    // FUNC: command
+    // DESC: Enqueues a bounded HCI command without issuing overlapping USB requests.
+    // ------------------=
+    fn command(&mut self, op: u16, args: &[u8]) {
+        if self.queued == self.commands.len() || args.len() > 29 {
+            self.fail(b"Controller command overflow");
+            return;
+        }
+        let mut cmd = Command::EMPTY;
+        cmd.data[..2].copy_from_slice(&op.to_le_bytes());
+        cmd.data[2] = args.len() as u8;
+        cmd.data[3..3 + args.len()].copy_from_slice(args);
+        cmd.len = 3 + args.len();
+        self.commands[self.queued] = cmd;
+        self.queued += 1;
+    }
+    // ------------------------=
+    // FUNC: fail
+    // DESC: Requires a fresh probe and HCI reset before reusing uncertain controller state.
+    // ------------------=
+    fn fail(&mut self, message: &'static [u8]) {
+        let reset = matches!(
+            self.stage,
+            Stage::Pair | Stage::Connect | Stage::Forget | Stage::Disconnect
+        );
+        let use_uart = self.dedicated_uart;
+        *self = Self::new();
+        self.dedicated_uart = use_uart;
+        self.stage = Stage::Failed;
+        self.status = message;
+        if reset {
+            self.stage = Stage::Resetting;
+            self.command(RESET, &[]);
+        }
+    }
+    // ------------------------=
+    // FUNC: ready
+    // DESC: Completes the active operation and discards ephemeral pairing data.
+    // ------------------=
+    fn ready(&mut self, message: &'static [u8]) {
+        self.stage = Stage::Ready;
+        self.prompt = Prompt::None;
+        self.pending_key = None;
+        self.accepted = false;
+        self.authenticated = false;
+        self.until = 0;
+        self.status = message;
+    }
+    // ------------------------=
+    // FUNC: peer
+    // DESC: Preserves stable slots while deduplicating discovery and controller bond records.
+    // ------------------=
+    fn peer(&mut self, addr: Address) -> Option<usize> {
+        if let Some(i) = self.peers[..self.count].iter().position(|p| p.addr == addr) {
+            return Some(i);
+        }
+        if self.count == self.peers.len() {
+            return None;
+        }
+        let i = self.count;
+        self.count += 1;
+        self.peers[i] = Peer {
+            addr,
+            ..Peer::EMPTY
+        };
+        Some(i)
+    }
+    // ------------------------=
+    // FUNC: action
+    // DESC: Starts only legal user operations and binds confirmations to the selected device.
+    // ------------------=
+    fn action(&mut self, a: Action, now: u64) {
+        let p = self.peers[self.selected];
+        if let Prompt::Number(_) = self.prompt {
+            if matches!(a, Action::Confirm | Action::Cancel) {
+                self.accepted = a == Action::Confirm;
+                self.prompt = Prompt::None;
+                self.command(if self.accepted { 0x042c } else { 0x042d }, &p.addr);
+                self.status = if self.accepted {
+                    b"Waiting for remote confirmation"
+                } else {
+                    b"Pairing declined"
+                };
+            }
+            return;
+        }
+        if self.prompt == Prompt::Forget {
+            if a == Action::Confirm {
+                let mut param = [0; 7];
+                param[..6].copy_from_slice(&p.addr);
+                self.stage = Stage::Forget;
+                self.prompt = Prompt::None;
+                self.until = now + 5000;
+                self.command(DELETE_KEY, &param);
+            }
+            if a == Action::Cancel {
+                self.ready(b"Forget cancelled");
+            }
+            return;
+        }
+        if self.stage != Stage::Ready {
+            return;
+        }
+        if a == Action::Scan {
+            let mut keep = 0;
+            for i in 0..self.count {
+                if self.peers[i].key.is_some() || self.peers[i].handle != NO_HANDLE {
+                    self.peers[keep] = self.peers[i];
+                    keep += 1;
+                }
+            }
+            self.peers[keep..].fill(Peer::EMPTY);
+            self.count = keep;
+            self.selected = 0;
+            self.stage = Stage::Scan;
+            self.until = now + 15000;
+            self.status = b"Discovering nearby devices";
+            self.command(INQUIRY, &[0x33, 0x8b, 0x9e, 6, 12]);
+            return;
+        }
+        if self.count == 0 {
+            self.status = b"No devices found";
+            return;
+        }
+        match a {
+            Action::Next => self.selected = (self.selected + 1) % self.count,
+            Action::Pair | Action::Connect => {
+                if (a == Action::Pair) != p.key.is_none() {
+                    self.status = b"Choose Pair for a new device";
+                    return;
+                }
+                if p.handle != NO_HANDLE {
+                    self.status = b"Already connected";
+                    return;
+                }
+                self.stage = if a == Action::Pair {
+                    Stage::Pair
+                } else {
+                    Stage::Connect
+                };
+                self.status = b"Connecting to selected device";
+                self.until = now + 60000;
+                let mut param = [0u8; 13];
+                param[..6].copy_from_slice(&p.addr);
+                param[6..9].copy_from_slice(&[0x18, 0xcc, 1]);
+                param[12] = 1;
+                self.command(CONNECT, &param);
+            }
+            Action::Disconnect if p.handle != NO_HANDLE => {
+                self.stage = Stage::Disconnect;
+                self.until = now + 5000;
+                let [lo, hi] = p.handle.to_le_bytes();
+                self.command(DISCONNECT, &[lo, hi, 0x13]);
+                self.status = b"Disconnecting";
+            }
+            Action::Forget if p.key.is_some() && p.handle == NO_HANDLE => {
+                self.prompt = Prompt::Forget;
+                self.status = b"Confirm removal of this bond";
+            }
+            Action::Forget if p.handle != NO_HANDLE => {
+                self.status = b"Disconnect before forgetting"
+            }
+            _ => {}
+        }
+    }
+    // ------------------------=
+    // FUNC: store_key
+    // DESC: Persists an authenticated link key only after successful user comparison and authentication.
+    // ------------------=
+    fn store_key(&mut self) {
+        if self.stage != Stage::Pair || !self.authenticated || !self.accepted {
+            return;
+        }
+        if let Some(key) = self.pending_key {
+            let mut args = [0; 23];
+            args[0] = 1;
+            args[1..7].copy_from_slice(&self.peers[self.selected].addr);
+            args[7..].copy_from_slice(&key);
+            self.command(WRITE_KEY, &args);
+            self.authenticated = false;
+        }
+    }
+    // ------------------------=
+    // FUNC: complete
+    // DESC: Advances initialization and bond operations using controller-confirmed results.
+    // ------------------=
+    fn complete(&mut self, op: u16, r: &[u8], now: u64) {
+        if r.first() != Some(&0) && op != 0x0c45 {
+            self.fail(b"Controller rejected operation");
+            return;
+        }
+        if self.stage == Stage::Resetting && op == RESET {
+            self.stage = Stage::Failed;
+            return;
+        }
+        match op {
+            RESET => {
+                let mut mask = 0u64;
+                for event in [
+                    1, 2, 3, 5, 6, 8, 0x0e, 0x0f, 0x15, 0x16, 0x17, 0x18, 0x22, 0x2f, 0x31, 0x33,
+                    0x36,
+                ] {
+                    mask |= 1u64 << (event - 1);
+                }
+                self.command(EVENTS, &mask.to_le_bytes());
+            }
+            EVENTS => self.command(SSP, &[1]),
+            SSP => self.command(0x0c45, &[2]),
+            0x0c45 => self.command(READ_KEYS, &[0, 0, 0, 0, 0, 0, 1]),
+            READ_KEYS => {
+                self.ready(b"Bluetooth ready");
+                self.action(Action::Scan, now);
+            }
+            WRITE_KEY if self.stage == Stage::Pair && r.get(1) == Some(&1) => {
+                self.peers[self.selected].key = self.pending_key.take();
+                let [lo, hi] = self.peers[self.selected].handle.to_le_bytes();
+                self.command(ENCRYPT, &[lo, hi, 1]);
+                self.status = b"Securing paired connection";
+            }
+            DELETE_KEY if self.stage == Stage::Forget && r.len() >= 3 => {
+                self.peers[self.selected].key = None;
+                self.ready(b"Device forgotten");
+            }
+            WRITE_KEY | DELETE_KEY => self.fail(b"Could not update controller bond"),
+            _ => {}
+        }
+    }
+    // ------------------------=
+    // FUNC: event
+    // DESC: Validates HCI event framing and matches asynchronous results to their address or connection handle.
+    // ------------------=
+    fn event(&mut self, packet: &[u8], now: u64) {
+        if packet.len() < 2 || packet[1] as usize + 2 != packet.len() {
+            return;
+        }
+        let e = packet[0];
+        let d = &packet[2..];
+        let p = self.peers[self.selected];
+        let target = matches!(self.stage, Stage::Pair | Stage::Connect);
+        match e {
+            0x0e if d.len() >= 3 => {
+                self.credits = d[0];
+                let op = u16::from_le_bytes([d[1], d[2]]);
+                if op != 0 && op == self.waiting {
+                    self.waiting = 0;
+                    self.complete(op, &d[3..], now);
+                }
+            }
+            0x0f if d.len() == 4 => {
+                self.credits = d[1];
+                let op = u16::from_le_bytes([d[2], d[3]]);
+                if op != 0 && op == self.waiting {
+                    self.waiting = 0;
+                    if d[0] != 0 {
+                        self.fail(b"Bluetooth operation failed");
+                    }
+                }
+            }
+            0x15 if self.stage == Stage::Starting
+                && !d.is_empty()
+                && d.len() == 1 + d[0] as usize * 22 =>
+            {
+                for item in d[1..].chunks_exact(22) {
+                    if let Some(i) = self.peer(item[..6].try_into().unwrap()) {
+                        self.peers[i].key = Some(item[6..].try_into().unwrap());
+                    }
+                }
+            }
+            2 | 0x22 | 0x2f if self.stage == Stage::Scan && !d.is_empty() => {
+                let count = d[0] as usize;
+                let stride = if e == 0x2f { 254 } else { 14 };
+                if count == 0 || d.len() != 1 + count * stride {
+                    return;
+                }
+                for entry in d[1..].chunks_exact(stride) {
+                    let addr = &entry[..6];
+                    if let Some(i) = self.peer(addr.try_into().unwrap()) {
+                        if e == 0x2f && count == 1 && d.len() >= 15 {
+                            let mut fields = &d[15..];
+                            while !fields.is_empty() {
+                                let n = fields[0] as usize;
+                                if n == 0 || n >= fields.len() {
+                                    break;
+                                }
+                                if matches!(fields[1], 8 | 9) {
+                                    let name = &fields[2..1 + n];
+                                    self.peers[i].name.fill(0);
+                                    for (dst, src) in self.peers[i].name.iter_mut().zip(name) {
+                                        *dst = if src.is_ascii_graphic() || *src == 32 {
+                                            *src
+                                        } else {
+                                            b'?'
+                                        };
+                                    }
+                                    break;
+                                }
+                                fields = &fields[1 + n..];
+                            }
+                        }
+                    }
+                }
+            }
+            1 if self.stage == Stage::Scan && d == [0] => self.ready(if self.count == 0 {
+                b"No devices found"
+            } else {
+                b"Select a device below"
+            }),
+            3 if d.len() == 11 && target && d[3..9] == p.addr => {
+                if d[0] != 0 {
+                    self.ready(b"Connection failed");
+                    return;
+                }
+                let handle = u16::from_le_bytes([d[1], d[2]]);
+                self.peers[self.selected].handle = handle;
+                self.command(AUTH, &handle.to_le_bytes());
+            }
+            0x31 if d.len() == 6 => {
+                if self.stage == Stage::Pair && d == p.addr {
+                    let mut args = [0; 9];
+                    args[..6].copy_from_slice(d);
+                    args[6] = 1;
+                    args[8] = 5;
+                    self.command(0x042b, &args);
+                } else {
+                    let mut args = [0; 7];
+                    args[..6].copy_from_slice(d);
+                    args[6] = 0x18;
+                    self.command(0x0434, &args);
+                }
+            }
+            0x33 if d.len() == 10 => {
+                let number = u32::from_le_bytes(d[6..10].try_into().unwrap());
+                if self.stage == Stage::Pair && d[..6] == p.addr && number < 1000000 {
+                    self.prompt = Prompt::Number(number);
+                    self.status = b"Compare code on both devices";
+                } else {
+                    self.command(0x042d, &d[..6]);
+                }
+            }
+            0x16 if d.len() == 6 => self.command(0x040e, d),
+            0x17 if d.len() == 6 => {
+                if let Some(key) = p.key.filter(|_| target && d == p.addr) {
+                    let mut args = [0; 22];
+                    args[..6].copy_from_slice(d);
+                    args[6..].copy_from_slice(&key);
+                    self.command(0x040b, &args);
+                } else {
+                    self.command(0x040c, d);
+                }
+            }
+            0x18 if d.len() == 23 && self.stage == Stage::Pair && d[..6] == p.addr => {
+                if !self.accepted || !matches!(d[22], 5 | 8) {
+                    self.fail(b"Authenticated comparison required");
+                    return;
+                }
+                self.pending_key = Some(d[6..22].try_into().unwrap());
+                self.store_key();
+            }
+            6 if d.len() == 3 && target && u16::from_le_bytes([d[1], d[2]]) == p.handle => {
+                if d[0] != 0 {
+                    self.fail(b"Authentication failed");
+                    return;
+                }
+                if self.stage == Stage::Pair {
+                    self.authenticated = true;
+                    self.store_key();
+                } else {
+                    self.command(ENCRYPT, &[d[1], d[2], 1]);
+                }
+            }
+            8 if d.len() == 4 && target && u16::from_le_bytes([d[1], d[2]]) == p.handle => {
+                if d[0] != 0 || d[3] == 0 || self.peers[self.selected].key.is_none() {
+                    self.fail(b"Could not secure link");
+                    return;
+                }
+                self.peers[self.selected].encrypted = true;
+                self.ready(b"Connected");
+            }
+            5 if d.len() == 4 && d[0] == 0 => {
+                let handle = u16::from_le_bytes([d[1], d[2]]);
+                if let Some(i) = self.peers[..self.count]
+                    .iter()
+                    .position(|p| p.handle == handle)
+                {
+                    self.peers[i].handle = NO_HANDLE;
+                    self.peers[i].encrypted = false;
+                    if i == self.selected {
+                        self.ready(b"Disconnected");
+                    }
+                }
+            }
+            0x36 if d.len() == 7 && self.stage == Stage::Pair && d[1..] == p.addr && d[0] != 0 => {
+                self.fail(b"Pairing declined or failed");
+            }
+            8 if d.len() == 4 => {
+                let handle = u16::from_le_bytes([d[1], d[2]]);
+                if let Some(peer) = self.peers[..self.count]
+                    .iter_mut()
+                    .find(|peer| peer.handle == handle)
+                {
+                    peer.encrypted = d[0] == 0 && d[3] != 0;
+                    if !peer.encrypted {
+                        self.command(DISCONNECT, &[d[1], d[2], 0x13]);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+type Exchange = unsafe extern "efiapi" fn(u32, *mut u8, usize) -> i64;
+static CONTROLLER: AtomicUsize = AtomicUsize::new(0);
+
+// ------------------------=
+// FUNC: install
+// DESC: Registers the platform controller transport at kernel startup.
+// ------------------=
+pub(crate) fn install(address: usize) {
+    CONTROLLER.store(address, Ordering::Release);
+}
+
+// ------------------------=
+// FUNC: exchange
+// DESC: Transfers a single bounded HCI packet via the registered controller.
+// ------------------=
+fn exchange(op: u32, data: &mut [u8]) -> i64 {
+    let address = CONTROLLER.load(Ordering::Acquire);
+    if address == 0 {
+        return -1;
+    }
+    let transport: Exchange = unsafe { core::mem::transmute(address) };
+    unsafe { transport(op, data.as_mut_ptr(), data.len()) }
+}
+
+impl Host {
+    // ------------------------=
+    // FUNC: request
+    // DESC: Starts controller discovery on demand or dispatches an authorized management action.
+    // ------------------=
+    pub(crate) fn request(&mut self, row: usize, now: u64) {
+        #[cfg(all(target_arch = "x86_64", target_os = "none"))]
+        if row == 8 && matches!(self.stage, Stage::Offline | Stage::Failed) {
+            self.dedicated_uart = !self.dedicated_uart;
+            self.status = if self.dedicated_uart {
+                b"COM2 H4 selected; scan to start"
+            } else {
+                b"Automatic controller selection"
+            };
+            return;
+        }
+        let Some(&action) = [
+            Action::Scan,
+            Action::Next,
+            Action::Pair,
+            Action::Connect,
+            Action::Disconnect,
+            Action::Forget,
+            Action::Confirm,
+            Action::Cancel,
+        ]
+        .get(row) else {
+            return;
+        };
+        if action == Action::Scan && matches!(self.stage, Stage::Offline | Stage::Failed) {
+            if self.exchange(0, &mut []) != 0 {
+                self.fail(b"No supported controller found");
+                return;
+            }
+            let use_uart = self.dedicated_uart;
+            *self = Self::new();
+            self.dedicated_uart = use_uart;
+            self.stage = Stage::Starting;
+            self.until = now + 10000;
+            self.status = b"Starting Bluetooth";
+            self.command(RESET, &[]);
+        } else {
+            self.action(action, now);
+        }
+    }
+    // ------------------------=
+    // FUNC: end_session
+    // DESC: Revokes an unfinished user pairing or removal when the desktop session locks.
+    // ------------------=
+    pub(crate) fn end_session(&mut self) {
+        if matches!(self.stage, Stage::Pair | Stage::Connect) {
+            self.fail(b"Session ended");
+        } else if self.prompt == Prompt::Forget {
+            self.ready(b"Forget cancelled");
+        }
+    }
+    // ------------------------=
+    // FUNC: poll
+    // DESC: Drives command completion and events without waiting for a remote user or discovery cycle.
+    // ------------------=
+    pub(crate) fn poll(&mut self, now: u64) -> bool {
+        if matches!(self.stage, Stage::Offline | Stage::Failed) || now < self.next_poll {
+            return false;
+        }
+        self.next_poll = now + if self.dedicated_uart { 1 } else { 24 };
+        if self.until != 0 && now >= self.until || self.waiting != 0 && now >= self.command_until {
+            self.fail(b"Operation timed out; scan again");
+            return true;
+        }
+        if self.waiting == 0 && self.credits > 0 && self.queued > 0 {
+            self.credits -= 1;
+            let mut cmd = self.commands[0];
+            self.commands.copy_within(1..self.queued, 0);
+            self.queued -= 1;
+            if self.exchange(1, &mut cmd.data[..cmd.len]) != 0 {
+                self.fail(b"Controller unavailable");
+                return true;
+            }
+            self.waiting = u16::from_le_bytes([cmd.data[0], cmd.data[1]]);
+            self.command_until = now + 5000;
+        }
+        let mut buf = [0u8; 257];
+        let n = self.exchange(2, &mut buf);
+        if n == 0 {
+            return false;
+        }
+        if !(2..=257).contains(&n) {
+            self.fail(b"Lost Bluetooth controller");
+            return true;
+        }
+        self.event(&buf[..n as usize], now);
+        true
+    }
+    // ------------------------=
+    // FUNC: label
+    // DESC: Formats only public device information and the current confirmation challenge for the menu.
+    // ------------------=
+    pub(crate) fn label(&self, row: usize, buf: &mut [u8; 64]) -> usize {
+        if row == 0 {
+            let n = self.status.len();
+            buf[..n].copy_from_slice(self.status);
+            return n;
+        }
+        if row == 2 && self.count > 0 {
+            let p = self.peers[self.selected];
+            let name_len = p
+                .name
+                .iter()
+                .position(|b| *b == 0)
+                .unwrap_or(p.name.len())
+                .min(18);
+            let mut n = 0;
+            if name_len > 0 {
+                buf[..name_len].copy_from_slice(&p.name[..name_len]);
+                n = name_len;
+                buf[n] = 32;
+                n += 1;
+            }
+            let hex = b"0123456789ABCDEF";
+            for (i, b) in p.addr.iter().rev().enumerate() {
+                if i > 0 {
+                    buf[n] = b':';
+                    n += 1;
+                }
+                buf[n] = hex[(b >> 4) as usize];
+                buf[n + 1] = hex[(b & 15) as usize];
+                n += 2;
+            }
+            return n;
+        }
+        if row == 7 {
+            if let Prompt::Number(mut value) = self.prompt {
+                buf[..8].copy_from_slice(b"Confirm ");
+                for i in (8..14).rev() {
+                    buf[i] = 48 + (value % 10) as u8;
+                    value /= 10;
+                }
+                return 14;
+            }
+        }
+        0
+    }
+}
+
+use core::sync::atomic::AtomicU8;
+static LABELS: [[AtomicU8; 64]; 3] = [const { [const { AtomicU8::new(0) }; 64] }; 3];
+// ------------------------=
+// FUNC: publish_labels
+// DESC: Publishes presentation data before the desktop paints the menu.
+// ------------------=
+pub(crate) fn publish_labels(host: &Host) {
+    for (slot, row) in LABELS.iter().zip([0, 2, 7]) {
+        let mut b = [0u8; 64];
+        host.label(row, &mut b);
+        for (dst, src) in slot.iter().zip(b) {
+            dst.store(src, Ordering::Relaxed);
+        }
+    }
+}
+// ------------------------=
+// FUNC: read_label
+// DESC: Copies the visible menu label without accessing the console or its controller state.
+// ------------------=
+pub(crate) fn read_label(row: usize, buf: &mut [u8; 64]) -> usize {
+    let slot = match row {
+        0 => 0,
+        2 => 1,
+        7 => 2,
+        _ => return 0,
+    };
+    for (i, a) in LABELS[slot].iter().enumerate() {
+        buf[i] = a.load(Ordering::Relaxed);
+        if buf[i] == 0 {
+            return i;
+        }
+    }
+    64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // ------------------------=
+    // FUNC: discovery_and_peer_selection
+    // DESC: Exercises batched inquiry records, duplicate addresses, and independent selection.
+    // ------------------=
+    #[test]
+    fn discovery_and_peer_selection() {
+        let mut h = Host::new();
+        h.ready(b"");
+        h.action(Action::Scan, 0);
+        let mut event = [0; 31];
+        event[..3].copy_from_slice(&[2, 29, 2]);
+        event[3..9].fill(1);
+        event[17..23].fill(2);
+        h.event(&event, 1);
+        h.event(&event, 2);
+        assert_eq!(h.count, 2);
+        h.event(&[1, 1, 0], 3);
+        h.action(Action::Next, 4);
+        h.action(Action::Pair, 5);
+        assert_eq!(h.stage, Stage::Pair);
+        assert_eq!(&h.commands[h.queued - 1].data[3..9], &[2; 6]);
+    }
+    // ------------------------=
+    // FUNC: authenticated_bond_lifecycle
+    // DESC: Requires comparison, controller storage, encryption and confirmed removal in order.
+    // ------------------=
+    #[test]
+    fn authenticated_bond_lifecycle() {
+        let mut h = Host::new();
+        h.ready(b"");
+        h.peer([1; 6]);
+        h.action(Action::Pair, 0);
+        h.event(&[3, 11, 0, 3, 0, 1, 1, 1, 1, 1, 1, 1, 0], 1);
+        h.event(&[0x33, 10, 1, 1, 1, 1, 1, 1, 42, 0, 0, 0], 2);
+        assert!(matches!(h.prompt, Prompt::Number(42)));
+        h.action(Action::Confirm, 3);
+        let mut key = [7; 25];
+        key[..2].copy_from_slice(&[0x18, 23]);
+        key[2..8].fill(1);
+        key[24] = 8;
+        h.event(&key, 4);
+        h.event(&[6, 3, 0, 3, 0], 5);
+        assert_eq!(h.peers[0].key, None);
+        h.complete(WRITE_KEY, &[0, 1], 6);
+        assert_eq!(h.peers[0].key, Some([7; 16]));
+        assert!(!h.peers[0].encrypted);
+        h.event(&[8, 4, 0, 3, 0, 1], 7);
+        assert!(h.peers[0].encrypted);
+        h.action(Action::Disconnect, 8);
+        h.event(&[5, 4, 0, 3, 0, 0x13], 9);
+        h.action(Action::Connect, 10);
+        assert_eq!(h.stage, Stage::Connect);
+        h.event(&[3, 11, 4, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0], 11);
+        h.action(Action::Forget, 12);
+        h.action(Action::Confirm, 13);
+        h.complete(DELETE_KEY, &[0, 1, 0], 14);
+        assert!(h.peers[0].key.is_none());
+        assert_eq!(h.stage, Stage::Ready);
+    }
+    // ------------------------=
+    // FUNC: reject_unconfirmed_key
+    // DESC: An unsolicited link key cannot become a trusted bond.
+    // ------------------=
+    #[test]
+    fn reject_unconfirmed_key() {
+        let mut h = Host::new();
+        h.ready(b"");
+        h.peer([1; 6]);
+        h.action(Action::Pair, 0);
+        let mut packet = [1; 25];
+        packet[..2].copy_from_slice(&[0x18, 23]);
+        packet[24] = 8;
+        h.event(&packet, 2);
+        assert_eq!(h.stage, Stage::Resetting);
+        assert!(h.peers[0].key.is_none());
+        assert_eq!(&h.commands[0].data[..3], &[3, 12, 0]);
+    }
+}
+
+#[cfg(test)]
+mod controller_tests {
+    use super::*;
+    use std::collections::VecDeque;
+    use std::sync::Mutex;
+
+    static EVENTS_PENDING: Mutex<VecDeque<Vec<u8>>> = Mutex::new(VecDeque::new());
+    static ISSUED: Mutex<Vec<u16>> = Mutex::new(Vec::new());
+
+    // ------------------------=
+    // FUNC: virtual_radio
+    // DESC: Responds to the production transport ABI with controller events for discovery.
+    // ------------------=
+    unsafe extern "efiapi" fn virtual_radio(op: u32, data: *mut u8, n: usize) -> i64 {
+        let mut events = EVENTS_PENDING.lock().unwrap();
+        match op {
+            0 => 0,
+            1 => {
+                let command = unsafe { core::slice::from_raw_parts(data, n) };
+                let opcode = u16::from_le_bytes([command[0], command[1]]);
+                ISSUED.lock().unwrap().push(opcode);
+                if opcode == INQUIRY {
+                    events.push_back(vec![15, 4, 0, 1, command[0], command[1]]);
+                    let mut peer = vec![2, 15, 1, 6, 5, 4, 3, 2, 1];
+                    peer.resize(17, 0);
+                    events.push_back(peer);
+                    events.push_back(vec![1, 1, 0]);
+                } else {
+                    events.push_back(vec![14, 4, 1, command[0], command[1], 0]);
+                }
+                0
+            }
+            2 => {
+                let Some(event) = events.pop_front() else {
+                    return 0;
+                };
+                if event.len() > n {
+                    return -1;
+                }
+                unsafe {
+                    core::ptr::copy_nonoverlapping(event.as_ptr(), data, event.len());
+                }
+                event.len() as i64
+            }
+            _ => -1,
+        }
+    }
+    // ------------------------=
+    // FUNC: scan_from_registered_transport
+    // DESC: Drives the same transport, scheduling and UI action entry points used in the desktop.
+    // ------------------=
+    #[test]
+    fn scan_from_registered_transport() {
+        install(virtual_radio as *const () as usize);
+        let mut host = Host::new();
+        host.request(0, 0);
+        for now in (0..1000).step_by(25) {
+            host.poll(now);
+        }
+        assert_eq!(host.stage, Stage::Ready);
+        assert_eq!(host.count, 1);
+        assert_eq!(host.peers[0].addr, [6, 5, 4, 3, 2, 1]);
+        assert_eq!(
+            *ISSUED.lock().unwrap(),
+            [RESET, EVENTS, SSP, 0x0c45, READ_KEYS, INQUIRY]
+        );
+        install(0);
+    }
+}

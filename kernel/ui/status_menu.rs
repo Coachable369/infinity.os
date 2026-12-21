@@ -6,6 +6,7 @@ static MONTH: AtomicU32 = AtomicU32::new(0);
 pub enum Action {
     Settings(usize),
     Devices(usize),
+    Bluetooth(usize),
     Launcher,
     Spatial,
     Files,
@@ -43,8 +44,17 @@ pub fn items(menu: usize) -> &'static [(&'static [u8], Action)] {
             (b"Nodes & mesh", Action::Settings(7)),
         ],
         10 => &[
-            (b"Device management", Action::Settings(5)),
-            (b"Mouse & keyboard settings", Action::Settings(10)),
+            (b"Bluetooth", Action::Bluetooth(0)),
+            (b"Discover devices", Action::Bluetooth(1)),
+            (b"Next device", Action::Bluetooth(2)),
+            (b"Pair new device", Action::Bluetooth(3)),
+            (b"Connect", Action::Bluetooth(4)),
+            (b"Disconnect", Action::Bluetooth(5)),
+            (b"Forget device", Action::Bluetooth(6)),
+            (b"Confirm", Action::Bluetooth(7)),
+            (b"Cancel", Action::Bluetooth(8)),
+            #[cfg(target_arch="x86_64")]
+            (b"Select dedicated H4 UART (COM2)", Action::Bluetooth(9)),
         ],
         11 => &[
             (b"Lock screen", Action::Lock),

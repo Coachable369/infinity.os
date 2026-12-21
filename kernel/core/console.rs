@@ -545,6 +545,7 @@ impl ConsoleOutput {
 }
 
 struct ConsoleRuntime {
+    bluetooth: crate::drivers::bluetooth::Host,
     spatial: spatial_controller::Controller,
     mode: ConsoleMode,
     output: ConsoleOutput,
@@ -740,6 +741,7 @@ impl ConsoleRuntime {
         let installer_choice = time_zone_index(installer_date_time.utc_offset_minutes);
         Self {
             mode: ConsoleMode::Startup,
+            bluetooth: crate::drivers::bluetooth::Host::new(),
             spatial: spatial_controller::Controller::new(),
             output: ConsoleOutput::new(),
             command: [0; COMMAND_CAPACITY],
@@ -1369,6 +1371,9 @@ impl ConsoleRuntime {
     // DESC: Implements the redraw operation.
     // ------------------=
     fn redraw(&self) {
+        if self.mode==ConsoleMode::SystemMenu && self.shell_menu==10 {
+            crate::drivers::bluetooth::publish_labels(&self.bluetooth);
+        }
         if self.output.remote.is_some() { return; }
         if self.spatial.open || self.spatial.arriving { self.spatial.refresh.set(true); return; }
         self.redraw_scene();
@@ -4300,7 +4305,7 @@ impl ConsoleRuntime {
         self.settings_scroll_target = layout.settings_scroll_offset;
         self.settings_window.row_count = if matches!(layout.settings_section, 1 | 3 | 6 | 7 | 8 | 10) {
             8
-        } else {
+        } else if layout.settings_section == 5 { 6 } else {
             5
         };
         self.editor_window = DesktopAppWindowState {
@@ -5218,7 +5223,7 @@ impl ConsoleRuntime {
             8
         } else if self.system_focus == 3 {
             8
-        } else {
+        } else if self.system_focus == 5 { 6 } else {
             5
         };
         self.settings_editing = false;
@@ -5243,6 +5248,7 @@ impl ConsoleRuntime {
     // DESC: Opens one inline Settings detail well, closes it on a second activation, and reveals lower rows safely.
     // ------------------=
     fn toggle_settings_row(&mut self, row: usize) {
+        if self.system_focus==5 && row==5 {self.open_shell_menu(10);return;}
         crate::bootstrap::system_ui_settings_changed();
         if self.system_focus==4 && row==4 {
             let result=crate::runtime::with_runtime(|r| {
@@ -6244,6 +6250,7 @@ impl ConsoleRuntime {
     // DESC: Routes mouse and keyboard activation through one semantic row binding, preserving native authorization and persistence.
     // ------------------=
     fn activate_settings_row_control(&mut self, row: usize) {
+        if self.system_focus==5 && row==5 {self.open_shell_menu(10);return;}
         if row >= self.settings_window.row_count { return; }
         use crate::ui::installer_template::{settings_row_interaction,SettingsRowInteraction as I};
         match settings_row_interaction(self.system_focus,row) {
@@ -6542,6 +6549,11 @@ impl ConsoleRuntime {
                         let command=match *action {Action::SnapLeft=>A::SnapLeft,Action::SnapRight=>A::SnapRight,
                             Action::CenterWindow=>A::Center,Action::NextWindow=>A::Cycle,Action::GrowWindow=>A::Grow,_=>A::Shrink};
                         self.close_shell_menu();self.window_workflow(command);
+                    }
+                    Action::Bluetooth(index) => {
+                        if index>0 && self.workplace_authorized(false) {
+                            self.bluetooth.request(index-1,crate::ui::performance::monotonic_ns().unwrap_or(0)/1_000_000);
+                        }
                     }
                     Action::Settings(section) => self.open_settings(section),
                     Action::Devices(row) => {
@@ -7625,7 +7637,7 @@ impl ConsoleRuntime {
                     8
                 } else if self.system_focus == 3 {
                     8
-                } else {
+                } else if self.system_focus == 5 { 6 } else {
                     5
                 };
                 self.settings_window.expanded_row = matches!(self.system_focus, 6 | 7).then_some(0);
@@ -7649,7 +7661,7 @@ impl ConsoleRuntime {
                     8
                 } else if self.system_focus == 3 {
                     8
-                } else {
+                } else if self.system_focus == 5 { 6 } else {
                     5
                 };
                 self.settings_window.expanded_row = matches!(self.system_focus, 6 | 7).then_some(0);
@@ -10718,7 +10730,7 @@ impl ConsoleRuntime {
                             8
                         } else if index == 3 {
                             8
-                        } else {
+                        } else if index == 5 { 6 } else {
                             5
                         };
                         self.settings_editing = false;
@@ -15701,6 +15713,10 @@ pub fn ui_animation_tick(defer_decoration: bool) -> bool {
         let Some(runtime) = (*slot).as_mut() else {
             return false;
         };
+        if let Some(now)=crate::ui::performance::monotonic_ns() {
+            if matches!(runtime.mode, ConsoleMode::Locked|ConsoleMode::Authentication){runtime.bluetooth.end_session();}
+            if runtime.bluetooth.poll(now/1_000_000) && runtime.mode==ConsoleMode::SystemMenu && runtime.shell_menu==10 {runtime.redraw();}
+        }
         #[cfg(all(feature="installer",target_os="none"))]
         if runtime.mode==ConsoleMode::Installer && runtime.installer_screen()!=8 && !defer_decoration {
             if let Some(now)=crate::ui::performance::monotonic_ns() {crate::bootstrap::installer_highlight_tick(now);}

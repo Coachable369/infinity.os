@@ -446,3 +446,7 @@ domain = "studio"
 command = ["sh", "tools/gravity-render-proof.sh"]
 domain = "studio"
 clean = false
+
+[profiles.bluetooth-tests]
+command = ["sh","-c","rustc --edition=2021 --test kernel/drivers/bluetooth.rs -o build/bluetooth-tests && build/bluetooth-tests"]
+clean = false
