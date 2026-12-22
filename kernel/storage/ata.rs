@@ -74,11 +74,10 @@ fn wait_not_busy() -> Option<u8> {
 fn wait_data() -> bool {
     for _ in 0..TIMEOUT {
         let status = unsafe { inb(COMMAND_STATUS) };
-        if status & ERROR != 0 {
-            return false;
-        }
-        if status & BUSY == 0 && status & DATA_REQUEST != 0 {
-            return true;
+        // ATA defines the other status bits only once BSY has cleared.
+        if status & BUSY == 0 {
+            if status & ERROR != 0 { return false; }
+            if status & DATA_REQUEST != 0 { return true; }
         }
         core::hint::spin_loop();
     }
