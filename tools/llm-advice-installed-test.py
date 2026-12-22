@@ -257,8 +257,9 @@ def main():
     guest.arch = args.arch
     guest.acceleration = "hvf" if args.arch == "aarch64" and platform.system() == "Darwin" and platform.machine() == "arm64" else "tcg"
     guest.patched = True
-    guest.install_timeout_seconds = 1800 if args.arch == "x86_64" else 900
-    guest.boot_timeout_seconds = 600
+    guest.install_timeout_seconds = 7200 if args.arch == "x86_64" else 900
+    # Full Intel media preloads its model payload through emulated DVD I/O.
+    guest.boot_timeout_seconds = 2400 if args.arch == "x86_64" else 600
     proof = dict(architecture=args.arch, memory_mib=guest.memory_mb, installed_acceptance=False, fresh_install=False,
                  reused_private_disk=reuse, source_media=str(iso), iso_sha256=iso_digest,
                  media_kernels=media, screenshots=[], work=str(work), acceleration=guest.acceleration)
