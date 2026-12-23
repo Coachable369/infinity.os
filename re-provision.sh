@@ -361,14 +361,12 @@ verify_vm() {
     printf '  State:     powered off\n'
 }
 
-# Provision into the registry used by the normal VirtualBox Manager. The
-# repaired host remains available through an explicit INFINITY_VBOXMANAGE.
-if test -n "${INFINITY_VBOXMANAGE:-}"; then
-    vboxmanage=$(resolve_vboxmanage "$INFINITY_VBOXMANAGE") || die "Cannot execute $INFINITY_VBOXMANAGE."
-else
+# Use the same runtime as the launcher. Stock CoreAudio can deadlock the VM
+# during login capture; an installed repair must not be silently bypassed.
+vboxmanage=$(resolve_vboxmanage "${INFINITY_VBOXMANAGE:-}") || die "Cannot resolve a usable VirtualBox runtime."
+repaired_root=${INFINITY_VBOX_HOST:-$HOME/Library/Application Support/InfinityOS/VirtualBoxHost}
+if test "$vboxmanage" != "$repaired_root/manage"; then
     unset VBOX_USER_HOME VBOX_IPC_SOCKETID VBOX_APP_HOME
-    vboxmanage=/Applications/VirtualBox.app/Contents/MacOS/VBoxManage
-    test -x "$vboxmanage" || vboxmanage=$(command -v VBoxManage) || die "Install VirtualBox or set INFINITY_VBOXMANAGE."
     manager_folder=$(default_machine_folder)
     test -n "$manager_folder" || die "VirtualBox Manager did not report its machine folder."
     INFINITY_VM_BASE_FOLDER=${INFINITY_VM_BASE_FOLDER:-$manager_folder/InfinityOS Manager}

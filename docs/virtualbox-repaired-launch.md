@@ -1,5 +1,22 @@
 # Repaired VirtualBox launch on macOS ARM
 
+## December 22 recurrence
+
+The running stock `infinityos-4` process again sampled continuously inside
+`VBoxDD` capture offsets `0x1abd3c`/`0x1abd78`, while EMT-0 waited in
+`PGMPhysRead -> PDMCritSectEnter`. Evidence is retained under
+`builds/validation/login-freeze-dec22/host.sample.txt`.
+
+The reprovisioner had bypassed the shared runtime resolver to select the stock
+Manager registry. It now uses the same repair preference as the launcher;
+explicit stock overrides remain supported. The executable reprovision fixture
+now exercises automatic repair selection with no executable override. It passed
+through manifest `20261223T010649870117Z-32124.json`.
+
+Recovery transfers registration without `--delete`, preserving the installed
+disk and VM identity. Never run reprovisioning to recover an existing account.
+The guest audio implementation and repaired host binaries are unchanged.
+
 Use `./builds/start-virtualbox-arm64.sh infinityos-4` (or the same helper in
 `tools/`) to launch the existing disk. `re-provision.sh` remains destructive:
 use it only when a fresh disk is intended.
