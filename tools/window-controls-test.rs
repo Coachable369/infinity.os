@@ -6,6 +6,20 @@ use geometry::{Point,Rect};
 
 #[test]
 // ------------------------=
+// FUNC: default_glass_stays_blue_across_world_palettes
+// DESC: Keeps default controls Sapphire when Research supplies brown panel colors, without changing alpha or state geometry.
+// ------------------=
+fn default_glass_stays_blue_across_world_palettes() {
+    for state in 0..3 { for y in 0..52 { for x in 0..52 {
+        let blue = controls::pixel_styled(52,x,y,state,0x031422,0x245ad4,false,0);
+        let research = controls::pixel_styled(52,x,y,state,0x20130b,0xffaa33,false,0);
+        assert_eq!(research, blue);
+        if research.3 > 0 { assert!(research.2 >= research.1 && research.1 >= research.0); }
+    }}}
+}
+
+#[test]
+// ------------------------=
 // FUNC: generated_families_preserve_circle_square_silhouettes
 // DESC: Verifies five circular and five square control families in every state, with empty Clear Outline centers and visible rings.
 // ------------------=

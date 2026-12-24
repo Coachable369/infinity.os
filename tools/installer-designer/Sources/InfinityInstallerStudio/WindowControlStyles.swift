@@ -94,7 +94,8 @@ struct WindowControlAtlas {
         let reflection = max(0, channels[0] / alpha - 48) * 3 / 5
         let weight = state == 0 ? 0 : state == 1 ? 32 : 20
         let tint: (UInt32) -> UInt8 = { shift in
-            let base = Int((primary >> shift) & 255), accent = Int((accent >> shift) & 255)
+            // Match the native Sapphire control independently of world/panel colors.
+            let base = Int((UInt32(0x0e1c36) >> shift) & 255), accent = Int((UInt32(0x245ad4) >> shift) & 255)
             var glass = (base * (256 - weight) + accent * weight) / 256
             if state == 2 { glass = glass * 4 / 5 }
             return UInt8(min(255, glass + (255 - glass) * reflection / 255))

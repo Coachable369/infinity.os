@@ -82,15 +82,15 @@ pub fn take_damage() -> [Option<Rect>; 2] {
 
 // ------------------------=
 // FUNC: pixel
-// DESC: Area-filters authored alpha and tints neutral glass without allocations or decoding.
+// DESC: Area-filters authored alpha and applies the shared Sapphire glass palette independently of world background colors.
 // ------------------=
 pub fn pixel(
     size: usize,
     x: usize,
     y: usize,
     state: usize,
-    primary: u32,
-    accent: u32,
+    _primary: u32,
+    _accent: u32,
     _close: bool,
 ) -> (u8, u8, u8, u8) {
     if size == 0 || x >= size || y >= size {
@@ -120,6 +120,10 @@ pub fn pixel(
         return (0, 0, 0, 0);
     }
     let lum = lum / alpha;
+    // The default glass control is Sapphire, independent of a world's panel
+    // tint. Explicit Studio material families remain handled by pixel_styled.
+    let primary = 0x0e1c36u32;
+    let accent = 0x245ad4u32;
     // Keep the authored reflections instead of flooding the whole face with accent.
     // Closing is a normal window action, not a destructive/error state.
     let accent_weight = if state == 0 {

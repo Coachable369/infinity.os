@@ -1,5 +1,8 @@
 #[path = "../kernel/ui/app_launcher.rs"]
 mod app_launcher;
+#[path = "../kernel/runtime/ai/image_service.rs"]
+pub mod image_service;
+mod runtime { pub mod ai { pub use crate::image_service; } }
 
 use app_launcher::{LauncherRelease, LAUNCHER_APPS};
 
@@ -13,6 +16,11 @@ fn main() {
     assert_eq!(LAUNCHER_APPS[3].action, app_launcher::LauncherAction::MediaPlayer);
     assert_eq!(LAUNCHER_APPS[3].icon_role, 8);
     assert_eq!(LAUNCHER_APPS.iter().filter(|e| e.action == app_launcher::LauncherAction::MediaPlayer).count(), 1);
+    for query in [b"".as_slice(), b"media", b"player", b"Media Player"] {
+        let visible: Vec<_> = (0..app_launcher::launcher_visible_count(query))
+            .filter_map(|slot| app_launcher::launcher_visible_entry(query, slot)).collect();
+        assert_eq!(visible.iter().filter(|entry| entry.action == app_launcher::LauncherAction::MediaPlayer).count(), 1);
+    }
     shortcut_drag_and_persistence();
     generated_catalog_projection();
     for section in [6, 7, 8, 9] {

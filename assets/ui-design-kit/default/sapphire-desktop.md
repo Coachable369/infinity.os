@@ -21,6 +21,10 @@ surface depth and optical edge softness. The subsequent correction makes
   saved values. Disabled controls cannot mutate values. Focus is visible.
 - Window title/menu/toolbar heights remain fixed during resize. Applications
   use compositor chrome and shared UIKit controls, never independent borders.
+- Default glass window controls retain Sapphire fill #0E1C36 and interaction
+  accent #245AD4 across world palettes. A world's brown or green panel tint must
+  not recolor these controls. Explicit Studio control families retain their
+  authored colors; Studio and native rendering use the same rule.
 
 ## Overrides and packaging
 

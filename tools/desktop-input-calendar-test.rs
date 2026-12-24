@@ -1,5 +1,8 @@
 #[path = "../kernel/ui/app_launcher.rs"]
 mod app_launcher;
+#[path = "../kernel/runtime/ai/image_service.rs"]
+pub mod image_service;
+mod runtime { pub mod ai { pub use crate::image_service; } }
 #[path = "../kernel/ui/input_preferences.rs"]
 mod input_preferences;
 #[path = "../kernel/ui/status_menu.rs"]
