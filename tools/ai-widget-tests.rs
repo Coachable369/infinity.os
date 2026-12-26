@@ -237,7 +237,7 @@ fn verify_model_menu() {
     widget::publish_menu(widget::MenuState{open:true,selected:2});
     let before=widget::menu_hash();
     widget::publish_model_menu(widget::MenuState{open:true,selected:usize::MAX});
-    assert!(!widget::current_menu().open);assert_eq!(widget::model_menu().selected,5);
+    assert!(!widget::current_menu().open);assert_eq!(widget::model_menu().selected,widget::MODEL_CHOICES-1);
     assert_ne!(before,widget::menu_hash());
     for (w,h) in [(1024,768),(1920,1080),(2560,1600)] {
         let layout=SystemLayout::new(w,h);let s=layout.scale();

@@ -1037,7 +1037,8 @@ impl super::DisplayDevice {
         let scale = crate::ui::cursor::shape_scale(prefs, self.ui_scale());
         match crate::ui::text_input::pointer_shape() {
             crate::ui::text_input::PointerShape::Text => {
-                self.pointer_text_cursor(x, y, scale);
+                let bounds=crate::ui::cursor::affordance_bounds(x,y,self.ui_scale(),prefs,true);
+                self.pointer_text_cursor(bounds.x, bounds.y, scale);
                 return;
             }
             crate::ui::text_input::PointerShape::ResizeNorthWestSouthEast
@@ -1051,7 +1052,8 @@ impl super::DisplayDevice {
             }
             crate::ui::text_input::PointerShape::ResizeVertical
             | crate::ui::text_input::PointerShape::ResizeHorizontal => {
-                self.pointer_resize_cursor(x, y, scale, crate::ui::text_input::pointer_shape());
+                let bounds=crate::ui::cursor::affordance_bounds(x,y,self.ui_scale(),prefs,false);
+                self.pointer_resize_cursor(bounds.x, bounds.y, scale, crate::ui::text_input::pointer_shape());
                 return;
             }
             crate::ui::text_input::PointerShape::Default => {}

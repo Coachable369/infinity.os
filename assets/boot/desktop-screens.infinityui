@@ -1556,7 +1556,7 @@
         {
           "actionCaptionMode" : 0,
           "border" : {
-            "alpha" : 255,
+            "alpha" : 0,
             "blue" : 255,
             "green" : 199,
             "red" : 134
@@ -1768,7 +1768,7 @@
         {
           "actionCaptionMode" : 0,
           "border" : {
-            "alpha" : 255,
+            "alpha" : 0,
             "blue" : 255,
             "green" : 199,
             "red" : 134
@@ -1821,7 +1821,7 @@
         {
           "actionCaptionMode" : 0,
           "border" : {
-            "alpha" : 255,
+            "alpha" : 0,
             "blue" : 255,
             "green" : 199,
             "red" : 134
@@ -1874,7 +1874,7 @@
         {
           "actionCaptionMode" : 0,
           "border" : {
-            "alpha" : 255,
+            "alpha" : 0,
             "blue" : 255,
             "green" : 199,
             "red" : 134
@@ -1927,7 +1927,7 @@
         {
           "actionCaptionMode" : 0,
           "border" : {
-            "alpha" : 255,
+            "alpha" : 0,
             "blue" : 255,
             "green" : 199,
             "red" : 134
@@ -1980,7 +1980,7 @@
         {
           "actionCaptionMode" : 0,
           "border" : {
-            "alpha" : 255,
+            "alpha" : 0,
             "blue" : 255,
             "green" : 199,
             "red" : 134

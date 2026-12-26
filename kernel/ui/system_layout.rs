@@ -1279,6 +1279,9 @@ impl SystemLayout {
                 return Some(DesktopTarget::HomeTitle);
             }
             let window = rect(browser_left, browser_top, browser_width, browser_height);
+            if !window.contains(point) {
+                return crate::ui::desktop_template::dock_hit(point,self.width,self.height).map(DesktopTarget::Dock);
+            }
             for index in 0..3 {
                 if self.navigator_history_button(window, index).contains(point)
                 {

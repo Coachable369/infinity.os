@@ -143,6 +143,9 @@ fn surface_pixels() {
         }
         pixels.fill(0x392713);target.ai_widget_surface(e,None,r);let full=pixels.clone();
         pixels.fill(0x392713);target.ai_widget_surface(current,None,r);assert_eq!(pixels,full);
+        let mut borderless=e;borderless.border[3]=0;
+        assert!(material::factory_ai_surface(borderless));
+        pixels.fill(0x392713);target.ai_widget_surface(borderless,None,r);assert_eq!(pixels,full);
         let clip=Rect{x:r.x+7,y:r.y+9,width:r.width/2,height:r.height/2};
         pixels.fill(0x392713);target.intersect_render_clip(clip.x as usize,clip.y as usize,clip.width as usize,clip.height as usize);
         target.ai_widget_surface(e,None,r);target.render_clip=None;

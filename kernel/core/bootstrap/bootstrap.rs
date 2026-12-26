@@ -943,6 +943,8 @@ impl ConsoleSurface {
         let prefs=crate::ui::input_preferences::current();
         let bounds=if matches!(shape,crate::ui::text_input::PointerShape::ResizeNorthWestSouthEast|crate::ui::text_input::PointerShape::ResizeNorthEastSouthWest){
             crate::ui::cursor::grab_bounds(x,y,self.display.ui_scale(),prefs)
+        }else if matches!(shape,crate::ui::text_input::PointerShape::Text|crate::ui::text_input::PointerShape::ResizeVertical|crate::ui::text_input::PointerShape::ResizeHorizontal){
+            crate::ui::cursor::affordance_bounds(x,y,self.display.ui_scale(),prefs,shape==crate::ui::text_input::PointerShape::Text)
         }else{crate::ui::cursor::bounds(x,y,self.display.ui_scale(),prefs,shape!=crate::ui::text_input::PointerShape::Default)};
         let left = bounds.x.max(0).min(self.display.width as i32) as usize;
         let top = bounds.y.max(0).min(self.display.height as i32) as usize;

@@ -151,6 +151,18 @@ pub fn grab_bounds(x:i32,y:i32,scale:usize,p:Preferences)->Rect {
     Rect{x:x-(edge/2)as i32,y:y-(edge*32/56)as i32,width:edge as u32,height:edge as u32}
 }
 // ------------------------=
+// FUNC: affordance_bounds
+// DESC: Centers text and edge-resize artwork on the click hotspot and shares the exact backing rectangle with cursor restoration.
+// ------------------=
+pub fn affordance_bounds(x:i32,y:i32,scale:usize,p:Preferences,text:bool)->Rect {
+    if busy(){return bounds(x,y,scale,p,false);}
+    let unit=shape_scale(p,scale) as i32;
+    // Resize strokes include an offset shadow and a one-to-three pixel pen radius.
+    let edge=if text {28*unit}else{(28*unit).max(27*unit+(28*unit/18).clamp(1,3)+1)};
+    Rect{x:x-if text {7*unit}else{14*unit},y:y-if text {12*unit}else{14*unit},
+        width:edge as u32,height:edge as u32}
+}
+// ------------------------=
 // FUNC: grab_sample
 // DESC: Samples the approved hand sprite without allocation or decoding in the pointer path.
 // ------------------=

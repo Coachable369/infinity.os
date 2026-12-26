@@ -1,3 +1,5 @@
+#[path="../kernel/runtime/ai/image_service.rs"] pub mod image_service;
+mod runtime { pub mod ai { pub use crate::image_service; } }
 #[path = "../kernel/ui/mod.rs"]
 mod ui;
 
@@ -819,8 +821,9 @@ fn app_launcher_behavior_test() {
     let path_length = document_path(b"design-notes", &mut path).unwrap();
     assert_eq!(path_length, ui::text_editor::DOCUMENT_NAMESPACE.len() + 12);
     assert!(document_path(b"invalid/name", &mut path).is_none());
-    assert!(sheet.name.bottom() < sheet.location.y);
     assert!(sheet.location.bottom() < sheet.list.y);
+    assert!(sheet.list.bottom() < sheet.name.y);
+    assert!(sheet.name.bottom() < sheet.cancel.y);
 }
 
 // ------------------------=
@@ -1413,8 +1416,7 @@ fn installed_system_hit_geometry_test() {
         square.desktop_target(item_x*1000/1600,item_y*1000/1600,30,500,true,false),
         Some(DesktopTarget::HomeItem(0))
     );
-    let dock = ui::desktop_template::dock_scene().and_then(|scene|
-        ui::desktop_template::bounds(scene, 73, 1600, 1600));
+    let dock = ui::desktop_template::dock_item_bounds(0,1600,1600);
     let (dock_x,dock_y) = dock.map(|r| ((r.x+r.width as i32/2)*1000/1600,
         (r.y+r.height as i32/2)*1000/1600)).unwrap_or((260,970));
     assert_eq!(square.desktop_target(dock_x,dock_y,30,500,true,false), Some(DesktopTarget::Dock(0)));

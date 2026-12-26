@@ -95,6 +95,7 @@ mod personalization_view;
 #[path="image-generation-render-test.rs"] mod image_generation_render_test;
 #[path="ai-widget-tests.rs"] mod ai_widget_tests;
 #[path="ai-galaxy-widget-test.rs"] mod ai_galaxy_widget_tests;
+#[path="cursor-render-test.rs"] mod cursor_render_tests;
 #[path="../kernel/core/bootstrap/assistant_view.rs"] mod assistant_view;
 #[path="../kernel/core/bootstrap/editor_view.rs"] mod editor_view;
 #[path="../kernel/core/bootstrap/command_terminal_surface.rs"] mod command_terminal_surface;
@@ -468,6 +469,7 @@ fn spatial_stage_blurs_to_screen_edges() {
 // ------------------=
 #[cfg(not(studio_native_preview))]
 fn main() {
+    if std::env::args().any(|arg|arg=="--cursor-only") {cursor_render_tests::verify();return;}
     if std::env::args().any(|arg|arg=="--gravity-galaxy"){gravity_render_proof::render();return;}
     if std::env::args().any(|arg|arg=="--interaction-performance") {configuration_wizard_render::interaction_performance();return;}
     if std::env::args().any(|arg|arg=="--source-stream-damage") {source_stream_damage();generated_source_pixels();return;}

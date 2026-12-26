@@ -21,6 +21,10 @@ Overview and Settings.
   timeline, composer, send controls and typography. No audio/voice asset or
   behavior changes. Keep all existing focus, hover, drag, minimized, loading,
   cancellation and input states.
+- December 26 polish: the saved AI panel, waveform plate, model selector,
+  conversation, composer and send surface have zero border opacity. Retain
+  their fills, geometry and runtime bindings; remove the pale enclosing frames.
+  The factory galaxy surface remains unchanged when its border is disabled.
 - Static artwork at every state and in reduced-motion mode. Preserve existing
   activity animation without changing timing or invalidation.
 - Default and recognized legacy factory panel recipes use the Weather mask;

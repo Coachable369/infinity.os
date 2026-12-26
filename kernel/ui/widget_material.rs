@@ -51,8 +51,8 @@ pub fn coverage(width: usize, height: usize, x: usize, y: usize) -> u8 {
 // ------------------=
 pub fn factory_ai_surface(element: InstallerTemplateElement<'_>) -> bool {
     let palette = matches!((element.fill, element.border),
-        ([16, 27, 58, 230], [134, 199, 255, 255])
-        | ([14, 28, 54, 230], [54, 87, 116, 255]));
+        ([16, 27, 58, 230], [134, 199, 255, 0 | 255])
+        | ([14, 28, 54, 230], [54, 87, 116, 0 | 255]));
     element.kind == 1 && element.role == 2 && element.surface_material == 0
         && element.corner_style == 0 && element.corner_radius == 10
         && palette && element.image_asset.is_empty()
