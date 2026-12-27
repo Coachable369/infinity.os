@@ -58,7 +58,7 @@ class Guest:
         self.firmware = firmware
         self.disk = self.work / "installed.raw"
         if reuse:
-            assert self.disk.is_file() and self.disk.stat().st_size == 32 * 1024**3
+            assert self.disk.is_file() and self.disk.stat().st_size in (32 * 1024**3, 64 * 1024**3)
         else:
             with self.disk.open("xb") as stream:
                 stream.truncate(32 * 1024**3)
@@ -513,7 +513,9 @@ class Guest:
         self.key("ret")
         self.wait(lambda state: state[8] == 1 and not state[9] & 8, "wired selected")
         self.key("ret")
-        state = self.wait(lambda state: state[7] == 7 and not state[9] & 8, "network committed")
+        # The next screen can immediately report unavailable optional camera
+        # hardware. Its validation flag does not undo committed networking.
+        state = self.wait(lambda state: state[7] == 7, "network committed")
         # Enrollment is optional and these guests have no attached camera.
         # Select Skip using keyboard focus, then finish the actual Ready page.
         while state[8] != 3:

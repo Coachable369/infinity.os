@@ -122,6 +122,8 @@ and `make aarch64`. See [docs/BOOT.md](docs/BOOT.md) for the exact sequence and
 
 ## Intel Lite installer
 
+[Installed acceptance status](docs/lite-installed-acceptance-20261227.md): the updated ISO installs and boots; paired-node AI authentication remains open.
+
 Build the third installer with `./build-kit lite-x86_64`. The output is
 `builds/InfinityOS-Lite-x86_64.iso`. It targets a single-socket x86_64 UEFI
 PC with 8 GiB RAM and a basic framebuffer. The release check installs from
