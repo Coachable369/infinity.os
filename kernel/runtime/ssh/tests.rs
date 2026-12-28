@@ -400,3 +400,72 @@ fn listener_availability_is_current(){
     assert_eq!(availability(true,true,Some(([10,20,30,40],2222)),true,true,Some(Failure::InvalidSignature)),Availability::Listening{address:[10,20,30,40],port:2222});
     assert_eq!(management::parse(b" \tssh\tenable\t2222\t2 \n"),Ok(management::Command::Configure(Configuration{enabled:true,port:2222,max_connections:2})));
 }
+
+struct PasswordAuthority;
+impl IdentityAuthority for PasswordAuthority {
+    // ------------------------=
+    // FUNC: authorized_key
+    // DESC: Ensures this interoperability case cannot silently authenticate by key.
+    // ------------------=
+    fn authorized_key(&self, _: &[u8], _: &[u8; 32]) -> Option<Principal> { None }
+    // ------------------------=
+    // FUNC: authorized_password
+    // DESC: Accepts only the explicit test account and fixture password.
+    // ------------------=
+    fn authorized_password(&self, name: &[u8], password: &[u8], _: u64) -> Option<Principal> {
+        (name == b"alice" && password == b"fixture-password").then_some(Principal {
+            user: [7; 16], public_key: [0; 32], password_credential: Some([8; 16]),
+        })
+    }
+    // ------------------------=
+    // FUNC: still_authorized
+    // DESC: Checks the same account and credential throughout native-client session creation.
+    // ------------------=
+    fn still_authorized(&self, principal: Principal) -> bool {
+        principal.user == [7; 16] && principal.password_credential == Some([8; 16])
+    }
+}
+
+// ------------------------=
+// FUNC: native_password_client_authenticates_and_opens_shell
+// DESC: Runs the actual native client against the native server with password authentication and bounded fragmented transport.
+// ------------------=
+#[test]
+fn native_password_client_authenticates_and_opens_shell() {
+    let host = key(2);
+    let authority = PasswordAuthority;
+    let (mut ci, mut co, mut si, mut so) = ([0; PACKET_BUFFER], [0; PACKET_BUFFER], [0; PACKET_BUFFER], [0; PACKET_BUFFER]);
+    let mut client = client::Connection::new(&mut ci, &mut co, "alice", 0).unwrap();
+    let mut server = Transport::new(&mut si, &mut so, 0).unwrap();
+    let mut wire = [std::vec::Vec::new(), std::vec::Vec::new()];
+    let mut shell = false;
+    let mut pty = false;
+    for now in 0..2000 {
+        wire[0].extend_from_slice(client.output());
+        let count = client.output().len(); client.consume_output(count).unwrap();
+        wire[1].extend_from_slice(server.output(&authority, now).unwrap());
+        let count = server.output(&authority, now).unwrap().len(); server.consume_output(count).unwrap();
+        let count = server.input(&wire[0][..wire[0].len().min(113)], &authority, now).unwrap(); wire[0].drain(..count);
+        let count = client.input(&wire[1][..wire[1].len().min(97)]).unwrap(); wire[1].drain(..count);
+        if server.progress(&authority, &host, now).unwrap() == Diagnostic::Authenticated {
+            server.authorize_console().unwrap();
+        }
+        if let Some(request) = server.take_console_request() {
+            match request {
+                ConsoleRequest::Pty { columns, rows } => { assert_eq!((columns, rows), (80, 24)); pty = true; }
+                ConsoleRequest::Shell => { assert!(pty); shell = true; }
+                _ => panic!("unexpected console request"),
+            }
+        }
+        match client.progress(now).unwrap() {
+            client::State::HostKey(key) => { assert_eq!(key, public(&host)); client.confirm_host(key, now).unwrap(); }
+            client::State::Password => client.password("fixture-password", now).unwrap(),
+            _ => (),
+        }
+        if shell && client.state() == client::State::Connected { break; }
+    }
+    assert!(shell && pty);
+    assert_eq!(client.state(), client::State::Connected);
+    assert_eq!(server.phase(), Phase::Authenticated);
+    assert_eq!(server.principal().unwrap().password_credential, Some([8; 16]));
+}

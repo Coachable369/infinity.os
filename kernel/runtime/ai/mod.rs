@@ -1436,7 +1436,15 @@ impl AiRuntime {
     // FUNC: cancel_chat
     // DESC: Cancels active native generation while preserving its partial response.
     // ------------------=
+    #[track_caller]
     pub fn cancel_chat(&mut self) -> bool {
+        if self.remote_advice_active() {
+            self.remote_advice.local_cancel_line=core::panic::Location::caller().line() as u64;
+            // Desktop cancellation cannot revoke an independently authenticated SSH lease.
+            if self.remote_advice_authorized(){return false;}
+            self.finish_remote_advice(chat::GenerationState::Cancelled,true);
+            return true;
+        }
         self.clear_image_intent();
         self.source_rejection=None;
         self.source_pending=None;self.source_update=None;self.source_dispatch_ready=false;self.source_plan=None;self.lexical_source_goal=None;

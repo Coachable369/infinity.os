@@ -4,6 +4,9 @@ use super::{AiRuntime,chat::GenerationState,qwen,text_request::{self,AdviceError
 pub const OWNER:usize=crate::ui::app_assistant::PANEL_SLOTS;
 pub const CAPACITY:usize=8;
 pub const OUTPUT_BYTES:usize=16384;
+#[used]
+#[no_mangle]
+pub static mut INFINITY_REMOTE_ADVICE_SNAPSHOT:[u64;16]=[0;16];
 struct Session {
     owner:[u8;16],session:[u8;16],turn:u64,model:ModelId,state:GenerationState,
     output:[u8;OUTPUT_BYTES],length:usize,history:Option<qwen::service::Conversation>,
@@ -19,14 +22,14 @@ impl Session {
 }
 pub(super) struct State {
     sessions:[Session;CAPACITY],active:Option<usize>,saved:Option<qwen::service::Conversation>,
-    pub(super) local_epoch:u64,saved_epoch:u64,next_turn:u64,started:Option<u64>,progress:Option<u64>,tokens:usize,
+    pub(super) local_epoch:u64,saved_epoch:u64,next_turn:u64,started:Option<u64>,progress:Option<u64>,tokens:usize,failure:u64,pub(super) local_cancel_line:u64,
 }
 impl State {
     // ------------------------=
     // FUNC: new
     // DESC: Creates bounded session storage without allocating a second model or changing desktop ownership.
     // ------------------=
-    pub(super) const fn new()->Self {Self{sessions:[const{Session::new()};CAPACITY],active:None,saved:None,local_epoch:0,saved_epoch:0,next_turn:1,started:None,progress:None,tokens:0}}
+    pub(super) const fn new()->Self {Self{sessions:[const{Session::new()};CAPACITY],active:None,saved:None,local_epoch:0,saved_epoch:0,next_turn:1,started:None,progress:None,tokens:0,failure:0,local_cancel_line:0}}
     // ------------------------=
     // FUNC: find
     // DESC: Resolves only an exact authenticated user and SSH session pair.
@@ -48,6 +51,36 @@ fn authorized(owner:[u8;16],session:[u8;16])->bool {
     }).unwrap_or(false)
 }
 impl AiRuntime {
+    // ------------------------=
+    // FUNC: publish_remote_advice
+    // DESC: Publishes content-free remote inference phase, token progress and terminal reason before context restoration erases model diagnostics.
+    // ------------------=
+    fn publish_remote_advice(&self,state:GenerationState) {
+        let Some(index)=self.remote_advice.active else{return;};
+        let slot=&self.remote_advice.sessions[index];let mut values=[0u64;16];
+        values[0]=0x494e465241493031;values[1]=1;values[3]=slot.turn;
+        values[4]=if slot.image_pending.is_some(){1}else{2};values[5]=state as u64;
+        if let Some(service)=self.qwen.as_ref(){let p=service.progress();values[6]=p.prompt_tokens as u64;
+            values[7]=p.processed_tokens as u64;values[8]=p.generated_tokens as u64;values[9]=p.output_bytes as u64;}
+        values[10]=self.remote_advice.failure;values[11]=slot.length as u64;
+        values[12]=u64::from(state==GenerationState::Running);values[13]=slot.model as u64;values[14]=self.remote_advice.local_cancel_line;
+        unsafe {
+            let p=core::ptr::addr_of_mut!(INFINITY_REMOTE_ADVICE_SNAPSHOT).cast::<u64>();
+            let seq=p.add(2).read_volatile().wrapping_add(2)&!1;
+            p.add(2).write_volatile(seq|1);p.add(15).write_volatile(seq|1);
+            core::sync::atomic::fence(core::sync::atomic::Ordering::SeqCst);
+            for (i,value) in values.iter().enumerate(){if i!=2&&i!=15{p.add(i).write_volatile(*value);}}
+            core::sync::atomic::fence(core::sync::atomic::Ordering::Release);
+            p.add(15).write_volatile(seq);p.add(2).write_volatile(seq);
+        }
+    }
+    // ------------------------=
+    // FUNC: fail_remote_advice
+    // DESC: Retains the first typed failure cause while using the existing remote lease cleanup and security checks.
+    // ------------------=
+    fn fail_remote_advice(&mut self,reason:u64) {
+        self.remote_advice.failure=reason;self.finish_remote_advice(GenerationState::Failed,false);
+    }
     // ------------------------=
     // FUNC: remote_advice_active
     // DESC: Reports the remote lease without exposing its prompt, owner or output to a desktop widget.
@@ -127,6 +160,7 @@ impl AiRuntime {
         let now=crate::ui::performance::monotonic_ns();self.remote_advice.started=now;self.remote_advice.progress=now;self.remote_advice.tokens=service.progress_tokens();
         self.app_model=super::ApplicationModel::Hermes;
         self.app_owner=Some(OWNER);self.app_workflow_goal=None;
+        self.remote_advice.failure=0;self.remote_advice.local_cancel_line=0;self.publish_remote_advice(GenerationState::Running);
         Ok(turn)
     }
     // ------------------------=
@@ -210,6 +244,7 @@ impl AiRuntime {
     // DESC: Releases remote tokens and restores the suspended local conversation only when its ownership and memory epoch remain current.
     // ------------------=
     pub(super) fn finish_remote_advice(&mut self,state:GenerationState,revoke:bool) {
+        self.publish_remote_advice(state);
         let Some(index)=self.remote_advice.active.take()else{return;};
         if let Some(service)=self.qwen.as_mut(){
             if service.busy(){service.cancel();}
@@ -231,16 +266,16 @@ impl AiRuntime {
     pub(super) fn poll_remote_advice(&mut self)->bool {
         let Some(index)=self.remote_advice.active else{return false;};
         if !self.remote_advice_authorized(){self.finish_remote_advice(GenerationState::Cancelled,true);return false;}
-        if self.qwen.is_none(){self.finish_remote_advice(GenerationState::Failed,false);return false;}
+        if self.qwen.is_none(){self.fail_remote_advice(1);return false;}
         let mut budget=qwen::pump::PumpBudget::new(crate::ui::performance::monotonic_ns());
         while budget.next(crate::ui::performance::monotonic_ns()) {
             let now=crate::ui::performance::monotonic_ns();
-            if self.remote_advice.started.zip(now).is_some_and(|(a,b)|b.saturating_sub(a)>120_000_000_000)
-                || self.remote_advice.progress.zip(now).is_some_and(|(a,b)|b.saturating_sub(a)>30_000_000_000){self.finish_remote_advice(GenerationState::Failed,false);break;}
+            if self.remote_advice.started.zip(now).is_some_and(|(a,b)|b.saturating_sub(a)>120_000_000_000){self.fail_remote_advice(2);break;}
+            if self.remote_advice.progress.zip(now).is_some_and(|(a,b)|b.saturating_sub(a)>30_000_000_000){self.fail_remote_advice(3);break;}
             let service=self.qwen.as_mut().unwrap();let result=service.poll();
             if service.progress_tokens()>self.remote_advice.tokens{self.remote_advice.tokens=service.progress_tokens();self.remote_advice.progress=now;}
             if self.remote_advice.sessions[index].image_pending.is_some() {
-                if result.is_err(){self.finish_remote_advice(GenerationState::Failed,false);break;}
+                if result.is_err(){self.fail_remote_advice(4);break;}
                 if !service.busy(){
                     let decision=service.completed().then(||super::image_intent::Decision::decode(service.output())).flatten();
                     self.complete_remote_image_intent(index,decision);break;
@@ -248,8 +283,10 @@ impl AiRuntime {
                 continue;
             }
             if result==Ok(true)||result.is_err()||!service.busy(){let output=service.output();let slot=&mut self.remote_advice.sessions[index];slot.length=output.len().min(OUTPUT_BYTES);slot.output[..slot.length].copy_from_slice(&output[..slot.length]);}
+            if result.is_err(){self.remote_advice.failure=5;}
             if result.is_err()||!service.busy(){let state=if result.is_err(){GenerationState::Failed}else if service.completed(){GenerationState::Complete}else{GenerationState::ContextFull};self.finish_remote_advice(state,false);break;}
         }
+        self.publish_remote_advice(GenerationState::Running);
         false
     }
     // ------------------------=
@@ -269,16 +306,16 @@ impl AiRuntime {
             Some(Decision::Answer)=>{
                 let (mode,facts)=ticket.advice.unwrap_or((AdviceMode::Answer,None));
                 let input=&ticket.request.request[..ticket.request.length];let mut prompt=[0u8;6144];
-                let Ok(length)=text_request::prepare_prompt(mode,input,facts,&mut prompt) else{self.finish_remote_advice(GenerationState::Failed,false);return;};
+                let Ok(length)=text_request::prepare_prompt(mode,input,facts,&mut prompt) else{self.fail_remote_advice(6);return;};
                 let mut memory=[0;256];let n=self.recall_memory(ticket.request.owner,ticket.request.session,input,256,&mut memory).unwrap_or(0);
                 let service=self.qwen.as_mut().unwrap();service.clear_conversation();
                 if let Some(history)=self.remote_advice.sessions[index].history.take(){service.restore_conversation(history);}
                 self.remote_advice.sessions[index].image_pending=None;
-                if service.submit_personal(&prompt[..length],&memory[..n],None).is_err(){self.finish_remote_advice(GenerationState::Failed,false);}
+                if service.submit_personal(&prompt[..length],&memory[..n],None).is_err(){self.fail_remote_advice(7);}
                 else {self.remote_advice.tokens=service.progress_tokens();let now=crate::ui::performance::monotonic_ns();
                     self.remote_advice.progress=now;self.remote_advice.started=now;}
             },
-            _=>self.finish_remote_advice(GenerationState::Failed,false),
+            _=>self.fail_remote_advice(8),
         }
     }
 }

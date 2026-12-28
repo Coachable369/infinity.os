@@ -59,6 +59,10 @@ fn poll_remote(ai:&mut AiRuntime,owner:[u8;16],session:[u8;16],turn:u64)->Vec<u8
 fn native(users:&Users) {
     let weights=Box::leak(std::fs::read("model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf").unwrap().into_boxed_slice());let arena=Box::leak(vec![0u128;1280*1024*1024/16].into_boxed_slice());let arena=unsafe{std::slice::from_raw_parts_mut(arena.as_mut_ptr().cast::<u8>(),arena.len()*16)};
     let mut ai=Box::new(AiRuntime::new());assert!(ai.load_hermes(weights,arena));let threads:Vec<_>=(0..4).map(|i|std::thread::spawn(move||unsafe{runtime::ai::qwen::workers::run_host_worker(i)})).collect();let start=std::time::Instant::now();while runtime::ai::qwen::workers::online()!=4{assert!(start.elapsed().as_secs()<10);std::thread::yield_now();}
+    if std::env::args().any(|a|a=="--conversation-native") {
+        conversation_native(users,&mut ai);
+        unsafe{runtime::ai::qwen::workers::stop_host_workers();}for thread in threads{thread.join().unwrap();}return;
+    }
     if std::env::args().any(|a|a=="--image-native") {
         image_native(users,&mut ai);
         unsafe{runtime::ai::qwen::workers::stop_host_workers();}for thread in threads{thread.join().unwrap();}return;
@@ -118,7 +122,40 @@ fn image_native(users:&Users,ai:&mut AiRuntime) {
     assert_eq!(ai.take_remote_image_request(users.a.0,users.remote_a.0,revoked),Err(AdviceError::Denied));assert_eq!(ai.chat.state_hash(),desktop);
 }
 // ------------------------=
+// FUNC: conversation_native
+// DESC: Exercises two actual consecutive SSH advice turns and reports native progress separately from response-quality review.
+// ------------------=
+fn conversation_native(users:&Users,ai:&mut AiRuntime) {
+    for prompt in [b"Explain why the sky appears blue in one short sentence.".as_slice(),
+                   b"What causes a rainbow? Reply in one short sentence.".as_slice()] {
+        let turn=ai.submit_remote_image_or_advice(users.a.0,users.remote_a.0,HERMES_MODEL_ID,prompt,AdviceMode::Answer,None).unwrap();
+        let desktop=ai.chat.state_hash();let context=ai.acceptance_native_context().unwrap().0.to_vec();
+        // The installed desktop lock calls these in order while SSH remains authenticated.
+        ai.cancel_app_turn();assert!(!ai.cancel_chat());
+        assert_eq!(ai.chat.state_hash(),desktop);
+        assert_eq!(ai.acceptance_native_context().unwrap().0,context);
+        assert_eq!(ai.remote_advice_state(users.a.0,users.remote_a.0),Some((turn,GenerationState::Running)));
+        let start=std::time::Instant::now();let mut prior=(0,0);let mut last_output=Vec::new();
+        while ai.remote_advice_active() {
+            let progress=ai.acceptance_native_progress();let output=ai.acceptance_native_output();
+            if (progress/64,output.len())!=prior {
+                println!("turn={turn} elapsed_ms={} tokens={progress} output_bytes={}",start.elapsed().as_millis(),output.len());
+                prior=(progress/64,output.len());last_output=output.to_vec();
+            }
+            ai.poll_qwen();assert!(start.elapsed().as_secs()<180,"turn={turn} progress={progress}");
+        }
+        let mut output=[0;OUTPUT_BYTES];let(state,n)=ai.remote_advice_reply(users.a.0,users.remote_a.0,turn,&mut output).unwrap();
+        println!("turn={turn} state={state:?} elapsed_ms={} reply={} last_native={}",start.elapsed().as_millis(),String::from_utf8_lossy(&output[..n]),String::from_utf8_lossy(&last_output));
+        assert_eq!(state,GenerationState::Complete);assert!(n>0);
+        assert!(ai.take_remote_image_request(users.a.0,users.remote_a.0,turn).unwrap().is_none());
+    }
+    // The boundary still permits cancellation of the desktop's own turn.
+    ai.bind_chat_owner(users.b.0);ai.chat.set_enabled(true);
+    ai.submit_text_advice(users.b.0,b"Explain gravity.",AdviceMode::Answer,None,true).unwrap();
+    assert!(ai.cancel_chat());assert_eq!(ai.chat.generation_state,GenerationState::Cancelled);
+}
+// ------------------------=
 // FUNC: main
 // DESC: Runs typed access checks and optional real model privacy acceptance without claiming installed-VM verification.
 // ------------------=
-fn main(){let users=identities();contract(&users);if std::env::args().any(|a|a=="--native"||a=="--image-native"){native(&users);}println!("PASS isolated SSH AI ownership and lease acceptance");}
+fn main(){let users=identities();contract(&users);if std::env::args().any(|a|a=="--native"||a=="--image-native"||a=="--conversation-native"){native(&users);}println!("PASS isolated SSH AI ownership and lease acceptance");}
