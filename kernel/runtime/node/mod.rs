@@ -1,5 +1,6 @@
 //! Secure node identity, discovery, pairing, sessions, remote authority, and mesh membership.
 
+mod chat_admission;
 pub mod control;
 pub mod durable;
 pub mod inspection;

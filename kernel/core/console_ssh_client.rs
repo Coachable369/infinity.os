@@ -5,6 +5,10 @@ use crate::drivers::ssh_client;
 use crate::runtime::identity::StableId;
 use infinity_ssh::client::State;
 
+/// Non-secret paired-chat admission: magic, version, clock, peer found, trust, reachability, member, live session, link.
+#[no_mangle]
+pub static mut INFINITY_PAIRED_CHAT_SNAPSHOT: [u64; 9] = [0x494e465043483031, 1, 0, 0, 0, 0, 0, 0, 0];
+
 pub(super) struct Terminal {
     session: StableId,
     pub(super) active: bool,
@@ -69,7 +73,7 @@ impl ConsoleRuntime {
     // DESC: Resolves a paired mesh node for an explicitly requested SSH advisory session.
     // ------------------=
     pub(super) fn paired_chat_connect(&mut self, target: &[u8]) {
-        use crate::runtime::{network::types::IpAddress, node::types::{Reachability, SessionState, TrustState}};
+        use crate::runtime::{network::types::IpAddress, node::types::SessionState};
         let Some((user, peer)) = core::str::from_utf8(target).ok().and_then(|s| s.split_once('@'))
             .and_then(|(user, id)| Some((user, super::parse_node_id(id.as_bytes())?)))
             .filter(|(user, _)| !user.is_empty() && !user.bytes().any(|b| b.is_ascii_control() || b.is_ascii_whitespace()))
@@ -77,16 +81,24 @@ impl ConsoleRuntime {
             self.output.write_line(b"Use fabric chat USER@NODE_ID with the full paired node ID.");
             return;
         };
-        let address = crate::runtime::node_client::clock().and_then(|now| crate::runtime::with_runtime(|runtime| {
+        let now = crate::runtime::node_client::clock();
+        let mut diagnostic = [0x494e465043483031, 1, now.unwrap_or(u64::MAX), 0, 0, 0, 0, 0, 0];
+        let address = now.and_then(|now| crate::runtime::with_runtime(|runtime| {
             let nodes = &runtime.nodes;
-            nodes.discovered_nodes().iter().flatten().find(|node| node.id == peer
-                && node.trust == TrustState::Trusted && node.reachability == Reachability::Online)?;
-            nodes.mesh_members().iter().flatten().find(|m| m.node == peer && m.enabled)?;
-            nodes.sessions().iter().flatten().find(|s| s.peer == peer && s.state == SessionState::Established && now < s.expires_at)?;
-            match runtime.node_transport.peer_link(peer)?.remote.address {
+            let node = nodes.discovered_nodes().iter().flatten().find(|node| node.id == peer)?;
+            diagnostic[3] = 1;
+            diagnostic[4] = node.trust as u64 + 1;
+            diagnostic[5] = node.reachability as u64 + 1;
+            diagnostic[6] = nodes.mesh_members().iter().flatten().any(|m| m.node == peer && m.enabled) as u64;
+            diagnostic[7] = nodes.sessions().iter().flatten().any(|s| s.peer == peer && s.state == SessionState::Established && now < s.expires_at) as u64;
+            let link = runtime.node_transport.peer_link(peer);
+            diagnostic[8] = link.is_some() as u64;
+            nodes.paired_chat_session(peer, now)?;
+            match link?.remote.address {
                 IpAddress::V4(address) => Some(address), _ => None,
             }
         }).flatten());
+        unsafe { core::ptr::write_volatile(core::ptr::addr_of_mut!(INFINITY_PAIRED_CHAT_SNAPSHOT), diagnostic); }
         let Some(address) = address else {
             self.output.write_line(b"Chat provider unavailable. Check pairing, mesh membership and the open Fabric session.");
             return;
