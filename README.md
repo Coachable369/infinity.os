@@ -122,7 +122,7 @@ and `make aarch64`. See [docs/BOOT.md](docs/BOOT.md) for the exact sequence and
 
 ## Intel Lite installer
 
-[Installed acceptance status](docs/lite-installed-acceptance-20261227.md): the updated ISO installs and boots; paired-node AI authentication remains open.
+[Installed acceptance status](docs/lite-installed-acceptance-20261227.md): installed paired-node AI acceptance passed, including eight connections and two complete replies from a locked provider. Final release installers are being rebuilt with the admission and remote-ownership fixes.
 
 Build the third installer with `./build-kit lite-x86_64`. The output is
 `builds/InfinityOS-Lite-x86_64.iso`. It targets a single-socket x86_64 UEFI

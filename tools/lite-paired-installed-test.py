@@ -51,18 +51,55 @@ def wait_value(read, predicate, label, timeout=120):
     raise AssertionError(dict(stage=label, state=value))
 
 # ------------------------=
+# FUNC: wait_auth
+# DESC: Records content-free client and server transitions and stops immediately on a terminal authentication failure.
+# ------------------=
+def wait_auth(client, provider, target, label, proof):
+    deadline = time.monotonic() + 120
+    prior = None
+    while time.monotonic() < deadline:
+        state = ssh.client_state(client)
+        server = ssh.state(provider)
+        editor_length = client.state()[71]
+        public = (state[2], editor_length, *server[6:12])
+        if public != prior:
+            record = dict(stage=label, elapsed=time.monotonic(), client=state, masked_editor_length=editor_length, server=server)
+            proof.setdefault('authentication_trace', []).append(record)
+            print(json.dumps(record), flush=True)
+            prior = public
+        if target == 2 and state[2] in (0, target):
+            address, size = base['symbol'](client.work.parent / 'artifacts/installed-kernel.elf', 'INFINITY_PAIRED_CHAT_SNAPSHOT')
+            assert size == 9 * 8
+            admission = struct.unpack('<9Q', client.memory(address, size))
+            assert admission[:2] == (0x494e465043483031, 1)
+            proof['paired_chat_admission'] = admission
+            proof.setdefault('admission_attempts', []).append(admission)
+        if state[2] == target:
+            return state
+        if state[2] == 0:
+            raise AssertionError(dict(stage=label, client=state, server=server, admission=proof.get('paired_chat_admission')))
+        time.sleep(.1)
+    raise AssertionError(dict(stage=label, client=state, server=server))
+
+# ------------------------=
 # FUNC: private_password
 # DESC: Submits a fixture credential only into the verified private SSH password state, without per-character rendering delays or logging its contents.
 # ------------------=
 def private_password(guest):
     assert ssh.client_state(guest)[2] == 3
-    events = []
-    for char in 'MeshProof901':
-        codes = (['shift'] if char.isupper() else []) + [char.lower()]
-        for down, keys in ((True, codes), (False, list(reversed(codes)))):
-            events.extend({'type': 'key', 'data': {'down': down, 'key': {'type': 'qcode', 'data': key}}} for key in keys)
-    events.extend({'type': 'key', 'data': {'down': down, 'key': {'type': 'qcode', 'data': 'ret'}}} for down in (True, False))
-    guest.qmp('input-send-event', {'events': events})
+    secret = 'MeshProof901'
+    for offset in range(0, len(secret), 4):
+        events = []
+        batch = secret[offset:offset+4]
+        for char in batch:
+            codes = (['shift'] if char.isupper() else []) + [char.lower()]
+            for down, keys in ((True, codes), (False, list(reversed(codes)))):
+                events.extend({'type': 'key', 'data': {'down': down, 'key': {'type': 'qcode', 'data': key}}} for key in keys)
+        guest.qmp('input-send-event', {'events': events})
+        accepted = guest.wait(lambda state: state[71] >= offset + len(batch) + 1, 'masked password input accepted', 15)
+        assert accepted[71] == offset + len(batch) + 1
+        assert ssh.client_state(guest)[2] == 3
+    guest.qmp('send-key', {'keys': [{'type': 'qcode', 'data': 'ret'}], 'hold-time': 150})
 
 # ------------------------=
 # FUNC: remote_text
@@ -81,6 +118,42 @@ def remote_text(guest, text):
         guest.qmp('input-send-event', {'events': events})
         after = wait_value(lambda: ssh.client_state(guest), lambda state: state[2] == 5 and state[4] >= before[4] + len(batch), 'remote keyboard bytes delivered', 30)
         assert after[4] == before[4] + len(batch), (before, after)
+
+# ------------------------=
+# FUNC: remote_advice
+# DESC: Captures coherent content-free provider inference progress and terminal reasons without treating generated prose as a test oracle.
+# ------------------=
+def remote_advice(guest, proof):
+    state = ssh.native.read(guest, 'INFINITY_REMOTE_ADVICE_SNAPSHOT', 16)
+    if state[0] == 0x494e465241493031 and state[1] == 1 and state[2] == state[15] and state[2] % 2 == 0:
+        key = [state[3], state[4], state[5], state[7] // 64, state[10]]
+        trace = proof.setdefault('inference_trace', [])
+        if not trace or trace[-1]['key'] != key:
+            record = dict(key=key, elapsed=time.monotonic(), state=state)
+            trace.append(record)
+            print(json.dumps(dict(remote_inference=record)), flush=True)
+        return state
+    return (0,) * 16
+
+# ------------------------=
+# FUNC: await_remote_render
+# DESC: Waits for received terminal bytes to stay unchanged across completed paint frames before capturing pixels; never uses a fixed render sleep.
+# ------------------=
+def await_remote_render(guest):
+    deadline = time.monotonic() + 45
+    previous = None
+    baseline = 0
+    while time.monotonic() < deadline:
+        state = ssh.client_state(guest)
+        assert state[2] in (0, 5), state
+        frames = struct.unpack('<2Q', guest.memory(guest.frames_address, 16))
+        assert frames[0] == 1
+        if state[3] != previous:
+            previous, baseline = state[3], frames[1]
+        elif frames[1] >= baseline + 2:
+            return dict(received_bytes=previous, first_frame=baseline, painted_frame=frames[1])
+        time.sleep(.1)
+    raise AssertionError(dict(stage='terminal paint completion', client=state, frames=frames))
 
 # ------------------------=
 # FUNC: clone
@@ -110,7 +183,7 @@ def main():
     if args.resume and (work / 'result.json').exists():
         previous = json.loads((work / 'result.json').read_text())
         (work / 'result.json').rename(work / ('prior-' + os.environ['INFINITY_BUILD_ID'] + '.json'))
-    proof = dict(accepted=False, installed=True, provider_fixture_reused=True)
+    proof = dict(accepted=False, installed=True, provider_fixture_reused=True, build_id=os.environ['INFINITY_BUILD_ID'])
     guests = []
     with socket.socket() as port:
         port.bind(('127.0.0.1', 0))
@@ -126,7 +199,7 @@ def main():
                 (artifacts / 'kernel.elf').symlink_to(artifacts / 'installed-kernel.elf')
             guest = Guest(folder, number, f'/opt/homebrew/share/qemu/edk2-{arch}-code.fd',
                                   reuse=bool(args.resume), memory_mb=ram, width=1024, height=768, arch=arch,
-                                  acceleration='hvf' if arch == 'aarch64' else 'tcg')
+                                  acceleration='hvf' if arch == 'aarch64' else 'tcg', cpu_count=4 if arch == 'aarch64' else 1)
             if not args.resume:
                 clone(disk.resolve(), guest.disk)
             if number == 2 and not args.resume:
@@ -136,6 +209,7 @@ def main():
             else:
                 subprocess.run(['python3', 'tools/update-installed-clone.py', str(guest.disk),
                                 str(artifacts / 'installed-kernel.elf'), '--verify-only'], cwd=ROOT, check=True)
+            proof.setdefault('resources', {})[str(number)] = dict(architecture=arch, memory_mib=ram, cpus=guest.cpu_count)
             guest.boot_timeout_seconds = 600
             guest.fast_commands = True
             guests.append(guest)
@@ -192,31 +266,64 @@ def main():
             guest.launch('command', 5)
         b.command('ssh enable')
         ssh.wait_state(b, lambda s: s[3:5] == (1, 1))
-        a.command('fabric chat ms9node01@' + proof['node2']['node_id'])
-        wait_value(lambda: ssh.client_state(a), lambda s: s[2] == 2, 'provider host key')
+        connect_command = 'fabric chat ms9node01@' + proof['node2']['node_id']
+        a.command(connect_command)
+        for attempt in range(8):
+            wait_auth(a, b, 2, 'provider host key', proof)
+            if attempt == 7:
+                break
+            a.key('esc')
+            wait_value(lambda: ssh.client_state(a), lambda s: s[2] == 0, 'cancelled unaccepted host key')
+            a.key('up')
+            a.wait(lambda s: s[71] == len(connect_command) + 1, 'recall exact connection command')
+            a.key('ret')
+            a.wait(lambda s: s[71] == 1, 'connection command consumed')
         a.key('y')
-        wait_value(lambda: ssh.client_state(a), lambda s: s[2] == 3, 'provider authentication')
+        wait_auth(a, b, 3, 'provider authentication', proof)
         private_password(a)
-        wait_value(lambda: ssh.client_state(a), lambda s: s[2] == 5, 'authenticated provider')
+        wait_auth(a, b, 5, 'authenticated provider', proof)
         proof['requests'] = []
+        proof['provider_mode_before_requests'] = b.state()[4]
         for prompt in ('ai ask Explain why the sky appears blue in one short sentence.',
                        'ai ask What causes a rainbow? Reply in one short sentence.'):
             before = ssh.console_state(b)
             incoming = ssh.client_state(a)
+            previous_turn = remote_advice(b, proof)[3]
             remote_text(a, prompt); a.key('ret')
+            running = wait_value(lambda: remote_advice(b, proof),
+                                 lambda s: s[3] > previous_turn and s[12] == 1, 'provider acquired remote inference lease')
             done = wait_value(lambda: ssh.console_state(b),
                 lambda s: s[3] > before[3] and any(s[12+i*9] > before[12+i*9] for i in range(4)),
-                'provider AI command completed', 900)
+                'provider AI command admitted', 120)
             received = wait_value(lambda: ssh.client_state(a),
                                   lambda s: s[2] == 5 and s[3] > incoming[3], 'reply delivered')
             finished = [i for i in range(4) if done[12+i*9] > before[12+i*9]]
             assert all(done[13+i*9] == 0 for i in finished), done
-            proof['requests'].append(dict(provider_before=before, provider_after=done,
-                                          client_before=incoming, client_after=received))
+            released = wait_value(lambda: remote_advice(b, proof),
+                                  lambda s: s[3] == running[3] and s[12] == 0, 'provider inference terminal state', 180)
+            assert released[5] == 2 and released[10] == 0 and released[11] > 0, dict(stage='nonempty completed native reply', state=released)
+            delivered = wait_value(lambda: ssh.client_state(a),
+                                   lambda s: s[2] == 5 and s[3] > received[3], 'post-inference output delivered')
+            rendered = await_remote_render(a)
+            proof['requests'].append(dict(rendered=rendered, provider_desktop_mode=b.state()[4], provider_before=before, provider_after=done,
+                                          inference_running=running, inference_released=released,
+                                          client_before=incoming, client_admitted=received, client_after=delivered))
             a.screenshot('paired-ai-response-' + str(len(proof['requests'])))
-        a.key('ctrl', 'bracket_right')
-        wait_value(lambda: ssh.client_state(a), lambda s: s[2] == 0, 'clean disconnect')
-        proof['accepted'] = True
+        assert proof['requests'][-1]['provider_desktop_mode'] in (9, 10), 'provider must remain locked during remote completion'
+        if proof['provider_mode_before_requests'] not in (9, 10):
+            assert proof['requests'][-1]['inference_released'][14] > 0, 'desktop cancellation boundary must be exercised'
+        b.screenshot('locked-provider-after-remote-reply')
+        if ssh.client_state(a)[2] == 5:
+            a.key('ctrl', 'bracket_right')
+            wait_value(lambda: ssh.client_state(a), lambda s: s[2] == 0, 'clean disconnect')
+            proof['session_end'] = 'operator_disconnect'
+        else:
+            ended = ssh.state(b)
+            assert ended[6] == 0 and ended[10] >= 1 and ended[11] == 5, ended
+            proof['session_end'] = 'documented_authenticated_lifetime'
+            proof['session_end_state'] = ended
+        proof['automated_checks_passed'] = True
+        proof['visual_review_required'] = True
     except BaseException as error:
         proof['failure'] = str(error)
         for guest in guests:
@@ -224,6 +331,7 @@ def main():
                 try:
                     proof[f'node{guest.number}_state'] = guest.state()
                     guest.screenshot('failed-transition')
+                    proof[f'node{guest.number}_ssh'] = ssh.state(guest)
                     proof[f'node{guest.number}_local_operation'] = ssh.native.read(guest, 'INFINITY_NODE_LOCAL_DIAGNOSTIC_SNAPSHOT', 32)
                 except Exception:
                     pass
@@ -231,7 +339,7 @@ def main():
     finally:
         for guest in guests: guest.stop()
         (work / 'result.json').write_text(json.dumps(proof, indent=2) + '\n')
-        print(json.dumps(dict(evidence=str(work), accepted=proof['accepted'])), flush=True)
+        print(json.dumps(dict(evidence=str(work), accepted=proof['accepted'], automated_checks_passed=proof.get('automated_checks_passed', False), visual_review_required=proof.get('visual_review_required', False))), flush=True)
 
 if __name__ == '__main__':
     main()

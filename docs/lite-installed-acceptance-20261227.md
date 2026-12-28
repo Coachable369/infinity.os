@@ -1,38 +1,51 @@
-# InfinityOS Lite installed acceptance — 2026-12-27
+# InfinityOS Lite installed acceptance — 2026-12-28
 
-Status: **incomplete**. The updated installer is available; paired AI inference has not passed.
+Status: **paired installed AI acceptance passed**. Final release packaging is in progress; the currently published Lite ISO predates the final admission correction.
 
-## Updated installer
+## Installed evidence
 
-- `builds/InfinityOS-Lite-x86_64.iso` (about 4.5 GiB).
-- Build profile: `./build-kit lite-x86_64`.
-- Manifest: `builds/manifests/20261227T184803764492Z-94445.json`.
-- SHA-256: `6424a4577db27e1309aa90299c7a2b10eeb80269d460bb665e88fdeda0eb6550`.
-- Built from mainline `7197dc24` with the shared working tree, including current saved Studio assets. This is not a clean-release claim.
-- Packaging freshness, Lite parity, native Python parity, unchanged audio packaging parity, checksum verification and fresh installation passed.
+Manifest `builds/manifests/20261228T202000932287Z-10698.json` passed:
 
-## Tested configuration and scope
+- Installed-disk boot with installer media detached on both nodes.
+- Persisted distinct identities, trusted pairing, enabled mesh membership and an established Fabric session.
+- Eight native SSH host-key connections, then password authentication.
+- Two consecutive real Hermes requests, with complete replies of 249 and 137 bytes received and displayed on Lite.
+- The provider remained at its locked login screen during both requests.
+- Clean operator disconnect.
 
-Lite: x86_64 UEFI, one virtual CPU, 8 GiB RAM, 32 GiB disk, standard VGA. These are tested allocations, not measured minimum hardware requirements. Local large LLM/image-model weights are omitted. Full-node AI uses the explicit `fabric chat USER@NODE_ID` terminal session described in README; automatic desktop-widget remote routing is not claimed.
+Evidence directory: `builds/validation/lite-paired/20261227T190756280002Z-95282/`. `result.json` separates automated checks from manual visual review and records `accepted: true`. Reviewed images are `1/node-1/paired-ai-response-2.png` and `2/node-2/locked-provider-after-remote-reply.png`. This is verification of terminal replies and provider lock state, not whole-desktop visual fidelity.
 
-Provider: isolated installed ARM64 clone, 20 GiB RAM, two virtual CPUs, native Hermes model. Provider kernel is the retained `coder-installed/ready09` fixture; this is not a newly installed provider acceptance.
+Tested kernels:
 
-## Passed installed gates
+- Lite x86_64: `694fb11ae45bcc215db1da59dc953aee0d5af14a4d9739f94517f1cda3652a5e`.
+- Full ARM64 QEMU provider: `8be36c0587792be1346a57943952dee86f7f0d00358e29917c12be718fad54ef`.
 
-- Lite installs from the updated ISO and boots with installation media detached.
-- Both isolated disks reach authenticated desktops, preserving distinct node identities across cold boot.
-- Native network configuration and bidirectional discovery work.
-- Both operators confirm matching pairing verification data; trust survives reboot.
-- Fresh Fabric sessions and enabled mesh membership pass on both nodes.
-- SSH host verification and password prompt are reached from Lite.
+Lite used one x86_64 vCPU, 8 GiB RAM and a 32 GiB disk. The full provider used four ARM64 vCPUs, 20 GiB RAM and a 64 GiB disk. These are tested allocations, not measured physical hardware minimums. Native guest networking, SSH and inference were used; no host inference service substitutes for the full node.
 
-## Remaining failure
+## Confirmed causes and fixes
 
-The SSH client returns to disconnected state instead of authenticating the provider. No AI request has completed. The last typed client snapshot was `(magic, 1, 0, 0, 0, 10, 0, 0)`: disconnected with no received/sent application bytes.
+1. **Password test input:** the original keyboard burst did not deliver the complete masked password. Four-character acknowledged batches and a separate Enter corrected the harness. Native password client/server interoperability also passed (`20261228T163922066389Z-99430.json`). Credentials do not enter transcripts or diagnostics.
+2. **Remote generation cancelled by desktop locking:** the trace captured `cancel_chat` from `kernel/core/console.rs:4478` rolling back an active remote classifier. Desktop cancellation now leaves independently authorized remote leases intact. Exact remote cancellation, credential revocation and ordinary local cancellation remain enforced. Commit `a3819193`.
+3. **Intermittent provider unavailable:** manifest `20261228T200651338613Z-9070.json` recorded admission `[magic,1,205,1,4,4,1,1,1]`: Trusted peer, discovery Offline, enabled membership, live session and native link. Only the discovery presentation hint rejected it. `NodeRuntime::paired_chat_session` now uses the exact trusted peer, membership and unexpired established session. A native link and normal SSH authentication are still required. Commit `32a0abac`.
 
-Initial harness failures involved optional-camera validation after successful network setup, obsolete dock coordinates, slow emulated input exhausting the pairing ceremony, and password typing exceeding the server handshake deadline. The harness now uses the native keyboard launcher, preserves completed setup/trust, batches native keyboard input, and distinguishes remote transmitted bytes from the local editor length. Authentication still failed after those corrections; the final root cause is **not confirmed**. Do not extend security deadlines or report this as a model failure without further evidence.
+Focused behavioral regressions passed:
 
-Final failed run manifest: `builds/manifests/20261227T201525185813Z-96764.json`.
-Evidence: `builds/validation/lite-paired/20261227T190756280002Z-95282/result.json` and `1/node-1/ssh-final-failure.png`. Prior attempt results and screenshots remain in that directory. Retry work stopped at the repository correction-loop limit.
+- `20261228T180251140489Z-4887.json`: two real model replies despite desktop cancellation, plus unchanged local cancellation.
+- `20261228T180415048627Z-4915.json`: separate-user isolation, local logout, exact remote cancellation and credential revocation.
+- `20261228T201537842800Z-9244.json`: real discovery expiry preserves session admission; revoked/restricted trust, disabled membership, closed/missing sessions, wrong peer and expiry deny it.
 
-The new `tools/lite-paired-installed-test.py` is an acceptance harness under development, not a passing regression. Its intended remaining gates are provider authentication, two independent native-model requests with observable returned replies, and clean disconnect. Inspect response screenshots to reject error-only or empty replies even if command counters advance. No physical Intel performance or new desktop visual-fidelity claim is made.
+Earlier installed manifest `20261228T183534642665Z-5797.json` additionally exercised the desktop transitioning into Locked during the second active request, with cancellation call-site 4478 observed and both replies completed. The final run started its AI requests with the provider already locked.
+
+## Packaging
+
+Final clean ARM64/full x86_64 release build and final Lite publication are pending. Do not treat the older full-node ISOs as containing the remote-ownership fix.
+
+The preceding trace-bearing Lite ISO passed packaging, payload parity, checksum verification, fresh blank-disk installation and detached-media boot in `20261228T195144033223Z-8694.json`. Its SHA-256 is `cc17c746d7772a81a02b7bf925de729abb0325f94a9527f91cd8a3c2c22fe96c`; it predates commit `32a0abac` and is not the final delivery artifact.
+
+## Boundaries and diagnostics
+
+Remote AI is explicit Command Window chat through `fabric chat USER@NODE_ID`, then `ai ask ...`; automatic desktop-widget routing is not claimed. Authenticated SSH sessions retain their documented five-minute absolute lifetime. One test received and rendered both replies before expiry during its final paint wait; expiry is now recorded separately from delivery and operator disconnect. No security deadline was increased.
+
+`INFINITY_PAIRED_CHAT_SNAPSHOT` records only admission clock and peer/trust/reachability/membership/session/link flags. `INFINITY_REMOTE_ADVICE_SNAPSHOT` records coherent content-free phase, generation state, token/output counts, terminal reason, model ID and desktop cancellation call-site. Neither exports credentials or conversation content.
+
+Original user disks, identities, recovery artifacts and Bluetooth evidence are preserved. Acceptance writes are confined to isolated clones. Direct audio implementation and inputs were not changed. Prior failed attempts and their manifests remain available in the evidence directory.

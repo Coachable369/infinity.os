@@ -45,12 +45,14 @@ class Guest:
     # DESC: Creates one isolated machine with a unique blank disk and independently booted installed generation.
     # ------------------=
     def __init__(self, work, number, firmware, reuse=False, width=2048, height=2048, memory_mb=4096,
-                 arch="x86_64", acceleration="tcg", apple_gpu=False):
+                 arch="x86_64", acceleration="tcg", apple_gpu=False, cpu_count=None):
         assert arch in ("x86_64", "aarch64") and acceleration in ("tcg", "hvf")
         if apple_gpu and (arch, acceleration) != ("aarch64", "hvf"):
             raise ValueError("Apple paravirtual graphics requires an ARM HVF guest")
         self.apple_gpu = apple_gpu
         self.arch, self.acceleration = arch, acceleration
+        self.cpu_count = cpu_count if cpu_count is not None else (2 if arch == "aarch64" else 1)
+        assert 1 <= self.cpu_count <= 16
         self.work = work / f"node-{number}"
         if not reuse:
             self.work.mkdir()
@@ -93,7 +95,7 @@ class Guest:
         qmp = self.work / "qmp.sock"
         qmp.unlink(missing_ok=True)
         self.log = (self.work / ("installer.log" if installer else "installed.log")).open("ab")
-        command = ["qemu-system-x86_64", "-machine", "pc", "-cpu", "max", "-m", f"{self.memory_mb}M",
+        command = ["qemu-system-x86_64", "-machine", "pc", "-cpu", "max", "-smp", str(self.cpu_count), "-m", f"{self.memory_mb}M",
                    "-vga", "none", "-device", f"VGA,xres={self.width},yres={self.height},xmax={self.width},ymax={self.height}",
                    "-drive", f"if=pflash,format=raw,readonly=on,file={self.firmware}",
                    "-drive", f"if=ide,index=0,format=raw,file={self.disk}",
@@ -102,7 +104,7 @@ class Guest:
                    "-qmp", f"unix:{qmp},server=on,wait=off", "-display", "none", "-serial", "stdio", "-no-reboot"]
         if self.arch == "aarch64":
             command = ["qemu-system-aarch64", "-machine", "virt", "-accel", self.acceleration,
-                       "-cpu", "host" if self.acceleration == "hvf" else "max", "-smp", "2",
+                       "-cpu", "host" if self.acceleration == "hvf" else "max", "-smp", str(self.cpu_count),
                        "-m", f"{self.memory_mb}M", "-bios", self.firmware,
                        "-device", "ramfb", "-device", "virtio-rng-pci",
                        "-device", "qemu-xhci", "-device", "usb-kbd", "-device", "usb-mouse",
