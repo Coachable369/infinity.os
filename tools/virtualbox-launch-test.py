@@ -35,8 +35,12 @@ state['calls'].append(args)
 if args[0]=='showvminfo':
  if '--machinereadable' in args:
   print('LogFldr="'+str(p.parent)+'"'); print('UUID="fixture-uuid"\\nVMState="'+state['state']+'"\\nusb="off"')
+  print('uartmode1='+json.dumps('file,'+state['trace']))
+  print('uartmode2="tcpserver,9000"')
  else: print('Pointing Device:             USB Mouse\\nKeyboard Device:             USB Keyboard\\nxHCI USB:                    enabled')
-elif args[0]=='startvm': state['state']='running'
+elif args[0]=='startvm':
+ if not Path(state['trace']).parent.is_dir(): raise SystemExit(9)
+ state['state']='running'
 elif args[0]=='controlvm' and args[2]=='poweroff': state['state']='poweroff'
 else: raise SystemExit(6)
 p.write_text(json.dumps(state))
@@ -55,8 +59,14 @@ time.sleep(15)
         view = work / 'view.json'
         stock = work / 'stock-manage'
         shutil.copy2(manage, stock)
+        trace = work / 'trace logs' / 'fixture' / 'serial.log'
         for initial, override, frontend in (('poweroff', '', 'headless'), ('aborted', '', 'headless'), ('running', '', None), ('poweroff', str(stock), 'gui')):
-            state.write_text(json.dumps({'state':initial, 'calls':[]}))
+            if trace.parent.exists():
+                shutil.rmtree(trace.parent)
+            if initial == 'running':
+                trace.parent.mkdir(parents=True)
+                trace.write_bytes(b'previous trace must survive')
+            state.write_text(json.dumps({'state':initial, 'calls':[], 'trace':str(trace)}))
             view.unlink(missing_ok=True)
             env = dict(os.environ, INFINITY_VBOX_HOST=str(repair), INFINITY_VBOX_VIEWER=str(viewer),
                        INFINITY_VBOXMANAGE=override, TEST_STATE=str(state), TEST_VIEW=str(view))
@@ -64,6 +74,9 @@ time.sleep(15)
                            capture_output=True, timeout=10)
             actual = json.loads(state.read_text())
             assert actual['state'] == 'running'
+            assert trace.parent.is_dir()
+            if initial == 'running':
+                assert trace.read_bytes() == b'previous trace must survive'
             launches = [c for c in actual['calls'] if c[0]=='startvm']
             assert launches == ([] if frontend is None else [['startvm','fixture','--type',frontend]])
             if not override:
@@ -78,7 +91,7 @@ time.sleep(15)
                 assert not view.exists()
 
         for initial in ('poweroff', 'running'):
-            state.write_text(json.dumps({'state':initial, 'calls':[]}))
+            state.write_text(json.dumps({'state':initial, 'calls':[], 'trace':str(trace)}))
             env.update(INFINITY_VBOXMANAGE='', TEST_FAIL='1')
             outcome = subprocess.run([str(scripts / 'start-virtualbox-arm64.sh'), 'fixture'], env=env, capture_output=True, timeout=10)
             assert outcome.returncode != 0

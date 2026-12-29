@@ -37,6 +37,26 @@ read_machine_info() {
     printf '%s\n' "$snapshot"
 }
 machine_info=$(read_machine_info "$vm_name")
+# ------------------------=
+# FUNC: prepare_trace_directories
+# DESC: Restore configured serial-file parents after disposable build cleanup without truncating existing traces.
+# ------------------=
+prepare_trace_directories() {
+    printf '%s\n' "$machine_info" | python3 -c '
+import json, re, sys
+from pathlib import Path
+for line in sys.stdin:
+    key, separator, value = line.strip().partition("=")
+    if separator and re.fullmatch(r"uartmode[1-4]", key):
+        mode = json.loads(value)
+        if mode.startswith("file,"):
+            destination = mode[5:]
+            if not destination:
+                raise SystemExit("ERROR: Serial trace file path is empty")
+            Path(destination).parent.mkdir(parents=True, exist_ok=True)
+'
+}
+prepare_trace_directories
 machine_state=$(printf '%s\n' "$machine_info" |
     sed -n 's/^VMState="\(.*\)"/\1/p')
 started=false
