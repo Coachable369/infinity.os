@@ -94,7 +94,7 @@ try:
         root.geometry("1160x760")
         root.update()
         assert player.play_selection.winfo_x() == play["frame"]["x"]
-        for widget, expected in (("menu", 36), ("search", 48)):
+        for widget, expected in (("menu", 32), ("search", 38)):
             assert player.workspace_scene.widgets[widget].winfo_height() == expected
         player.library_query.set("absent")
         assert len(player.library_items.get_children()) == 0 and player.play_selection.instate(["!disabled"])
@@ -116,10 +116,14 @@ try:
         field.event_generate("<Return>")
         root.update()
         assert player.catalog.winfo_ismapped() and player.catalog.focus() == "0"
+        assert player.header["search"].winfo_width() == root.winfo_width()
+        assert player.header["search.field"].winfo_height() == 28
         player.catalog.event_generate("<Return>")
         assert opened == [paths[1]]
         opened.clear()
-        player.play_selection.invoke()
+        with patch("infinity_file_dialog.show", return_value=paths[1]):
+            player.play_selection.invoke()
+        assert opened == [paths[1]]
         root.update()
         assert player.catalog.winfo_ismapped()
         player.library()
@@ -163,6 +167,18 @@ try:
                 assert row[px*4:px*4+3] == fill
             divider = row[right*4:right*4+3]
             assert divider != fill and max(divider) < 100
+        original_paths = player.paths
+        player.paths = [f"/home/test/Track-{i:02}.mp3" for i in range(30)]
+        player.library_query.set("Track")
+        assert player.catalog.exists("24") and not player.catalog.exists("25")
+        player.catalog.selection_set("page-next")
+        player.open_catalog(None)
+        assert player.catalog.exists("25") and not player.catalog.exists("24")
+        player.catalog.selection_set("page-previous")
+        player.open_catalog(None)
+        assert player.catalog.exists("0")
+        player.paths = original_paths
+        player.library_query.set("")
         player.compact()
         root.update()
         assert root.state() == "withdrawn" and player.mini.winfo_viewable()
@@ -183,7 +199,8 @@ try:
         player.search("https://music.amazon.com/albums/B012345678?trackAsin=B098765432")
         player.library_query.set("rhythm & blues")
         for provider in (3, 4, 5):
-            player.genre(provider)
+            player.catalog.selection_set("provider-" + str(provider))
+            player.open_catalog(None)
         assert launches == [(0, "abcdefghijk"), (1, "track/abcdefghijklmnopqrstuv"),
             (2, "tracks/B098765432"), (3, "rhythm & blues"), (4, "rhythm & blues"), (5, "rhythm & blues")]
 finally:

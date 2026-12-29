@@ -242,7 +242,7 @@ class Player:
             ("Help", (("Player controls", lambda: self.status.set(
                 "Search for a file and press Enter. Use Playback for transport controls.")),)),
         )
-        self.header = workspace_header(root, menus, "Search / link", self.search)
+        self.header = workspace_header(root, menus, "Search", self.search, dividers=True)
         style = ttk.Style(root)
         self.library_query = tk.StringVar(root, value="")
         entry = self.header["search.field"]
@@ -254,14 +254,7 @@ class Player:
         library = tk.Frame(root, bg=PANEL)
         library.pack(side="left", fill="y")
         self.library_heading = ttk.Label(library, text="Library", background=PANEL, foreground=MUTED)
-        style.configure("Workspace.TMenubutton", background=PANEL, foreground=LIGHT)
-        style.map("Workspace.TMenubutton", background=[("active", "#19314a")])
-        self.header["menu"].configure(bg=PANEL)
-        self.header["search"].configure(bg=PANEL)
-        self.header["search.label"].configure(text="Find", background=PANEL, foreground=MUTED)
-        style.configure("Media.TEntry", fieldbackground="#111f2d", foreground=LIGHT, insertcolor=LIGHT,
-                        bordercolor=SILVER, padding=(6, 4))
-        entry.configure(style="Media.TEntry")
+        entry.configure(font=("Inter", -16))
         style.configure("Media.TButton", background="#142333", foreground=LIGHT, bordercolor=SILVER)
         style.map("Media.TButton", background=[("pressed", "#193c5b"), ("active", "#20384e")])
         # The sidebar owns the divider. Treeview's default field draws a second frame.
@@ -426,9 +419,12 @@ class Player:
         else:
             self.show_view("Library")
             self.filter_library(query)
-            if self.visible_paths:
+            rows = self.catalog.get_children()
+            if rows:
                 self.catalog.focus_set()
-                self.catalog.focus(self.catalog.selection()[0])
+                selected = self.catalog.selection() or rows[:1]
+                self.catalog.selection_set(selected[0])
+                self.catalog.focus(selected[0])
 
     # ------------------------=
     # FUNC: genre
@@ -630,6 +626,15 @@ class Player:
     # DESC: Opens the selected library item through the normal decoder path.
     # ------------------=
     def open_catalog(self, event):
+        rows = self.catalog.selection()
+        if not rows:
+            return
+        if rows[0] in ("page-next", "page-previous"):
+            step = 1 if rows[0] == "page-next" else -1
+            self.filter_library(self.library_query.get(), self.catalog_page + step)
+            return "break"
+        if rows[0] in self.provider_rows:
+            return self.genre(self.provider_rows[rows[0]])
         self.select_catalog(event)
         return self.choose()
 
@@ -637,7 +642,7 @@ class Player:
     # FUNC: filter_library
     # DESC: Filters authorized paths and selects the first visible match for keyboard playback.
     # ------------------=
-    def filter_library(self, query):
+    def filter_library(self, query, page=0):
         items = self.library_items
         items.delete(*items.get_children())
         self.catalog.delete(*self.catalog.get_children())
@@ -647,10 +652,15 @@ class Player:
             music = self.category == "Music"
             self.visible_paths = [path for path in self.visible_paths
                                   if path.lower().endswith((".wav", ".mp3")) == music]
+        page_size = 25
+        pages = max(1, (len(self.visible_paths) + page_size - 1) // page_size)
+        self.catalog_page = max(0, min(page, pages - 1))
+        start = self.catalog_page * page_size
         filenames = [path.rsplit("/", 1)[-1] for path in self.visible_paths]
         for index, (path, filename) in enumerate(zip(self.visible_paths, filenames)):
             folder = path.rsplit("/", 1)[0]
-            self.catalog.insert("", "end", iid=str(index), values=(filename, filename.rpartition(".")[2].upper(), folder))
+            if start <= index < start + page_size:
+                self.catalog.insert("", "end", iid=str(index), values=(filename, filename.rpartition(".")[2].upper(), folder))
             if filenames.count(filename) > 1:
                 parent = path.rsplit("/", 2)[-2]
                 filename += "  /  " + parent
@@ -658,12 +668,24 @@ class Player:
             caption = title + "\n" + artist if separator and filenames.count(path.rsplit("/", 1)[-1]) == 1 else filename
             items.insert("", "end", iid=str(index), text=caption, image=self.thumbnail,
                          values=(self.durations.get(path, ""),))
+        for key, offset, caption in (("page-previous", -1, "Previous page"), ("page-next", 1, "Next page")):
+            target = self.catalog_page + offset
+            if 0 <= target < pages:
+                self.catalog.insert("", "end", iid=key, values=(caption, "Library", f"Page {target + 1} of {pages}"))
+        self.provider_rows = {}
+        if query and self.category != "Videos":
+            for index, service in enumerate(("YouTube", "Spotify", "Amazon Music"), start=3):
+                key = "provider-" + str(index)
+                self.provider_rows[key] = index
+                self.catalog.insert("", "end", iid=key, values=("Search " + service, "Online search", service))
         self.library_heading.configure(text="LIBRARY   /   " + str(len(self.visible_paths)))
         self.play_selection.configure(state="normal")
         if self.visible_paths:
             index = self.visible_paths.index(self.current) if self.current in self.visible_paths else 0
             items.selection_set(str(index))
-            self.catalog.selection_set(str(index))
+            visible = str(index) if self.catalog.exists(str(index)) else str(start)
+            self.catalog.selection_set(visible)
+            self.catalog.focus(visible)
             if not self.current:
                 self.status.set("Ready")
         elif not self.playing:

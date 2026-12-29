@@ -18756,9 +18756,9 @@
                   "fontSize": 16,
                   "frame": {
                     "height": 32,
-                    "width": 56,
-                    "x": 8,
-                    "y": 2
+                    "width": 46,
+                    "x": 12,
+                    "y": 0
                   },
                   "hidden": false,
                   "id": "menu.file",
@@ -18776,8 +18776,8 @@
                   "children": [],
                   "fontSize": 16,
                   "frame": {
-                    "x": 60,
-                    "y": 2,
+                    "x": 63,
+                    "y": 0,
                     "width": 86,
                     "height": 32
                   },
@@ -18797,9 +18797,9 @@
                   "children": [],
                   "fontSize": 16,
                   "frame": {
-                    "x": 146,
-                    "y": 2,
-                    "width": 48,
+                    "x": 154,
+                    "y": 0,
+                    "width": 46,
                     "height": 32
                   },
                   "hidden": false,
@@ -18818,8 +18818,8 @@
                   "children": [],
                   "fontSize": 16,
                   "frame": {
-                    "x": 198,
-                    "y": 2,
+                    "x": 205,
+                    "y": 0,
                     "width": 54,
                     "height": 32
                   },
@@ -18834,7 +18834,7 @@
               ],
               "fontSize": 16,
               "frame": {
-                "height": 36,
+                "height": 32,
                 "width": 960,
                 "x": 0,
                 "y": 0
@@ -18850,6 +18850,7 @@
             {
               "anchors": [
                 "left",
+                "right",
                 "top"
               ],
               "children": [
@@ -18861,10 +18862,10 @@
                   "children": [],
                   "fontSize": 16,
                   "frame": {
-                    "x": 8,
-                    "y": 4,
-                    "width": 34,
-                    "height": 40
+                    "x": 12,
+                    "y": 5,
+                    "width": 58,
+                    "height": 28
                   },
                   "hidden": false,
                   "id": "search.label",
@@ -18883,10 +18884,10 @@
                   "children": [],
                   "fontSize": 16,
                   "frame": {
-                    "x": 44,
-                    "y": 6,
-                    "width": 132,
-                    "height": 36
+                    "x": 76,
+                    "y": 5,
+                    "width": 872,
+                    "height": 28
                   },
                   "hidden": false,
                   "id": "search.field",
@@ -18900,9 +18901,9 @@
               "fontSize": 16,
               "frame": {
                 "x": 0,
-                "y": 36,
-                "width": 180,
-                "height": 48
+                "y": 32,
+                "width": 960,
+                "height": 38
               },
               "hidden": false,
               "id": "search",
@@ -18945,9 +18946,9 @@
               "fontSize": 16,
               "frame": {
                 "x": 284,
-                "y": 48,
+                "y": 70,
                 "width": 676,
-                "height": 398
+                "height": 376
               },
               "hidden": false,
               "id": "artwork",
@@ -18990,9 +18991,9 @@
               "locked": false,
               "frame": {
                 "x": 0,
-                "y": 36,
+                "y": 70,
                 "width": 284,
-                "height": 480
+                "height": 446
               },
               "anchors": [
                 "left",
@@ -19010,10 +19011,10 @@
                   "hidden": false,
                   "locked": false,
                   "frame": {
-                    "x": 4,
-                    "y": 4,
-                    "width": 1,
-                    "height": 1
+                    "x": 14,
+                    "y": 6,
+                    "width": 154,
+                    "height": 36
                   },
                   "anchors": [
                     "left",
@@ -19035,7 +19036,7 @@
                     "x": 4,
                     "y": 52,
                     "width": 276,
-                    "height": 424
+                    "height": 390
                   },
                   "anchors": [
                     "left",
