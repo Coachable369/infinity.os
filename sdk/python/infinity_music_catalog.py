@@ -33,7 +33,7 @@ def _request(host, method, target, headers, body):
 # FUNC: search_tracks
 # DESC: Returns track metadata and the continuation for this provider and query, using a supplied account grant.
 # ------------------=
-def search_tracks(provider, genre, credential, cursor=None, *, device_id=None, market=None, request=_request):
+def search_tracks(provider, genre, credential, cursor=None, *, device_id=None, market=None, youtube_oauth=False, request=_request):
     genre = genre.strip()
     if not genre or len(genre) > 96 or not credential:
         raise ValueError("A genre and provider credential are required")
@@ -41,7 +41,10 @@ def search_tracks(provider, genre, credential, cursor=None, *, device_id=None, m
         raise ValueError("Invalid catalog cursor")
     headers = {"Accept": "application/json"}
     if provider == "YouTube":
-        headers["X-Goog-Api-Key"] = credential
+        if youtube_oauth:
+            headers["Authorization"] = "Bearer " + credential
+        else:
+            headers["X-Goog-Api-Key"] = credential
         params = dict(part="snippet", type="video", videoCategoryId="10", q=genre,
                       videoEmbeddable="true", videoSyndicated="true", maxResults=PAGE_SIZE)
         if cursor:
@@ -80,3 +83,65 @@ def search_tracks(provider, genre, credential, cursor=None, *, device_id=None, m
                   for row in data["items"] if row.get("id")]
         return tracks, data.get("nextToken")
     raise ValueError("Unsupported music catalog")
+
+
+class SpotifyAuthorization:
+    """One pending authorization for a registered InfinityOS application callback."""
+
+    # ------------------------=
+    # FUNC: __init__
+    # DESC: Binds this Spotify consent attempt to a public application ID, callback, nonce and PKCE verifier.
+    # ------------------=
+    def __init__(self, client_id, redirect_uri):
+        import secrets
+        import time
+        from urllib.parse import urlsplit
+        callback = urlsplit(redirect_uri)
+        if (not client_id or callback.query or callback.fragment or callback.username or callback.password
+                or not callback.hostname or not (callback.scheme == "https" or
+                    (callback.scheme == "http" and callback.hostname in ("127.0.0.1", "::1")))):
+            raise ValueError("Invalid registered Spotify callback")
+        self.client_id = client_id
+        self.redirect_uri = redirect_uri
+        self.state = secrets.token_urlsafe(32)
+        self.verifier = secrets.token_urlsafe(48)
+        self.deadline = time.monotonic() + 600
+
+    # ------------------------=
+    # FUNC: consent_url
+    # DESC: Opens Spotify consent with a SHA-256 challenge and the catalog-only authorization scope.
+    # ------------------=
+    def consent_url(self):
+        import base64
+        import hashlib
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(self.verifier.encode("ascii")).digest()).rstrip(b"=")
+        return "https://accounts.spotify.com/authorize?" + urlencode({
+            "response_type": "code", "client_id": self.client_id, "redirect_uri": self.redirect_uri,
+            "state": self.state, "code_challenge_method": "S256", "code_challenge": challenge})
+
+    # ------------------------=
+    # FUNC: complete
+    # DESC: Validates the exact callback and exchanges a matching authorization code once.
+    # ------------------=
+    def complete(self, callback_uri, request=_request):
+        import secrets
+        import time
+        from urllib.parse import parse_qs, urlsplit
+        callback = urlsplit(callback_uri)
+        params = parse_qs(callback.query, keep_blank_values=True, max_num_fields=12)
+        states = params.get("state", [])
+        if (not self.verifier or time.monotonic() >= self.deadline or callback.fragment
+                or callback._replace(query="").geturl() != self.redirect_uri or len(states) != 1
+                or not states[0].isascii() or not secrets.compare_digest(states[0], self.state)):
+            raise ValueError("Invalid or expired Spotify sign-in")
+        verifier, self.verifier = self.verifier, None
+        codes = params.get("code", [])
+        if "error" in params or len(codes) != 1 or not codes[0]:
+            raise ValueError("Spotify sign-in was not authorized")
+        payload = urlencode({"grant_type": "authorization_code", "client_id": self.client_id,
+                             "redirect_uri": self.redirect_uri, "code_verifier": verifier, "code": codes[0]})
+        response = request("accounts.spotify.com", "POST", "/api/token",
+                           {"Content-Type": "application/x-www-form-urlencoded"}, payload.encode("ascii"))
+        if str(response.get("token_type", "")).lower() != "bearer" or not response.get("access_token"):
+            raise ValueError("Spotify did not return a bearer token")
+        return response

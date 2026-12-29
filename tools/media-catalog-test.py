@@ -41,3 +41,42 @@ for provider in ("YouTube", "Spotify", "Amazon Music"):
     assert len(tracks) == len(more) == 1 and tracks[0][0] != more[0][0] and end is None
     if provider == "YouTube":
         assert tracks[0][1] == "A & B"
+
+from infinity_music_catalog import SpotifyAuthorization
+from urllib.parse import urlencode
+import base64
+import hashlib
+
+redirect = "http://127.0.0.1:8976/music"
+attempt = SpotifyAuthorization("app", redirect)
+consent = parse_qs(urlsplit(attempt.consent_url()).query)
+callback = redirect + "?" + urlencode({"code": "code", "state": consent["state"][0]})
+
+
+# ------------------------=
+# FUNC: exchange
+# DESC: Checks that the token exchange proves possession of the original verifier.
+# ------------------=
+def exchange(host, method, target, headers, body):
+    assert (host, method, target) == ("accounts.spotify.com", "POST", "/api/token")
+    fields = parse_qs(body.decode())
+    assert fields["redirect_uri"] == [redirect] and fields["code"] == ["code"]
+    digest = hashlib.sha256(fields["code_verifier"][0].encode()).digest()
+    assert base64.urlsafe_b64encode(digest).decode().rstrip("=") == consent["code_challenge"][0]
+    return {"token_type": "Bearer", "access_token": "fixture"}
+
+
+for invalid in (callback.replace("127.0.0.1", "elsewhere.test"), callback + "&state=duplicate"):
+    try:
+        attempt.complete(invalid, exchange)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("An unrelated callback was accepted")
+assert attempt.complete(callback, exchange)["access_token"] == "fixture"
+try:
+    attempt.complete(callback, exchange)
+except ValueError:
+    pass
+else:
+    raise AssertionError("Consumed authorization was reused")

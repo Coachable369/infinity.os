@@ -222,6 +222,9 @@ class Player:
         self.paths = []
         self.visible_paths = []
         self.durations = {}
+        self.catalog_accounts = {}
+        self.online_pages = {}
+        self.online_query = ""
         self.current = None
         self.ticket = None
         self.mini = None
@@ -418,6 +421,11 @@ class Player:
                 self.provider(*target)
         else:
             self.show_view("Library")
+            self.online_query = query.strip()
+            self.online_pages.clear()
+            if self.online_query and len(self.online_query) <= 96:
+                for service in self.catalog_accounts:
+                    self.load_online_page(service, [None])
             self.filter_library(query)
             rows = self.catalog.get_children()
             if rows:
@@ -425,6 +433,21 @@ class Player:
                 selected = self.catalog.selection() or rows[:1]
                 self.catalog.selection_set(selected[0])
                 self.catalog.focus(selected[0])
+
+    # ------------------------=
+    # FUNC: load_online_page
+    # DESC: Keeps each connected catalog's cursor history separate and retains its current page on failure.
+    # ------------------=
+    def load_online_page(self, service, history):
+        from infinity_music_catalog import search_tracks
+        grant = self.catalog_accounts[service]
+        try:
+            tracks, following = search_tracks(service, self.online_query, grant["token"], history[-1],
+                device_id=grant.get("device_id"), market=grant.get("market"), youtube_oauth=True)
+        except (ValueError, OSError, KeyError, TypeError):
+            self.status.set(service + " catalog unavailable. Check your connection and account.")
+            return
+        self.online_pages[service] = (tracks, history, following)
 
     # ------------------------=
     # FUNC: genre
@@ -633,10 +656,22 @@ class Player:
             step = 1 if rows[0] == "page-next" else -1
             self.filter_library(self.library_query.get(), self.catalog_page + step)
             return "break"
+        if rows[0] in self.online_controls:
+            service, direction = self.online_controls[rows[0]]
+            _, history, following = self.online_pages[service]
+            target = history + [following] if direction == 1 else history[:-1]
+            self.load_online_page(service, target)
+            self.filter_library(self.library_query.get(), self.catalog_page)
+            return "break"
+        if rows[0] in self.online_tracks:
+            self.status.set("In-player streaming is unavailable for this track.")
+            return "break"
         if rows[0] in self.provider_rows:
             return self.genre(self.provider_rows[rows[0]])
-        self.select_catalog(event)
-        return self.choose()
+        if self.library_items.exists(rows[0]):
+            self.select_catalog(event)
+            return self.choose()
+        return "break"
 
     # ------------------------=
     # FUNC: filter_library
@@ -672,9 +707,28 @@ class Player:
             target = self.catalog_page + offset
             if 0 <= target < pages:
                 self.catalog.insert("", "end", iid=key, values=(caption, "Library", f"Page {target + 1} of {pages}"))
+        self.online_tracks = {}
+        self.online_controls = {}
         self.provider_rows = {}
+        if self.online_query.casefold() != query:
+            self.online_pages.clear()
+            self.online_query = ""
         if query and self.category != "Videos":
             for index, service in enumerate(("YouTube", "Spotify", "Amazon Music"), start=3):
+                if service in self.online_pages:
+                    tracks, history, following = self.online_pages[service]
+                    group = "catalog-" + str(index)
+                    self.catalog.insert("", "end", iid=group, values=(service, "Tracks", f"Page {len(history)}"))
+                    for ordinal, (track_id, title, artist) in enumerate(tracks):
+                        key = f"{group}-track-{ordinal}"
+                        self.online_tracks[key] = (service, track_id)
+                        self.catalog.insert("", "end", iid=key, values=(title, service, artist))
+                    for direction, available, label in ((-1, len(history) > 1, "Previous page"), (1, following, "Next page")):
+                        if available:
+                            key = f"{group}-page-{direction}"
+                            self.online_controls[key] = (service, direction)
+                            self.catalog.insert("", "end", iid=key, values=(label, service, ""))
+                    continue
                 key = "provider-" + str(index)
                 self.provider_rows[key] = index
                 self.catalog.insert("", "end", iid=key, values=("Search " + service, "Online search", service))

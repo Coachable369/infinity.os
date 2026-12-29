@@ -179,6 +179,30 @@ try:
         assert player.catalog.exists("0")
         player.paths = original_paths
         player.library_query.set("")
+        services = ("YouTube", "Spotify", "Amazon Music")
+        player.catalog_accounts = {service: {"token": "fixture"} for service in services}
+        # ------------------------=
+        # FUNC: catalog_page
+        # DESC: Supplies distinct pages per provider to the actual search and navigation widgets.
+        # ------------------=
+        def catalog_page(service, query, token, cursor, **options):
+            assert query == "jazz" and token == "fixture"
+            page = cursor or "first"
+            return [(page, service + " " + page, "Artist")], None if cursor else "second"
+        with patch.dict(sys.modules, {"infinity_music_catalog": types.SimpleNamespace(search_tracks=catalog_page)}):
+            player.library_query.set("jazz")
+            player.search("jazz")
+            assert list(player.online_tracks.values()) == [(service, "first") for service in services]
+            player.catalog.selection_set("catalog-4-page-1")
+            player.open_catalog(None)
+            assert list(player.online_tracks.values()) == [(services[0], "first"), (services[1], "second"), (services[2], "first")]
+            player.catalog.selection_set("catalog-4-page--1")
+            player.open_catalog(None)
+            assert player.online_tracks["catalog-4-track-0"] == ("Spotify", "first")
+            player.library_query.set("different")
+            assert not player.online_tracks
+        player.catalog_accounts.clear()
+        player.library_query.set("")
         player.compact()
         root.update()
         assert root.state() == "withdrawn" and player.mini.winfo_viewable()
