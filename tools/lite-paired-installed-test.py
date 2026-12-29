@@ -164,6 +164,111 @@ def clone(source, target):
     subprocess.run(['cp', '-c', str(source), str(target)], check=True)
 
 # ------------------------=
+# FUNC: route
+# DESC: Samples the actual authenticated route, transaction and completed transcript fingerprint.
+# ------------------=
+def route(guest):
+    return ssh.native.read(guest, 'INFINITY_PAIRED_WIDGET_SNAPSHOT', 16)
+
+# ------------------------=
+# FUNC: widget
+# DESC: Reads widget focus, selection, turn and rendered control geometry.
+# ------------------=
+def widget(guest):
+    return ssh.native.read(guest, 'INFINITY_AI_WIDGET_DIAGNOSTIC_SNAPSHOT', 48)
+
+# ------------------------=
+# FUNC: settings
+# DESC: Reads live Settings control selection and persisted AI provider choice.
+# ------------------=
+def settings(guest):
+    return ssh.native.read(guest, 'INFINITY_SETTINGS_DIAGNOSTIC_SNAPSHOT', 128)
+
+# ------------------------=
+# FUNC: approve_ai
+# DESC: Selects only the AI category through ordinary Nodes and Mesh settings on already paired test disks.
+# ------------------=
+def approve_ai(guest):
+    assert guest.state()[27] == 1
+    for _ in range(3):
+        guest.key('right')
+    for _ in range(3):
+        guest.key('down')
+    wait_value(lambda: settings(guest), lambda s: s[4:6] == (7, 4) and s[118] == 3, 'AI permission focus', 20)
+    for previous, desired in ((1, 3), (3, 2)):
+        if route(guest)[4] == previous:
+            guest.key('ret')
+            wait_value(lambda: route(guest), lambda s: s[4] == desired, 'explicit AI sharing choice', 20)
+    assert route(guest)[4] == 2
+    guest.key('esc')
+    guest.wait(lambda s: s[4] == 5, 'desktop after permission')
+
+# ------------------------=
+# FUNC: widget_acceptance
+# DESC: Sends two real desktop turns over authenticated Fabric and compares complete provider and transcript bytes.
+# ------------------=
+def widget_acceptance(a, b, proof):
+    proof['surface'] = 'desktop_widget'
+    proof['before'] = [route(g) for g in (a, b)]
+    print('Before permission', proof['before'], flush=True)
+    assert route(a)[9] == 0 and route(b)[9] == 1
+    for g in (b, a):
+        approve_ai(g)
+    if route(a)[3] == 1:
+        a.launch('ai & voice', 8, 3)
+        assert settings(a)[117] == 1
+        a.key('right')
+        a.key('ret')
+        wait_value(lambda: settings(a), lambda s: s[5] == 1, 'provider choices', 15)
+        a.key('end')
+        a.key('ret')
+        wait_value(lambda: settings(a), lambda s: s[117] == 0, 'Prefer local persisted', 15)
+        a.key('esc')
+        if a.state()[4] == 8:
+            a.key('esc')
+    a.wait(lambda s: s[4] == 5 and s[71] == 0, 'desktop without Command Window', 30)
+    proof['ready'] = wait_value(lambda: route(a), lambda s: s[3] == 3, 'automatic paired provider discovery', 90)
+    for g in (a, b):
+        assert g.state()[26] == 1 and ssh.client_state(g)[2] == 0
+    print('Connected', proof['ready'], flush=True)
+    proof['requests'] = []
+    for index, prompt in enumerate(('What is the capital of France?', 'Name a river in that city.'), 1):
+        a.key('ctrl', 'j')
+        before = wait_value(lambda: widget(a), lambda w: w[4] == 2 and w[10] and w[42] == 3 and not w[5], 'Hermes composer focused', 20)
+        a.text(prompt)
+        composed = wait_value(lambda: widget(a), lambda w: w[5:7] == (len(prompt), len(prompt)), 'complete draft', 20)
+        previous = remote_advice(b, proof)[3]
+        if index == 1:
+            a.key('ret')
+        else:
+            x, y, width, height = composed[24:28]
+            ssh.native.adaptive_click(a, x + width // 2, y + height // 2)
+        admitted = wait_value(lambda: widget(a), lambda w: w[14] == before[14] + 1 and w[5] == 0, 'desktop submission', 20)
+        terminal = wait_value(lambda: remote_advice(b, proof), lambda r: r[3] > previous and r[12] == 0, 'provider completed inference', 165)
+        assert terminal[5] == 2 and terminal[8] > 0 and terminal[10] == 0 and terminal[11] > 0, terminal
+        result = wait_value(lambda: widget(a), lambda w: w[9] != 1, 'response delivered', 30)
+        assert result[9] == 2 and result[14] == admitted[14] and not result[5], result
+        client, provider = route(a), route(b)
+        assert client[5] == provider[14] == index and client[6] == 0 and provider[7] == terminal[3]
+        assert client[10:12] == provider[10:12] and client[10] == terminal[11] and client[11] != 0
+        assert a.state()[71] == 0 and ssh.client_state(a)[2] == 0
+        assert ssh.client_state(b)[2] == 0
+        proof['requests'].append(dict(submission='enter' if index == 1 else 'click', client=client,
+            provider=provider, inference=terminal, widget=result, provider_mode=b.state()[4]))
+        a.wait(lambda s: s[2] > result[2] + 2, 'desktop presentation after delivery')
+        a.screenshot(f'paired-widget-{index}')
+        print('Delivered', index, client[10], flush=True)
+    b.screenshot('widget-provider')
+    a.key('esc')
+    a.select_peer('nodes')
+    for key in ('right', 'right', 'right', 'down', 'down', 'down', 'ret'):
+        a.key(key)
+    proof['revoked'] = wait_value(lambda: route(a), lambda s: s[4] == 1 and s[3] == 2, 'revoked peer no longer ready', 25)
+    assert widget(a)[10] == 0
+    proof['automated_checks_passed'] = True
+    proof['visual_review_required'] = True
+
+# ------------------------=
 # FUNC: main
 # DESC: Boots installed nodes, pairs them with explicit consent, and verifies provider execution and reply delivery.
 # ------------------=
@@ -171,6 +276,8 @@ def main():
     assert os.environ.get('INFINITY_BUILD_KIT_ACTIVE') == '1'
     parser = argparse.ArgumentParser()
     parser.add_argument('--resume', type=Path)
+    parser.add_argument('--paired-source', type=Path)
+    parser.add_argument('--widget', action='store_true')
     parser.add_argument('--lite-disk', type=Path, required=True)
     parser.add_argument('--lite-kernel', type=Path, required=True)
     parser.add_argument('--provider-disk', type=Path, required=True)
@@ -180,10 +287,21 @@ def main():
     assert work.is_relative_to(ROOT / 'builds/validation/lite-paired')
     work.mkdir(parents=True, exist_ok=bool(args.resume))
     previous = {}
+    if args.widget:
+        assert bool(args.paired_source) != bool(args.resume)
+    if args.paired_source:
+        assert args.widget and not args.resume
+        previous = json.loads((args.paired_source / 'result.json').read_text())
+        assert previous['accepted']
+        for i, disk in enumerate((args.lite_disk, args.provider_disk), 1):
+            assert disk.resolve() == (args.paired_source / str(i) / f'node-{i}/installed.raw').resolve()
     if args.resume and (work / 'result.json').exists():
         previous = json.loads((work / 'result.json').read_text())
+        if args.widget:
+            assert previous.get('widget_fixture') and not previous.get('accepted')
         (work / 'result.json').rename(work / ('prior-' + os.environ['INFINITY_BUILD_ID'] + '.json'))
     proof = dict(accepted=False, installed=True, provider_fixture_reused=True, build_id=os.environ['INFINITY_BUILD_ID'])
+    proof['widget_fixture'] = args.widget
     guests = []
     with socket.socket() as port:
         port.bind(('127.0.0.1', 0))
@@ -202,11 +320,14 @@ def main():
                                   acceleration='hvf' if arch == 'aarch64' else 'tcg', cpu_count=4 if arch == 'aarch64' else 1)
             if not args.resume:
                 clone(disk.resolve(), guest.disk)
-            if number == 2 and not args.resume:
+            if args.resume and args.widget:
+                assert work != disk.resolve().parents[2]
+                clone(kernel.resolve(), artifacts / 'installed-kernel.elf')
+            if args.widget or (number == 2 and not args.resume):
                 subprocess.run(['python3', 'tools/update-installed-clone.py', str(guest.disk),
                                 str(artifacts / 'installed-kernel.elf'), '--apply',
                                 '--verify-write-ranges-only'], cwd=ROOT, check=True)
-            else:
+            if args.widget or number == 1 or args.resume:
                 subprocess.run(['python3', 'tools/update-installed-clone.py', str(guest.disk),
                                 str(artifacts / 'installed-kernel.elf'), '--verify-only'], cwd=ROOT, check=True)
             proof.setdefault('resources', {})[str(number)] = dict(architecture=arch, memory_mib=ram, cpus=guest.cpu_count)
@@ -216,6 +337,8 @@ def main():
         # Initial onboarding uses NAT. Existing identities are preserved on both clones.
         for guest in guests:
             identity = previous.get(f'node{guest.number}')
+            if args.widget:
+                assert identity and identity.get('cold_boot_identity')
             if not identity or not identity.get('cold_boot_identity'):
                 identity = guest.onboard()
                 guest.stop()
@@ -227,6 +350,12 @@ def main():
         for guest in guests:
             guest.authenticate()
             assert guest.state()[3] == 1
+            if args.widget and guest.state()[71]:
+                # A previously authenticated test disk may restore its old terminal at sign-in.
+                chrome = ssh.native.read(guest, 'INFINITY_WINDOW_CONTROL_SNAPSHOT', 81)
+                assert chrome[20] == 1
+                ssh.native.adaptive_click(guest, chrome[30], chrome[31])
+                guest.wait(lambda s: s[71] == 0, 'dismiss restored terminal without running any command', 20)
             devices = guest.qmp('query-block')
             assert not any(d.get('removable') and d.get('inserted') for d in devices)
         a, b = guests
@@ -236,7 +365,11 @@ def main():
                 guest.wait(lambda s: s[24] == 1 and s[29] == 1, 'persisted peer reconnected')
                 guest.select_peer('nodes')
             proof['retained_trust'] = True
+            if args.widget:
+                widget_acceptance(a, b, proof)
+                return
         else:
+            assert not args.widget, "Widget test requires existing trusted membership"
             with ThreadPoolExecutor(max_workers=2) as workers:
                 list(workers.map(lambda g: g.configure_peer('network', False), guests))
             a, b = guests
@@ -331,6 +464,10 @@ def main():
                 try:
                     proof[f'node{guest.number}_state'] = guest.state()
                     guest.screenshot('failed-transition')
+                    if args.widget:
+                        proof[f'node{guest.number}_route'] = route(guest)
+                        proof[f'node{guest.number}_widget'] = widget(guest)
+                        proof[f'node{guest.number}_settings'] = settings(guest)
                     proof[f'node{guest.number}_ssh'] = ssh.state(guest)
                     proof[f'node{guest.number}_local_operation'] = ssh.native.read(guest, 'INFINITY_NODE_LOCAL_DIAGNOSTIC_SNAPSHOT', 32)
                 except Exception:

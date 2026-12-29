@@ -591,6 +591,11 @@ impl IdentitySystem {
         });
         self.ai_profiles[slot] = Some(AiProfile {
             user: user_id,
+            #[cfg(target_os="none")]
+            provider_policy: if crate::runtime::ai::paired_widget::MODEL_FREE.load(core::sync::atomic::Ordering::Acquire) {
+                AiProviderPolicy::PreferLocal
+            } else { AiProviderPolicy::LocalOnly },
+            #[cfg(not(target_os="none"))]
             provider_policy: AiProviderPolicy::LocalOnly,
             remote_processing: false,
             chat_enabled: true,

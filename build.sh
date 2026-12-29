@@ -6,8 +6,12 @@ output_dir="$project_root/builds"
 temporary_dir="$project_root/build/tmp"
 
 cd "$project_root"
+if [ "${1:-}" = "--lite-x86_64" ]; then
+    [ "${INFINITY_BUILD_KIT_ACTIVE:-0}" = 1 ] || exec "$project_root/build-kit" lite-x86_64
+    exec sh tools/build-lite-x86.sh
+fi
 if [ "${1:-}" = "--help" ]; then
-    echo "Usage: ./build.sh [--incremental|--full|--tests-only] [--skip-tests|--build-only] [--skip-byte-comparisons] [--target all|aarch64|x86_64]"
+    echo "Usage: ./build.sh [--incremental|--full|--tests-only|--lite-x86_64] [--skip-tests|--build-only] [--skip-byte-comparisons] [--target all|aarch64|x86_64]"
     echo "Without arguments, a terminal prompts for build type, architecture, and tests."
     echo "--skip-tests retains kernel/asset packaging, parity and checksum checks."
     echo "--skip-byte-comparisons omits redundant full-image comparisons; publication checksums remain."

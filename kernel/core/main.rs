@@ -270,6 +270,7 @@ fn initialize_kernel(info: *const BootInfo) {
             b"[AI] native Hermes verification failed\n"
         });
     }
+    runtime::ai::paired_widget::MODEL_FREE.store(info.model_bytes == 0 && !cfg!(feature="installer"), core::sync::atomic::Ordering::Release);
     initialize_image_model(info);
     console::initialize(system::SystemSnapshot::new(info, devices));
     crash::set_phase(crash::CrashPhase::Input);

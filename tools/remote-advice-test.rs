@@ -28,6 +28,36 @@ fn identities()->Users {
     }).unwrap()
 }
 // ------------------------=
+// FUNC: widget_privacy
+// DESC: Verifies that model-free fallback requires the signed-in local user's permission and a live peer.
+// ------------------=
+fn widget_privacy(users:&Users) {
+    use runtime::ai::paired_widget::{MODEL_FREE,Route};
+    use runtime::identity::AiProviderPolicy;
+    use std::sync::atomic::Ordering;
+    let mut ai=Box::new(AiRuntime::new());
+    ai.bind_chat_owner(users.a.0);
+    runtime::poll_node_transport(10);
+    MODEL_FREE.store(true,Ordering::Release);
+    assert!(ai.chat.paste_input(b"private draft"));
+    assert!(ai.poll_paired_widget(users.a,users.local,true));
+    assert!(matches!(ai.chat.widget_route,Route::LocalOnly));
+    runtime::with_runtime(|r|r.identity.update_ai_profile(users.a,users.a,AiProviderPolicy::PreferLocal).unwrap());
+    assert!(ai.poll_paired_widget(users.a,users.local,true));
+    assert!(matches!(ai.chat.widget_route,Route::Offline));
+    assert!(!ai.chat.widget_ready()&&!ai.chat.selected_model_ready());
+    assert!(ai.submit_paired_widget(users.a,users.local));
+    assert_eq!((ai.chat.input().len(),ai.chat.turn_id(),ai.chat.message_count()),(13,0,0));
+    for (user,session) in [(users.a,users.remote_a),(users.a,users.remote_b),(users.b,users.local)] {
+        ai.poll_paired_widget(user,session,true);
+        assert!(matches!(ai.chat.widget_route,Route::LocalOnly));
+    }
+    ai.poll_paired_widget(users.a,users.local,false);
+    assert!(matches!(ai.chat.widget_route,Route::Local));
+    runtime::with_runtime(|r|r.identity.update_ai_profile(users.a,users.a,AiProviderPolicy::LocalOnly).unwrap());
+    MODEL_FREE.store(false,Ordering::Release);
+}
+// ------------------------=
 // FUNC: contract
 // DESC: Verifies identity, SSH-only admission, profile revocation and empty-session privacy before a model is installed.
 // ------------------=
@@ -158,4 +188,4 @@ fn conversation_native(users:&Users,ai:&mut AiRuntime) {
 // FUNC: main
 // DESC: Runs typed access checks and optional real model privacy acceptance without claiming installed-VM verification.
 // ------------------=
-fn main(){let users=identities();contract(&users);if std::env::args().any(|a|a=="--native"||a=="--image-native"||a=="--conversation-native"){native(&users);}println!("PASS isolated SSH AI ownership and lease acceptance");}
+fn main(){let users=identities();widget_privacy(&users);contract(&users);if std::env::args().any(|a|a=="--native"||a=="--image-native"||a=="--conversation-native"){native(&users);}println!("PASS isolated SSH AI ownership and lease acceptance");}

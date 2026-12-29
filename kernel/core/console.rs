@@ -1831,7 +1831,7 @@ impl ConsoleRuntime {
     // DESC: Blocks the composer only while its selected language model is unavailable, independent of microphone calibration.
     // ------------------=
     fn ai_chat_preparing(&self) -> bool {
-        crate::runtime::ai::with_ai_runtime(|ai| !ai.chat.selected_model_ready())
+        crate::runtime::ai::with_ai_runtime(|ai| !ai.chat.widget_ready())
     }
 
     // ------------------------=
@@ -3245,6 +3245,7 @@ impl ConsoleRuntime {
         if !self.ai_chat_allowed() || self.ai_chat_preparing() {
             return;
         }
+        if crate::runtime::ai::with_ai_runtime(|ai| ai.submit_paired_widget(self.current_user,self.current_session)) { return; }
         if self.submit_decision_widget_input() { return; }
         self.publish_assistant_source_context(true);
         let memory = crate::runtime::ai::with_ai_runtime(|runtime| {
@@ -15445,6 +15446,12 @@ fn poll_native_ai_inner() {
     unsafe { if let Some(runtime)=(&mut *(&raw mut RUNTIME)).as_mut() {
         runtime.publish_assistant_source_context(false);
     } }
+    unsafe { if let Some(runtime) = (&mut *(&raw mut RUNTIME)).as_mut() {
+        let desktop = matches!(runtime.mode, ConsoleMode::Desktop | ConsoleMode::Settings | ConsoleMode::SystemMenu | ConsoleMode::AppLauncher);
+        if crate::runtime::ai::with_ai_runtime(|ai| ai.poll_paired_widget(runtime.current_user, runtime.current_session, desktop)) {
+            runtime.redraw();
+        }
+    }}
     let app_turn = crate::runtime::ai::with_ai_runtime(|ai| ai.app_turn_owner());
     if let Some(id) = app_turn {
         let allowed = if id == crate::runtime::ai::remote_advice::OWNER {

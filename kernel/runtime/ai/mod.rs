@@ -21,6 +21,7 @@ pub mod image_service;
 pub mod image_generation;
 pub mod text_request;
 pub mod remote_advice;
+pub mod paired_widget;
 pub mod generation;
 pub mod intelligence;
 pub mod intent;
@@ -206,6 +207,7 @@ pub struct AiRuntime {
     active_native: ModelId,
     app_owner: Option<usize>,
     app_model: ApplicationModel,
+    paired: paired_widget::State,
     remote_advice: remote_advice::State,
     app_workflow_goal: Option<u64>,
     app_saved: Option<qwen::service::Conversation>,
@@ -1438,6 +1440,7 @@ impl AiRuntime {
     // ------------------=
     #[track_caller]
     pub fn cancel_chat(&mut self) -> bool {
+        if self.cancel_paired_widget() { return true; }
         if self.remote_advice_active() {
             self.remote_advice.local_cancel_line=core::panic::Location::caller().line() as u64;
             // Desktop cancellation cannot revoke an independently authenticated SSH lease.
@@ -1878,6 +1881,7 @@ impl AiRuntime {
     // DESC: Advances local inference outside rendering and publishes model-produced text only.
     // ------------------=
     pub fn poll_qwen(&mut self) -> bool {
+        if self.paired.client_active() { return false; }
         #[cfg(target_os="none")]
         if self.poll_coding_bank(){return true;}
         if let Some(changed)=self.poll_image_intent(){return changed;}
@@ -2221,6 +2225,7 @@ impl AiRuntime {
             active_native: chat::HERMES_MODEL_ID,
             app_owner: None,
             app_model: ApplicationModel::Hermes,
+            paired: paired_widget::State::new(),
             remote_advice: remote_advice::State::new(),
             app_workflow_goal: None,
             app_saved: None,

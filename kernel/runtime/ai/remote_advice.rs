@@ -1,4 +1,4 @@
-//! Session-private SSH advice leases. Desktop messages, memory and audio delivery are never remote reply sources.
+//! Session-private SSH and paired inference leases. Desktop messages, memory and audio delivery are never remote reply sources.
 use super::{AiRuntime,chat::GenerationState,qwen,text_request::{self,AdviceError,AdviceMode,Facts},types::ModelId};
 
 pub const OWNER:usize=crate::ui::app_assistant::PANEL_SLOTS;
@@ -8,6 +8,7 @@ pub const OUTPUT_BYTES:usize=16384;
 #[no_mangle]
 pub static mut INFINITY_REMOTE_ADVICE_SNAPSHOT:[u64;16]=[0;16];
 struct Session {
+    fabric:Option<super::paired_widget::Lease>,
     owner:[u8;16],session:[u8;16],turn:u64,model:ModelId,state:GenerationState,
     output:[u8;OUTPUT_BYTES],length:usize,history:Option<qwen::service::Conversation>,
     image_pending:Option<super::image_intent::Ticket>,image_ready:Option<super::image_intent::AdmittedRequest>,
@@ -18,10 +19,10 @@ impl Session {
     // FUNC: new
     // DESC: Initializes an empty private session slot with no inherited transcript or model context.
     // ------------------=
-    const fn new()->Self {Self{owner:[0;16],session:[0;16],turn:0,model:0,state:GenerationState::Ready,output:[0;OUTPUT_BYTES],length:0,history:None,image_pending:None,image_ready:None,image_selected:false,image_admission:None}}
+    const fn new()->Self {Self{fabric:None,owner:[0;16],session:[0;16],turn:0,model:0,state:GenerationState::Ready,output:[0;OUTPUT_BYTES],length:0,history:None,image_pending:None,image_ready:None,image_selected:false,image_admission:None}}
 }
 pub(super) struct State {
-    sessions:[Session;CAPACITY],active:Option<usize>,saved:Option<qwen::service::Conversation>,
+    sessions:[Session;CAPACITY+1],active:Option<usize>,saved:Option<qwen::service::Conversation>,
     pub(super) local_epoch:u64,saved_epoch:u64,next_turn:u64,started:Option<u64>,progress:Option<u64>,tokens:usize,failure:u64,pub(super) local_cancel_line:u64,
 }
 impl State {
@@ -29,12 +30,12 @@ impl State {
     // FUNC: new
     // DESC: Creates bounded session storage without allocating a second model or changing desktop ownership.
     // ------------------=
-    pub(super) const fn new()->Self {Self{sessions:[const{Session::new()};CAPACITY],active:None,saved:None,local_epoch:0,saved_epoch:0,next_turn:1,started:None,progress:None,tokens:0,failure:0,local_cancel_line:0}}
+    pub(super) const fn new()->Self {Self{sessions:[const{Session::new()};CAPACITY+1],active:None,saved:None,local_epoch:0,saved_epoch:0,next_turn:1,started:None,progress:None,tokens:0,failure:0,local_cancel_line:0}}
     // ------------------------=
     // FUNC: find
     // DESC: Resolves only an exact authenticated user and SSH session pair.
     // ------------------=
-    fn find(&self,owner:[u8;16],session:[u8;16])->Option<usize>{self.sessions.iter().position(|s|s.turn!=0&&s.owner==owner&&s.session==session)}
+    fn find(&self,owner:[u8;16],session:[u8;16])->Option<usize>{self.sessions.iter().position(|s|s.fabric.is_none()&&s.turn!=0&&s.owner==owner&&s.session==session)}
 }
 // ------------------------=
 // FUNC: authorized
@@ -90,36 +91,36 @@ impl AiRuntime {
     // FUNC: remote_advice_authorized
     // DESC: Allows the outer model poller to preserve a remote lease only while its own SSH session remains authorized.
     // ------------------=
-    pub fn remote_advice_authorized(&self)->bool {self.remote_advice.active.is_some_and(|i|{let s=&self.remote_advice.sessions[i];authorized(s.owner,s.session)})}
+    pub fn remote_advice_authorized(&self)->bool {self.remote_advice.active.is_some_and(|i|{let s=&self.remote_advice.sessions[i];s.fabric.map_or_else(||authorized(s.owner,s.session),|lease|lease.authorized())})}
     // ------------------------=
     // FUNC: submit_remote_advice
     // DESC: Borrows the native model for one authorized SSH conversation while suspending and fencing local context restoration.
     // ------------------=
     pub fn submit_remote_advice(&mut self,owner:[u8;16],session:[u8;16],model:ModelId,input:&[u8],mode:AdviceMode,facts:Option<Facts>)->Result<u64,AdviceError> {
-        self.submit_remote_turn(owner,session,model,input,mode,facts,false)
+        self.submit_remote_turn(owner,session,model,input,mode,facts,false,None)
     }
     // ------------------------=
     // FUNC: submit_remote_image_or_advice
     // DESC: Classifies only image versus advice within the caller's authenticated private SSH lease, without borrowing desktop identity or general tool authority.
     // ------------------=
     pub fn submit_remote_image_or_advice(&mut self,owner:[u8;16],session:[u8;16],model:ModelId,input:&[u8],mode:AdviceMode,facts:Option<Facts>)->Result<u64,AdviceError> {
-        self.submit_remote_turn(owner,session,model,input,mode,facts,true)
+        self.submit_remote_turn(owner,session,model,input,mode,facts,true,None)
     }
     // ------------------------=
     // FUNC: submit_remote_turn
     // DESC: Shares existing lease admission and cleanup while isolating an optional closed image decision from private conversation tokens.
     // ------------------=
-    fn submit_remote_turn(&mut self,owner:[u8;16],session:[u8;16],model:ModelId,input:&[u8],mode:AdviceMode,facts:Option<Facts>,image:bool)->Result<u64,AdviceError> {
-        if !authorized(owner,session){return Err(AdviceError::Denied);}
+    fn submit_remote_turn(&mut self,owner:[u8;16],session:[u8;16],model:ModelId,input:&[u8],mode:AdviceMode,facts:Option<Facts>,image:bool,fabric:Option<super::paired_widget::Lease>)->Result<u64,AdviceError> {
+        if !fabric.map_or_else(||authorized(owner,session),|lease|!image && facts.is_none() && lease.authorized()){return Err(AdviceError::Denied);}
         if self.app_owner.is_some()||self.execution.busy()||self.application_agent.is_some()||self.intelligence_goal.is_some()
             ||self.chat.generation_state==GenerationState::Running||self.qwen.as_ref().is_some_and(|s|s.busy())||self.coding.as_ref().is_some_and(|s|s.busy()){return Err(AdviceError::Busy);}
         if model!=super::chat::HERMES_MODEL_ID||!self.native_ready(model){return Err(AdviceError::Unavailable);}
         let mut prompt=[0u8;6144];let mode=if text_request::decision_question(input){AdviceMode::Decide}else{mode};
         let length=text_request::prepare_prompt(mode,input,facts,&mut prompt)?;
         let mut memory_context=[0;256];
-        let memory_length=self.recall_memory(owner,session,input,256,&mut memory_context).unwrap_or(0);
-        let existing=self.remote_advice.find(owner,session);
-        let index=existing.or_else(||self.remote_advice.sessions.iter().position(|s|s.turn==0||!authorized(s.owner,s.session))).ok_or(AdviceError::Busy)?;
+        let memory_length=if fabric.is_some(){0}else{self.recall_memory(owner,session,input,256,&mut memory_context).unwrap_or(0)};
+        let existing=if fabric.is_some(){(self.remote_advice.sessions[CAPACITY].fabric==fabric).then_some(CAPACITY)}else{self.remote_advice.find(owner,session)};
+        let index=if fabric.is_some(){CAPACITY}else{existing.or_else(||self.remote_advice.sessions[..CAPACITY].iter().position(|s|s.turn==0||!authorized(s.owner,s.session))).ok_or(AdviceError::Busy)?};
         if self.remote_advice.next_turn==u64::MAX{return Err(AdviceError::ContextFull);}
         let image_request=if image {Some(super::image_intent::AdmittedRequest::explicit(owner,session,self.remote_advice.next_turn,
             super::image_intent::Surface::Remote,input).map_err(|_|AdviceError::InvalidInput)?)}else{None};
@@ -152,7 +153,7 @@ impl AiRuntime {
         }
         if !reuse {self.remote_advice.sessions[index]=Session::new();}
         let turn=self.remote_advice.next_turn;self.remote_advice.next_turn+=1;
-        let slot=&mut self.remote_advice.sessions[index];slot.owner=owner;slot.session=session;slot.model=model;slot.turn=turn;slot.state=GenerationState::Running;slot.output.fill(0);slot.length=0;
+        let slot=&mut self.remote_advice.sessions[index];slot.fabric=fabric;slot.owner=owner;slot.session=session;slot.model=model;slot.turn=turn;slot.state=GenerationState::Running;slot.output.fill(0);slot.length=0;
         slot.image_ready=None;slot.image_pending=image_request.map(|request|super::image_intent::Ticket{request,advice:Some((mode,facts))});
         slot.image_selected=false;slot.image_admission=None;
         if image {service.constrain_decision(super::image_intent::advice_grammar);}
@@ -162,6 +163,29 @@ impl AiRuntime {
         self.app_owner=Some(OWNER);self.app_workflow_goal=None;
         self.remote_advice.failure=0;self.remote_advice.local_cancel_line=0;self.publish_remote_advice(GenerationState::Running);
         Ok(turn)
+    }
+    // ------------------------=
+    // FUNC: submit_fabric
+    // DESC: Admits only text inference under the exact paired lease, with no desktop or SSH identity.
+    // ------------------=
+    pub(super) fn submit_fabric(&mut self,lease:super::paired_widget::Lease,input:&[u8])->Result<u64,AdviceError> {
+        self.submit_remote_turn([0;16],[0;16],super::chat::HERMES_MODEL_ID,input,AdviceMode::Answer,None,false,Some(lease))
+    }
+    // ------------------------=
+    // FUNC: fabric_result
+    // DESC: Restricts output to its paired conversation and generation.
+    // ------------------=
+    pub(super) fn fabric_result(&self,lease:super::paired_widget::Lease,turn:u64)->Option<(GenerationState,&[u8])> {
+        let slot=&self.remote_advice.sessions[CAPACITY];
+        (slot.fabric==Some(lease)&&slot.turn==turn).then_some((slot.state,&slot.output[..slot.length]))
+    }
+    // ------------------------=
+    // FUNC: release_fabric
+    // DESC: Erases the dedicated paired context without affecting an independent local or SSH turn.
+    // ------------------=
+    pub(super) fn release_fabric(&mut self) {
+        if self.remote_advice.active==Some(CAPACITY){self.finish_remote_advice(GenerationState::Cancelled,true);}
+        self.remote_advice.sessions[CAPACITY]=Session::new();
     }
     // ------------------------=
     // FUNC: take_remote_image_request

@@ -67,6 +67,7 @@ fn publish_model_menu(data: &[u64;24], generation: u64) {
 // DESC: Publishes authenticated composer geometry, counts and control state without copying prompts or granting input authority.
 // ------------------=
 fn publish_ai_widget(console: &ConsoleRuntime, generation: u64) {
+    crate::runtime::ai::with_ai_runtime(|ai|ai.publish_widget_route(generation));
     let mut model_data=[0u64;24];
     model_data[0]=0x494e464d4f444c31;model_data[1]=1;model_data[2]=generation;model_data[23]=generation;
     let mut data = [0u64; 48];
@@ -93,7 +94,7 @@ fn publish_ai_widget(console: &ConsoleRuntime, generation: u64) {
             data[8] = visible as u64;
         }
         data[9] = chat.generation_state as u64;
-        data[10] = chat.selected_model_ready() as u64;
+        data[10] = chat.widget_ready() as u64;
         data[11] = crate::runtime::with_runtime(|runtime| {
             runtime.identity.voice_profile(console.current_user).is_some_and(|profile|
                 profile.enabled && profile.activation != crate::runtime::identity::VoiceActivation::Disabled)

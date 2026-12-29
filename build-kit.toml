@@ -39,7 +39,7 @@ command = ["sh", "build.sh", "--package-only", "--target", "x86_64"]
 clean = false
 
 [profiles.lite-x86_64]
-command = ["sh", "tools/build-lite-x86.sh"]
+command = ["sh", "build.sh", "--lite-x86_64"]
 clean = false
 
 [profiles.update-iso]

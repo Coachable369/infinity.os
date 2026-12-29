@@ -94,6 +94,7 @@ pub struct ChatRuntime {
     count: usize,
     turn_id: u64,
     selected_model: ModelId,
+    pub widget_route: super::paired_widget::Route,
     hermes_ready: bool,
     pub generation_state: GenerationState,
     enabled: bool,
@@ -122,6 +123,7 @@ impl ChatRuntime {
             count: 0,
             turn_id: 0,
             selected_model: HERMES_MODEL_ID,
+            widget_route: super::paired_widget::Route::Local,
             hermes_ready: false,
             generation_state: GenerationState::Ready,
             enabled: true,
@@ -290,6 +292,14 @@ impl ChatRuntime {
             HERMES_MODEL_ID => self.hermes_ready,
             _ => true,
         }
+    }
+
+    // ------------------------=
+    // FUNC: widget_ready
+    // DESC: Allows a verified paired service for typed Hermes turns without advertising a local voice model.
+    // ------------------=
+    pub fn widget_ready(&self) -> bool {
+        self.selected_model_ready() || self.widget_route == super::paired_widget::Route::Ready
     }
 
     // ------------------------=
@@ -675,7 +685,7 @@ impl ChatRuntime {
     // DESC: Produces a non-secret change token for damage-aware UI invalidation.
     // ------------------=
     pub fn state_hash(&self) -> u64 {
-        let mut value = self.selected_model as u64
+        let mut value = self.selected_model as u64 ^ ((self.widget_route as u64) << 55)
             ^ ((self.minimized as u64) << 63)
             ^ ((self.enabled as u64) << 62);
         value ^= (self.count as u64) << 48;

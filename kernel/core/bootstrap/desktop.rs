@@ -108,7 +108,7 @@ pub fn thinking_animation_tick(visible: bool) -> bool {
     let now = crate::ui::performance::monotonic_ns().unwrap_or(0);
     unsafe {
         let veil = visible && crate::runtime::ai::with_ai_runtime(|ai|
-            ai.chat.enabled() && !ai.chat.minimized() && !ai.chat.selected_model_ready());
+            ai.chat.enabled() && !ai.chat.minimized() && !ai.chat.widget_ready());
         let animation = &mut *(&raw mut THINKING_ANIMATION);
         let changed = animation.set_veil(veil) | animation.advance(active || veil, now);
         if changed {
@@ -5526,8 +5526,12 @@ impl super::DisplayDevice {
         } else if matches!(crate::ui::app_assistant::read(2).generation,
             crate::ui::app_assistant::GenerationStatus::Queued | crate::ui::app_assistant::GenerationStatus::Running) {
             b"Preparing".as_slice()
-        } else if !chat.selected_model_ready() {
-            b"Preparing".as_slice()
+        } else if !chat.widget_ready() {
+            match chat.widget_route {
+                crate::runtime::ai::paired_widget::Route::LocalOnly => b"Local only".as_slice(),
+                crate::runtime::ai::paired_widget::Route::Offline => b"Offline".as_slice(),
+                _ => b"Preparing".as_slice(),
+            }
         } else {
             use crate::runtime::ai::chat::GenerationState;
             match chat.generation_state {
@@ -5544,7 +5548,7 @@ impl super::DisplayDevice {
             let current=phase();
             if !voice_enabled {
                 b"Voice off".as_slice()
-            } else if matches!(current,Phase::Off) && (app_progress.is_some() || chat.generation_state == crate::runtime::ai::chat::GenerationState::Running || !chat.selected_model_ready()) {
+            } else if matches!(current,Phase::Off) && (app_progress.is_some() || chat.generation_state == crate::runtime::ai::chat::GenerationState::Running || !chat.widget_ready()) {
                 state
             } else if current==Phase::Off {
                 b"Reconnecting mic".as_slice()
@@ -5567,8 +5571,14 @@ impl super::DisplayDevice {
         let coding_label_len=crate::runtime::ai::coding_status_label(model.id,&mut coding_label);
         #[cfg(not(target_os="none"))]
         let coding_label_len=0;
-        self.ai_widget_model(geometry.model,if coding_label_len==0 {model.name}else{&coding_label[..coding_label_len]},scale);
-        if !chat.selected_model_ready() {
+        self.ai_widget_model(geometry.model,if !chat.selected_model_ready() && chat.widget_ready() {b"Hermes 3 | Paired node"}else if coding_label_len==0 {model.name}else{&coding_label[..coding_label_len]},scale);
+        if !chat.widget_ready() {
+            use crate::runtime::ai::paired_widget::Route;
+            let labels: [&[u8]; 3] = match chat.widget_route {
+                Route::LocalOnly => [b"LOCAL ONLY", b"Settings > AI & Voice", b"Select Prefer local to use a peer"],
+                Route::Offline => [b"PAIRED NODE OFFLINE", b"Settings > Nodes & Mesh", b"Allow AI on both paired nodes"],
+                _ => [b"PREPARING CONVERSATION", b"Loading local language model", b"Please wait before speaking"],
+            };
             let loading_left = geometry.timeline.x.max(0) as usize;
             let loading_top = geometry.timeline.y.max(0) as usize;
             let loading_width = geometry.timeline.width as usize;
@@ -5601,15 +5611,15 @@ impl super::DisplayDevice {
             }
             self.ui_text_centered_strong(
                 loading_left, loading_width, center_y + 42 * scale,
-                b"PREPARING CONVERSATION", 218, 238, 248, 1,
+                labels[0], 218, 238, 248, 1,
             );
             self.ui_text_centered(
                 loading_left, loading_width, center_y + 66 * scale,
-                b"Loading local language model", 137, 178, 198, 1,
+                labels[1], 137, 178, 198, 1,
             );
             self.ui_text_centered(
                 loading_left, loading_width, center_y + 86 * scale,
-                b"Please wait before speaking", accent_r, accent_g, accent_b, 1,
+                labels[2], accent_r, accent_g, accent_b, 1,
             );
             if let Some(notice)=chat.advice_notice() {
                 self.ai_widget_advice_notice(geometry.transcript_viewport(scale),
@@ -5761,7 +5771,7 @@ impl super::DisplayDevice {
         let composer_text = chat.input();
         self.ai_widget_composer(geometry.composer,composer_text,chat.input_cursor(),
             crate::ui::text_input::caret(3),scale,(accent_r,accent_g,accent_b));
-        let send_ready = !composer_text.is_empty() && chat.selected_model_ready();
+        let send_ready = !composer_text.is_empty() && chat.widget_ready() && chat.generation_state != crate::runtime::ai::chat::GenerationState::Running;
         self.ai_widget_send(geometry.send,send_ready,scale);
         self.hovered_agent(geometry.panel,scale);
         self.ai_widget_status_menu(geometry.status,crate::ui::ai_widget::current_menu(),voice_enabled,can_stop,scale);
