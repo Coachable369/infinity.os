@@ -122,7 +122,7 @@ and `make aarch64`. See [docs/BOOT.md](docs/BOOT.md) for the exact sequence and
 
 ## Intel Lite installer
 
-[Installed acceptance status](docs/lite-installed-acceptance-20261227.md): the updated Lite ISO is published and its exact installed kernel passed eight connections and two complete replies from a locked full provider. Fresh installation and detached-media boot also passed. Matching full-node installers are published; the broad clean-release suite remains deferred after a packaging-space failure, documented with the final manifests and checksums.
+[Desktop widget acceptance](docs/lite-widget-acceptance-20261229.md) covers paired Hermes inference. [Earlier terminal acceptance](docs/lite-installed-acceptance-20261227.md) covers SSH chat. Desktop chat requires a full node built with the paired widget receiver (mainline `93337577` or newer). Installing Lite does not update the provider.
 
 Build the third installer with `./build-kit lite-x86_64`. The output is
 `builds/InfinityOS-Lite-x86_64.iso`. It targets a single-socket x86_64 UEFI
@@ -137,6 +137,16 @@ Offline desktop use does not require a provider. To share resources, follow
 A compute job reserves memory on the node executing it. Pool objects use
 storage on participating nodes. Accelerator availability depends on the
 provider's driver and workload implementation.
+
+### Chat from the desktop
+
+1. Pair the nodes and enable mesh membership. In **Settings → Nodes & Mesh**, select the peer on each node. Under **Policy**, set **AI** to **Allow** on both. Keep resource sharing enabled on the full node. Grant this only to nodes whose local users you trust to request inference.
+2. In **AI & Voice** on Lite, choose **Prefer local**. New model-free accounts default to this. Existing **Local only** accounts keep their choice until changed.
+3. With Hermes selected in the desktop widget, wait for **Hermes 3 | Paired node**. Type a question and press Enter or click Send. No Command Window, SSH server or provider password is needed. The microphone status describes voice input separately.
+
+Only submitted text is shared for inference. The remote model cannot run commands through this route or access the provider's desktop conversation. A follow-up can reuse the same private conversation while the lease is retained. Switching users, losing the Fabric session or revoking access invalidates the route. An interrupted turn is never forwarded to another peer. Choose **Local only** on Lite or set **AI** to **Deny** for the peer to stop sharing.
+
+### Optional terminal chat
 
 For terminal chat, enable SSH on port 22 on the full node and open a Fabric
 session with it. On Lite, enter `fabric chat USER@NODE_ID` in Command Window,

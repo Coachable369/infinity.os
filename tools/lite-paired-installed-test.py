@@ -22,6 +22,18 @@ ssh.native.base.symbol = functools.lru_cache(maxsize=64)(ssh.native.base.symbol)
 
 class Guest(base['Guest']):
     # ------------------------=
+    # FUNC: return_to_desktop
+    # DESC: Close a restored Settings surface through its title bar before desktop assertions.
+    # ------------------=
+    def return_to_desktop(self, state):
+        if state[4] == 8:
+            chrome = ssh.native.read(self, 'INFINITY_WINDOW_CONTROL_SNAPSHOT', 81)
+            assert chrome[:2] == (0x494e465743545231, 1) and chrome[56]
+            ssh.native.adaptive_click(self, chrome[66], chrome[67])
+        else:
+            super().return_to_desktop(state)
+
+    # ------------------------=
     # FUNC: launch
     # DESC: Opens the searchable launcher through its native desktop keyboard shortcut, independent of authored dock geometry.
     # ------------------=
@@ -207,13 +219,15 @@ def approve_ai(guest):
 # FUNC: widget_acceptance
 # DESC: Sends two real desktop turns over authenticated Fabric and compares complete provider and transcript bytes.
 # ------------------=
-def widget_acceptance(a, b, proof):
+def widget_acceptance(a, b, proof, preauthorized=False):
     proof['surface'] = 'desktop_widget'
     proof['before'] = [route(g) for g in (a, b)]
     print('Before permission', proof['before'], flush=True)
     assert route(a)[9] == 0 and route(b)[9] == 1
-    for g in (b, a):
-        approve_ai(g)
+    proof['preauthorized'] = preauthorized
+    if not preauthorized:
+        for g in (b, a):
+            approve_ai(g)
     if route(a)[3] == 1:
         a.launch('ai & voice', 8, 3)
         assert settings(a)[117] == 1
@@ -223,9 +237,14 @@ def widget_acceptance(a, b, proof):
         a.key('end')
         a.key('ret')
         wait_value(lambda: settings(a), lambda s: s[117] == 0, 'Prefer local persisted', 15)
-        a.key('esc')
-        if a.state()[4] == 8:
-            a.key('esc')
+    # Keep Settings active until closed. After Escape the desktop owns the same pixels.
+    windows = lambda: ssh.native.read(a, 'INFINITY_WINDOW_CONTROL_SNAPSHOT', 81)
+    chrome = windows()
+    if chrome[56]:
+        if a.state()[4] != 8:
+            a.launch('ai & voice', 8, 3)
+        a.return_to_desktop(a.state())
+        wait_value(windows, lambda w: not w[56], 'Settings closed', 20)
     a.wait(lambda s: s[4] == 5 and s[71] == 0, 'desktop without Command Window', 30)
     proof['ready'] = wait_value(lambda: route(a), lambda s: s[3] == 3, 'automatic paired provider discovery', 90)
     for g in (a, b):
@@ -253,6 +272,7 @@ def widget_acceptance(a, b, proof):
         assert client[10:12] == provider[10:12] and client[10] == terminal[11] and client[11] != 0
         assert a.state()[71] == 0 and ssh.client_state(a)[2] == 0
         assert ssh.client_state(b)[2] == 0
+        assert not windows()[56] and not windows()[20]
         proof['requests'].append(dict(submission='enter' if index == 1 else 'click', client=client,
             provider=provider, inference=terminal, widget=result, provider_mode=b.state()[4]))
         a.wait(lambda s: s[2] > result[2] + 2, 'desktop presentation after delivery')
@@ -363,8 +383,12 @@ def main():
         if retained_trust:
             for guest in guests:
                 guest.wait(lambda s: s[24] == 1 and s[29] == 1, 'persisted peer reconnected')
-                guest.select_peer('nodes')
             proof['retained_trust'] = True
+            if args.widget and all(route(g)[4] == 2 for g in guests) and route(a)[3] != 1:
+                widget_acceptance(a, b, proof, preauthorized=True)
+                return
+            for guest in guests:
+                guest.select_peer('nodes')
             if args.widget:
                 widget_acceptance(a, b, proof)
                 return
