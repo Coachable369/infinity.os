@@ -1,0 +1,43 @@
+"""Exercise metadata paging and track selection with deterministic provider responses."""
+import json
+import sys
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "sdk/python"))
+from infinity_music_catalog import search_tracks
+
+
+# ------------------------=
+# FUNC: request
+# DESC: Validates each outgoing page request and returns different recording IDs across pages.
+# ------------------=
+def request(host, method, target, headers, body):
+    query = parse_qs(urlsplit(target).query)
+    if host == "www.googleapis.com":
+        assert method == "GET" and headers["X-Goog-Api-Key"] == "test" and query["q"] == ["jazz"]
+        page = query.get("pageToken", ["one"])[0]
+        data = {"items": [{"id": {"videoId": page}, "snippet": {"title": "A &amp; B", "channelTitle": "C"}}]}
+        if page == "one":
+            data["nextPageToken"] = "two"
+        return data
+    assert headers["Authorization"] == "Bearer test"
+    if host == "api.spotify.com":
+        assert method == "GET" and query["q"] == ['genre:"jazz"']
+        offset = query["offset"][0]
+        return {"tracks": {"items": [{"id": offset, "name": "Track", "artists": [{"name": "Artist"}]},
+                                      {"id": "restricted", "is_playable": False}],
+                           "next": "next" if offset == "0" else None}}
+    assert host == "api.music.amazon.com" and method == "POST" and headers["X-Amzn-Device-Id"] == "device"
+    assert json.loads(body)["searchFilters"] == [{"query": "jazz"}]
+    token = query.get("after", ["one"])[0]
+    return {"items": [{"id": token, "title": "Track", "artists": [{"name": "Artist"}]}],
+            "nextToken": "two" if token == "one" else None}
+
+
+for provider in ("YouTube", "Spotify", "Amazon Music"):
+    tracks, cursor = search_tracks(provider, "jazz", "test", device_id="device", request=request)
+    more, end = search_tracks(provider, "jazz", "test", cursor, device_id="device", request=request)
+    assert len(tracks) == len(more) == 1 and tracks[0][0] != more[0][0] and end is None
+    if provider == "YouTube":
+        assert tracks[0][1] == "A & B"

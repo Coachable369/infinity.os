@@ -91,6 +91,7 @@ def frozen_library(source, arch):
                            ("infinity", "infinity.py"),
                            ("infinity_log", "infinity_log.py"),
                            ("infinity_network", "infinity_network.py"),
+                           ("infinity_music_catalog", "infinity_music_catalog.py"),
                            ("infinitycode", "infinitycode.py"),
                            ("infinity_file_dialog", "infinity_file_dialog.py"),
                            ("infinitycode_model", "infinitycode_model.py"),
