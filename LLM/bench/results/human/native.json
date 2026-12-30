@@ -1,0 +1,50 @@
+{
+  "build": "20261230T233443812380Z-78082",
+  "checks": [
+    {
+      "probe": 0,
+      "native": [
+        22.812872,
+        23.186188
+      ],
+      "native_selected": false,
+      "batched_selected": false
+    },
+    {
+      "probe": 56,
+      "native": [
+        25.619606,
+        24.496876
+      ],
+      "native_selected": true,
+      "batched_selected": true
+    },
+    {
+      "probe": 104,
+      "native": [
+        20.08911,
+        24.424213
+      ],
+      "native_selected": false,
+      "batched_selected": false
+    },
+    {
+      "probe": 152,
+      "native": [
+        21.919744,
+        25.419512
+      ],
+      "native_selected": false,
+      "batched_selected": false
+    },
+    {
+      "probe": 0,
+      "native": [
+        22.812872,
+        23.186188
+      ],
+      "native_selected": false,
+      "batched_selected": false
+    }
+  ]
+}

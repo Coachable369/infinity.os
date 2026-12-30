@@ -1,5 +1,10 @@
 # Orbit • local CPU model for InfinityOS
 
+Run the [human reference benchmark](HUMAN.md) with `./LLM/orbit bench --human --fetch`.
+After the initial download, `./LLM/orbit bench --human` works offline.
+Use `--hermes` for fresh reference inference. These experimental rankings use
+a 100/15 scale and cannot certify human IQ.
+
 Try **Orbit Relations** with `./LLM/orbit --relations --stats`.
 Run `./LLM/orbit bench --expanded` to compare the local Core bank against recorded
 Hermes decisions, or add `--hermes` for live CPU inference.

@@ -6,6 +6,7 @@ pub mod specialist;
 extern crate alloc;
 mod decimal;
 pub mod dialogue;
+pub mod evidence;
 pub mod general;
 pub mod horizon;
 pub mod relations;

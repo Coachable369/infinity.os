@@ -96,6 +96,10 @@ fn main() -> Result<(), String> {
             "core".into()
         };
     }
+    let binary = frames && mode == "evidence";
+    if binary {
+        mode = "relations-core".into();
+    }
     let general = matches!(
         mode.as_str(),
         "relations"
@@ -198,6 +202,23 @@ fn main() -> Result<(), String> {
         } else {
             session.turn(&engine, &mut state, q).ok()
         };
+        if binary {
+            // Each decision is a separate trial. No other question or outcome is in context.
+            let value = q.strip_suffix(" A) Yes B) No. Answer A or B.").unwrap_or(q);
+            let support = match reply.as_ref().map(|r| (r.source, r.text.trim())) {
+                Some((Source::Relation, "A" | "B")) => {
+                    infinity_orbit::evidence::evidence(value).unwrap_or(0)
+                }
+                Some((_, "A" | "Yes" | "yes")) => 1,
+                Some((_, "B" | "No" | "no")) => -1,
+                _ => 0,
+            };
+            io::stdout()
+                .write_all(&support.to_le_bytes())
+                .map_err(|e| e.to_string())?;
+            horizon.reset(&mut state);
+            continue;
+        }
         let ns = start.elapsed().as_nanos() as u64;
         if frames {
             let text = reply.as_ref().map_or("", |r| r.text.as_str());

@@ -62,6 +62,27 @@ fn connected(a: &str, b: &str, kind: usize) -> bool {
 }
 
 // ------------------------=
+// FUNC: similarity
+// DESC: Rank reciprocal synonym links and corroborating shared synonyms, veto explicit opposites.
+// ------------------=
+pub(crate) fn similarity(a: &str, b: &str) -> Option<i32> {
+    let (x, y) = (lookup(a)?, lookup(b)?);
+    let direct = i32::from(connected(a, b, 0)) + i32::from(connected(b, a, 0));
+    if connected(a, b, 1) || connected(b, a, 1) {
+        return (direct == 0).then_some(-1);
+    }
+    let neighbors = entry(y).1[0];
+    let common = entry(x).1[0]
+        .chunks_exact(3)
+        .filter(|v| neighbors.chunks_exact(3).any(|w| w == *v))
+        .count() as i32;
+    if x == y {
+        return Some(100);
+    }
+    (direct > 0 || common >= 2).then_some(direct * 32 + common.min(31))
+}
+
+// ------------------------=
 // FUNC: affinity
 // DESC: Count shared noun ancestors and weight specific common classes above generic roots.
 // ------------------=
@@ -321,6 +342,12 @@ pub fn answer(question: &str, choices: &[&str]) -> Option<String> {
 pub fn solve(raw: &str) -> Option<String> {
     if raw.len() > 512 || !raw.is_ascii() {
         return None;
+    }
+    if let Some(stem) = raw.strip_suffix(" A) Yes B) No. Answer A or B.") {
+        return crate::evidence::evidence(stem).map(|v| if v > 0 { "A" } else { "B" }.into());
+    }
+    if let Some(v) = crate::evidence::evidence(raw) {
+        return Some(if v > 0 { "Yes" } else { "No" }.into());
     }
     let input = raw.strip_prefix("Choose one letter. ").unwrap_or(raw);
     let (q, choices) = if let Some((q, rest)) = input.split_once(" A) ") {

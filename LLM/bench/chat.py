@@ -88,6 +88,8 @@ def run(mode,cases,quiet=False):
 # ------------------=
 def main():
     p=argparse.ArgumentParser()
+    p.add_argument('--human',action='store_true',help='compare against human reference samples, optionally with live --hermes')
+    p.add_argument('--fetch',action='store_true',help='download missing checksum-pinned public study archives for --human')
     p.add_argument('--expanded',action='store_true',help='run 1,600 CPU trials with recorded Hermes scores or --hermes for live inference')
     p.add_argument('--faculties', action='store_true', help='record eight independent faculty groups for semantic review')
     p.add_argument('--horizon', action='store_true',help='compare CPU routing, wide decimal reasoning and delayed recall')
@@ -103,6 +105,13 @@ def main():
         p.error('positive round count required')
     if args.reference and (not (args.transfer or args.paired or args.horizon) or args.hermes or args.rounds!=1):
         p.error('--reference requires one transfer round without --hermes')
+    if args.fetch and not args.human:
+        p.error('--fetch requires --human')
+    if args.human:
+        if args.expanded or args.faculties or args.horizon or args.transfer or args.paired or args.rounds!=1 or args.quality or args.dense_only or args.reference:
+            p.error('use --human with optional --fetch and --hermes')
+        from human import benchmark
+        return benchmark(args.fetch, args.hermes)
     if args.expanded:
         if args.faculties or args.horizon or args.transfer or args.paired or args.rounds!=1 or args.quality or args.dense_only:
             p.error('use --expanded with optional --hermes')
