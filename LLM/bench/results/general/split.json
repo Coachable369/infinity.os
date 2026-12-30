@@ -1,0 +1,28 @@
+{
+  "vocab": 1864,
+  "training_inputs": 48674,
+  "development_inputs": 2597,
+  "checks": {
+    "arithmetic": 300,
+    "stories": 400,
+    "ordering": 198,
+    "revision": 132,
+    "addition": 136,
+    "subtraction": 735,
+    "series": 99,
+    "location": 132,
+    "novel_counts": 100,
+    "novel_order": 120,
+    "older": 240,
+    "taller": 240,
+    "beyond_range": 100
+  },
+  "prior_exposure": [
+    {
+      "suite": "transfer",
+      "case": 3,
+      "turn": 1,
+      "window": 1
+    }
+  ]
+}

@@ -187,7 +187,9 @@ def main():
     base=BASE
     if args.dialogue:
         from dialogue import expanded
-        vocab,data=expanded()
+        metadata=json.loads((args.dialogue/'training.json').read_text())
+        general=metadata.get('general',False)
+        vocab,data=expanded(general,metadata.get('contrast',False))
         base=args.dialogue.resolve()/'orbit.bin'
         base.relative_to(ROOT)
     else:
@@ -238,6 +240,9 @@ def main():
     files = ['core_train.py','corpus.py','train.py','data/guide.tsv',str(base.relative_to(ROOT))]
     if args.dialogue:
         files.extend(['dialogue.py','data/dialogue.tsv'])
+        if general:
+            from general import FILES
+            files+=FILES+['general.py','bench/transfer.json','bench/scenarios.json']
     report = dict(build=folder.name,device=str(x.device),torch=torch.__version__,numpy=np.__version__,
                   clean_only=args.clean_only,seed=SEED,threads=args.threads,epochs=args.epochs,train_examples=len(train),
                   calibration_examples=len(calib),train_tokens=len(x),presentations=presentations,

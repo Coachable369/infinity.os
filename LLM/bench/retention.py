@@ -54,7 +54,7 @@ def measure(mode, folder):
         if group == 'code' and target.startswith(('def ', 'int ')):
             scores['functions'] += 1
             scores['functions_pass'] += int(row['complete'] and exercise(row['reply'].encode(), target))
-        elif group == 'code' and row['source'] == 'code':
+        elif group == 'code' and any(w.isdigit() for w in row['prompt'].split()):
             scores['counting_programs'] += 1
             n = next(int(w) for w in reversed(row['prompt'].split()) if w.isdigit())
             loop = ' to '+str(n) in row['prompt']
@@ -105,7 +105,8 @@ def main():
     folder = ROOT / 'runs' / os.environ['INFINITY_BUILD_ID']
     folder.mkdir(parents=True)
     report = dict(build=folder.name, results={})
-    for mode in ('original', 'raw', 'raw-core', 'dense', 'core'):
+    modes = ('raw','raw-core','single','single-core') if '--general' in sys.argv else ('original', 'raw', 'raw-core', 'dense', 'core')
+    for mode in modes:
         report['results'][mode] = measure(mode, folder)
         print(mode, report['results'][mode], flush=True)
     (folder / 'retention.json').write_text(json.dumps(report, indent=2) + '\n')

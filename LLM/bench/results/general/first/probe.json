@@ -1,0 +1,69 @@
+{
+  "build": "20261230T211047004073Z-71009",
+  "single": {
+    "color": {
+      "total": 132,
+      "completed": 0,
+      "correct": 0
+    },
+    "recall": {
+      "total": 132,
+      "completed": 0,
+      "correct": 0
+    },
+    "location": {
+      "total": 132,
+      "completed": 11,
+      "correct": 0
+    },
+    "concepts": {
+      "total": 96,
+      "returned": 96,
+      "follow_returned": 96
+    }
+  },
+  "general": {
+    "color": {
+      "total": 132,
+      "completed": 132,
+      "correct": 132
+    },
+    "recall": {
+      "total": 132,
+      "completed": 132,
+      "correct": 132
+    },
+    "location": {
+      "total": 132,
+      "completed": 132,
+      "correct": 132
+    },
+    "concepts": {
+      "total": 96,
+      "returned": 96,
+      "follow_returned": 94
+    }
+  },
+  "general-core": {
+    "color": {
+      "total": 132,
+      "completed": 132,
+      "correct": 132
+    },
+    "recall": {
+      "total": 132,
+      "completed": 132,
+      "correct": 132
+    },
+    "location": {
+      "total": 132,
+      "completed": 132,
+      "correct": 132
+    },
+    "concepts": {
+      "total": 96,
+      "returned": 96,
+      "follow_returned": 95
+    }
+  }
+}

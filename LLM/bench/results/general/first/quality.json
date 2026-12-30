@@ -1,0 +1,290 @@
+{
+  "raw": {
+    "arithmetic": {
+      "total": 300,
+      "correct": 299,
+      "incorrect": 0,
+      "completed": 299,
+      "expert_calls": 0
+    },
+    "stories": {
+      "total": 400,
+      "correct": 316,
+      "incorrect": 4,
+      "completed": 320,
+      "expert_calls": 0
+    },
+    "ordering": {
+      "total": 198,
+      "correct": 127,
+      "incorrect": 5,
+      "completed": 132,
+      "expert_calls": 0
+    },
+    "revision": {
+      "total": 132,
+      "correct": 132,
+      "incorrect": 0,
+      "completed": 132,
+      "expert_calls": 0
+    },
+    "addition": {
+      "total": 142,
+      "correct": 12,
+      "incorrect": 95,
+      "completed": 107,
+      "expert_calls": 0
+    },
+    "subtraction": {
+      "total": 735,
+      "correct": 0,
+      "incorrect": 0,
+      "completed": 0,
+      "expert_calls": 0
+    },
+    "series": {
+      "total": 99,
+      "correct": 0,
+      "incorrect": 58,
+      "completed": 58,
+      "expert_calls": 0
+    },
+    "location": {
+      "total": 132,
+      "correct": 0,
+      "incorrect": 0,
+      "completed": 0,
+      "expert_calls": 0
+    },
+    "novel_counts": {
+      "total": 100,
+      "correct": 0,
+      "incorrect": 45,
+      "completed": 45,
+      "expert_calls": 0
+    },
+    "novel_order": {
+      "total": 120,
+      "correct": 0,
+      "incorrect": 97,
+      "completed": 97,
+      "expert_calls": 0
+    }
+  },
+  "single": {
+    "arithmetic": {
+      "total": 300,
+      "correct": 291,
+      "incorrect": 1,
+      "completed": 292,
+      "expert_calls": 0
+    },
+    "stories": {
+      "total": 400,
+      "correct": 394,
+      "incorrect": 1,
+      "completed": 395,
+      "expert_calls": 0
+    },
+    "ordering": {
+      "total": 198,
+      "correct": 197,
+      "incorrect": 0,
+      "completed": 197,
+      "expert_calls": 0
+    },
+    "revision": {
+      "total": 132,
+      "correct": 132,
+      "incorrect": 0,
+      "completed": 132,
+      "expert_calls": 0
+    },
+    "addition": {
+      "total": 142,
+      "correct": 115,
+      "incorrect": 3,
+      "completed": 118,
+      "expert_calls": 0
+    },
+    "subtraction": {
+      "total": 735,
+      "correct": 533,
+      "incorrect": 20,
+      "completed": 553,
+      "expert_calls": 0
+    },
+    "series": {
+      "total": 99,
+      "correct": 1,
+      "incorrect": 3,
+      "completed": 4,
+      "expert_calls": 0
+    },
+    "location": {
+      "total": 132,
+      "correct": 132,
+      "incorrect": 0,
+      "completed": 132,
+      "expert_calls": 0
+    },
+    "novel_counts": {
+      "total": 100,
+      "correct": 7,
+      "incorrect": 49,
+      "completed": 56,
+      "expert_calls": 0
+    },
+    "novel_order": {
+      "total": 120,
+      "correct": 0,
+      "incorrect": 120,
+      "completed": 120,
+      "expert_calls": 0
+    }
+  },
+  "raw-core": {
+    "arithmetic": {
+      "total": 300,
+      "correct": 299,
+      "incorrect": 0,
+      "completed": 299,
+      "expert_calls": 0
+    },
+    "stories": {
+      "total": 400,
+      "correct": 371,
+      "incorrect": 4,
+      "completed": 375,
+      "expert_calls": 57
+    },
+    "ordering": {
+      "total": 198,
+      "correct": 137,
+      "incorrect": 5,
+      "completed": 142,
+      "expert_calls": 10
+    },
+    "revision": {
+      "total": 132,
+      "correct": 132,
+      "incorrect": 0,
+      "completed": 132,
+      "expert_calls": 0
+    },
+    "addition": {
+      "total": 142,
+      "correct": 12,
+      "incorrect": 107,
+      "completed": 119,
+      "expert_calls": 12
+    },
+    "subtraction": {
+      "total": 735,
+      "correct": 0,
+      "incorrect": 0,
+      "completed": 0,
+      "expert_calls": 0
+    },
+    "series": {
+      "total": 99,
+      "correct": 0,
+      "incorrect": 67,
+      "completed": 67,
+      "expert_calls": 10
+    },
+    "location": {
+      "total": 132,
+      "correct": 0,
+      "incorrect": 0,
+      "completed": 0,
+      "expert_calls": 0
+    },
+    "novel_counts": {
+      "total": 100,
+      "correct": 0,
+      "incorrect": 56,
+      "completed": 56,
+      "expert_calls": 11
+    },
+    "novel_order": {
+      "total": 120,
+      "correct": 0,
+      "incorrect": 102,
+      "completed": 102,
+      "expert_calls": 5
+    }
+  },
+  "single-core": {
+    "arithmetic": {
+      "total": 300,
+      "correct": 296,
+      "incorrect": 1,
+      "completed": 297,
+      "expert_calls": 5
+    },
+    "stories": {
+      "total": 400,
+      "correct": 397,
+      "incorrect": 1,
+      "completed": 398,
+      "expert_calls": 3
+    },
+    "ordering": {
+      "total": 198,
+      "correct": 198,
+      "incorrect": 0,
+      "completed": 198,
+      "expert_calls": 1
+    },
+    "revision": {
+      "total": 132,
+      "correct": 132,
+      "incorrect": 0,
+      "completed": 132,
+      "expert_calls": 0
+    },
+    "addition": {
+      "total": 142,
+      "correct": 127,
+      "incorrect": 4,
+      "completed": 131,
+      "expert_calls": 13
+    },
+    "subtraction": {
+      "total": 735,
+      "correct": 578,
+      "incorrect": 23,
+      "completed": 601,
+      "expert_calls": 48
+    },
+    "series": {
+      "total": 99,
+      "correct": 2,
+      "incorrect": 4,
+      "completed": 6,
+      "expert_calls": 3
+    },
+    "location": {
+      "total": 132,
+      "correct": 132,
+      "incorrect": 0,
+      "completed": 132,
+      "expert_calls": 0
+    },
+    "novel_counts": {
+      "total": 100,
+      "correct": 12,
+      "incorrect": 62,
+      "completed": 74,
+      "expert_calls": 19
+    },
+    "novel_order": {
+      "total": 120,
+      "correct": 0,
+      "incorrect": 120,
+      "completed": 120,
+      "expert_calls": 0
+    }
+  }
+}

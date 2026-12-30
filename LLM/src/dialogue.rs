@@ -96,11 +96,28 @@ fn bare(s: &str) -> &str {
 // DESC: Generate one bounded complete reply and count actual emitted tokens and specialist calls.
 // ------------------=
 pub fn infer(engine: &Engine, state: &mut State, input: &str) -> Result<Reply, Error> {
+    begin(engine, state, input)?;
+    decode(engine, state)
+}
+
+// ------------------------=
+// FUNC: begin
+// DESC: Tokenize before generation so callers can trim out-of-bounds history without retrying predictions.
+// ------------------=
+pub(crate) fn begin(engine: &Engine, state: &mut State, input: &str) -> Result<(), Error> {
     match engine {
         Engine::Original(model) => model.start(state, input.as_bytes(), false)?,
         Engine::Dense(model) => model.encode(state, input.as_bytes(), false, true)?,
         Engine::Sparse(model) => model.start_dialogue(state, input.as_bytes())?,
     }
+    Ok(())
+}
+
+// ------------------------=
+// FUNC: decode
+// DESC: Decode exactly one answer from the accepted prefix with no fallback selection.
+// ------------------=
+pub(crate) fn decode(engine: &Engine, state: &mut State) -> Result<Reply, Error> {
     let (mut tokens, mut routes) = (0, 0);
     for _ in 0..112 {
         let used = state.text().len();

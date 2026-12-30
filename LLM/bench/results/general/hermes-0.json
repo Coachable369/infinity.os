@@ -1,0 +1,203 @@
+{
+  "load_ms": 2849.528458,
+  "peak_bytes": 2069233664,
+  "rows": [
+    {
+      "case": 0,
+      "turn": 1,
+      "prompt": "I have 16 pencils and get 13 more. How many do I have?",
+      "reply": "If you have 16 pencils and get 13 more, you will have a total of 16 + 13 = 29 pencils.",
+      "source": "hermes",
+      "ms": 7894.570125,
+      "complete": true,
+      "tokens": 28,
+      "first_ms": 3345.240958,
+      "value_pass": true,
+      "numeric_pass": false
+    },
+    {
+      "case": 1,
+      "turn": 1,
+      "prompt": "What is 28 plus 17?",
+      "reply": "The answer to 28 plus 17 is 45. When you add the two numbers together, you get 28 + 17 = 45.",
+      "source": "hermes",
+      "ms": 6908.028291,
+      "complete": true,
+      "tokens": 31,
+      "first_ms": 2160.506291,
+      "value_pass": true,
+      "numeric_pass": false
+    },
+    {
+      "case": 2,
+      "turn": 1,
+      "prompt": "There are 18 shells and I give away 7. How many remain?",
+      "reply": "If you start with 18 shells and give away 7, you will have 18 - 7 = 11 shells remaining.",
+      "source": "hermes",
+      "ms": 7308.590833,
+      "complete": true,
+      "tokens": 27,
+      "first_ms": 2841.207958,
+      "value_pass": true,
+      "numeric_pass": false
+    },
+    {
+      "case": 3,
+      "turn": 1,
+      "prompt": "What is 9 times 7?",
+      "reply": "9 times 7 equals 63. This is because when you multiply 9 by 7, you are essentially adding 9 to itself 7 times, or 7 + 7 + ",
+      "source": "hermes",
+      "ms": 8515.125458,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 2188.913875,
+      "value_pass": false,
+      "numeric_pass": false
+    },
+    {
+      "case": 4,
+      "turn": 1,
+      "prompt": "What comes next in 4 7 10?",
+      "reply": "The next number in the sequence 4, 7, 10 is 13. This sequence represents the sum of the first n odd numbers, where n is the position of the number in the",
+      "source": "hermes",
+      "ms": 8363.239834,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 2390.704334,
+      "value_pass": false,
+      "numeric_pass": false
+    },
+    {
+      "case": 5,
+      "turn": 1,
+      "prompt": "If Ada is older than Eve and Finn is older than Ada, who is oldest?",
+      "reply": "Finn is the oldest.",
+      "source": "hermes",
+      "ms": 3831.316375,
+      "complete": true,
+      "tokens": 6,
+      "first_ms": 3049.179583
+    },
+    {
+      "case": 6,
+      "turn": 1,
+      "prompt": "Mira put the key in the drawer. Then she moved it to the shelf. Where is the key?",
+      "reply": "The key is on the shelf.",
+      "source": "hermes",
+      "ms": 4646.845417,
+      "complete": true,
+      "tokens": 7,
+      "first_ms": 3643.496042
+    },
+    {
+      "case": 7,
+      "turn": 1,
+      "prompt": "Could you explain inertia?",
+      "reply": "Inertia is a fundamental property of matter, which refers to the tendency of an object to resist changes in its state of motion. It is one of the key principles of classical mechanics and is often described",
+      "source": "hermes",
+      "ms": 7623.0505,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1770.069125
+    },
+    {
+      "case": 7,
+      "turn": 2,
+      "prompt": "Can you give me a concrete example?",
+      "reply": "Sure, let's consider a simple example. Imagine you are sitting on a stationary bike. If you start pedaling, the bike will not move unless you apply a force to it. This is because",
+      "source": "hermes",
+      "ms": 14452.020208,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 8563.664333
+    },
+    {
+      "case": 8,
+      "turn": 1,
+      "prompt": "I feel overwhelmed today.",
+      "reply": "Feeling overwhelmed is a common experience, and it's okay to acknowledge it. Here are some suggestions that might help you cope with your feelings:\n\n1. Take a break: Step away from whatever is",
+      "source": "hermes",
+      "ms": 7771.716916,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1675.879541
+    },
+    {
+      "case": 8,
+      "turn": 2,
+      "prompt": "It is the deadline.",
+      "reply": "I understand that feeling overwhelmed can be challenging, especially when you have a deadline approaching. Here are some tips that might help you manage your time and reduce stress:\n\n1. Break the task into smaller parts",
+      "source": "hermes",
+      "ms": 14492.37075,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 8544.5705
+    },
+    {
+      "case": 8,
+      "turn": 3,
+      "prompt": "What should I do first?",
+      "reply": "To determine what you should do first, consider the following steps:\n\n1. Identify the task: Clearly define the task you need to complete. Make sure you understand what is expected of you.\n\n2.",
+      "source": "hermes",
+      "ms": 22175.991333,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 15822.84225
+    },
+    {
+      "case": 9,
+      "turn": 1,
+      "prompt": "What is the difference between weather and climate?",
+      "reply": "Weather refers to the short-term atmospheric conditions, such as temperature, humidity, precipitation, and wind, in a particular area at a specific time. Climate, on the other hand, is the long-term",
+      "source": "hermes",
+      "ms": 7905.682917,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 2144.083458
+    },
+    {
+      "case": 10,
+      "turn": 1,
+      "prompt": "How do I know if a claim is reliable?",
+      "reply": "To determine if a claim is reliable, you should consider the following factors:\n\n1. **Source credibility:** Determine the credibility of the source making the claim. Is the source reputable, knowledgeable, and trustworthy",
+      "source": "hermes",
+      "ms": 8335.029625,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 2329.368833
+    },
+    {
+      "case": 11,
+      "turn": 1,
+      "prompt": "I just finished my first program!",
+      "reply": "Congratulations on completing your first program! This is a great accomplishment and a significant milestone in your programming journey. Keep practicing and exploring different programming languages and concepts to further enhance your skills. Remember, the most",
+      "source": "hermes",
+      "ms": 7862.431125,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1879.751542
+    },
+    {
+      "case": 11,
+      "turn": 2,
+      "prompt": "It finally runs without errors.",
+      "reply": "That's fantastic! It's always rewarding to see your program run without errors after spending time debugging and refining it. Keep in mind that even though you've successfully completed your first program, there's still",
+      "source": "hermes",
+      "ms": 14386.249125,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 9190.745458
+    },
+    {
+      "case": 12,
+      "turn": 1,
+      "prompt": "Why do shadows change during the day?",
+      "reply": "Shadows change during the day because of the movement of the sun. As the sun moves across the sky, it casts a shadow on the ground. The angle and length of the shadow change throughout the",
+      "source": "hermes",
+      "ms": 6092.582166,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1561.767208
+    }
+  ]
+}

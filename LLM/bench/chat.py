@@ -88,13 +88,23 @@ def run(mode,cases,quiet=False):
 # ------------------=
 def main():
     p=argparse.ArgumentParser()
+    p.add_argument('--transfer', action='store_true',help='compare unassisted conversation and the general checkpoint')
+    p.add_argument('--paired',action='store_true',help='use the separate post-training paired questions')
+    p.add_argument('--reference',help='reuse one saved Hermes transfer JSON with matching turn inputs')
     p.add_argument('--hermes',action='store_true',help='include local Hermes 3B GGUF')
-    p.add_argument('--quality', action='store_true',help='also measure Orbit on 1,030 held-out numeric and classification tasks')
+    p.add_argument('--quality', action='store_true',help='also measure the Orbit development splits, including additional challenges with --transfer')
     p.add_argument('--dense-only', action='store_true',help='skip the optional expert bank')
     p.add_argument('--rounds',type=int,default=1)
     args=p.parse_args()
     if args.rounds<1:
         p.error('positive round count required')
+    if args.reference and (not (args.transfer or args.paired) or args.hermes or args.rounds!=1):
+        p.error('--reference requires one transfer round without --hermes')
+    if args.transfer and args.paired:
+        p.error('select one scenario set')
+    if args.transfer or args.paired:
+        from transfer import transfer
+        return transfer(args)
     modes=['original','raw','dense']
     bank_info=json.loads((ROOT/'artifacts/dialogue/core.json').read_text())
     bank=Path(os.environ.get('ORBIT_BANK',ROOT/'runs'/bank_info['build']/'core.bin'))

@@ -74,10 +74,13 @@ def additions():
 # FUNC: expanded
 # DESC: Fit word IDs on the training split only and retain every existing token and held-out split.
 # ------------------=
-def expanded():
+def expanded(general=False, contrast=False):
     rows=list(examples())
     reserved={tuple(words(p,True)) for _,g,p,_ in rows if g!='image'}
     rows.extend(row for row in additions() if tuple(words(row[2],True)) not in reserved)
+    if general:
+        from general import augment
+        augment(rows, words, contrast)
     seen=set()
     parts=set()
     for split,g,p,y in rows:
@@ -89,7 +92,9 @@ def expanded():
                 parts.update(words(y))
     vocab=SPECIAL+sorted(parts)
     ids={w:i for i,w in enumerate(vocab)}
-    assert len(vocab)<=2048
+    from general import CAPACITY
+    if len(vocab)>CAPACITY:
+        raise ValueError(f'{len(vocab)} exceeds vocabulary capacity')
     data=defaultdict(list)
     for split,g,p,y in rows:
         pieces=words(p,True)
@@ -107,6 +112,8 @@ def expanded():
 # ------------------=
 def main():
     parser=argparse.ArgumentParser()
+    parser.add_argument('--contrast',action='store_true',help='continue from the first general checkpoint')
+    parser.add_argument('--general',action='store_true')
     parser.add_argument('--steps',type=int,default=2500)
     parser.add_argument('--threads',type=int,default=4)
     args=parser.parse_args()
@@ -117,9 +124,17 @@ def main():
     torch.set_num_interop_threads(1)
     torch.manual_seed(3217)
     rng=random.Random(3217)
-    vocab,data=expanded()
-    original,_=dataset()
-    base=backbone(original)
+    args.general |= args.contrast
+    vocab,data=expanded(args.general, args.contrast)
+    if args.contrast:
+        original,_=expanded(True)
+        base=backbone(original, ROOT/'bench/results/general/first/orbit.bin')
+    elif args.general:
+        original,_=expanded()
+        base=backbone(original, ROOT/'artifacts/dialogue/orbit.bin')
+    else:
+        original,_=dataset()
+        base=backbone(original)
     net=Orbit(len(vocab)).cpu()
     lookup={w:i for i,w in enumerate(vocab)}
     with torch.no_grad():
@@ -134,15 +149,29 @@ def main():
     print(folder,len(vocab),counts)
     groups=['os','chat','code','math','concept','follow','social','order','recall','stories','image']
     weights=[8,7,10,9,16,18,8,10,5,6,3]
+    if args.general:
+        groups+=['world','illustrate','inquiry','conversation','location','less','addition','series']
+        weights=[7,6,10,9,6,4,4,21,4,15,2,19,20,12,16,7,12,14,8]
+    if args.contrast:
+        groups+=['contrast','wide']
+        weights=[10,6,12,16,5,4,3,8,4,9,2,9,10,9,16,6,11,14,24,32,10]
     opt=torch.optim.AdamW(net.parameters(),lr=.0007,weight_decay=.02)
     tokens=0
     for i in range(args.steps):
         g=rng.choices(groups,weights=weights)[0]
         rows=rng.choices(data['train',g],k=24)
         tokens+=sum(len(x)+len(y) for x,y,_ in rows)
-        opt.param_groups[0]['lr']=.00085*(.12+.88*math.cos(i/args.steps*math.pi/2)**2)
+        opt.param_groups[0]['lr']=(.0005 if args.contrast else .00085)*(.12+.88*math.cos(i/args.steps*math.pi/2)**2)
         opt.zero_grad(set_to_none=True)
-        loss=objective(net,rows,g=='image')
+        if args.general and g!='image':
+            # Only project positions with answer targets. Prompt activations still receive gradients.
+            from train import batch
+            import torch.nn.functional as F
+            x,y=batch(rows,False)
+            h=net.layers(net.token(x)+net.position.weight[:x.shape[1]])
+            loss=F.cross_entropy(net.output(F.rms_norm(h[y!=0],(WIDTH,),eps=1e-5)),y[y!=0])
+        else:
+            loss=objective(net,rows,g=='image')
         loss.backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(),1.,error_if_nonfinite=True)
         opt.step()
@@ -151,7 +180,12 @@ def main():
     blob=export(net,vocab)
     (folder/'orbit.bin').write_bytes(blob)
     files=['dialogue.py','data/dialogue.tsv','train.py','core_train.py','corpus.py','data/guide.tsv','artifacts/orbit.bin']
-    report=dict(build=folder.name,seed=3217,torch=torch.__version__,device=str(net.token.weight.device),
+    if args.general:
+        from general import FILES
+        files+=FILES+['general.py','artifacts/dialogue/orbit.bin','bench/transfer.json','bench/scenarios.json']
+    if args.contrast:
+        files.append('bench/results/general/first/orbit.bin')
+    report=dict(contrast=args.contrast,general=args.general,build=folder.name,seed=3217,torch=torch.__version__,device=str(net.token.weight.device),
                 threads=args.threads,steps=args.steps,vocab=len(vocab),counts=counts,tokens=tokens,
                 parameters=sum(p.numel() for p in net.parameters()),bytes=len(blob),sha256=hashlib.sha256(blob).hexdigest(),
                 inputs={k:digest(ROOT/k) for k in files},seconds=round(time.monotonic()-start,2),

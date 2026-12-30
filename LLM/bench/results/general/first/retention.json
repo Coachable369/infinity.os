@@ -1,0 +1,69 @@
+{
+  "build": "20261230T211054219983Z-70765",
+  "results": {
+    "raw": {
+      "os_requests": 32,
+      "os_completed": 31,
+      "chat_requests": 20,
+      "chat_completed": 17,
+      "code_requests": 80,
+      "code_completed": 69,
+      "functions": 18,
+      "functions_pass": 18,
+      "counting_programs": 60,
+      "counting_pass": 26,
+      "concept_requests": 47,
+      "concept_completed": 47,
+      "follow_requests": 47,
+      "follow_completed": 47
+    },
+    "raw-core": {
+      "os_requests": 32,
+      "os_completed": 32,
+      "chat_requests": 20,
+      "chat_completed": 18,
+      "code_requests": 80,
+      "code_completed": 69,
+      "functions": 18,
+      "functions_pass": 18,
+      "counting_programs": 60,
+      "counting_pass": 26,
+      "concept_requests": 47,
+      "concept_completed": 47,
+      "follow_requests": 47,
+      "follow_completed": 47
+    },
+    "single": {
+      "os_requests": 32,
+      "os_completed": 29,
+      "chat_requests": 20,
+      "chat_completed": 17,
+      "code_requests": 80,
+      "code_completed": 78,
+      "functions": 18,
+      "functions_pass": 17,
+      "counting_programs": 60,
+      "counting_pass": 59,
+      "concept_requests": 47,
+      "concept_completed": 47,
+      "follow_requests": 47,
+      "follow_completed": 47
+    },
+    "single-core": {
+      "os_requests": 32,
+      "os_completed": 30,
+      "chat_requests": 20,
+      "chat_completed": 20,
+      "code_requests": 80,
+      "code_completed": 80,
+      "functions": 18,
+      "functions_pass": 18,
+      "counting_programs": 60,
+      "counting_pass": 60,
+      "concept_requests": 47,
+      "concept_completed": 47,
+      "follow_requests": 47,
+      "follow_completed": 47
+    }
+  }
+}

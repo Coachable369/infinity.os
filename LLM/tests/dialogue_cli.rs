@@ -62,3 +62,62 @@ fn refuse_invalid_bank() {
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
 }
+
+// ------------------------=
+// FUNC: independent_neural_histories
+// DESC: Require different model IDs from identical final inputs and no memory or tool dispatch.
+// ------------------=
+#[test]
+fn independent_neural_histories() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_orbit"))
+        .args(["--frames", "general"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    for color in ["green", "blue"] {
+        writeln!(
+            input,
+            "/reset\nThe door is red.\nActually it is {color}.\nWhat color is the door?"
+        )
+        .unwrap();
+    }
+    drop(input);
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let mut data = &output.stdout[..];
+    let mut classes = Vec::new();
+    for turn in 0..8 {
+        let (header, payload) = data.split_at(64);
+        let fields: Vec<_> = header
+            .chunks_exact(8)
+            .map(|v| u64::from_le_bytes(v.try_into().unwrap()))
+            .collect();
+        data = &payload[fields[4] as usize..];
+        assert!(matches!(fields[5], 0 | 6));
+        if turn % 4 == 3 {
+            assert_eq!(fields[3], 1);
+            assert_eq!(fields[5], 0);
+            assert!(fields[6] > 0);
+            classes.push(fields[6]);
+        }
+    }
+    assert_ne!(classes[0], classes[1]);
+    assert!(data.is_empty());
+}
+
+// ------------------------=
+// FUNC: incompatible_general_bank
+// DESC: Require a failed process and no frames when an invalid general bank is supplied.
+// ------------------=
+#[test]
+fn incompatible_general_bank() {
+    let output = Command::new(env!("CARGO_BIN_EXE_orbit"))
+        .env("ORBIT_GENERAL_BANK", env!("CARGO_BIN_EXE_orbit"))
+        .args(["--general-core", "hello"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+}

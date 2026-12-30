@@ -1,5 +1,8 @@
 # Orbit • local CPU model for InfinityOS
 
+For the latest **unassisted CPU conversation experiment**, run `./LLM/orbit --general`.
+See [training, comparisons and limits](GENERAL.md).
+
 For the **macOS interactive CLI**, multi-turn model and comparisons with Hermes,
 see [Orbit dialogue](DIALOGUE.md). Run `./LLM/orbit` for chat or
 `./LLM/orbit bench --quality` for a local benchmark.

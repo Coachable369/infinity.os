@@ -1,6 +1,7 @@
 //! Native development CLI for macOS. Models and session data stay in process RAM.
 use infinity_orbit::{
     dialogue::{infer, Engine, Session, Source, WEIGHTS},
+    general::{self, Conversation},
     orbit::{Model, State, MODEL},
     specialist::{Core, SIZE},
 };
@@ -14,7 +15,17 @@ use std::{
 // FUNC: bank_path
 // DESC: Locate the local versioned specialist bank or a caller-specified replacement.
 // ------------------=
-fn bank_path() -> PathBuf {
+fn bank_path(general: bool) -> PathBuf {
+    if general {
+        return std::env::var_os("ORBIT_GENERAL_BANK")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("runs")
+                    .join(include_str!("../../artifacts/general/bank.id").trim())
+                    .join("core.bin")
+            });
+    }
     std::env::var_os("ORBIT_BANK")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
@@ -27,12 +38,13 @@ fn bank_path() -> PathBuf {
 // FUNC: bank
 // DESC: Fail closed on a missing, corrupt or mismatched explicit selection.
 // ------------------=
-fn bank() -> Result<Vec<u8>, String> {
-    let path = bank_path();
+fn bank(general: bool) -> Result<Vec<u8>, String> {
+    let path = bank_path(general);
     let mut file = std::fs::File::open(&path).map_err(|e| {
         format!(
-            "{}: {e}. Use --dense without a specialist bank.",
-            path.display()
+            "{}: {e}. Use {} without a specialist bank.",
+            path.display(),
+            if general { "--general" } else { "--dense" }
         )
     })?;
     if file.metadata().map_err(|e| e.to_string())?.len() != SIZE as u64 {
@@ -53,12 +65,11 @@ fn main() -> Result<(), String> {
     while let Some(option) = args.peek() {
         match option.as_str() {
             "--help" | "-h" => {
-                println!("orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
+                println!("orbit [--general | --general-core | --single | --single-core] [--stats] [QUESTION]\n--general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
                 return Ok(());
             }
-            "--dense" | "--core" | "--raw" | "--raw-core" | "--original" => {
-                mode = option[2..].to_string()
-            }
+            "--general" | "--general-core" | "--single" | "--single-core" | "--dense"
+            | "--core" | "--raw" | "--raw-core" | "--original" => mode = option[2..].to_string(),
             "--stats" => stats = true,
             "--frames" => {
                 frames = true;
@@ -76,29 +87,45 @@ fn main() -> Result<(), String> {
     }
     let prompt = args.collect::<Vec<_>>().join(" ");
     if mode == "auto" {
-        mode = if std::env::var_os("ORBIT_BANK").is_none() && !bank_path().exists() {
+        mode = if std::env::var_os("ORBIT_BANK").is_none() && !bank_path(false).exists() {
             eprintln!("Local Core bank absent. Using the compact dialogue model (--dense).");
             "dense".into()
         } else {
             "core".into()
         };
     }
-    let data = if matches!(mode.as_str(), "core" | "raw-core") {
-        bank()?
+    let general = matches!(
+        mode.as_str(),
+        "general" | "general-core" | "single" | "single-core"
+    );
+    let base = if general { general::WEIGHTS } else { WEIGHTS };
+    let data = if matches!(
+        mode.as_str(),
+        "core" | "raw-core" | "general-core" | "single-core"
+    ) {
+        bank(general)?
     } else {
         Vec::new()
     };
     let engine = match mode.as_str() {
         "original" => Engine::Original(Model::load(MODEL).map_err(|_| "invalid original model")?),
-        "dense" | "raw" => {
-            Engine::Dense(Model::load(WEIGHTS).map_err(|_| "invalid dialogue model")?)
+        "general" | "single" | "dense" | "raw" => {
+            Engine::Dense(Model::load(base).map_err(|_| "invalid dialogue model")?)
         }
-        "core" | "raw-core" => {
-            let hash = std::env::var("ORBIT_BANK_SHA256").unwrap_or_else(|_| {
-                include_str!("../../artifacts/dialogue/core.sha256")
-                    .trim()
-                    .to_owned()
-            });
+        "general-core" | "single-core" | "core" | "raw-core" => {
+            let hash = if general {
+                std::env::var("ORBIT_GENERAL_SHA256").unwrap_or_else(|_| {
+                    include_str!("../../artifacts/general/core.sha256")
+                        .trim()
+                        .to_owned()
+                })
+            } else {
+                std::env::var("ORBIT_BANK_SHA256").unwrap_or_else(|_| {
+                    include_str!("../../artifacts/dialogue/core.sha256")
+                        .trim()
+                        .to_owned()
+                })
+            };
             if hash.len() != 64 || !hash.is_ascii() {
                 return Err("invalid digest".into());
             }
@@ -108,7 +135,7 @@ fn main() -> Result<(), String> {
                     .map_err(|_| "invalid digest")?;
             }
             Engine::Sparse(
-                Core::paired(WEIGHTS, &data, &digest)
+                Core::paired(base, &data, &digest)
                     .map_err(|_| "damaged or mismatched expert bank")?,
             )
         }
@@ -116,6 +143,7 @@ fn main() -> Result<(), String> {
     };
     let mut state = State::new();
     let mut session = Session::default();
+    let mut conversation = Conversation::default();
     let terminal = io::stdin().is_terminal() && prompt.is_empty() && !frames;
     if terminal {
         println!("Orbit · {mode} · CPU only\n/reset clears this conversation   /quit exits");
@@ -142,8 +170,14 @@ fn main() -> Result<(), String> {
         let reset = q == "/reset";
         let reply = if reset {
             session.reset(&mut state);
+            conversation.reset(&mut state);
             None
-        } else if matches!(mode.as_str(), "original" | "raw" | "raw-core") {
+        } else if matches!(mode.as_str(), "general" | "general-core") {
+            conversation.turn(&engine, &mut state, q).ok()
+        } else if matches!(
+            mode.as_str(),
+            "original" | "raw" | "raw-core" | "single" | "single-core"
+        ) {
             infer(&engine, &mut state, q).ok()
         } else {
             session.turn(&engine, &mut state, q).ok()

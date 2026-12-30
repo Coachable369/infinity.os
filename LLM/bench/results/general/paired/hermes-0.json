@@ -1,0 +1,120 @@
+{
+  "load_ms": 3014.500417,
+  "peak_bytes": 2057764864,
+  "rows": [
+    {
+      "case": 0,
+      "turn": 1,
+      "prompt": "Cleo is older than Gia and Ben is older than Cleo. Who is oldest?",
+      "reply": "Ben is the oldest.",
+      "source": "hermes",
+      "ms": 4129.392167,
+      "complete": true,
+      "tokens": 5,
+      "first_ms": 3389.986042
+    },
+    {
+      "case": 1,
+      "turn": 1,
+      "prompt": "Cleo is older than Gia and Ben is older than Cleo. Who is youngest?",
+      "reply": "Ben is the youngest.",
+      "source": "hermes",
+      "ms": 3922.348334,
+      "complete": true,
+      "tokens": 5,
+      "first_ms": 3136.248084
+    },
+    {
+      "case": 2,
+      "turn": 1,
+      "prompt": "I have 64 marbles and get 8 more. How many do I have?",
+      "reply": "If you have 64 marbles and get 8 more, you will have 64 + 8 = 72 marbles.",
+      "source": "hermes",
+      "ms": 7787.115875,
+      "complete": true,
+      "tokens": 27,
+      "first_ms": 3560.783042,
+      "value_pass": true,
+      "numeric_pass": false
+    },
+    {
+      "case": 3,
+      "turn": 1,
+      "prompt": "I have 64 marbles and get 9 more. How many do I have?",
+      "reply": "If you have 64 marbles and get 9 more, you will have 64 + 9 = 73 marbles.",
+      "source": "hermes",
+      "ms": 7281.759375,
+      "complete": true,
+      "tokens": 27,
+      "first_ms": 3252.164583,
+      "value_pass": true,
+      "numeric_pass": false
+    },
+    {
+      "case": 4,
+      "turn": 1,
+      "prompt": "Could you describe friction?",
+      "reply": "Friction is a force that opposes the relative motion or tendency of motion between two surfaces in contact. It is a fundamental force that plays a crucial role in many physical phenomena, including the movement of objects",
+      "source": "hermes",
+      "ms": 7454.22275,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1576.842042
+    },
+    {
+      "case": 4,
+      "turn": 2,
+      "prompt": "What would that look like in real life?",
+      "reply": "In real life, friction can be observed in various situations. For example, when you walk on a surface like concrete or asphalt, your foot pushes against the ground, and the ground pushes back with an",
+      "source": "hermes",
+      "ms": 14965.666875,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 8785.641792
+    },
+    {
+      "case": 5,
+      "turn": 1,
+      "prompt": "Could you describe momentum?",
+      "reply": "Momentum is a physical quantity that represents the product of an object's mass and its velocity. It is a vector quantity, meaning it has both magnitude and direction. In simpler terms, momentum is a",
+      "source": "hermes",
+      "ms": 7790.427625,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1727.86
+    },
+    {
+      "case": 5,
+      "turn": 2,
+      "prompt": "What would that look like in real life?",
+      "reply": "In real life, momentum can be observed in various situations. For example, when you throw a ball, you apply a force to it, causing it to move faster and with more energy. The greater",
+      "source": "hermes",
+      "ms": 15953.369875,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 9995.523709
+    },
+    {
+      "case": 6,
+      "turn": 1,
+      "prompt": "I've got so much to do today.",
+      "reply": "It's great that you have a lot on your to-do list. Here are some tips to help you manage your tasks effectively:\n\n1. Prioritize: Make a list of your tasks and prioritize them",
+      "source": "hermes",
+      "ms": 6827.624833,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1678.001791
+    },
+    {
+      "case": 6,
+      "turn": 2,
+      "prompt": "I only have ten minutes. What can I do?",
+      "reply": "In just ten minutes, you can:\n\n1. Make a to-do list: Write down the tasks you need to complete today.\n2. Review your schedule: Check your calendar and see if there are",
+      "source": "hermes",
+      "ms": 12112.736209,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 7536.769709
+    }
+  ]
+}

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def vocabulary(mode):
     path = ROOT / 'artifacts'
     if mode != 'original':
-        path /= 'dialogue'
+        path /= 'general' if mode.startswith(('general','single')) else 'dialogue'
     data = (path / 'orbit.bin').read_bytes()
     ids = {}
     pos = 32
@@ -56,17 +56,39 @@ def groups():
 
 
 # ------------------------=
+# FUNC: challenge
+# DESC: Independently enumerate withheld numbers and entity combinations, plus novel compositional probes.
+# ------------------=
+def challenge():
+    yield 'addition', [[f'{prefix} {a} plus {b}',a+b] for a,b,prefix in
+                       product(range(1,41),range(1,31),('what is','calculate')) if (a*31+b)%17==0 and not (a<10 and b<10 and prefix=='what is')]
+    yield 'subtraction', [[f'there are {a} apples and i give away {b} how many remain',a-b]
+                          for a,b in product(range(1,41),range(1,31)) if a>b]
+    yield 'series', [[f'{prefix} {a} {a+d} {a+2*d}',a+3*d] for a,d,prefix in
+                     product(range(1,41),range(1,10),('what comes next in','continue the sequence','what number follows'))
+                     if (a+d)%11==0]
+    places='drawer shelf desk bag box car kitchen garden bedroom garage cabinet table'.split()
+    yield 'location', [[f'mia put the hat in the {a} then she moved it to the {b} where is the hat',b]
+                       for a,b in permutations(places,2)]
+    # Development probes. The contrast pass expanded the training range and inverse vocabulary.
+    yield 'novel_counts', [[f'i have {a} pencils and get {b} more how many do i have',a+b]
+                           for a,b in product(range(41,51),range(1,11))]
+    yield 'novel_order', [[f'{a} is older than {b} and {b} is older than {c} who is youngest',c]
+                          for a,b,c in permutations('ada eve finn iris max nora'.split(),3)]
+
+
+# ------------------------=
 # FUNC: evaluate
 # DESC: Count all failures, including refusals, with no partial credit for teacher-forced tokens.
 # ------------------=
-def evaluate(run, modes):
+def evaluate(run, modes, extra=False):
     result = {}
     for mode in modes:
         if mode == 'hermes':
             continue
         scores = result[mode] = {}
         ids = vocabulary(mode)
-        for group, items in groups():
+        for group, items in list(groups()) + (list(challenge()) if extra else []):
             numeric = isinstance(items[0][1], int)
             if not numeric and mode in ('dense', 'core'):
                 continue  # IDs compare only neural predictions
@@ -76,6 +98,7 @@ def evaluate(run, modes):
                           row['complete'] and row['class_id'] == ids.get(pair[1], -1)
                           for row, pair in zip(rows, items, strict=True))
             scores[group] = dict(total=len(items), correct=correct,
+                                 incorrect=sum(row['complete'] for row in rows)-correct,
                                  completed=sum(row['complete'] for row in rows),
                                  expert_calls=sum(row['expert_calls'] for row in rows))
             print(mode, group, scores[group], flush=True)

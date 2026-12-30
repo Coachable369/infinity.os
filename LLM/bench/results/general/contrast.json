@@ -1,0 +1,72 @@
+{
+  "build": "20261230T211841863107Z-72183",
+  "raw-core": {
+    "older": {
+      "pairs": 240,
+      "both": 0,
+      "one": 192,
+      "wrong_answers": 199,
+      "declines": 89
+    },
+    "taller": {
+      "pairs": 240,
+      "both": 0,
+      "one": 191,
+      "wrong_answers": 193,
+      "declines": 96
+    },
+    "beyond_range": {
+      "pairs": 100,
+      "both": 0,
+      "one": 0,
+      "wrong_answers": 122,
+      "declines": 78
+    }
+  },
+  "single": {
+    "older": {
+      "pairs": 240,
+      "both": 233,
+      "one": 7,
+      "wrong_answers": 0,
+      "declines": 7
+    },
+    "taller": {
+      "pairs": 240,
+      "both": 232,
+      "one": 8,
+      "wrong_answers": 0,
+      "declines": 8
+    },
+    "beyond_range": {
+      "pairs": 100,
+      "both": 3,
+      "one": 18,
+      "wrong_answers": 94,
+      "declines": 82
+    }
+  },
+  "single-core": {
+    "older": {
+      "pairs": 240,
+      "both": 238,
+      "one": 2,
+      "wrong_answers": 1,
+      "declines": 1
+    },
+    "taller": {
+      "pairs": 240,
+      "both": 238,
+      "one": 2,
+      "wrong_answers": 1,
+      "declines": 1
+    },
+    "beyond_range": {
+      "pairs": 100,
+      "both": 3,
+      "one": 18,
+      "wrong_answers": 104,
+      "declines": 72
+    }
+  }
+}

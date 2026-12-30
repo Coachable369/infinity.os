@@ -1,0 +1,120 @@
+{
+  "build": "20261230T211915188874Z-71674",
+  "suite": "paired.json",
+  "scenarios": "53d4d0a23f99e3ad1616122d8a79940251d852c7285d7b3275a6b9f64745a9db",
+  "rounds": 1,
+  "backbone": "d97718d6a384b92e2cfe6b949e8aed1753d36f3d22a0a8a3eee6550b8868ae1a",
+  "bank": "e8b09a02ffc2094e26367cf36a608a57e74285208a71adfdaa354482f0c21093",
+  "engines": {
+    "raw": [
+      {
+        "turns": 10,
+        "returned": 4,
+        "completed": 4,
+        "abstained": 6,
+        "truncated": 0,
+        "numeric_complete_correct": 0,
+        "numeric_total": 2,
+        "median_returned_ms": 0.7590205,
+        "p95_all_ms": 1.042084,
+        "peak_mib": 2.65625,
+        "load_ms": 5.192458
+      }
+    ],
+    "single": [
+      {
+        "turns": 10,
+        "returned": 8,
+        "completed": 8,
+        "abstained": 2,
+        "truncated": 0,
+        "numeric_complete_correct": 0,
+        "numeric_total": 2,
+        "median_returned_ms": 0.9623335,
+        "p95_all_ms": 1.829583,
+        "peak_mib": 2.859375,
+        "load_ms": 5.258625
+      }
+    ],
+    "general": [
+      {
+        "turns": 10,
+        "returned": 6,
+        "completed": 6,
+        "abstained": 4,
+        "truncated": 0,
+        "numeric_complete_correct": 0,
+        "numeric_total": 2,
+        "median_returned_ms": 0.8544585,
+        "p95_all_ms": 1.190916,
+        "peak_mib": 2.875,
+        "load_ms": 5.299167
+      }
+    ],
+    "raw-core": [
+      {
+        "turns": 10,
+        "returned": 6,
+        "completed": 6,
+        "abstained": 4,
+        "truncated": 0,
+        "numeric_complete_correct": 0,
+        "numeric_total": 2,
+        "median_returned_ms": 1.1389795,
+        "p95_all_ms": 1.29375,
+        "peak_mib": 249.0,
+        "load_ms": 204.7505
+      }
+    ],
+    "single-core": [
+      {
+        "turns": 10,
+        "returned": 8,
+        "completed": 8,
+        "abstained": 2,
+        "truncated": 0,
+        "numeric_complete_correct": 0,
+        "numeric_total": 2,
+        "median_returned_ms": 0.41477050000000004,
+        "p95_all_ms": 0.922625,
+        "peak_mib": 249.203125,
+        "load_ms": 195.771167
+      }
+    ],
+    "general-core": [
+      {
+        "turns": 10,
+        "returned": 6,
+        "completed": 6,
+        "abstained": 4,
+        "truncated": 0,
+        "numeric_complete_correct": 0,
+        "numeric_total": 2,
+        "median_returned_ms": 0.8391040000000001,
+        "p95_all_ms": 1.8025,
+        "peak_mib": 249.203125,
+        "load_ms": 196.534541
+      }
+    ],
+    "hermes": [
+      {
+        "turns": 10,
+        "returned": 10,
+        "completed": 4,
+        "abstained": 0,
+        "truncated": 6,
+        "numeric_complete_correct": 2,
+        "numeric_total": 2,
+        "median_returned_ms": 7620.6693125,
+        "p95_all_ms": 15953.369875,
+        "peak_mib": 1962.4375,
+        "load_ms": 3014.500417
+      }
+    ]
+  },
+  "hermes": {
+    "model": "Hermes 3 Llama 3.2 3B Q4_K_M",
+    "max_new_tokens": 40,
+    "reference_replay": false
+  }
+}
