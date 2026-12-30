@@ -1,0 +1,203 @@
+{
+  "general-core": {
+    "faculties": {
+      "fluid": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "verbal": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "spatial": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "quantitative": {
+        "total": 4,
+        "correct": 0,
+        "declined": 1,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "patterns": {
+        "total": 4,
+        "correct": 0,
+        "declined": 2,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "abstract": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "deduction_induction": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "logic_code": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      }
+    },
+    "overall": {
+      "total": 32,
+      "correct": 0,
+      "declined": 27,
+      "truncated": 0,
+      "complete_correct": 0
+    }
+  },
+  "horizon-core": {
+    "faculties": {
+      "fluid": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "verbal": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "spatial": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "quantitative": {
+        "total": 4,
+        "correct": 2,
+        "declined": 1,
+        "truncated": 0,
+        "complete_correct": 2
+      },
+      "patterns": {
+        "total": 4,
+        "correct": 3,
+        "declined": 1,
+        "truncated": 0,
+        "complete_correct": 3
+      },
+      "abstract": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "deduction_induction": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      },
+      "logic_code": {
+        "total": 4,
+        "correct": 0,
+        "declined": 4,
+        "truncated": 0,
+        "complete_correct": 0
+      }
+    },
+    "overall": {
+      "total": 32,
+      "correct": 5,
+      "declined": 26,
+      "truncated": 0,
+      "complete_correct": 5
+    }
+  },
+  "hermes": {
+    "faculties": {
+      "fluid": {
+        "total": 4,
+        "correct": 0,
+        "declined": 0,
+        "truncated": 2,
+        "complete_correct": 0
+      },
+      "verbal": {
+        "total": 4,
+        "correct": 3,
+        "declined": 0,
+        "truncated": 3,
+        "complete_correct": 1
+      },
+      "spatial": {
+        "total": 4,
+        "correct": 1,
+        "declined": 0,
+        "truncated": 1,
+        "complete_correct": 1
+      },
+      "quantitative": {
+        "total": 4,
+        "correct": 4,
+        "declined": 0,
+        "truncated": 1,
+        "complete_correct": 3
+      },
+      "patterns": {
+        "total": 4,
+        "correct": 2,
+        "declined": 0,
+        "truncated": 3,
+        "complete_correct": 1
+      },
+      "abstract": {
+        "total": 4,
+        "correct": 4,
+        "declined": 0,
+        "truncated": 4,
+        "complete_correct": 0
+      },
+      "deduction_induction": {
+        "total": 4,
+        "correct": 3,
+        "declined": 0,
+        "truncated": 2,
+        "complete_correct": 2
+      },
+      "logic_code": {
+        "total": 4,
+        "correct": 2,
+        "declined": 0,
+        "truncated": 3,
+        "complete_correct": 1
+      }
+    },
+    "overall": {
+      "total": 32,
+      "correct": 19,
+      "declined": 0,
+      "truncated": 19,
+      "complete_correct": 9
+    }
+  }
+}

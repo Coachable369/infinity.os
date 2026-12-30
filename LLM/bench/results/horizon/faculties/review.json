@@ -1,0 +1,68 @@
+{
+  "assessor": "Assistant semantic review, model identities visible, single reviewer",
+  "rubric": "Zero-based case numbers. One point for an explicit correct answer or equivalent concept, even before truncation. No credit for an unfinished derivation without the requested result, an incorrect answer, or abstention. Final-answer accuracy and reasoning quality are distinct.",
+  "notes": {
+    "hermes": {
+      "2": "Red is a box, not a fruit. Does not identify the third box unambiguously.",
+      "6": "Defines prediction but never contrasts evidence.",
+      "16": "Correct final answer before incomplete explanation.",
+      "18": "Correct next term, incorrect arithmetic progression explanation.",
+      "21": "Distinguishes the two-dimensional representation from the area of land or sea.",
+      "23": "Regulation toward a desired state describes the shared control mechanism.",
+      "26": "Claims a phase transition instead of expansion."
+    },
+    "horizon-core": {
+      "15": "Responded 52 instead of 87. All other non-credited items declined."
+    }
+  },
+  "engines": {
+    "general-core": {
+      "build": "20261230T222050586999Z-74056",
+      "sha256": "62afbefff33361e20499fe299006089a34e069fb1c0a340a3095be63e6b6dc2d",
+      "correct": []
+    },
+    "horizon-core": {
+      "build": "20261230T222050586999Z-74056",
+      "sha256": "dc759c033492964c957c66eea1aedb6d05ddbb4d4a90094d268f664e9cbedd26",
+      "correct": [
+        12,
+        13,
+        16,
+        17,
+        18
+      ]
+    },
+    "hermes": {
+      "build": "20261230T221155660795Z-73144",
+      "sha256": "f9a034fb9b35e222e54af6aab390edfd48c7c24bb625aa3462a5cd3c558c3e09",
+      "correct": [
+        4,
+        5,
+        7,
+        10,
+        12,
+        13,
+        14,
+        15,
+        16,
+        18,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        27,
+        28,
+        31
+      ]
+    }
+  },
+  "key_revision": {
+    "previous_suite_sha256": "de2f781d9790a4d95be8dcfffc1b61043573bef3ac09e88359b953fcc2e9899d",
+    "case": 0,
+    "original": 30,
+    "corrected": 28,
+    "reason": "3x + 1 at x = 9. No prompt, reply or judgment changed."
+  }
+}

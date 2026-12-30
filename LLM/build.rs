@@ -73,4 +73,30 @@ fn main() {
         .collect();
     let root = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     std::fs::write(root.join("subjects.txt"), names.join("\n")).unwrap();
+
+    // Include input phrases only. Never compile the example responses into the router.
+    for (file, columns) in [("world", 1), ("inquiry", 1), ("exchanges", 3)] {
+        let path = format!("data/{file}.tsv");
+        println!("cargo:rerun-if-changed={path}");
+        let input = std::fs::read_to_string(path).unwrap();
+        let records = input
+            .lines()
+            .map(|row| {
+                row.split('\t')
+                    .step_by(2)
+                    .take(columns)
+                    .map(|q| {
+                        if file == "exchanges" {
+                            q
+                        } else {
+                            q.split('|').next().unwrap()
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\t")
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        std::fs::write(root.join(format!("{file}.txt")), records).unwrap();
+    }
 }

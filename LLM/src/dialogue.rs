@@ -24,6 +24,8 @@ pub enum Source {
     Comparison,
     Clarification,
     Code,
+    Digit,
+    Routed,
 }
 pub struct Reply {
     pub text: String,

@@ -1,0 +1,138 @@
+{
+  "load_ms": 2622.496458,
+  "peak_bytes": 2071412736,
+  "rows": [
+    {
+      "case": 0,
+      "turn": 1,
+      "prompt": "Mind giving me a quick rundown of gravity?",
+      "reply": "Gravity is a fundamental force of nature that attracts two objects with mass towards each other. It is one of the four fundamental forces, along with electromagnetism, the strong nuclear force, and the weak",
+      "source": "hermes",
+      "ms": 8581.579708,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 2237.946875
+    },
+    {
+      "case": 0,
+      "turn": 2,
+      "prompt": "How might I notice it day to day?",
+      "reply": "Gravity is a constant force that affects our daily lives in several ways:\n\n1. Weight: The force of gravity causes objects to have weight, which is the measure of the force acting on an object due",
+      "source": "hermes",
+      "ms": 16496.374459,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 10158.864959
+    },
+    {
+      "case": 1,
+      "turn": 1,
+      "prompt": "Can you help me get my head around density?",
+      "reply": "Density is a measure of how much mass is packed into a given volume of a substance. It is a fundamental concept in physics and is used to describe the properties of matter. Density is calculated by dividing",
+      "source": "hermes",
+      "ms": 8343.004041,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 2373.887458
+    },
+    {
+      "case": 1,
+      "turn": 2,
+      "prompt": "Could you make that a little less abstract?",
+      "reply": "Sure! Imagine you have a box of different sizes and you want to know how much stuff you can fit inside each box. Density is like a way to compare how full each box is.\n\nFor example",
+      "source": "hermes",
+      "ms": 13855.292459,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 9207.353167
+    },
+    {
+      "case": 2,
+      "turn": 1,
+      "prompt": "Talk me through what a queue does.",
+      "reply": "A queue is a line or a list of people or objects waiting to be served or processed by a system or a person. The term \"queue\" comes from the word \"queue,\" which is a",
+      "source": "hermes",
+      "ms": 6958.65675,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1714.726625
+    },
+    {
+      "case": 2,
+      "turn": 2,
+      "prompt": "Where would I see one in action?",
+      "reply": "You can see a queue in action in various real-life situations and systems. Here are a few examples:\n\n1. **At a Restaurant or Fast Food Joint:** When you go to a restaurant or fast",
+      "source": "hermes",
+      "ms": 12587.754625,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 7663.583375
+    },
+    {
+      "case": 3,
+      "turn": 1,
+      "prompt": "I'm up to my ears in tasks.",
+      "reply": "I understand that you're feeling overwhelmed with tasks. It's normal to feel this way sometimes. Here are some tips that might help you manage your workload:\n\n1. Prioritize: Make a list of",
+      "source": "hermes",
+      "ms": 6301.878542,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1709.686292
+    },
+    {
+      "case": 3,
+      "turn": 2,
+      "prompt": "Time's running out on this project.",
+      "reply": "I understand that you're feeling pressured to complete the project quickly. Here are some tips that might help you manage your time and work efficiently:\n\n1. Break it down: Divide the project into smaller,",
+      "source": "hermes",
+      "ms": 12276.678208,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 7362.968916
+    },
+    {
+      "case": 3,
+      "turn": 3,
+      "prompt": "Which bit should I tackle first?",
+      "reply": "It depends on the project and your current progress. If you're not sure where to start, consider the following:\n\n1. Identify the main goal: Determine what you want to achieve with the project.\n",
+      "source": "hermes",
+      "ms": 18359.03975,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 13577.295375
+    },
+    {
+      "case": 4,
+      "turn": 1,
+      "prompt": "What exactly is acceleration?",
+      "reply": "Acceleration is the rate of change of velocity with respect to time. In other words, it is the change in velocity of an object over a period of time. Acceleration can be positive, negative,",
+      "source": "hermes",
+      "ms": 6086.54025,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1336.901375
+    },
+    {
+      "case": 4,
+      "turn": 2,
+      "prompt": "And how about friction?",
+      "reply": "Friction is a force that opposes the relative motion of two surfaces in contact with each other. It is a fundamental force that plays a crucial role in many physical phenomena, such as the motion of objects",
+      "source": "hermes",
+      "ms": 11386.53475,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 6653.698375
+    },
+    {
+      "case": 4,
+      "turn": 3,
+      "prompt": "Could you show how that works in practice?",
+      "reply": "Sure, let's consider a simple example. Imagine you are pushing a box across a floor. The force you apply to the box is transmitted to it through the floor, causing the floor to push back",
+      "source": "hermes",
+      "ms": 17759.758375,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 12843.708458
+    }
+  ]
+}

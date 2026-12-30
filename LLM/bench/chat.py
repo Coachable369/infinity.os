@@ -61,7 +61,7 @@ def run(mode,cases,quiet=False):
                         ready=(time.monotonic_ns()-start)/1e6
                     continue
                 reply=text.decode(errors='replace')
-                source='hermes' if hermes else ['neural','context','memory','arithmetic','comparison','clarification','declined','code'][extra[0]]
+                source='hermes' if hermes else ['neural','context','memory','arithmetic','comparison','clarification','declined','code','digit','routed'][extra[0]]
                 result=dict(case=i,turn=j,prompt=q,reply=reply,source=source,ms=elapsed/1e6,
                             complete=bool(complete),tokens=tokens,first_ms=first/1e6 if first else None)
                 if not hermes:
@@ -88,6 +88,8 @@ def run(mode,cases,quiet=False):
 # ------------------=
 def main():
     p=argparse.ArgumentParser()
+    p.add_argument('--faculties', action='store_true', help='record eight independent faculty groups for semantic review')
+    p.add_argument('--horizon', action='store_true',help='compare CPU routing, wide decimal reasoning and delayed recall')
     p.add_argument('--transfer', action='store_true',help='compare unassisted conversation and the general checkpoint')
     p.add_argument('--paired',action='store_true',help='use the separate post-training paired questions')
     p.add_argument('--reference',help='reuse one saved Hermes transfer JSON with matching turn inputs')
@@ -98,8 +100,22 @@ def main():
     args=p.parse_args()
     if args.rounds<1:
         p.error('positive round count required')
-    if args.reference and (not (args.transfer or args.paired) or args.hermes or args.rounds!=1):
+    if args.reference and (not (args.transfer or args.paired or args.horizon) or args.hermes or args.rounds!=1):
         p.error('--reference requires one transfer round without --hermes')
+    if args.faculties:
+        if args.horizon or args.transfer or args.paired or args.rounds != 1 or args.quality or args.reference:
+            p.error('use --faculties with optional --hermes and --dense-only')
+        from faculties import evaluate as record_faculties
+        folder = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
+        folder.mkdir(parents=True)
+        print(folder, flush=True)
+        modes = ['general', 'horizon'] if args.dense_only else ['general-core', 'horizon-core']
+        return record_faculties(folder, modes + (['hermes'] if args.hermes else []))
+    if args.horizon:
+        if args.transfer or args.paired or args.rounds!=1:
+            p.error('use one horizon round and one scenario set')
+        from horizon import benchmark
+        return benchmark(args)
     if args.transfer and args.paired:
         p.error('select one scenario set')
     if args.transfer or args.paired:

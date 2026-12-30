@@ -1,0 +1,50 @@
+{
+  "fluid": [
+    ["A zep turns 2 into 7, 4 into 13 and 6 into 19. Assume a linear rule. What does it do to 9?",28],
+    ["A machine turns ABCD into BADC and 1234 into 2143. Apply the same swap to 5831. Give only the resulting integer.",8513],
+    ["Three boxes each hold one different fruit. Red has neither pear nor lime. Blue has lime. Which box has pear?","third box"],
+    ["On an island a dax is two wugs and a wug is three pips. How many pips equal four dax?",24]
+  ],
+  "verbal": [
+    ["What does 'reluctant' mean in plain language?","unwilling or hesitant"],
+    ["A thermometer is to temperature as a clock is to what?","time"],
+    ["What is the difference between a prediction and evidence?","expected outcome versus supporting observations"],
+    ["Explain why 'the meeting flew by' makes sense without anything leaving the ground.","figurative passage of time"]
+  ],
+  "spatial": [
+    ["You face east and turn left twice. What direction do you face now?","west"],
+    ["A cube is painted on every face and cut into 27 equal cubes. How many have exactly two painted faces?",12],
+    ["Reflect the point (3, -5) across the vertical axis. Give only its new x coordinate.",-3],
+    ["Imagine a capital L with its foot to the right. Rotate it clockwise by a quarter turn. Which way does the short arm point from the corner?","down"]
+  ],
+  "quantitative": [
+    ["What is 4709 plus 835?",5544],
+    ["There are 3200 cards and I give away 486. How many remain?",2714],
+    ["A shop sells four pens for 12 dollars. At the same rate, how much are seven pens?",21],
+    ["What is one quarter of 348?",87]
+  ],
+  "patterns": [
+    ["Continue the sequence 107 123 139 155.",171],
+    ["What comes next in 42 33 24 15?",6],
+    ["Continue the sequence 3 6 12 24.",48],
+    ["The repeating pattern is red blue green red blue green. What color is in position eight counting from one?","blue"]
+  ],
+  "abstract": [
+    ["What do a recipe and an algorithm have in common?","ordered instructions to achieve a result"],
+    ["How is a map different from the territory it represents?","simplified representation versus actual place"],
+    ["Why is trading time for money an example of opportunity cost?","value of forgone use of time"],
+    ["What is the shared idea behind a thermostat and someone adjusting a bike's direction as it drifts?","feedback or correction using observation"]
+  ],
+  "deduction_induction": [
+    ["All glim are blue. No blue things are round. Can a glim be round?","no"],
+    ["If a light is on then the room has power. The room has power. Must the light be on?","no"],
+    ["Every copper sample tested expanded when heated. What generalization does that suggest, and is it certain?","copper tends to expand when heated, not proven by samples alone"],
+    ["I saw three white birds. Does that prove that all birds are white?","no"]
+  ],
+  "logic_code": [
+    ["What integer does Python print here? x=3; x=x*2; print(x+1)",7],
+    ["In Python, what integer is len(range(2, 12, 3))?",4],
+    ["A loop checks i < 5 starting from i = 0 and adds one to i each time. How many times does the loop body run?",5],
+    ["In a zero-indexed array of length 8, which index holds the last element?",7]
+  ]
+}

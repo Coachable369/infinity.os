@@ -1,0 +1,27 @@
+{
+  "build": "20261230T221148564035Z-73129",
+  "device": "cpu",
+  "torch": "2.10.0",
+  "seed": 825,
+  "language": {
+    "examples": 396,
+    "train_correct": 391,
+    "scale": 0.0368269644677639
+  },
+  "numeric": {
+    "transitions": 900,
+    "steps": 273,
+    "min_margin": 4.001136779785156
+  },
+  "files": {
+    "roles.txt": "813f99753e3698c6e65a6f363250ad51cf1d804ee8af8ee2dba277e24135f3a0",
+    "encoder.bin": "2b2efe1467d956e0d3bddfb1253cab8085128c10d8779a6138865902c8fc74fe",
+    "cell.bin": "0a70a09fa353c07417c014d7f3e635c3951717175879ac6f858f2238247e1943"
+  },
+  "inputs": {
+    "horizon.py": "a24d13e93587e82ade2aeb7c82d5b2ad151bbfb40eb71463ae2e53c9098568dd",
+    "data/phrasing.tsv": "ef2b237a8aabfe6d71f2c253692df0dd2896bab682c9dc5eadd9c8e9bbc443f9",
+    "data/exchanges.tsv": "be3e30ebca772df8755c5f0dc499757e4c698a6b0cceb6053cb97c440e9c4ab6",
+    "data/inquiry.tsv": "d026cc5388bf3bfa9faebe51d91a54f7a3d1180d60c94fb0022eeb4bc7bc8da9"
+  }
+}

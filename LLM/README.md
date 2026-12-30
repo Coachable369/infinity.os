@@ -1,5 +1,9 @@
 # Orbit • local CPU model for InfinityOS
 
+Try the **CPU-only Horizon experiment** with `./LLM/orbit --horizon --stats`.
+Run `./LLM/orbit bench --faculties --hermes` for the eight reasoning categories.
+See [results, review rubric and limits](HORIZON.md).
+
 For the latest **unassisted CPU conversation experiment**, run `./LLM/orbit --general`.
 See [training, comparisons and limits](GENERAL.md).
 

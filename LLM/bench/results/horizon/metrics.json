@@ -1,0 +1,473 @@
+{
+  "build": "20261230T222025124425Z-74225",
+  "suite": "7f59f676780682e5411de08e658bbe611c29c6cb1432bd624188e0edba357367",
+  "engines": {
+    "general-core": {
+      "turns": 16,
+      "returned": 7,
+      "completed": 7,
+      "abstained": 9,
+      "truncated": 0,
+      "numeric_complete_correct": 0,
+      "numeric_total": 4,
+      "median_returned_ms": 1.036083,
+      "p95_all_ms": 1.873792,
+      "peak_mib": 249.234375,
+      "load_ms": 465.16325,
+      "sources": {
+        "declined": 9,
+        "neural": 7
+      }
+    },
+    "horizon": {
+      "turns": 16,
+      "returned": 16,
+      "completed": 16,
+      "abstained": 0,
+      "truncated": 0,
+      "numeric_complete_correct": 4,
+      "numeric_total": 4,
+      "median_returned_ms": 0.7620205,
+      "p95_all_ms": 2.846333,
+      "peak_mib": 3.390625,
+      "load_ms": 5.29925,
+      "sources": {
+        "routed": 10,
+        "digit": 4,
+        "memory": 2
+      }
+    },
+    "horizon-core": {
+      "turns": 16,
+      "returned": 16,
+      "completed": 16,
+      "abstained": 0,
+      "truncated": 0,
+      "numeric_complete_correct": 4,
+      "numeric_total": 4,
+      "median_returned_ms": 1.12325,
+      "p95_all_ms": 3.133792,
+      "peak_mib": 249.65625,
+      "load_ms": 187.421667,
+      "sources": {
+        "routed": 10,
+        "digit": 4,
+        "memory": 2
+      }
+    },
+    "hermes": {
+      "turns": 16,
+      "returned": 16,
+      "completed": 6,
+      "abstained": 0,
+      "truncated": 10,
+      "numeric_complete_correct": 2,
+      "numeric_total": 4,
+      "median_returned_ms": 9091.845417,
+      "p95_all_ms": 26081.299416,
+      "peak_mib": 1982.5625,
+      "load_ms": 2343.171458,
+      "sources": {
+        "hermes": 16
+      }
+    }
+  },
+  "replay_sha256": "00c41404a3fd3c91b6ef742ea2f05fe026224a3dbee67c51d658e272926eba3a",
+  "stress": {
+    "general-core": {
+      "wide_add": {
+        "total": 160,
+        "declined": 52,
+        "declined_route": 52,
+        "wrong": 108,
+        "neural_route": 108
+      },
+      "wide_subtract": {
+        "total": 160,
+        "declined": 56,
+        "declined_route": 56,
+        "wrong": 104,
+        "neural_route": 104
+      },
+      "progressions": {
+        "total": 320,
+        "wrong": 151,
+        "neural_route": 151,
+        "declined": 169,
+        "declined_route": 169
+      },
+      "doubling": {
+        "total": 160,
+        "wrong": 89,
+        "neural_route": 89,
+        "declined": 71,
+        "declined_route": 71
+      },
+      "pair_sum": {
+        "total": 160,
+        "wrong": 74,
+        "neural_route": 74,
+        "declined": 86,
+        "declined_route": 86
+      },
+      "extrapolation": {
+        "total": 110,
+        "declined": 39,
+        "declined_route": 39,
+        "wrong": 56,
+        "neural_route": 71,
+        "correct": 15
+      }
+    },
+    "horizon": {
+      "wide_add": {
+        "total": 160,
+        "correct": 160,
+        "digit_route": 160
+      },
+      "wide_subtract": {
+        "total": 160,
+        "correct": 160,
+        "digit_route": 160
+      },
+      "progressions": {
+        "total": 320,
+        "correct": 320,
+        "digit_route": 320
+      },
+      "doubling": {
+        "total": 160,
+        "correct": 160,
+        "digit_route": 160
+      },
+      "pair_sum": {
+        "total": 160,
+        "correct": 160,
+        "digit_route": 160
+      },
+      "extrapolation": {
+        "total": 110,
+        "correct": 110,
+        "digit_route": 110
+      }
+    },
+    "horizon-core": {
+      "wide_add": {
+        "total": 160,
+        "correct": 160,
+        "digit_route": 160
+      },
+      "wide_subtract": {
+        "total": 160,
+        "correct": 160,
+        "digit_route": 160
+      },
+      "progressions": {
+        "total": 320,
+        "correct": 320,
+        "digit_route": 320
+      },
+      "doubling": {
+        "total": 160,
+        "correct": 160,
+        "digit_route": 160
+      },
+      "pair_sum": {
+        "total": 160,
+        "correct": 160,
+        "digit_route": 160
+      },
+      "extrapolation": {
+        "total": 110,
+        "correct": 110,
+        "digit_route": 110
+      }
+    }
+  },
+  "context": {
+    "general-core": {
+      "0": {
+        "total": 56,
+        "correct": 56,
+        "declines": 0
+      },
+      "4": {
+        "total": 56,
+        "correct": 0,
+        "declines": 56
+      },
+      "9": {
+        "total": 56,
+        "correct": 0,
+        "declines": 56
+      },
+      "14": {
+        "total": 56,
+        "correct": 0,
+        "declines": 56
+      }
+    },
+    "horizon": {
+      "0": {
+        "total": 56,
+        "correct": 56,
+        "declines": 0
+      },
+      "4": {
+        "total": 56,
+        "correct": 56,
+        "declines": 0
+      },
+      "9": {
+        "total": 56,
+        "correct": 56,
+        "declines": 0
+      },
+      "14": {
+        "total": 56,
+        "correct": 56,
+        "declines": 0
+      }
+    },
+    "horizon-core": {
+      "0": {
+        "total": 56,
+        "correct": 56,
+        "declines": 0
+      },
+      "4": {
+        "total": 56,
+        "correct": 56,
+        "declines": 0
+      },
+      "9": {
+        "total": 56,
+        "correct": 56,
+        "declines": 0
+      },
+      "14": {
+        "total": 56,
+        "correct": 56,
+        "declines": 0
+      }
+    }
+  },
+  "prior": {
+    "general-core": {
+      "arithmetic": {
+        "total": 300,
+        "correct": 298,
+        "incorrect": 0,
+        "completed": 298,
+        "expert_calls": 0
+      },
+      "stories": {
+        "total": 400,
+        "correct": 396,
+        "incorrect": 2,
+        "completed": 398,
+        "expert_calls": 3
+      },
+      "ordering": {
+        "total": 198,
+        "correct": 197,
+        "incorrect": 1,
+        "completed": 198,
+        "expert_calls": 1
+      },
+      "revision": {
+        "total": 132,
+        "correct": 132,
+        "incorrect": 0,
+        "completed": 132,
+        "expert_calls": 0
+      },
+      "addition": {
+        "total": 136,
+        "correct": 128,
+        "incorrect": 4,
+        "completed": 132,
+        "expert_calls": 7
+      },
+      "subtraction": {
+        "total": 735,
+        "correct": 655,
+        "incorrect": 6,
+        "completed": 661,
+        "expert_calls": 22
+      },
+      "series": {
+        "total": 99,
+        "correct": 19,
+        "incorrect": 16,
+        "completed": 35,
+        "expert_calls": 3
+      },
+      "location": {
+        "total": 132,
+        "correct": 132,
+        "incorrect": 0,
+        "completed": 132,
+        "expert_calls": 0
+      },
+      "novel_counts": {
+        "total": 100,
+        "correct": 94,
+        "incorrect": 2,
+        "completed": 96,
+        "expert_calls": 5
+      },
+      "novel_order": {
+        "total": 120,
+        "correct": 119,
+        "incorrect": 0,
+        "completed": 119,
+        "expert_calls": 3
+      }
+    },
+    "horizon": {
+      "arithmetic": {
+        "total": 300,
+        "correct": 298,
+        "incorrect": 0,
+        "completed": 298,
+        "expert_calls": 0
+      },
+      "stories": {
+        "total": 400,
+        "correct": 400,
+        "incorrect": 0,
+        "completed": 400,
+        "expert_calls": 0
+      },
+      "ordering": {
+        "total": 198,
+        "correct": 197,
+        "incorrect": 0,
+        "completed": 197,
+        "expert_calls": 0
+      },
+      "revision": {
+        "total": 132,
+        "correct": 132,
+        "incorrect": 0,
+        "completed": 132,
+        "expert_calls": 0
+      },
+      "addition": {
+        "total": 136,
+        "correct": 136,
+        "incorrect": 0,
+        "completed": 136,
+        "expert_calls": 0
+      },
+      "subtraction": {
+        "total": 735,
+        "correct": 735,
+        "incorrect": 0,
+        "completed": 735,
+        "expert_calls": 0
+      },
+      "series": {
+        "total": 99,
+        "correct": 99,
+        "incorrect": 0,
+        "completed": 99,
+        "expert_calls": 0
+      },
+      "location": {
+        "total": 132,
+        "correct": 132,
+        "incorrect": 0,
+        "completed": 132,
+        "expert_calls": 0
+      },
+      "novel_counts": {
+        "total": 100,
+        "correct": 100,
+        "incorrect": 0,
+        "completed": 100,
+        "expert_calls": 0
+      },
+      "novel_order": {
+        "total": 120,
+        "correct": 116,
+        "incorrect": 0,
+        "completed": 116,
+        "expert_calls": 0
+      }
+    },
+    "horizon-core": {
+      "arithmetic": {
+        "total": 300,
+        "correct": 298,
+        "incorrect": 0,
+        "completed": 298,
+        "expert_calls": 0
+      },
+      "stories": {
+        "total": 400,
+        "correct": 400,
+        "incorrect": 0,
+        "completed": 400,
+        "expert_calls": 0
+      },
+      "ordering": {
+        "total": 198,
+        "correct": 197,
+        "incorrect": 1,
+        "completed": 198,
+        "expert_calls": 1
+      },
+      "revision": {
+        "total": 132,
+        "correct": 132,
+        "incorrect": 0,
+        "completed": 132,
+        "expert_calls": 0
+      },
+      "addition": {
+        "total": 136,
+        "correct": 136,
+        "incorrect": 0,
+        "completed": 136,
+        "expert_calls": 0
+      },
+      "subtraction": {
+        "total": 735,
+        "correct": 735,
+        "incorrect": 0,
+        "completed": 735,
+        "expert_calls": 0
+      },
+      "series": {
+        "total": 99,
+        "correct": 99,
+        "incorrect": 0,
+        "completed": 99,
+        "expert_calls": 0
+      },
+      "location": {
+        "total": 132,
+        "correct": 132,
+        "incorrect": 0,
+        "completed": 132,
+        "expert_calls": 0
+      },
+      "novel_counts": {
+        "total": 100,
+        "correct": 100,
+        "incorrect": 0,
+        "completed": 100,
+        "expert_calls": 0
+      },
+      "novel_order": {
+        "total": 120,
+        "correct": 119,
+        "incorrect": 0,
+        "completed": 119,
+        "expert_calls": 3
+      }
+    }
+  }
+}

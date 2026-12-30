@@ -1,0 +1,190 @@
+{
+  "load_ms": 2343.171458,
+  "peak_bytes": 2078867456,
+  "rows": [
+    {
+      "case": 0,
+      "turn": 1,
+      "prompt": "Can you break down inertia for me?",
+      "reply": "Inertia is a fundamental concept in physics that describes the resistance of an object to any change in its state of motion. It is one of the key principles of Newton's First Law of Motion, which",
+      "source": "hermes",
+      "ms": 7822.784958,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1961.688583
+    },
+    {
+      "case": 0,
+      "turn": 2,
+      "prompt": "Where would I run into that in everyday life?",
+      "reply": "In everyday life, you might encounter the concept of inertia in various situations:\n\n1. Driving a car: When you step on the accelerator, the car's inertia causes it to accelerate and move forward.",
+      "source": "hermes",
+      "ms": 15706.917292,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 9743.524833
+    },
+    {
+      "case": 1,
+      "turn": 1,
+      "prompt": "Could you walk me through friction?",
+      "reply": "Sure, I'd be happy to explain friction to you. Friction is a force that opposes the relative motion or the tendency of relative motion between two surfaces in contact. It's a fundamental force that",
+      "source": "hermes",
+      "ms": 7530.309459,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 1765.123667
+    },
+    {
+      "case": 1,
+      "turn": 2,
+      "prompt": "Any real-world example that might make it click?",
+      "reply": "Absolutely, let's consider a simple example. Imagine you're walking on a carpeted floor. When you take a step, your foot pushes against the carpet, and the carpet pushes back against your foot",
+      "source": "hermes",
+      "ms": 15644.926125,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 9248.668708
+    },
+    {
+      "case": 2,
+      "turn": 1,
+      "prompt": "I've got more on my plate than I can handle.",
+      "reply": "It's normal to feel overwhelmed at times, but it's important to remember that you are not alone and there are ways to manage your workload. Here are some tips to help you cope with your current",
+      "source": "hermes",
+      "ms": 8763.904375,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 2427.008458
+    },
+    {
+      "case": 2,
+      "turn": 2,
+      "prompt": "It's the deadline that's worrying me.",
+      "reply": "I understand that deadlines can be stressful, especially when you feel like you have too much on your plate. Here are some tips to help you manage your time and reduce stress:\n\n1. Break down your",
+      "source": "hermes",
+      "ms": 16313.031167,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 10399.5115
+    },
+    {
+      "case": 2,
+      "turn": 3,
+      "prompt": "What's a good first move?",
+      "reply": "A good first step would be to prioritize your tasks. Make a list of all the tasks you need to complete and then rank them based on their importance and urgency. This will help you focus on the",
+      "source": "hermes",
+      "ms": 22926.806333,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 17041.454833
+    },
+    {
+      "case": 3,
+      "turn": 1,
+      "prompt": "I have 684 marbles and get 239 more. How many do I have?",
+      "reply": "If you have 684 marbles and get 239 more, you will have a total of 684 + 239 = 923 marbles.",
+      "source": "hermes",
+      "ms": 7627.68275,
+      "complete": true,
+      "tokens": 30,
+      "first_ms": 3156.049667,
+      "value_pass": true,
+      "numeric_pass": false
+    },
+    {
+      "case": 4,
+      "turn": 1,
+      "prompt": "What is 99998 plus 57?",
+      "reply": "The answer is 100,055. When you add 99998 and 57, you get 100,055.",
+      "source": "hermes",
+      "ms": 5632.038625,
+      "complete": true,
+      "tokens": 25,
+      "first_ms": 2023.310625,
+      "value_pass": false,
+      "numeric_pass": false
+    },
+    {
+      "case": 5,
+      "turn": 1,
+      "prompt": "What comes next in 108 121 134?",
+      "reply": "The next number in the sequence 108, 121, 134 is 147. \n\nThis sequence is an arithmetic sequence, where each term increases by a constant difference. In this case, the",
+      "source": "hermes",
+      "ms": 8539.469417,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 2545.011875,
+      "value_pass": false,
+      "numeric_pass": false
+    },
+    {
+      "case": 6,
+      "turn": 1,
+      "prompt": "Continue the sequence 95, 88, 81, 74.",
+      "reply": "The sequence is decreasing by 7 each time. So, the next number in the sequence would be 74 - 7 = 67.",
+      "source": "hermes",
+      "ms": 7329.473416,
+      "complete": true,
+      "tokens": 29,
+      "first_ms": 2875.611,
+      "value_pass": true,
+      "numeric_pass": false
+    },
+    {
+      "case": 7,
+      "turn": 1,
+      "prompt": "The door is green.",
+      "reply": "The door is green. This statement is a simple declarative sentence that provides information about the color of the door.",
+      "source": "hermes",
+      "ms": 5254.3085,
+      "complete": true,
+      "tokens": 23,
+      "first_ms": 1691.890708
+    },
+    {
+      "case": 7,
+      "turn": 2,
+      "prompt": "Actually it is silver.",
+      "reply": "You are correct. The statement \"The door is green\" is incorrect. The door is actually silver.",
+      "source": "hermes",
+      "ms": 9419.786459,
+      "complete": true,
+      "tokens": 21,
+      "first_ms": 6236.927667
+    },
+    {
+      "case": 7,
+      "turn": 3,
+      "prompt": "What is momentum?",
+      "reply": "Momentum is a physical quantity that represents the product of an object's mass and its velocity. It is a vector quantity, meaning it has both magnitude and direction. The formula for calculating momentum is:\n\n",
+      "source": "hermes",
+      "ms": 16692.321,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 10497.878833
+    },
+    {
+      "case": 7,
+      "turn": 4,
+      "prompt": "Give me an example.",
+      "reply": "An example of momentum is a car. If a car is moving at a speed of 60 miles per hour and weighs 2,000 pounds, its momentum would be:\n\nMomentum = mass \u00d7",
+      "source": "hermes",
+      "ms": 24219.734958,
+      "complete": false,
+      "tokens": 40,
+      "first_ms": 17802.3205
+    },
+    {
+      "case": 7,
+      "turn": 5,
+      "prompt": "What color is the door?",
+      "reply": "The color of the door is green.",
+      "source": "hermes",
+      "ms": 26081.299416,
+      "complete": true,
+      "tokens": 8,
+      "first_ms": 24730.819541
+    }
+  ]
+}
