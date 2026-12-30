@@ -1,0 +1,253 @@
+//! Orbit Core. Caller-owned resident Q4 weights. No dynamic allocation, thread, file or device I/O.
+use crate::orbit::{Error, Model, Progress, State, MODEL};
+use sha2::{Digest, Sha256};
+
+const W: usize = 128;
+const H: usize = 3808;
+pub const EXPERTS: usize = 512;
+const UP: usize = H * (4 + W / 2);
+const STRIDE: usize = UP + W * (4 + H / 2);
+const OFFSET: usize = 52 + EXPERTS * W * 4;
+pub const SIZE: usize = OFFSET + EXPERTS * STRIDE + 4;
+
+pub struct Core<'a> {
+    model: Model<'static>,
+    centers: &'a [u8],
+    bank: &'a [u8],
+    gain: f32,
+}
+
+// ------------------------=
+// FUNC: scalar
+// DESC: Decode a checked little-endian weight slice without alignment assumptions.
+// ------------------=
+fn scalar(b: &[u8]) -> f32 {
+    f32::from_le_bytes(b[..4].try_into().unwrap())
+}
+
+// ------------------------=
+// FUNC: project
+// DESC: Quantize activations and accumulate two signed Q4 weights per byte with bounded i32 dots.
+// ------------------=
+fn project<const C: usize, const R: usize>(block: &[u8], x: &[f32; C], out: &mut [f32; R]) {
+    let (scales, weights) = block.split_at(4 * R);
+    let peak = x.iter().fold(1e-12f32, |v, a| v.max(a.abs()));
+    let mut q = [0i8; C];
+    for (b, &v) in q.iter_mut().zip(x) {
+        *b = libm::roundf(v * (127. / peak)) as i8;
+    }
+    for ((v, row), scale) in out
+        .iter_mut()
+        .zip(weights.chunks_exact(C / 2))
+        .zip(scales.chunks_exact(4))
+    {
+        let dot: i32 = row
+            .iter()
+            .zip(q.chunks_exact(2))
+            .map(|(&p, z)| {
+                ((p & 15) as i32 - 8) * z[0] as i32 + ((p >> 4) as i32 - 8) * z[1] as i32
+            })
+            .sum();
+        *v = dot as f32 * scalar(scale) * (peak / 127.);
+    }
+}
+
+impl<'a> Core<'a> {
+    // ------------------------=
+    // FUNC: load
+    // DESC: Bind the residual bank to its exact backbone and authenticate bytes against a supplied digest.
+    // ------------------=
+    pub fn load(b: &'a [u8], expected: &[u8; 32]) -> Result<Self, Error> {
+        if b.len() != SIZE
+            || &b[..8] != b"ORBC01\0\0"
+            || b[8..12] != (W as u32).to_le_bytes()
+            || b[12..16] != (H as u32).to_le_bytes()
+            || b[16..20] != (EXPERTS as u32).to_le_bytes()
+            || b[20..52] != Sha256::digest(MODEL)[..]
+            || Sha256::digest(b)[..] != expected[..]
+        {
+            return Err(Error::Model);
+        }
+        let gain = scalar(&b[SIZE - 4..]);
+        let centers = &b[52..OFFSET];
+        let bank = &b[OFFSET..SIZE - 4];
+        if !(0.0..=1.5).contains(&gain) || centers.chunks_exact(4).any(|s| !(scalar(s).abs() <= 1.))
+        {
+            return Err(Error::Model);
+        }
+        for expert in bank.chunks_exact(STRIDE) {
+            for scales in [&expert[..H * 4], &expert[UP..UP + W * 4]] {
+                if scales
+                    .chunks_exact(4)
+                    .any(|s| !(scalar(s) > 0. && scalar(s) < 1.))
+                {
+                    return Err(Error::Model);
+                }
+            }
+        }
+        Ok(Self {
+            model: Model::load(MODEL)?,
+            centers,
+            bank,
+            gain,
+        })
+    }
+    // ------------------------=
+    // FUNC: from_hex
+    // DESC: Accept a trusted hexadecimal digest from a manifest without allocating a string.
+    // ------------------=
+    pub fn from_hex(b: &'a [u8], hex: &str) -> Result<Self, Error> {
+        if hex.len() != 64 || !hex.is_ascii() {
+            return Err(Error::Model);
+        }
+        let mut digest = [0; 32];
+        for (i, d) in digest.iter_mut().enumerate() {
+            *d = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).map_err(|_| Error::Model)?;
+        }
+        Self::load(b, &digest)
+    }
+    // ------------------------=
+    // FUNC: start_guided
+    // DESC: Ground likely guide queries in a training paraphrase before running normal neural decoding.
+    // ------------------=
+    pub fn start_guided(&self, s: &mut State, input: &[u8]) -> Result<(), Error> {
+        self.start(s, crate::anchors::anchor(input).unwrap_or(input))
+    }
+    // ------------------------=
+    // FUNC: start
+    // DESC: Preserve the original vocabulary, input bounds and per-request cache reset.
+    // ------------------=
+    pub fn start(&self, s: &mut State, input: &[u8]) -> Result<(), Error> {
+        self.model.start(s, input, false)
+    }
+    // ------------------------=
+    // FUNC: refine
+    // DESC: Select the nearest spherical centroid and add just its compressed expert's calibrated residual.
+    // ------------------=
+    fn refine(&self, x: &mut [f32; W]) -> usize {
+        let mut best = f32::NEG_INFINITY;
+        let mut route = 0;
+        for (i, c) in self.centers.chunks_exact(W * 4).enumerate() {
+            let score: f32 = c
+                .chunks_exact(4)
+                .zip(x.iter())
+                .map(|(a, b)| scalar(a) * b)
+                .sum();
+            if score > best {
+                best = score;
+                route = i;
+            }
+        }
+        let expert = &self.bank[route * STRIDE..(route + 1) * STRIDE];
+        let mut h = [0.; H];
+        let mut delta = [0.; W];
+        project(&expert[..UP], x, &mut h);
+        for v in &mut h {
+            *v = v.max(0.);
+        }
+        project(&expert[UP..], &h, &mut delta);
+        for (v, d) in x.iter_mut().zip(delta) {
+            *v += self.gain * d;
+        }
+        route
+    }
+    // ------------------------=
+    // FUNC: step
+    // DESC: Bound residual influence and fall back if a specialist obscures a confident decision.
+    // ------------------=
+    pub fn step(&self, s: &mut State) -> Result<(Progress, Option<usize>), Error> {
+        self.decode(s, false)
+    }
+    // ------------------------=
+    // FUNC: adaptive_step
+    // DESC: Skip expert reads whenever the confidence gate guarantees an identical greedy token.
+    // ------------------=
+    pub fn adaptive_step(&self, s: &mut State) -> Result<(Progress, Option<usize>), Error> {
+        self.decode(s, true)
+    }
+    // ------------------------=
+    // FUNC: decode
+    // DESC: Share inference between full routing and the equivalent branch-on-uncertainty path.
+    // ------------------=
+    fn decode(&self, s: &mut State, adaptive: bool) -> Result<(Progress, Option<usize>), Error> {
+        let mut route = None;
+        let progress = self.model.step_with(s, |x, scores| {
+            if adaptive && margin(scores).1 >= 1.5 {
+                return;
+            }
+            let mut h = *x;
+            route = Some(self.refine(&mut h));
+            let mut refined = [0.; 1024];
+            let candidate = &mut refined[..scores.len()];
+            self.model.project_text(&h, candidate);
+            combine(scores, candidate);
+        })?;
+        Ok((progress, route))
+    }
+}
+
+// ------------------------=
+// FUNC: margin
+// DESC: Return the most likely legal text token and gap to its closest alternative.
+// ------------------=
+fn margin(scores: &[f32]) -> (usize, f32) {
+    let mut winner = 4;
+    let mut second = f32::NEG_INFINITY;
+    for i in 6..scores.len() {
+        if scores[i] > scores[winner] {
+            second = scores[winner];
+            winner = i;
+        } else {
+            second = second.max(scores[i]);
+        }
+    }
+    (winner, scores[winner] - second)
+}
+
+// ------------------------=
+// FUNC: combine
+// DESC: Limit any log-odds swing and allow a specialist to resolve only uncertain tokens.
+// ------------------=
+fn combine(scores: &mut [f32], candidate: &mut [f32]) {
+    let (original, gap) = margin(scores);
+    for (v, &base) in candidate.iter_mut().zip(scores.iter()) {
+        *v = base + ((*v - base) * 0.5).clamp(-1.5, 1.5);
+    }
+    let (winner, confidence) = margin(candidate);
+    if confidence >= 1.5 && (gap < 1.5 || winner == original) {
+        scores.copy_from_slice(candidate);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    // ------------------------=
+    // FUNC: confidence_gate
+    // DESC: Verify that a confident base answer survives a contradictory residual but a tie can resolve.
+    // ------------------=
+    #[test]
+    fn confidence_gate() {
+        let mut strong = [0., 0., 0., 0., 0., 0., 4., 2.];
+        let mut other = [0., 0., 0., 0., 0., 0., -10., 20.];
+        combine(&mut strong, &mut other);
+        assert_eq!(margin(&strong), (6, 2.));
+        let mut uncertain = [0., 0., 0., 0., 0., 0., 2., 2.];
+        combine(&mut uncertain, &mut [0., 0., 0., 0., 0., 0., -10., 20.]);
+        assert_eq!(margin(&uncertain), (7, 3.));
+    }
+    // ------------------------=
+    // FUNC: q4_rows
+    // DESC: Check nibble order, negative weights, per-row scales and zero activations.
+    // ------------------=
+    #[test]
+    fn q4_rows() {
+        let bytes = [0, 0, 0, 63, 0, 0, 128, 62, 0x1f, 0x88, 0xf1, 0x88];
+        let mut y = [0.; 2];
+        project(&bytes, &[1., -1., 0., 0.], &mut y);
+        assert_eq!(y, [7., -3.5]);
+        project(&bytes, &[0.; 4], &mut y);
+        assert_eq!(y, [0.; 2]);
+        assert!(Core::load(&bytes, &[0; 32]).is_err());
+    }
+}

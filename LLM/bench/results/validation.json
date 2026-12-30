@@ -1,0 +1,56 @@
+{
+  "build": "20261230T202023146799Z-67129",
+  "sha256": "c010d5a853138f5685951834795467552e56cccfee670c131061c8446d11e174",
+  "small": {
+    "os_requests": 32,
+    "os_completed": 30,
+    "chat_requests": 20,
+    "chat_completed": 18,
+    "code_requests": 80,
+    "code_completed": 75,
+    "functions": 18,
+    "functions_pass": 18,
+    "math_requests": 300,
+    "math_completed": 299,
+    "arithmetic_pass": 299
+  },
+  "core": {
+    "os_requests": 32,
+    "os_completed": 31,
+    "chat_requests": 20,
+    "chat_completed": 19,
+    "code_requests": 80,
+    "code_completed": 77,
+    "functions": 18,
+    "functions_pass": 18,
+    "math_requests": 300,
+    "math_completed": 299,
+    "arithmetic_pass": 299
+  },
+  "guided-base": {
+    "os_requests": 32,
+    "os_completed": 32,
+    "chat_requests": 20,
+    "chat_completed": 20,
+    "code_requests": 80,
+    "code_completed": 75,
+    "functions": 18,
+    "functions_pass": 18,
+    "math_requests": 300,
+    "math_completed": 299,
+    "arithmetic_pass": 299
+  },
+  "guided": {
+    "os_requests": 32,
+    "os_completed": 32,
+    "chat_requests": 20,
+    "chat_completed": 20,
+    "code_requests": 80,
+    "code_completed": 77,
+    "functions": 18,
+    "functions_pass": 18,
+    "math_requests": 300,
+    "math_completed": 299,
+    "arithmetic_pass": 299
+  }
+}

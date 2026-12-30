@@ -6,6 +6,8 @@ driver and the kernel. It consumes a prompt and returns text or a small RGB rast
 It has no access to accounts, files, microphone, shell execution or the network.
 The command adapter checks permissions and saves requested images separately.
 
+For the experimental sparse model and matched CPU measurements, see [Orbit Core 500M](CORE.md).
+
 ## Try it
 
 From the repository root, using the checked-in compressed weights and the cached

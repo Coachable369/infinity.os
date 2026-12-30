@@ -1,0 +1,17 @@
+[package]
+name = "orbit-compare"
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[[bin]]
+name = "orbit-compare"
+path = "main.rs"
+
+[dependencies]
+infinity-orbit = { path = ".." }
+libm = "0.2"
+sha2 = "0.11"
+
+[build-dependencies]
+cc = "1"

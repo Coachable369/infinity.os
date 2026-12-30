@@ -36,11 +36,64 @@ fn generate(model: &Model, state: &mut State, draw: bool, input: &[u8]) -> Resul
 }
 
 // ------------------------=
+// FUNC: run_core
+// DESC: Load one resident Core bank for independent, opt-in command-line requests.
+// ------------------=
+fn run_core(args: &[String]) -> Result<(), String> {
+    use infinity_orbit::specialist::{Core, SIZE};
+    let path = std::env::var_os("ORBIT_CORE").ok_or("set ORBIT_CORE to core.bin")?;
+    let hash = std::env::var("ORBIT_SHA256")
+        .map_err(|_| "set ORBIT_SHA256 to the trusted training digest")?;
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    if file.metadata().map_err(|e| e.to_string())?.len() != SIZE as u64 {
+        return Err("wrong Core bank size".into());
+    }
+    let mut weights = vec![0; SIZE];
+    std::io::Read::read_exact(&mut &file, &mut weights).map_err(|e| e.to_string())?;
+    let core = Core::from_hex(&weights, &hash).map_err(|_| "incompatible or damaged Core bank")?;
+    let mut state = State::new();
+    let mut answer = |input: &str| -> Result<(), String> {
+        core.start_guided(&mut state, input.as_bytes())
+            .map_err(|e| format!("{e:?}"))?;
+        loop {
+            match core
+                .adaptive_step(&mut state)
+                .map_err(|e| format!("{e:?}"))?
+                .0
+            {
+                Progress::Working => continue,
+                Progress::Text => {
+                    let mut out = io::stdout().lock();
+                    return out
+                        .write_all(state.text())
+                        .and_then(|_| out.write_all(b"\n"))
+                        .map_err(|e| e.to_string());
+                }
+                Progress::Image => return Err("unexpected image".into()),
+            }
+        }
+    };
+    if !args.is_empty() {
+        return answer(&args.join(" "));
+    }
+    for line in io::stdin().lock().lines() {
+        let input = line.map_err(|e| e.to_string())?;
+        if let Err(e) = answer(&input) {
+            eprintln!("Orbit Core declined this request ({e}).");
+        }
+    }
+    Ok(())
+}
+
+// ------------------------=
 // FUNC: main
 // DESC: Provide interactive single requests or a binary, length-framed validation stream.
 // ------------------=
 fn main() -> Result<(), String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|s| s == "--core") {
+        return run_core(&args[1..]);
+    }
     let model = Model::load(MODEL).map_err(|e| format!("{e:?}"))?;
     let mut state = State::new();
     if args.first().is_some_and(|s| s == "--batch") {

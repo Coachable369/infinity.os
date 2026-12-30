@@ -1,0 +1,226 @@
+[
+  {
+    "engine": "small",
+    "round": 0,
+    "rows": [
+      {
+        "prompt": "How can I get to my files?",
+        "first_ms": 0.410791,
+        "elapsed_ms": 0.47,
+        "tokens": 2,
+        "complete": false,
+        "bytes": 0,
+        "reply": ""
+      },
+      {
+        "prompt": "What do I type to view memory usage?",
+        "first_ms": 0.187917,
+        "elapsed_ms": 0.825875,
+        "tokens": 25,
+        "complete": true,
+        "bytes": 59,
+        "reply": "Run top in Command Window. Press Q to return to the prompt."
+      },
+      {
+        "prompt": "How do I stop generating an image?",
+        "first_ms": 0.166041,
+        "elapsed_ms": 0.603916,
+        "tokens": 18,
+        "complete": true,
+        "bytes": 47,
+        "reply": "Run image cancel to stop your active image job."
+      },
+      {
+        "prompt": "What is a loop?",
+        "first_ms": 0.111042,
+        "elapsed_ms": 0.871084,
+        "tokens": 30,
+        "complete": true,
+        "bytes": 72,
+        "reply": "A loop repeats a block of code for each item or while a condition holds."
+      },
+      {
+        "prompt": "Write a Python function to multiply two numbers.",
+        "first_ms": 1.369625,
+        "elapsed_ms": 2.463667,
+        "tokens": 19,
+        "complete": true,
+        "bytes": 36,
+        "reply": "def multiply(a, b):\n    return a * b"
+      },
+      {
+        "prompt": "What is 7 times 8?",
+        "first_ms": 0.275042,
+        "elapsed_ms": 0.371667,
+        "tokens": 2,
+        "complete": true,
+        "bytes": 2,
+        "reply": "56"
+      },
+      {
+        "prompt": "I had a tough day. Can we talk?",
+        "first_ms": null,
+        "elapsed_ms": 0.013417,
+        "tokens": 0,
+        "complete": false,
+        "bytes": 0,
+        "reply": ""
+      },
+      {
+        "prompt": "If a box has three red pens and two blue pens, how many pens are there?",
+        "first_ms": null,
+        "elapsed_ms": 0.015458,
+        "tokens": 0,
+        "complete": false,
+        "bytes": 0,
+        "reply": ""
+      }
+    ],
+    "wall_s": 0.32142525003291667,
+    "rss_bytes": 2768896
+  },
+  {
+    "engine": "small",
+    "round": 1,
+    "rows": [
+      {
+        "prompt": "How can I get to my files?",
+        "first_ms": 0.194958,
+        "elapsed_ms": 0.243041,
+        "tokens": 2,
+        "complete": false,
+        "bytes": 0
+      },
+      {
+        "prompt": "What do I type to view memory usage?",
+        "first_ms": 0.183875,
+        "elapsed_ms": 0.821042,
+        "tokens": 25,
+        "complete": true,
+        "bytes": 59
+      },
+      {
+        "prompt": "How do I stop generating an image?",
+        "first_ms": 0.164292,
+        "elapsed_ms": 0.603,
+        "tokens": 18,
+        "complete": true,
+        "bytes": 47
+      },
+      {
+        "prompt": "What is a loop?",
+        "first_ms": 0.11075,
+        "elapsed_ms": 0.888209,
+        "tokens": 30,
+        "complete": true,
+        "bytes": 72
+      },
+      {
+        "prompt": "Write a Python function to multiply two numbers.",
+        "first_ms": 0.404708,
+        "elapsed_ms": 1.51375,
+        "tokens": 19,
+        "complete": true,
+        "bytes": 36
+      },
+      {
+        "prompt": "What is 7 times 8?",
+        "first_ms": 0.278916,
+        "elapsed_ms": 0.376291,
+        "tokens": 2,
+        "complete": true,
+        "bytes": 2
+      },
+      {
+        "prompt": "I had a tough day. Can we talk?",
+        "first_ms": null,
+        "elapsed_ms": 0.015417,
+        "tokens": 0,
+        "complete": false,
+        "bytes": 0
+      },
+      {
+        "prompt": "If a box has three red pens and two blue pens, how many pens are there?",
+        "first_ms": null,
+        "elapsed_ms": 0.0155,
+        "tokens": 0,
+        "complete": false,
+        "bytes": 0
+      }
+    ],
+    "wall_s": 0.013960874872282147,
+    "rss_bytes": 2768896
+  },
+  {
+    "engine": "small",
+    "round": 2,
+    "rows": [
+      {
+        "prompt": "How can I get to my files?",
+        "first_ms": 0.429958,
+        "elapsed_ms": 0.539042,
+        "tokens": 2,
+        "complete": false,
+        "bytes": 0
+      },
+      {
+        "prompt": "What do I type to view memory usage?",
+        "first_ms": 0.186375,
+        "elapsed_ms": 0.825875,
+        "tokens": 25,
+        "complete": true,
+        "bytes": 59
+      },
+      {
+        "prompt": "How do I stop generating an image?",
+        "first_ms": 0.164709,
+        "elapsed_ms": 0.603084,
+        "tokens": 18,
+        "complete": true,
+        "bytes": 47
+      },
+      {
+        "prompt": "What is a loop?",
+        "first_ms": 0.243917,
+        "elapsed_ms": 1.999,
+        "tokens": 30,
+        "complete": true,
+        "bytes": 72
+      },
+      {
+        "prompt": "Write a Python function to multiply two numbers.",
+        "first_ms": 0.414416,
+        "elapsed_ms": 1.526541,
+        "tokens": 19,
+        "complete": true,
+        "bytes": 36
+      },
+      {
+        "prompt": "What is 7 times 8?",
+        "first_ms": 0.27725,
+        "elapsed_ms": 0.373083,
+        "tokens": 2,
+        "complete": true,
+        "bytes": 2
+      },
+      {
+        "prompt": "I had a tough day. Can we talk?",
+        "first_ms": null,
+        "elapsed_ms": 0.013708,
+        "tokens": 0,
+        "complete": false,
+        "bytes": 0
+      },
+      {
+        "prompt": "If a box has three red pens and two blue pens, how many pens are there?",
+        "first_ms": null,
+        "elapsed_ms": 0.015041,
+        "tokens": 0,
+        "complete": false,
+        "bytes": 0
+      }
+    ],
+    "wall_s": 0.016385499853640795,
+    "rss_bytes": 2768896
+  }
+]

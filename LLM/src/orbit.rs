@@ -231,6 +231,24 @@ impl<'a> Model<'a> {
     // DESC: Advance at most one position and retain private attention history until completion or cancellation.
     // ------------------=
     pub fn step(&self, s: &mut State) -> Result<Progress, Error> {
+        self.step_with(s, |_, _| {})
+    }
+    // ------------------------=
+    // FUNC: project_text
+    // DESC: Reuse the runtime output path for calibrated specialist logits.
+    // ------------------=
+    pub(crate) fn project_text(&self, x: &[f32; W], scores: &mut [f32]) {
+        self.text.apply(x, scores);
+    }
+    // ------------------------=
+    // FUNC: step_with
+    // DESC: Apply an optional local refinement only to normalized answer states, never to images or KV.
+    // ------------------=
+    pub(crate) fn step_with(
+        &self,
+        s: &mut State,
+        refine: impl FnOnce(&[f32; W], &mut [f32]),
+    ) -> Result<Progress, Error> {
         if s.prefix == 0 || s.at >= N || s.tokens[s.at] >= self.count {
             return Err(Error::Incomplete);
         }
@@ -304,7 +322,8 @@ impl<'a> Model<'a> {
             return Ok(Progress::Image);
         }
         let mut scores = [0.; 1024];
-        self.text.apply(&features, &mut scores[..self.count]);
+        self.project_text(&features, &mut scores[..self.count]);
+        refine(&features, &mut scores[..self.count]);
         let mut best = END;
         for i in FIRST..self.count {
             if scores[i] > scores[best] {
@@ -313,7 +332,8 @@ impl<'a> Model<'a> {
         }
         // Prefer abstention to a near-tie. Once a dubious token enters the
         // cache, subsequent predictions can be very confident in a wrong turn.
-        if (FIRST..self.count).chain(core::iter::once(END))
+        if (FIRST..self.count)
+            .chain(core::iter::once(END))
             .any(|i| i != best && scores[best] - scores[i] < 1.5)
         {
             s.reset();

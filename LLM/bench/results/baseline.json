@@ -1,0 +1,18 @@
+{
+  "small": {
+    "first_ms": 0.22441650000000002,
+    "elapsed_ms": 0.5624795,
+    "complete": 15,
+    "requests": 24,
+    "peak_rss": 2686976,
+    "tokens": 288
+  },
+  "hermes": {
+    "first_ms": 2084.9484375,
+    "elapsed_ms": 7911.458729,
+    "complete": 6,
+    "requests": 24,
+    "peak_rss": 2044985344,
+    "tokens": 849
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "small": {
+    "first_ms": 0.2194375,
+    "elapsed_ms": 0.571021,
+    "complete": 15,
+    "requests": 24,
+    "peak_rss": 2768896,
+    "tokens": 288
+  },
+  "core": {
+    "first_ms": 0.3581045,
+    "elapsed_ms": 2.3436459999999997,
+    "complete": 15,
+    "requests": 24,
+    "peak_rss": 261308416,
+    "tokens": 288
+  },
+  "hermes": {
+    "first_ms": 2069.4481045,
+    "elapsed_ms": 7662.9801245,
+    "complete": 6,
+    "requests": 24,
+    "peak_rss": 2045067264,
+    "tokens": 849
+  },
+  "build": "20261230T201603116814Z-66390",
+  "core_sha256": "c010d5a853138f5685951834795467552e56cccfee670c131061c8446d11e174"
+}
