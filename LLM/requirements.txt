@@ -1,0 +1,4 @@
+# Development host only. Native inference has no Python dependency.
+torch==2.10.0
+numpy==2.2.6
+Pillow==12.2.0

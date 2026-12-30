@@ -198,6 +198,8 @@ pub fn encode_bmp(image:Image<'_>,out:&mut[u8])->Result<usize,Error> {
 mod native;
 #[cfg(target_os="none")]
 pub use native::{submit,status,cancel,poll};
+#[cfg(target_os="none")]
+pub(crate) use native::save_rgb;
 
 // ------------------------=
 // FUNC: submit

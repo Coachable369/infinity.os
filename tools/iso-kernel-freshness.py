@@ -110,7 +110,9 @@ def verify_iso_kernels(iso: Path, live_kernel: Path, installed_kernel: Path) -> 
 def main() -> None:
     if len(sys.argv) != 4:
         raise SystemExit("usage: iso-kernel-freshness.py <image.iso> <live-kernel.elf> <installed-kernel.elf>")
-    verify_iso_kernels(*(Path(value).resolve() for value in sys.argv[1:]))
+    kernels = [Path(value).resolve() for value in sys.argv[2:]]
+    subprocess.run([sys.executable, Path(__file__).resolve().parents[1] / "LLM/parity.py", *kernels], check=True)
+    verify_iso_kernels(Path(sys.argv[1]).resolve(), *kernels)
     print(f"PASS: ISO kernels are current for {sys.argv[1]}")
 
 

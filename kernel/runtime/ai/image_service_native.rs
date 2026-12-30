@@ -188,36 +188,42 @@ impl Store for NativeStore {
     // DESC: Writes an owned lossless image and MIME metadata to the user's Documents folder atomically without overwriting an existing image.
     // ------------------=
     fn save(&mut self,job:Snapshot,image:Image<'_>)->Result<Artifact,Error> {
-        if !NativeAccess.allowed(job.actor){return Err(Error::Denied);}
-        let directory=crate::storage::provision_user_home(job.actor.owner).map_err(|_|Error::Storage)?
-            .child(b"documents").ok_or(Error::Storage)?;
-        let (parent,_)=crate::storage::object_inspect_path(directory.as_bytes()).map_err(|_|Error::Storage)?;
-        if parent.owner.0!=job.actor.owner||parent.space!=Space::Personal||parent.kind!=ObjectType::NamespaceNode{return Err(Error::Denied);}
-        let (width,height)=(image.width,image.height);
-        let bitmap=unsafe{&mut *(&raw mut BITMAP)};
-        let length=job.format.encode(image,bitmap)?;
-        let nonce=crate::runtime::ai::qwen::workers::clock_ns() as u32;
-        let result=(||{
-            for attempt in 0..16u32 {
-                let value=nonce.wrapping_add(job.id as u32).wrapping_add(attempt);
-                let mut name=*b"image-0000000.png";
-                name[14..17].copy_from_slice(job.format.extension());
-                for index in 0..7 {name[6+index]=b"0123456789abcdef"[((value>>(24-index*4))&15) as usize];}
-                let path=directory.child(&name).ok_or(Error::Storage)?;
-                let request=crate::storage::object::DownloadCreateRequest{name:&name,content:&bitmap[..length],
-                    path:path.as_bytes(),media_type:job.format.mime(),owner:ObjectId(job.actor.owner)};
-                match crate::storage::object_save_download(request,&SavePolicy(job.actor)) {
-                    Ok(reference)=>return Ok(Artifact{path:path.bytes,path_len:path.len,object:reference.id.0,
-                        version:1,width,height}),
-                    Err(crate::storage::object::ObjectError::NameConflict)=>continue,
-                    Err(crate::storage::object::ObjectError::Unauthorized)=>return Err(Error::Denied),
-                    Err(_)=>return Err(Error::Storage),
-                }
-            }
-            Err(Error::Storage)
-        })();
-        bitmap[..length].fill(0);result
+        save_rgb(job.actor,job.id,job.format,image,unsafe{&mut *(&raw mut BITMAP)})
     }
+}
+// ------------------------=
+// FUNC: save_rgb
+// DESC: Persist authorized RGB data using caller-owned encoding scratch and the same personal-space policy.
+// ------------------=
+pub(crate) fn save_rgb(actor:Actor,id:u64,format:Format,image:Image<'_>,bitmap:&mut [u8])->Result<Artifact,Error> {
+    if !NativeAccess.allowed(actor){return Err(Error::Denied);}
+    let directory=crate::storage::provision_user_home(actor.owner).map_err(|_|Error::Storage)?
+        .child(b"documents").ok_or(Error::Storage)?;
+    let (parent,_)=crate::storage::object_inspect_path(directory.as_bytes()).map_err(|_|Error::Storage)?;
+    if parent.owner.0!=actor.owner||parent.space!=Space::Personal||parent.kind!=ObjectType::NamespaceNode{return Err(Error::Denied);}
+    let (width,height)=(image.width,image.height);
+    let length=format.encode(image,bitmap)?;
+    let nonce=crate::runtime::ai::qwen::workers::clock_ns() as u32;
+    let result=(||{
+        for attempt in 0..16u32 {
+            let value=nonce.wrapping_add(id as u32).wrapping_add(attempt);
+            let mut name=*b"image-0000000.png";
+            name[14..17].copy_from_slice(format.extension());
+            for index in 0..7 {name[6+index]=b"0123456789abcdef"[((value>>(24-index*4))&15) as usize];}
+            let path=directory.child(&name).ok_or(Error::Storage)?;
+            let request=crate::storage::object::DownloadCreateRequest{name:&name,content:&bitmap[..length],
+                path:path.as_bytes(),media_type:format.mime(),owner:ObjectId(actor.owner)};
+            match crate::storage::object_save_download(request,&SavePolicy(actor)) {
+                Ok(reference)=>return Ok(Artifact{path:path.bytes,path_len:path.len,object:reference.id.0,
+                    version:1,width,height}),
+                Err(crate::storage::object::ObjectError::NameConflict)=>continue,
+                Err(crate::storage::object::ObjectError::Unauthorized)=>return Err(Error::Denied),
+                Err(_)=>return Err(Error::Storage),
+            }
+        }
+        Err(Error::Storage)
+    })();
+    bitmap[..length].fill(0);result
 }
 // ------------------------=
 // FUNC: submit

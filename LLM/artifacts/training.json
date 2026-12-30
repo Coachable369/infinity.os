@@ -1,0 +1,49 @@
+{
+  "build": "20261230T181211393013Z-61743",
+  "device": "cpu",
+  "seed": 3729,
+  "threads": 4,
+  "steps": 6000,
+  "torch": "2.10.0",
+  "numpy": "2.2.6",
+  "parameters": 870784,
+  "vocab": 656,
+  "counts": {
+    "train/os": 3612,
+    "val/os": 32,
+    "train/chat": 1200,
+    "val/chat": 20,
+    "train/code": 2610,
+    "val/code": 80,
+    "train/math": 1500,
+    "val/math": 300,
+    "val/image": 90,
+    "train/image": 630
+  },
+  "inputs": {
+    "corpus.py": "37066141c6344f5419d280ab25f8017f4c44014039e970540041c95926091fdb",
+    "data/guide.tsv": "d565d84d063eb308beab285ef1cef5c9c82fb54eb5469fd88f39be339473de94",
+    "train.py": "f4bdcf0b8200abf21e543da76f79aa312e5297a929178e73c58d59ae9470c84a"
+  },
+  "initial": {
+    "os_nll": 6.31567,
+    "chat_nll": 6.35089,
+    "code_nll": 6.5067,
+    "math_nll": 6.53506,
+    "image_iou": 0.24684,
+    "rgb_mae": 0.31578
+  },
+  "final": {
+    "os_nll": 0.01695,
+    "chat_nll": 0.06576,
+    "code_nll": 0.00224,
+    "math_nll": 0.00152,
+    "image_iou": 0.99606,
+    "rgb_mae": 0.01198
+  },
+  "seconds": 489.86,
+  "tokens": 5400673,
+  "peak_rss_bytes": 448397312,
+  "sha256": "e6c44021c6e85096cf3ee17eb6450f7ab9a84305d2762ed1524bfe5cbf3caeb4",
+  "bytes": 900502
+}

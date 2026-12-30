@@ -1,0 +1,64 @@
+{
+  "build": "20261230T182118781495Z-62374",
+  "declined": {
+    "os": 2,
+    "chat": 2,
+    "code": 5,
+    "math": 1,
+    "probe": 5
+  },
+  "state_bytes": 352920,
+  "model_index_bytes": 17032,
+  "weights_bytes": 900502,
+  "sha256": "e6c44021c6e85096cf3ee17eb6450f7ab9a84305d2762ed1524bfe5cbf3caeb4",
+  "latency_ms": {
+    "os": {
+      "count": 32,
+      "median": 0.819,
+      "p95": 3.042
+    },
+    "chat": {
+      "count": 20,
+      "median": 0.718,
+      "p95": 1.243
+    },
+    "code": {
+      "count": 80,
+      "median": 0.925,
+      "p95": 3.367
+    },
+    "math": {
+      "count": 300,
+      "median": 0.164,
+      "p95": 0.412
+    },
+    "image": {
+      "count": 90,
+      "median": 0.182,
+      "p95": 0.218
+    },
+    "probe": {
+      "count": 10,
+      "median": 0.403,
+      "p95": 0.93
+    }
+  },
+  "metrics": {
+    "functions": {
+      "count": 18,
+      "mean": 1.0
+    },
+    "arithmetic": {
+      "count": 300,
+      "mean": 0.99667
+    },
+    "iou": {
+      "count": 90,
+      "mean": 0.99588
+    },
+    "rgb_mae": {
+      "count": 90,
+      "mean": 3.06667
+    }
+  }
+}
