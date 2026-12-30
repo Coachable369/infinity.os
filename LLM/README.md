@@ -1,5 +1,10 @@
 # Orbit • local CPU model for InfinityOS
 
+Try **Orbit Relations** with `./LLM/orbit --relations --stats`.
+Run `./LLM/orbit bench --expanded` to compare the local Core bank against recorded
+Hermes decisions, or add `--hermes` for live CPU inference.
+See the [eight-faculty benchmark and transfer results](RELATIONS.md).
+
 Try the **CPU-only Horizon experiment** with `./LLM/orbit --horizon --stats`.
 Run `./LLM/orbit bench --faculties --hermes` for the eight reasoning categories.
 See [results, review rubric and limits](HORIZON.md).

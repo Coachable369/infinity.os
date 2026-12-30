@@ -61,7 +61,7 @@ def run(mode,cases,quiet=False):
                         ready=(time.monotonic_ns()-start)/1e6
                     continue
                 reply=text.decode(errors='replace')
-                source='hermes' if hermes else ['neural','context','memory','arithmetic','comparison','clarification','declined','code','digit','routed'][extra[0]]
+                source='hermes' if hermes else ['neural','context','memory','arithmetic','comparison','clarification','declined','code','digit','routed','relation'][extra[0]]
                 result=dict(case=i,turn=j,prompt=q,reply=reply,source=source,ms=elapsed/1e6,
                             complete=bool(complete),tokens=tokens,first_ms=first/1e6 if first else None)
                 if not hermes:
@@ -88,6 +88,7 @@ def run(mode,cases,quiet=False):
 # ------------------=
 def main():
     p=argparse.ArgumentParser()
+    p.add_argument('--expanded',action='store_true',help='run 1,600 CPU trials with recorded Hermes scores or --hermes for live inference')
     p.add_argument('--faculties', action='store_true', help='record eight independent faculty groups for semantic review')
     p.add_argument('--horizon', action='store_true',help='compare CPU routing, wide decimal reasoning and delayed recall')
     p.add_argument('--transfer', action='store_true',help='compare unassisted conversation and the general checkpoint')
@@ -102,6 +103,11 @@ def main():
         p.error('positive round count required')
     if args.reference and (not (args.transfer or args.paired or args.horizon) or args.hermes or args.rounds!=1):
         p.error('--reference requires one transfer round without --hermes')
+    if args.expanded:
+        if args.faculties or args.horizon or args.transfer or args.paired or args.rounds!=1 or args.quality or args.dense_only:
+            p.error('use --expanded with optional --hermes')
+        from expanded import main as expanded
+        return expanded(['--live' if args.hermes else '--recorded'])
     if args.faculties:
         if args.horizon or args.transfer or args.paired or args.rounds != 1 or args.quality or args.reference:
             p.error('use --faculties with optional --hermes and --dense-only')

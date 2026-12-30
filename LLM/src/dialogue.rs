@@ -26,6 +26,7 @@ pub enum Source {
     Code,
     Digit,
     Routed,
+    Relation,
 }
 pub struct Reply {
     pub text: String,

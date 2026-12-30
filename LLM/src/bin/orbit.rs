@@ -66,13 +66,12 @@ fn main() -> Result<(), String> {
     while let Some(option) = args.peek() {
         match option.as_str() {
             "--help" | "-h" => {
-                println!("orbit [--horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\n--horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
+                println!("orbit [--relations | --relations-core | --horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\n--relations adds local word relations, logic and integer tracing to Horizon. --horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
                 return Ok(());
             }
-            "--horizon" | "--horizon-core" | "--general" | "--general-core" | "--single"
-            | "--single-core" | "--dense" | "--core" | "--raw" | "--raw-core" | "--original" => {
-                mode = option[2..].to_string()
-            }
+            "--relations" | "--relations-core" | "--horizon" | "--horizon-core" | "--general"
+            | "--general-core" | "--single" | "--single-core" | "--dense" | "--core" | "--raw"
+            | "--raw-core" | "--original" => mode = option[2..].to_string(),
             "--stats" => stats = true,
             "--frames" => {
                 frames = true;
@@ -99,12 +98,19 @@ fn main() -> Result<(), String> {
     }
     let general = matches!(
         mode.as_str(),
-        "horizon" | "horizon-core" | "general" | "general-core" | "single" | "single-core"
+        "relations"
+            | "relations-core"
+            | "horizon"
+            | "horizon-core"
+            | "general"
+            | "general-core"
+            | "single"
+            | "single-core"
     );
     let base = if general { general::WEIGHTS } else { WEIGHTS };
     let data = if matches!(
         mode.as_str(),
-        "core" | "raw-core" | "horizon-core" | "general-core" | "single-core"
+        "core" | "raw-core" | "relations-core" | "horizon-core" | "general-core" | "single-core"
     ) {
         bank(general)?
     } else {
@@ -112,10 +118,11 @@ fn main() -> Result<(), String> {
     };
     let engine = match mode.as_str() {
         "original" => Engine::Original(Model::load(MODEL).map_err(|_| "invalid original model")?),
-        "horizon" | "general" | "single" | "dense" | "raw" => {
+        "relations" | "horizon" | "general" | "single" | "dense" | "raw" => {
             Engine::Dense(Model::load(base).map_err(|_| "invalid dialogue model")?)
         }
-        "horizon-core" | "general-core" | "single-core" | "core" | "raw-core" => {
+        "relations-core" | "horizon-core" | "general-core" | "single-core" | "core"
+        | "raw-core" => {
             let hash = if general {
                 std::env::var("ORBIT_GENERAL_SHA256").unwrap_or_else(|_| {
                     include_str!("../../artifacts/general/core.sha256")
@@ -177,6 +184,8 @@ fn main() -> Result<(), String> {
             horizon.reset(&mut state);
             conversation.reset(&mut state);
             None
+        } else if matches!(mode.as_str(), "relations" | "relations-core") {
+            horizon.reason(&engine, &mut state, q).ok()
         } else if matches!(mode.as_str(), "horizon" | "horizon-core") {
             horizon.turn(&engine, &mut state, q).ok()
         } else if matches!(mode.as_str(), "general" | "general-core") {
@@ -202,6 +211,7 @@ fn main() -> Result<(), String> {
                 Source::Code => 7,
                 Source::Digit => 8,
                 Source::Routed => 9,
+                Source::Relation => 10,
             });
             let mut out = io::stdout().lock();
             for v in [

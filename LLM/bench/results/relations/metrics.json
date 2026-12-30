@@ -1,0 +1,309 @@
+{
+  "build": "20261230T230235068476Z-75933",
+  "questions_sha256": "59c4303c960c44b7f591d3380e2a216bd701d977a796d7d305d063852930ba9b",
+  "chance": 25,
+  "orbit": {
+    "horizon-core": {
+      "peak_bytes": 262291456,
+      "load_ms": 480.034709,
+      "median_ms": 0.053375,
+      "routes": {
+        "neural": 150,
+        "declined": 1450
+      }
+    },
+    "relations-core": {
+      "peak_bytes": 264994816,
+      "load_ms": 176.436334,
+      "median_ms": 0.021333,
+      "routes": {
+        "digit": 251,
+        "neural": 66,
+        "relation": 739,
+        "declined": 544
+      }
+    },
+    "horizon-core-stem": {
+      "peak_bytes": 262176768,
+      "load_ms": 194.446208,
+      "median_ms": 0.0662915,
+      "routes": {
+        "digit": 251,
+        "neural": 132,
+        "declined": 1217
+      }
+    }
+  },
+  "scores": {
+    "fluid": {
+      "horizon-core": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "horizon-core-stem": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "relations-core": {
+        "correct": 100,
+        "total": 200,
+        "abstained": 100,
+        "accuracy": 50.0,
+        "hermes_index": 188.7
+      },
+      "hermes": {
+        "correct": 53,
+        "total": 200,
+        "abstained": 0,
+        "accuracy": 26.5,
+        "hermes_index": 100.0
+      }
+    },
+    "verbal": {
+      "horizon-core": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "horizon-core-stem": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "relations-core": {
+        "correct": 159,
+        "total": 200,
+        "abstained": 38,
+        "accuracy": 79.5,
+        "hermes_index": 95.2
+      },
+      "hermes": {
+        "correct": 167,
+        "total": 200,
+        "abstained": 0,
+        "accuracy": 83.5,
+        "hermes_index": 100.0
+      }
+    },
+    "spatial": {
+      "horizon-core": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "horizon-core-stem": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "relations-core": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "hermes": {
+        "correct": 50,
+        "total": 200,
+        "abstained": 0,
+        "accuracy": 25.0,
+        "hermes_index": 100.0
+      }
+    },
+    "quantitative": {
+      "horizon-core": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "horizon-core-stem": {
+        "correct": 100,
+        "total": 200,
+        "abstained": 100,
+        "accuracy": 50.0,
+        "hermes_index": 185.2
+      },
+      "relations-core": {
+        "correct": 100,
+        "total": 200,
+        "abstained": 100,
+        "accuracy": 50.0,
+        "hermes_index": 185.2
+      },
+      "hermes": {
+        "correct": 54,
+        "total": 200,
+        "abstained": 0,
+        "accuracy": 27.0,
+        "hermes_index": 100.0
+      }
+    },
+    "patterns": {
+      "horizon-core": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "horizon-core-stem": {
+        "correct": 150,
+        "total": 200,
+        "abstained": 50,
+        "accuracy": 75.0,
+        "hermes_index": 263.2
+      },
+      "relations-core": {
+        "correct": 150,
+        "total": 200,
+        "abstained": 50,
+        "accuracy": 75.0,
+        "hermes_index": 263.2
+      },
+      "hermes": {
+        "correct": 57,
+        "total": 200,
+        "abstained": 0,
+        "accuracy": 28.5,
+        "hermes_index": 100.0
+      }
+    },
+    "abstract": {
+      "horizon-core": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "horizon-core-stem": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "relations-core": {
+        "correct": 163,
+        "total": 200,
+        "abstained": 24,
+        "accuracy": 81.5,
+        "hermes_index": 141.7
+      },
+      "hermes": {
+        "correct": 115,
+        "total": 200,
+        "abstained": 0,
+        "accuracy": 57.5,
+        "hermes_index": 100.0
+      }
+    },
+    "deduction_induction": {
+      "horizon-core": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "horizon-core-stem": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "relations-core": {
+        "correct": 151,
+        "total": 200,
+        "abstained": 49,
+        "accuracy": 75.5,
+        "hermes_index": 149.5
+      },
+      "hermes": {
+        "correct": 101,
+        "total": 200,
+        "abstained": 0,
+        "accuracy": 50.5,
+        "hermes_index": 100.0
+      }
+    },
+    "logic_code": {
+      "horizon-core": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "horizon-core-stem": {
+        "correct": 0,
+        "total": 200,
+        "abstained": 200,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "relations-core": {
+        "correct": 150,
+        "total": 200,
+        "abstained": 50,
+        "accuracy": 75.0,
+        "hermes_index": 245.9
+      },
+      "hermes": {
+        "correct": 61,
+        "total": 200,
+        "abstained": 0,
+        "accuracy": 30.5,
+        "hermes_index": 100.0
+      }
+    },
+    "overall": {
+      "horizon-core": {
+        "correct": 0,
+        "total": 1600,
+        "abstained": 1600,
+        "accuracy": 0.0,
+        "hermes_index": 0.0
+      },
+      "horizon-core-stem": {
+        "correct": 250,
+        "total": 1600,
+        "abstained": 1350,
+        "accuracy": 15.62,
+        "hermes_index": 38.0
+      },
+      "relations-core": {
+        "correct": 973,
+        "total": 1600,
+        "abstained": 611,
+        "accuracy": 60.81,
+        "hermes_index": 147.9
+      },
+      "hermes": {
+        "correct": 658,
+        "total": 1600,
+        "abstained": 0,
+        "accuracy": 41.12,
+        "hermes_index": 100.0
+      }
+    }
+  }
+}

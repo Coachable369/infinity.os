@@ -36,6 +36,8 @@ fn record(start: Instant, first: u64, tokens: usize, done: bool, bytes: &[u8]) {
 // DESC: Drive the production transformer with Hermes ChatML, a bounded KV arena and no helper threads.
 // ------------------=
 fn hermes(dialogue: bool) {
+    let mode = std::env::args().nth(1).unwrap();
+    let choices = mode == "choices" || mode == "tokenize";
     let weights = std::fs::read("model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf").unwrap();
     assert_eq!(
         Sha256::digest(&weights)
@@ -84,6 +86,30 @@ fn hermes(dialogue: bool) {
             }
         }
         assert!(ids.len() + LIMIT <= 512);
+        if choices {
+            let mut labels = [0; 4];
+            for (i, label) in ["A", "B", "C", "D"].iter().enumerate() {
+                assert_eq!(tok.encode(label, &mut buf).unwrap(), 1);
+                labels[i] = buf[0];
+            }
+            if mode == "tokenize" {
+                println!("{:?}", [labels.to_vec(), ids].concat());
+            } else {
+                for (i, id) in ids.iter().enumerate() {
+                    let mut status = engine
+                        .begin_with_prediction(*id, i + 1 == ids.len())
+                        .unwrap();
+                    while status == tr::Progress::Working {
+                        status = engine.step().unwrap();
+                    }
+                }
+                println!(
+                    "{:?}",
+                    labels.map(|id| engine.acceptance_logits()[id as usize])
+                );
+            }
+            continue;
+        }
         let mut first = 0;
         let mut out = Vec::new();
         let mut count = 0;
@@ -190,7 +216,7 @@ fn small(use_core: bool, guided: bool, limit: usize) {
 // ------------------=
 fn main() {
     match std::env::args().nth(1).as_deref() {
-        Some("hermes") => hermes(false),
+        Some("hermes" | "choices" | "tokenize") => hermes(false),
         Some("hermes-chat") => hermes(true),
         Some("small") => small(false, false, LIMIT),
         Some("core") => small(true, false, LIMIT),

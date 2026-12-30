@@ -1,0 +1,24 @@
+{
+  "assessor": "Assistant semantic review, model identities visible, single reviewer",
+  "rubric": "Zero-based case numbers. One point for an explicit correct answer or equivalent concept, even before truncation. No credit for an unfinished derivation without the requested result, an incorrect answer, or abstention. Final-answer accuracy and reasoning quality are distinct.",
+  "notes": {
+    "relations-core": {
+      "15": "Incorrect quarter. All other uncredited trials were declines."
+    }
+  },
+  "engines": {
+    "relations-core": {
+      "build": "20261230T230235068476Z-75933",
+      "sha256": "4d09b8e6a7f879ce18421e40c0a132320d489e76cbe59ed155fa38b1258b48e2",
+      "correct": [
+        0,
+        12,
+        13,
+        16,
+        17,
+        18,
+        28
+      ]
+    }
+  }
+}

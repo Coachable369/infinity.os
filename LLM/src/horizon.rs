@@ -65,10 +65,10 @@ fn normalize(q: &str) -> String {
 }
 
 // ------------------------=
-// FUNC: classify
-// DESC: Evaluate a quantized linear head over hashed character spans within the allowed role family.
+// FUNC: spans
+// DESC: Hash normalized ASCII trigrams through five-grams for both CPU language heads.
 // ------------------=
-fn classify(input: &str, numeric: bool, active: Option<usize>) -> (&'static str, i32, i32) {
+pub(crate) fn spans(input: &str) -> Vec<usize> {
     let padded = format!(" {input} ");
     let mut features = Vec::new();
     for i in 0..padded.len() {
@@ -80,6 +80,15 @@ fn classify(input: &str, numeric: bool, active: Option<usize>) -> (&'static str,
             }
         }
     }
+    features
+}
+
+// ------------------------=
+// FUNC: classify
+// DESC: Evaluate a quantized linear head over hashed character spans within the allowed role family.
+// ------------------=
+fn classify(input: &str, numeric: bool, active: Option<usize>) -> (&'static str, i32, i32) {
+    let features = spans(input);
     let (mut best, mut next, mut role) = (i32::MIN, i32::MIN, "other");
     for (name, row) in ROLES.lines().zip(ENCODER.chunks_exact(4096)) {
         if name != "other" && numeric != matches!(name, "plus" | "minus" | "sequence") {
@@ -268,6 +277,38 @@ impl Horizon {
     // DESC: Validate, classify and retain a bounded session without crossing a reset boundary.
     // ------------------=
     pub fn turn(&mut self, engine: &Engine, state: &mut State, raw: &str) -> Result<Reply, Error> {
+        self.record(engine, state, raw, None)
+    }
+
+    // ------------------------=
+    // FUNC: reason
+    // DESC: Keep every supported answer inside the session, including semantic and integer results.
+    // ------------------=
+    pub fn reason(
+        &mut self,
+        engine: &Engine,
+        state: &mut State,
+        raw: &str,
+    ) -> Result<Reply, Error> {
+        let answer = crate::relations::solve(raw);
+        let prompt = raw
+            .strip_prefix("Choose one letter. ")
+            .and_then(|rest| rest.split_once(" A) "))
+            .map_or(raw, |x| x.0);
+        self.record(engine, state, prompt, answer)
+    }
+
+    // ------------------------=
+    // FUNC: record
+    // DESC: Bound and store one turn, preserving reset and follow-up semantics.
+    // ------------------=
+    fn record(
+        &mut self,
+        engine: &Engine,
+        state: &mut State,
+        raw: &str,
+        answer: Option<String>,
+    ) -> Result<Reply, Error> {
         state.reset();
         if raw.len() > 512 {
             return Err(Error::TooLong);
@@ -287,7 +328,16 @@ impl Horizon {
             correction: false,
             reply: None,
         };
-        let result = self.respond(engine, state, raw, &mut turn);
+        let result = if let Some(text) = answer {
+            Ok(Reply {
+                text,
+                source: Source::Relation,
+                tokens: 0,
+                routes: 0,
+            })
+        } else {
+            self.respond(engine, state, raw, &mut turn)
+        };
         if let Ok(answer) = &result {
             turn.reply = Some(answer.text.clone());
         }
