@@ -85,12 +85,12 @@ def search_tracks(provider, genre, credential, cursor=None, *, device_id=None, m
     raise ValueError("Unsupported music catalog")
 
 
-class SpotifyAuthorization:
+class _DesktopAuthorization:
     """One pending authorization for a registered InfinityOS application callback."""
 
     # ------------------------=
     # FUNC: __init__
-    # DESC: Binds this Spotify consent attempt to a public application ID, callback, nonce and PKCE verifier.
+    # DESC: Binds the consent attempt to a public application ID, callback, nonce and PKCE verifier.
     # ------------------=
     def __init__(self, client_id, redirect_uri):
         import secrets
@@ -100,7 +100,7 @@ class SpotifyAuthorization:
         if (not client_id or callback.query or callback.fragment or callback.username or callback.password
                 or not callback.hostname or not (callback.scheme == "https" or
                     (callback.scheme == "http" and callback.hostname in ("127.0.0.1", "::1")))):
-            raise ValueError("Invalid registered Spotify callback")
+            raise ValueError("Invalid registered callback")
         self.client_id = client_id
         self.redirect_uri = redirect_uri
         self.state = secrets.token_urlsafe(32)
@@ -109,13 +109,13 @@ class SpotifyAuthorization:
 
     # ------------------------=
     # FUNC: consent_url
-    # DESC: Opens Spotify consent with a SHA-256 challenge and the catalog-only authorization scope.
+    # DESC: Builds the provider consent URL with the challenge and catalog scope.
     # ------------------=
     def consent_url(self):
         import base64
         import hashlib
         challenge = base64.urlsafe_b64encode(hashlib.sha256(self.verifier.encode("ascii")).digest()).rstrip(b"=")
-        return "https://accounts.spotify.com/authorize?" + urlencode({
+        return self.authorize_endpoint + "?" + urlencode({**self.consent_parameters,
             "response_type": "code", "client_id": self.client_id, "redirect_uri": self.redirect_uri,
             "state": self.state, "code_challenge_method": "S256", "code_challenge": challenge})
 
@@ -133,15 +133,42 @@ class SpotifyAuthorization:
         if (not self.verifier or time.monotonic() >= self.deadline or callback.fragment
                 or callback._replace(query="").geturl() != self.redirect_uri or len(states) != 1
                 or not states[0].isascii() or not secrets.compare_digest(states[0], self.state)):
-            raise ValueError("Invalid or expired Spotify sign-in")
+            raise ValueError("Invalid or expired sign-in")
         verifier, self.verifier = self.verifier, None
         codes = params.get("code", [])
         if "error" in params or len(codes) != 1 or not codes[0]:
-            raise ValueError("Spotify sign-in was not authorized")
-        payload = urlencode({"grant_type": "authorization_code", "client_id": self.client_id,
+            raise ValueError("Sign-in was not authorized")
+        payload = urlencode({**self.token_parameters, "grant_type": "authorization_code", "client_id": self.client_id,
                              "redirect_uri": self.redirect_uri, "code_verifier": verifier, "code": codes[0]})
-        response = request("accounts.spotify.com", "POST", "/api/token",
+        response = request(self.token_host, "POST", self.token_path,
                            {"Content-Type": "application/x-www-form-urlencoded"}, payload.encode("ascii"))
         if str(response.get("token_type", "")).lower() != "bearer" or not response.get("access_token"):
-            raise ValueError("Spotify did not return a bearer token")
+            raise ValueError("Provider did not return a bearer token")
         return response
+
+
+class SpotifyAuthorization(_DesktopAuthorization):
+    authorize_endpoint = "https://accounts.spotify.com/authorize"
+    token_host = "accounts.spotify.com"
+    token_path = "/api/token"
+    consent_parameters = {}
+    token_parameters = {}
+
+
+class YouTubeAuthorization(_DesktopAuthorization):
+    authorize_endpoint = "https://accounts.google.com/o/oauth2/v2/auth"
+    token_host = "oauth2.googleapis.com"
+    token_path = "/token"
+    consent_parameters = {"scope": "https://www.googleapis.com/auth/youtube.readonly"}
+
+    # ------------------------=
+    # FUNC: __init__
+    # DESC: Uses the desktop client's loopback callback and keeps its token parameters out of the consent URL.
+    # ------------------=
+    def __init__(self, client_id, redirect_uri, client_secret=None):
+        from urllib.parse import urlsplit
+        super().__init__(client_id, redirect_uri)
+        callback = urlsplit(redirect_uri)
+        if callback.scheme != "http" or callback.hostname not in ("127.0.0.1", "::1") or not callback.port:
+            raise ValueError("A loopback listener with an explicit port is required")
+        self.token_parameters = {"client_secret": client_secret} if client_secret else {}

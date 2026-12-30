@@ -80,3 +80,37 @@ except ValueError:
     pass
 else:
     raise AssertionError("Consumed authorization was reused")
+
+from infinity_music_catalog import YouTubeAuthorization
+
+google = YouTubeAuthorization("desktop-id", redirect, "fixture-secret")
+consent_url = urlsplit(google.consent_url())
+consent = parse_qs(consent_url.query)
+assert consent_url.hostname == "accounts.google.com"
+assert consent["scope"] == ["https://www.googleapis.com/auth/youtube.readonly"]
+assert "client_secret" not in consent
+
+
+# ------------------------=
+# FUNC: google_exchange
+# DESC: Checks the registered Google token destination, callback and PKCE binding.
+# ------------------=
+def google_exchange(host, method, target, headers, body):
+    assert (host, method, target) == ("oauth2.googleapis.com", "POST", "/token")
+    fields = parse_qs(body.decode())
+    assert fields["client_id"] == ["desktop-id"] and fields["client_secret"] == ["fixture-secret"]
+    assert fields["redirect_uri"] == [redirect] and fields["code"] == ["fixture-code"]
+    digest = hashlib.sha256(fields["code_verifier"][0].encode()).digest()
+    assert consent["code_challenge"] == [base64.urlsafe_b64encode(digest).decode().rstrip("=")]
+    return {"token_type": "Bearer", "access_token": "google-fixture"}
+
+
+callback = redirect + "?" + urlencode({"state": google.state, "code": "fixture-code"})
+assert google.complete(callback, google_exchange)["access_token"] == "google-fixture"
+for invalid in ("https://example.com/music", "http://127.0.0.1/music"):
+    try:
+        YouTubeAuthorization("desktop-id", invalid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Non-listener Google redirect accepted")
