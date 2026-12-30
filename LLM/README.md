@@ -1,6 +1,10 @@
 # Orbit • local CPU model for InfinityOS
 
-Orbit is an experimental, single-turn transformer trained from random weights on original
+For the **macOS interactive CLI**, multi-turn model and comparisons with Hermes,
+see [Orbit dialogue](DIALOGUE.md). Run `./LLM/orbit` for chat or
+`./LLM/orbit bench --quality` for a local benchmark.
+
+The original Orbit is an experimental, single-turn transformer trained from random weights on original
 English examples and synthetic graphics. The same decoder runs in the development
 driver and the kernel. It consumes a prompt and returns text or a small RGB raster.
 It has no access to accounts, files, microphone, shell execution or the network.
@@ -101,10 +105,10 @@ Documents and that a denied session cannot create an object.
 
 ## First CPU run
 
-The retained candidate has 870,784 learned parameters and a 656-token vocabulary.
+The original retained candidate has 870,784 learned parameters and a 656-token vocabulary.
 Training took 489.86 seconds on this host with four CPU threads, 6,000 updates
 and 5,400,673 token presentations, including repetitions. Peak trainer RSS was
-448,397,312 bytes. The quantized model is 900,502 bytes. Its index and mutable
+448,397,312 bytes. The quantized model is 900,502 bytes. At that measurement its index and mutable
 state add 17,032 and 352,920 bytes respectively on the 64-bit validation host.
 Combined these use about 1.21 MiB before stack and OS overhead.
 

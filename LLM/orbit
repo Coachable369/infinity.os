@@ -1,0 +1,19 @@
+#!/bin/sh
+# macOS launcher. Only compile when needed, always under the repository build kit.
+set -eu
+cd "$(dirname "$0")/.."
+bin=build/cargo/release/orbit
+if [ ! -x "$bin" ] || [ -n "$(find LLM/src LLM/data LLM/artifacts LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$bin" -type f -print -quit)" ]; then
+    ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin orbit >&2
+fi
+if [ "${1:-}" = bench ]; then
+    shift
+    for arg do
+        if [ "$arg" = --hermes ]; then
+            ./build-kit run cargo build --offline --release --manifest-path LLM/bench/Cargo.toml >&2
+            break
+        fi
+    done
+    exec ./build-kit run python3 -u LLM/bench/chat.py "$@"
+fi
+exec "$bin" "$@"

@@ -82,7 +82,7 @@ def examples():
         for n in range(1,51):
             for verb in ['print','count to','print numbers from 1 to','count from 1 to','loop from 1 to']:
                 code = (f'for i in range(1, {n} + 1):\n    print(i)' if lang=='python' else
-                        '#include <stdio.h>\nint main(void) {\n    for (int i = 1; i <= '+str(n)+'; ++i) printf("%d\\n", i);\n    return 0;\n')
+                        '#include <stdio.h>\nint main(void) {\n    for (int i = 1; i <= '+str(n)+'; ++i) printf("%d\\n", i);\n    return 0;\n}')
                 if verb == 'print':
                     code = f'print({n})' if lang=='python' else '#include <stdio.h>\nint main(void) {\n    printf("%d\\n", '+str(n)+');\n    return 0;\n}'
                 for p in [f'{lang} {verb} {n}', f'{verb} {n} in {lang}', f'write {lang} code to {verb} {n}']:

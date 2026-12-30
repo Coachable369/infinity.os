@@ -3,3 +3,5 @@
 pub mod anchors;
 pub mod orbit;
 pub mod specialist;
+extern crate alloc;
+pub mod dialogue;

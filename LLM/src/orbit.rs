@@ -2,6 +2,7 @@
 pub const SIDE: usize = 48;
 pub const RGB: usize = SIDE * SIDE * 3;
 pub const MODEL: &[u8] = include_bytes!("../artifacts/orbit.bin");
+pub(crate) const CAPACITY: usize = 2048;
 const W: usize = 128;
 const HEADS: usize = 4;
 const LAYERS: usize = 3;
@@ -40,7 +41,8 @@ struct Block<'a> {
     down: Matrix<'a>,
 }
 pub struct Model<'a> {
-    vocab: [&'a [u8]; 1024],
+    vocab: [u32; CAPACITY],
+    dictionary: &'a [u8],
     count: usize,
     token: Matrix<'a>,
     position: Matrix<'a>,
@@ -138,7 +140,7 @@ impl<'a> Model<'a> {
             return Err(Error::Model);
         }
         let count = r.number()?;
-        if !(FIRST + 1..=1024).contains(&count) {
+        if !(FIRST + 1..=CAPACITY).contains(&count) {
             return Err(Error::Model);
         }
         for expected in [W, HEADS, LAYERS, N, SIDE] {
@@ -146,19 +148,26 @@ impl<'a> Model<'a> {
                 return Err(Error::Model);
             }
         }
-        let mut vocab = [b"".as_slice(); 1024];
-        for t in &mut vocab[..count] {
+        // Compact offsets keep stack use below the original 1,024 fat pointers.
+        let dictionary = r.0;
+        let mut vocab = [0u32; CAPACITY];
+        let mut previous = &[][..];
+        for (i, t) in vocab[..count].iter_mut().enumerate() {
+            *t = (dictionary.len() - r.0.len()) as u32;
             let len = r.take(1)?[0] as usize;
-            *t = r.take(len)?;
-            if len == 0 || len > 64 || t.iter().any(|&b| b != b'\n' && !(32..127).contains(&b)) {
+            let word = r.take(len)?;
+            if len == 0
+                || len > 64
+                || word.iter().any(|&b| b != b'\n' && !(32..127).contains(&b))
+                || (i > FIRST && previous >= word)
+            {
                 return Err(Error::Model);
             }
-        }
-        if vocab[FIRST..count].windows(2).any(|w| w[0] >= w[1]) {
-            return Err(Error::Model);
+            previous = word;
         }
         let model = Self {
             vocab,
+            dictionary,
             count,
             token: r.matrix(count, W)?,
             position: r.matrix(N, W)?,
@@ -172,10 +181,31 @@ impl<'a> Model<'a> {
         Ok(model)
     }
     // ------------------------=
+    // FUNC: word
+    // DESC: Resolve an offset into the length-prefixed vocabulary validated at load time.
+    // ------------------=
+    fn word(&self, offset: u32) -> &'a [u8] {
+        let bytes = &self.dictionary[offset as usize..];
+        &bytes[1..1 + bytes[0] as usize]
+    }
+    // ------------------------=
     // FUNC: start
     // DESC: Encode normalized user words with no reserved-token injection and reset the per-request cache.
     // ------------------=
     pub fn start(&self, s: &mut State, input: &[u8], draw: bool) -> Result<(), Error> {
+        self.encode(s, input, draw, false)
+    }
+    // ------------------------=
+    // FUNC: encode
+    // DESC: Optionally admit one repeated entity for dialogue while keeping legacy requests strict.
+    // ------------------=
+    pub(crate) fn encode(
+        &self,
+        s: &mut State,
+        input: &[u8],
+        draw: bool,
+        allow_repeat: bool,
+    ) -> Result<(), Error> {
         s.reset();
         if input.len() > 512 {
             return Err(Error::TooLong);
@@ -183,6 +213,8 @@ impl<'a> Model<'a> {
         s.tokens[0] = if draw { DRAW } else { START };
         let mut len = 1;
         let mut known = 0;
+        let mut unknown: Option<&[u8]> = None;
+        let mut repeated = false;
         let mut at = 0;
         while at < input.len() {
             let c = input[at];
@@ -207,19 +239,39 @@ impl<'a> Model<'a> {
             let word = &mut buf[..at - start];
             word.copy_from_slice(&input[start..at]);
             word.make_ascii_lowercase();
-            s.tokens[len] = match self.vocab[FIRST..self.count].binary_search(&&*word) {
+            s.tokens[len] = match self.vocab[FIRST..self.count]
+                .binary_search_by(|&offset| self.word(offset).cmp(word))
+            {
                 Ok(i) => {
                     known += 1;
                     FIRST + i
                 }
-                Err(_) => 1,
+                Err(_) => {
+                    let piece = &input[start..at];
+                    if let Some(first) = unknown {
+                        // The dialogue model learns corrections with a repeated unseen entity.
+                        // Distinct unknown names must never collapse into one referent.
+                        if draw
+                            || !allow_repeat
+                            || repeated
+                            || !first.eq_ignore_ascii_case(piece)
+                            || !piece.iter().all(u8::is_ascii_alphabetic)
+                        {
+                            return Err(Error::Unsupported);
+                        }
+                        repeated = true;
+                    } else {
+                        unknown = Some(piece);
+                    }
+                    1
+                }
             };
             len += 1;
         }
         if len == 1 {
             return Err(Error::Empty);
         }
-        if known == 0 || len - 1 - known > 1 || known * 2 < len - 1 {
+        if known == 0 || known * 2 < len - 1 {
             return Err(Error::Unsupported);
         }
         s.tokens[len] = ANSWER;
@@ -321,7 +373,7 @@ impl<'a> Model<'a> {
             s.prefix = 0;
             return Ok(Progress::Image);
         }
-        let mut scores = [0.; 1024];
+        let mut scores = [0.; CAPACITY];
         self.project_text(&features, &mut scores[..self.count]);
         refine(&features, &mut scores[..self.count]);
         let mut best = END;
@@ -347,7 +399,7 @@ impl<'a> Model<'a> {
                 Err(Error::Incomplete)
             };
         }
-        let piece = self.vocab[best];
+        let piece = self.word(self.vocab[best]);
         if s.at >= N || s.used + piece.len() > s.out.len() {
             return Err(Error::Incomplete);
         }
@@ -419,6 +471,24 @@ impl State {
     // ------------------=
     pub fn text(&self) -> &[u8] {
         &self.out[..self.used]
+    }
+    // ------------------------=
+    // FUNC: input_class_id
+    // DESC: Inspect one encoded class for a typed decoder test.
+    // ------------------=
+    #[cfg(test)]
+    pub(crate) fn input_class_id(&self) -> Option<usize> {
+        (self.prefix == 3 && self.tokens[1] >= FIRST).then_some(self.tokens[1])
+    }
+    // ------------------------=
+    // FUNC: class_id
+    // DESC: Expose a completed single-token class for label evaluation without parsing generated prose.
+    // ------------------=
+    pub fn class_id(&self) -> Option<usize> {
+        if self.used == 0 || self.prefix != 0 || self.at < 2 || self.tokens[self.at - 2] != ANSWER {
+            return None;
+        }
+        Some(self.tokens[self.at - 1])
     }
     // ------------------------=
     // FUNC: pixels

@@ -35,7 +35,7 @@ fn record(start: Instant, first: u64, tokens: usize, done: bool, bytes: &[u8]) {
 // FUNC: hermes
 // DESC: Drive the production transformer with Hermes ChatML, a bounded KV arena and no helper threads.
 // ------------------=
-fn hermes() {
+fn hermes(dialogue: bool) {
     let weights = std::fs::read("model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf").unwrap();
     assert_eq!(
         Sha256::digest(&weights)
@@ -59,11 +59,18 @@ fn hermes() {
         tr::Engine::new(tr::Weights::load_hermes(m).unwrap(), &mut kv, &mut work).unwrap();
     let begin = tok.special(b"<|im_start|>").unwrap();
     let end = tok.special(b"<|im_end|>").unwrap();
+    let mut history = Vec::new();
     for line in io::stdin().lock().lines() {
         let line = line.unwrap();
         let start = Instant::now();
         engine.reset();
-        let mut ids = vec![begin];
+        if dialogue && line == "/reset" {
+            history.clear();
+            record(start, 0, 0, true, &[]);
+            continue;
+        }
+        let mut ids = history.clone();
+        ids.push(begin);
         let mut buf = [0; 512];
         for (text, special) in [
             (format!("user\n{line}"), Some(end)),
@@ -108,6 +115,12 @@ fn hermes() {
                 }
                 _ => panic!("Unexpected decoder state {progress:?}"),
             }
+        }
+        if dialogue {
+            ids.push(end);
+            let n = tok.encode("\n", &mut buf).unwrap();
+            ids.extend_from_slice(&buf[..n]);
+            history = ids;
         }
         record(start, first, count, done, &out);
     }
@@ -177,7 +190,8 @@ fn small(use_core: bool, guided: bool, limit: usize) {
 // ------------------=
 fn main() {
     match std::env::args().nth(1).as_deref() {
-        Some("hermes") => hermes(),
+        Some("hermes") => hermes(false),
+        Some("hermes-chat") => hermes(true),
         Some("small") => small(false, false, LIMIT),
         Some("core") => small(true, false, LIMIT),
         Some("check-core") => small(true, false, 112),

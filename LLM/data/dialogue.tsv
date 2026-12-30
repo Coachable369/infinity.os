@@ -1,0 +1,47 @@
+a stack	A stack removes the newest item first.	Think of plates. You take the top plate off before the one underneath.
+a queue	A queue serves the oldest waiting item first.	A printer handles the first document submitted before the next one.
+a hash table	A hash table uses a key to locate a value quickly.	A contacts app can look up a phone number by name.
+an array	An array stores a sequence of items by index.	The first item in a Python list is at index zero.
+recursion	Recursion breaks a problem down by calling the same function on a smaller input.	To count down, print the number and call the function with one less until zero.
+a compiler	A compiler translates source code into a form a machine can execute.	A C compiler can turn a hello world program into an executable.
+a cache	A cache keeps recently used data close so the next request takes less time.	A browser can reuse an image instead of downloading it again.
+a database	A database organizes information so you can query and update it.	A library can look up books by author or title.
+a transaction	A transaction groups updates so they succeed or fail together.	A transfer should debit one account and credit the other together.
+a race condition	A race condition makes the result depend on the timing of concurrent work.	Two workers can read the same counter and overwrite one increment.
+a deadlock	A deadlock happens when tasks wait for each other and none can proceed.	Two workers each hold a lock that the other needs.
+a thread	A thread is a sequence of work inside a process.	One thread can handle input while another prepares an image.
+a process	A process is a running program with its own execution state.	Starting an editor can create a process that handles your documents.
+a pointer	A pointer holds a memory address.	In C a pointer can refer to a variable so a function can modify it.
+virtual memory	Virtual memory maps addresses used by a program to physical storage.	Two processes can use the same virtual address for different data.
+ram	RAM holds working data for the processor while the machine is running.	Open documents and active model weights can sit in RAM.
+a cpu	The CPU executes instructions and coordinates work on the computer.	A CPU can run a language model without a graphics processor.
+a gpu	A GPU performs many similar calculations in parallel.	A graphics processor can shade many pixels at once.
+a kernel	The kernel manages hardware, memory and access to shared resources.	When a program needs memory the kernel can map more pages.
+a network	A network lets devices exchange messages.	Two paired computers can exchange requests over a local connection.
+dns	DNS maps names to records such as network addresses.	Your browser can ask for the address of a website by name.
+an api	An API defines how programs ask each other for data or services.	A weather app can request the forecast through an API.
+a protocol	A protocol defines how participants format and exchange messages.	HTTP defines how a browser requests a page from a server.
+version control	Version control records changes so you can compare and recover earlier work.	Git can show which lines changed between two commits.
+an algorithm	An algorithm is a sequence of steps for solving a problem.	Binary search repeatedly halves a sorted collection to find a value.
+a binary search	Binary search halves a sorted search range at each step.	In a dictionary you can start in the middle and discard half the pages.
+a boolean	A boolean represents true or false.	A setting can be enabled or disabled.
+a conditional	A conditional chooses what to do based on a test.	If a file exists, open it. Otherwise ask for a different path.
+a loop	A loop repeats a block of code for each item or while a condition holds.	A loop can print every name in a list one at a time.
+a function	A function is a reusable block of code that can take inputs and return a result.	A function can accept two prices and return their sum.
+a variable	A variable gives a value a name so you can use it later.	You can store the number of unread messages in a variable called count.
+a test	A test checks that a result matches an expectation.	A calculator test can check that adding two and three gives five.
+a backup	A backup is a separate copy you can use to recover lost data.	You could keep a second copy of important photos on another device.
+a neural network	A neural network learns patterns by adjusting weights between layers.	A model can learn to recognize handwritten digits from labeled images.
+a token	A token is one unit of text processed by a language model.	A word can be split into several smaller pieces.
+attention	Attention lets a model weigh earlier information when predicting the next token.	In a sentence a pronoun can refer back to an earlier noun.
+quantization	Quantization represents values with fewer bits to reduce memory use.	Four bit weights can store two values in one byte.
+machine learning	Machine learning fits patterns from examples to make predictions.	A filter can learn to recognize unwanted messages.
+a fraction	A fraction describes part of a whole or a ratio between quantities.	One slice of a pizza cut into four equal pieces is one quarter.
+a percentage	A percentage expresses a quantity per hundred.	Twenty five out of a hundred is twenty five percent.
+an average	The arithmetic mean is the sum of the values divided by their count.	Two and six have a mean of four.
+gravity	Gravity attracts objects with mass toward each other.	Gravity keeps the moon in orbit around Earth.
+photosynthesis	Photosynthesis uses light energy to turn water and carbon dioxide into sugars.	A green leaf uses sunlight to make food for the plant.
+evaporation	Evaporation happens when molecules leave a liquid and become gas.	A puddle can disappear on a warm afternoon.
+a hypothesis	A hypothesis is a proposed explanation you can test.	You could test whether plants grow faster with more light.
+a metaphor	A metaphor describes something by calling it something else.	Calling time a river suggests that it keeps moving.
+a budget	A budget is a plan for how to use a limited amount of money or time.	You can set aside an hour for reading and another for practice.

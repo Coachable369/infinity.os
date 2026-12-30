@@ -33,9 +33,9 @@ def digest(path):
 # DESC: Reconstruct the exact published int8 backbone without using an external checkpoint.
 # ------------------=
 @torch.no_grad()
-def backbone(vocab):
-    raw = BASE.read_bytes()
-    assert digest(BASE) == json.loads((BASE.parent/'training.json').read_text())['sha256']
+def backbone(vocab,base=BASE):
+    raw = base.read_bytes()
+    assert digest(base) == json.loads((base.parent/'training.json').read_text())['sha256']
     assert struct.unpack_from('<8s6I',raw) == (b'ORBIT01\0',len(vocab),WIDTH,HEADS,DEPTH,LIMIT,SIDE)
     at = 32
     for piece in vocab:
@@ -171,6 +171,7 @@ def augment(train,calib,data):
 # ------------------=
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument('--dialogue',type=Path,help='expanded backbone directory with training.json')
     p.add_argument('--clean-only',action='store_true',help='reproduce the clean-state control')
     p.add_argument('--threads',type=int,default=2)
     p.add_argument('--epochs',type=int,default=3)
@@ -183,10 +184,17 @@ def main():
     start = time.monotonic()
     folder = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     folder.mkdir(parents=True)
-    vocab,data = dataset()
-    model = backbone(vocab)
+    base=BASE
+    if args.dialogue:
+        from dialogue import expanded
+        vocab,data=expanded()
+        base=args.dialogue.resolve()/'orbit.bin'
+        base.relative_to(ROOT)
+    else:
+        vocab,data = dataset()
+    model = backbone(vocab,base)
     train,calib = [],[]
-    groups = ('os','chat','code','math')
+    groups = [g for split,g in data if split=='train' and g!='image']
     for group in groups:
         rows = data['train',group]
         for i in torch.randperm(len(rows)).tolist():
@@ -202,14 +210,14 @@ def main():
     print(folder, len(x),'states, routes min/median/max',counts.min().item(),counts.median().item(),counts.max().item())
     assert counts.min()>0
     evaluation = {}
-    for name,rows in [('calibration',calib)]+[(g,data['val',g]) for g in groups]:
+    for name,rows in [('calibration',calib)]+[(g,data['val',g]) for g in groups if ('val',g) in data]:
         a,b = features(model,rows)
         evaluation[name] = (a,b,assign(a,centers),np.zeros((len(GAINS),3)))
     tmp = folder/'core.tmp'
     presentations = 0
     with tmp.open('wb') as f:
         f.write(struct.pack('<8sIII',MAGIC,WIDTH,HIDDEN,EXPERTS))
-        f.write(bytes.fromhex(digest(BASE)))
+        f.write(bytes.fromhex(digest(base)))
         f.write(centers.numpy().astype('<f4').tobytes())
         for i in range(EXPERTS):
             mask = ids==i
@@ -227,7 +235,9 @@ def main():
     for name,(_,_,_,scores) in evaluation.items():
         metrics[name] = [{'gain':g,'nll':float(l/n),'correct':int(c),'tokens':int(n)}
                          for g,(l,c,n) in zip(GAINS,scores)]
-    files = ['core_train.py','corpus.py','train.py','data/guide.tsv','artifacts/orbit.bin']
+    files = ['core_train.py','corpus.py','train.py','data/guide.tsv',str(base.relative_to(ROOT))]
+    if args.dialogue:
+        files.extend(['dialogue.py','data/dialogue.tsv'])
     report = dict(build=folder.name,device=str(x.device),torch=torch.__version__,numpy=np.__version__,
                   clean_only=args.clean_only,seed=SEED,threads=args.threads,epochs=args.epochs,train_examples=len(train),
                   calibration_examples=len(calib),train_tokens=len(x),presentations=presentations,

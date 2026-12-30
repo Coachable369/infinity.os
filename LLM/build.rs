@@ -64,4 +64,13 @@ fn main() {
         generated,
     )
     .unwrap();
+
+    println!("cargo:rerun-if-changed=data/dialogue.tsv");
+    let topics = std::fs::read_to_string("data/dialogue.tsv").unwrap();
+    let names: Vec<_> = topics
+        .lines()
+        .map(|line| line.split_once('\t').unwrap().0)
+        .collect();
+    let root = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    std::fs::write(root.join("subjects.txt"), names.join("\n")).unwrap();
 }

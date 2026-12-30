@@ -11,7 +11,7 @@ const OFFSET: usize = 52 + EXPERTS * W * 4;
 pub const SIZE: usize = OFFSET + EXPERTS * STRIDE + 4;
 
 pub struct Core<'a> {
-    model: Model<'static>,
+    model: Model<'a>,
     centers: &'a [u8],
     bank: &'a [u8],
     gain: f32,
@@ -58,12 +58,19 @@ impl<'a> Core<'a> {
     // DESC: Bind the residual bank to its exact backbone and authenticate bytes against a supplied digest.
     // ------------------=
     pub fn load(b: &'a [u8], expected: &[u8; 32]) -> Result<Self, Error> {
+        Self::paired(MODEL, b, expected)
+    }
+    // ------------------------=
+    // FUNC: paired
+    // DESC: Verify a new bank against its specific remapped vocabulary and attention weights.
+    // ------------------=
+    pub fn paired(base: &'a [u8], b: &'a [u8], expected: &[u8; 32]) -> Result<Self, Error> {
         if b.len() != SIZE
             || &b[..8] != b"ORBC01\0\0"
             || b[8..12] != (W as u32).to_le_bytes()
             || b[12..16] != (H as u32).to_le_bytes()
             || b[16..20] != (EXPERTS as u32).to_le_bytes()
-            || b[20..52] != Sha256::digest(MODEL)[..]
+            || b[20..52] != Sha256::digest(base)[..]
             || Sha256::digest(b)[..] != expected[..]
         {
             return Err(Error::Model);
@@ -86,7 +93,7 @@ impl<'a> Core<'a> {
             }
         }
         Ok(Self {
-            model: Model::load(MODEL)?,
+            model: Model::load(base)?,
             centers,
             bank,
             gain,
@@ -119,6 +126,13 @@ impl<'a> Core<'a> {
     // ------------------=
     pub fn start(&self, s: &mut State, input: &[u8]) -> Result<(), Error> {
         self.model.start(s, input, false)
+    }
+    // ------------------------=
+    // FUNC: start_dialogue
+    // DESC: Use the conversation tokenizer for the paired dialogue bank.
+    // ------------------=
+    pub(crate) fn start_dialogue(&self, s: &mut State, input: &[u8]) -> Result<(), Error> {
+        self.model.encode(s, input, false, true)
     }
     // ------------------------=
     // FUNC: refine
@@ -177,7 +191,7 @@ impl<'a> Core<'a> {
             }
             let mut h = *x;
             route = Some(self.refine(&mut h));
-            let mut refined = [0.; 1024];
+            let mut refined = [0.; crate::orbit::CAPACITY];
             let candidate = &mut refined[..scores.len()];
             self.model.project_text(&h, candidate);
             combine(scores, candidate);

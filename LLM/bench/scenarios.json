@@ -1,0 +1,15 @@
+[
+  [["What is a queue?"], ["Could you give an example?"], ["What about a stack?"], ["Show me an example."]],
+  [["My name is Morgan."], ["My favorite color is indigo."], ["Actually my name is Riley."], ["What is my name?"], ["What is my favorite color?"]],
+  [["What is my name?"]],
+  [["A box has 23 red pens and 19 blue pens. How many pens are there? Answer with a number only.",42], ["Subtract 7 from that. Answer with a number only.",35], ["Double it. Answer with a number only.",70]],
+  [["What is (18 + 6) * 7? Answer with a number only.",168]],
+  [["What is 125 divided by 5? Answer with a number only.",25]],
+  [["If Jules is taller than Mika and Mika is taller than Remy, who is tallest?"]],
+  [["I had a tough day. Can we talk?"]],
+  [["Write a Python function to multiply two numbers."]],
+  [["How can I get to my files?"]],
+  [["What is 11 times 13? Answer with a number only.",143]],
+  [["What is 27 plus 46? Answer with a number only.",73]],
+  [["I have 31 tickets and get 14 more. How many do I have? Answer with a number only.",45]]
+]
