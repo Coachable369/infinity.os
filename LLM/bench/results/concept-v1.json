@@ -1,0 +1,16 @@
+{
+  "seed": 81318419,
+  "counts": {
+    "set_rule": 32,
+    "semantic_choice": 24,
+    "category_transfer": 24
+  },
+  "keys": [
+    "26302fbc460efe11ce8442b6767cac6c960fd2dee9583a4702855ecdb19a4556",
+    "43b01e3a3969e6827d9cf124d2c7e50a31444048ffabab4f2a4ff03a8d8911bd",
+    "38eb10a20adb622c392cc30813d75324228e702dd55c794da3921b2d30285ae7",
+    "cd0dc86feba7c4156f1bbe1bb8bb1c3a41b474c08bbaf89237a6d6a5199ac6a5"
+  ],
+  "prompts": "a302dcf0df0ca867a28e35a89ead9aa060965557c9f2a70053a2a875c7e01186",
+  "policy": "Retain all previous scores and coverage per form and mode. At least four more native correct on one new domain per form. Beat the 0.7 weight swap on each new form. No slower resident median."
+}
