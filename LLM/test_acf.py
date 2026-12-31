@@ -247,3 +247,107 @@ class Fabric(unittest.TestCase):
             v,r = resolve(f,q,value)
             self.assertEqual(v,0.)
             self.assertTrue(r.anchor.contradiction)
+
+    # ------------------------=
+    # FUNC: test_composed_association
+    # DESC: An inferred middle edge may direct a new choice without ever authorizing a factual assertion.
+    # ------------------=
+    def test_composed_association(self):
+        from acf.native import Native
+        from acf.engine import Fabric,Goal
+        from acf.tasks import relations
+        n = Native()
+        self.addCleanup(n.close)
+        f = Fabric(n)
+        g = Graph()
+        g.add(Edge('c:p1001','c:p1002','third','model',.8,.65,domains=('first','second')))
+        context = relations([('p1000','p1001'),('p1002','p1003')],'third')
+        for kind,expected in [('choice',0),('recall',None)]:
+            goal = Goal('p1000',('p1003','p9900'),kind,'third')
+            a = f.decide(goal,context=context,profile=g)
+            self.assertEqual(a.index,expected)
+            self.assertFalse(a.trace[-1].verified)
+            self.assertEqual(a.stats['depth'],3)
+            self.assertIsNone(f.decide(goal,context=context,profile=g,budget=Budget(steps=3)).index)
+
+    # ------------------------=
+    # FUNC: test_roles
+    # DESC: Symmetric roles require abstention. Inconsistent graphs cannot authorize an alignment.
+    # ------------------=
+    def test_roles(self):
+        from fabric_alignment import align
+        cycle = [('a','b'),('b','c'),('c','a')]
+        chain = [('p','q'),('q','r'),('r','s')]
+        self.assertEqual(align(cycle,cycle),{})
+        self.assertEqual(align(chain,cycle),{})
+        self.assertEqual(align(chain,[('q','t'),('t','w'),('z','q')]),dict(p='z',q='q',r='t',s='w'))
+        with self.assertRaises(ValueError):
+            align(chain,chain,17)
+
+    # ------------------------=
+    # FUNC: test_capture
+    # DESC: Reject unsigned captured data, preserve verified outcomes, and prove that recall cannot invoke a command.
+    # ------------------=
+    def test_capture(self):
+        import tempfile,secrets
+        from acf.experience import Profile,attest,TRUST,RIGHTS,capture
+        from acf.native import Native,ROOT
+        from acf.engine import Fabric,Goal
+        from acf.tasks import relations
+        n = Native()
+        self.addCleanup(n.close)
+        f = Fabric(n)
+        goal = Goal('stock',('opened','closed'),'recall','circuit')
+        r = f.decide(goal,context=relations([('stock','trigger'),('trigger','closed')],'circuit'))
+        self.assertEqual(r.index,1)
+        e = capture(r,'success','verified','circuit1',True)
+        self.assertEqual(len(e.path),3)
+        keys = {k:secrets.token_bytes(32) for k in TRUST}
+        with tempfile.TemporaryDirectory(dir=ROOT/'runs') as root:
+            p = Profile(root,'agent',secrets.token_bytes(32),keys,RIGHTS,lambda old,new:len(new['edges'])==3)
+            with self.assertRaises(PermissionError):
+                p.learn(e,'',0)
+            self.assertEqual(p.snapshot()[0],0)
+            p.learn(e,attest(keys['verified'],'agent',e),0)
+            self.assertIsNone(f.decide(goal,profile=p.graph('circuit')).index)
+
+    # ------------------------=
+    # FUNC: test_session
+    # DESC: Prove request isolation, immutable evidence capture, replay resistance and sign-out clearing.
+    # ------------------=
+    def test_session(self):
+        import tempfile,secrets
+        from acf.native import Native,ROOT
+        from acf.engine import Fabric,Goal
+        from acf.experience import Profile,attest,TRUST,RIGHTS
+        from acf.tasks import relations
+        from fabric_session import Session
+        n = Native()
+        self.addCleanup(n.close)
+        f = Fabric(n)
+        keys = {k:secrets.token_bytes(32) for k in TRUST}
+        with tempfile.TemporaryDirectory(dir=ROOT/'runs') as root:
+            p = Profile(root,'local',secrets.token_bytes(32),keys,RIGHTS,lambda old,new:True)
+            session = Session(f,p)
+            g = Goal('w100',('w200','w300'),'recall','tools')
+            context = relations([('w100','w400'),('w400','w200')],'tools')
+            r = session.ask(g,context)
+            r.index = 1
+            self.assertEqual(p.snapshot()[0],0)
+            self.assertEqual(session.counters()['tools','c:w400','c:w200'],(1,1))
+            serial,event = session.propose('procedure','verified','v1',True)
+            self.assertEqual(event.target,'w200')
+            with self.assertRaises(PermissionError):
+                session.confirm(serial,event,'')
+            proof = attest(keys['verified'],'local',event)
+            self.assertEqual(session.confirm(serial,event,proof)['serial'],1)
+            with self.assertRaises(PermissionError):
+                session.confirm(serial,event,proof)
+            self.assertIsNone(session.ask(g).index)
+            context.add(Edge('m:w100','c:w300','tools','verified'))
+            with self.assertRaises(PermissionError):
+                session.ask(g,context)
+            session.close()
+            self.assertFalse(session.counters())
+            with self.assertRaises(PermissionError):
+                session.ask(g)

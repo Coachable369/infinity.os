@@ -5,6 +5,10 @@ start=$PWD
 cd "$(dirname "$0")/.."
 if [ "${1:-}" = --acf ]; then
     shift
+    worker=build/cargo/release/acf-probe
+    if [ ! -x "$worker" ] || [ -n "$(find LLM/src LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$worker" -type f -print -quit)" ]; then
+        ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin acf-probe --features acf-probe >&2
+    fi
     cd LLM
     exec python3 -B -m acf.cli "$@"
 fi

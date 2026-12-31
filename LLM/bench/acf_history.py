@@ -1,7 +1,8 @@
 """Run unchanged four-form assessment, transfer panels and +10 gate with the frozen research reader."""
 import json
 import os
-from acf_replica import LOCK,identity,panel,ROOT,read,digest
+from acf_replica import identity,panel,ROOT,read,digest
+from acf_verify import RECHECK as LOCK
 from acf.reader import Reader
 from replay12 import run
 

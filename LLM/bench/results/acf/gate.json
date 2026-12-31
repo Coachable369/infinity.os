@@ -1,0 +1,195 @@
+{
+  "build": "20261231T095804704509Z-18934",
+  "experimental": true,
+  "passed_research_replay": true,
+  "replicated_neural_advantage": false,
+  "eligible_for_promotion": false,
+  "promoted": false,
+  "index": {
+    "unassisted": [
+      124.0,
+      135.63
+    ],
+    "assisted": [
+      124.0,
+      135.63
+    ],
+    "augmented": [
+      124.0,
+      135.63
+    ]
+  },
+  "human_iq": null,
+  "comparisons": {
+    "Hermes": {
+      "all": {
+        "n": 312,
+        "candidate": 224,
+        "control": 211,
+        "wins": 75,
+        "losses": 62,
+        "p": 0.3052427781333533
+      },
+      "language": {
+        "n": 240,
+        "candidate": 152,
+        "control": 175,
+        "wins": 39,
+        "losses": 62,
+        "p": 0.028089467947778265
+      },
+      "commonsense": {
+        "n": 192,
+        "candidate": 111,
+        "control": 140,
+        "wins": 30,
+        "losses": 59,
+        "p": 0.0027852689963042145
+      },
+      "symbolic": {
+        "n": 72,
+        "candidate": 72,
+        "control": 36,
+        "wins": 36,
+        "losses": 0,
+        "p": 2.9103830456733704e-11
+      }
+    },
+    "context12": {
+      "all": {
+        "n": 312,
+        "candidate": 224,
+        "control": 117,
+        "wins": 107,
+        "losses": 0,
+        "p": 1.232595164407831e-32
+      },
+      "language": {
+        "n": 240,
+        "candidate": 152,
+        "control": 117,
+        "wins": 35,
+        "losses": 0,
+        "p": 5.820766091346741e-11
+      },
+      "commonsense": {
+        "n": 192,
+        "candidate": 111,
+        "control": 111,
+        "wins": 0,
+        "losses": 0,
+        "p": 1.0
+      },
+      "symbolic": {
+        "n": 72,
+        "candidate": 72,
+        "control": 0,
+        "wins": 72,
+        "losses": 0,
+        "p": 4.235164736271502e-22
+      }
+    },
+    "full": {
+      "all": {
+        "n": 312,
+        "candidate": 224,
+        "control": 208,
+        "wins": 45,
+        "losses": 29,
+        "p": 0.08050685743008212
+      },
+      "language": {
+        "n": 240,
+        "candidate": 152,
+        "control": 136,
+        "wins": 45,
+        "losses": 29,
+        "p": 0.08050685743008212
+      },
+      "commonsense": {
+        "n": 192,
+        "candidate": 111,
+        "control": 94,
+        "wins": 43,
+        "losses": 26,
+        "p": 0.053289363816513634
+      },
+      "symbolic": {
+        "n": 72,
+        "candidate": 72,
+        "control": 72,
+        "wins": 0,
+        "losses": 0,
+        "p": 1.0
+      }
+    },
+    "goal": {
+      "all": {
+        "n": 312,
+        "candidate": 224,
+        "control": 209,
+        "wins": 43,
+        "losses": 28,
+        "p": 0.09592363141082376
+      },
+      "language": {
+        "n": 240,
+        "candidate": 152,
+        "control": 137,
+        "wins": 43,
+        "losses": 28,
+        "p": 0.09592363141082376
+      },
+      "commonsense": {
+        "n": 192,
+        "candidate": 111,
+        "control": 94,
+        "wins": 42,
+        "losses": 25,
+        "p": 0.049800114294728665
+      },
+      "symbolic": {
+        "n": 72,
+        "candidate": 72,
+        "control": 72,
+        "wins": 0,
+        "losses": 0,
+        "p": 1.0
+      }
+    },
+    "overlap_bfs": {
+      "all": {
+        "n": 312,
+        "candidate": 224,
+        "control": 122,
+        "wins": 115,
+        "losses": 13,
+        "p": 1.3995215560223337e-21
+      },
+      "language": {
+        "n": 240,
+        "candidate": 152,
+        "control": 50,
+        "wins": 115,
+        "losses": 13,
+        "p": 1.3995215560223337e-21
+      },
+      "commonsense": {
+        "n": 192,
+        "candidate": 111,
+        "control": 50,
+        "wins": 74,
+        "losses": 13,
+        "p": 1.5938987081347696e-11
+      },
+      "symbolic": {
+        "n": 72,
+        "candidate": 72,
+        "control": 72,
+        "wins": 0,
+        "losses": 0,
+        "p": 1.0
+      }
+    }
+  }
+}

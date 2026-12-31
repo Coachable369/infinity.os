@@ -1,0 +1,44 @@
+{
+  "seed": 1530956157188582559,
+  "build": "20261231T095350565129Z-18652",
+  "tests": 48,
+  "keys": "7244bf235a09648996606ec8d0f558a86c61e44494d2117b0fda2d8df942609e",
+  "promoted": false,
+  "files": {
+    "acf_alignment.py": "b52c95c83bb49e250246c30d6cf48a623778d7af68aa0af9e08cbbcee06edfdc",
+    "fabric_alignment.py": "11abb079c383f4ebad3387a35572e2db3a0f50e318ac5cab806503685094e242",
+    "fabric_tools.py": "6da6ebb5c01f2625999dd5e20c7bce3273ae0d867ab7463ee1f79bb7d3c9d2d3",
+    "recheck.json": "580c5f084fae1ad48f9cbc370018488fcccf066190773e0ae80163752395b80b"
+  },
+  "arms": {
+    "none": {
+      "correct": 0,
+      "wrong": 0,
+      "abstain": 48,
+      "comparisons": 0,
+      "seconds": 0.0754795407410711
+    },
+    "random": {
+      "correct": 0,
+      "wrong": 0,
+      "abstain": 48,
+      "comparisons": 0,
+      "seconds": 0.07424137555062771
+    },
+    "degree": {
+      "correct": 13,
+      "wrong": 0,
+      "abstain": 35,
+      "comparisons": 13,
+      "seconds": 0.07696787314489484
+    },
+    "recurrent": {
+      "correct": 48,
+      "wrong": 0,
+      "abstain": 0,
+      "comparisons": 48,
+      "seconds": 0.07886979030445218
+    }
+  },
+  "passed": true
+}

@@ -1,0 +1,25 @@
+{
+  "seed": 8350830193919412098,
+  "items": "e557466e86199b7340e171b663b59e88b7b6d8c01c2c6c9732b7068972107968",
+  "build": "20261231T095119220607Z-18417",
+  "promoted": false,
+  "queries": 24,
+  "after_correct": 24,
+  "retained": 24,
+  "blocked": 48,
+  "cross_user_answers": 0,
+  "journal_bytes": 74864,
+  "derive": {
+    "wall_ms": 0.122458,
+    "cycles": 7.0,
+    "activations": 7.0,
+    "cpu_ms": 0.1165
+  },
+  "reuse": {
+    "wall_ms": 0.045229,
+    "cycles": 1.0,
+    "activations": 1.0,
+    "cpu_ms": 0.0455
+  },
+  "passed": true
+}

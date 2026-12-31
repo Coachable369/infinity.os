@@ -86,7 +86,9 @@ def activate(native,graphs,text,domain='any',budget=Budget(),evaluate=None,bridg
                     break
                 proposals[dst] = Step(step.path+(dst,),strength,x,origin,verified)
         stale = 0 if gain>0 else stale+1
-        if evaluate and stale>=3 and not any(s.verified or s.origin=='residual' for s in proposals.values()):
+        # A fresh supplied link can complete an analogy even when the prefix was hypothetical.
+        # Visiting that link cannot upgrade the prefix into verified evidence.
+        if evaluate and stale>=3 and not any(s.verified or s.origin in ('residual','given') for s in proposals.values()):
             meter.stop = meter.stop or 'plateau'
         beam = sorted(proposals.values(),key=lambda s:(-s.signal,s.path))[:budget.width]
     meter.stop = meter.stop or ('depth' if beam else 'exhausted')
