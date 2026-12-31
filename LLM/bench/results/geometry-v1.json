@@ -1,0 +1,17 @@
+{
+  "seed": 6107831509,
+  "counts": {
+    "silhouette": 24,
+    "folding": 24,
+    "paraphrase": 6,
+    "ordering": 24
+  },
+  "keys": [
+    "9ae3f1a950a6952c434f2b355ca4e6c33470c8903218eb5fde2cdc20fc436626",
+    "944c2e2f290221f09891e5e5f5321f9d34a3db340240e9d3f600810142551e90",
+    "e4329d2783cb752724424c165bb64ee68e64632c4fb3907ad63b21e23033a414",
+    "647195e04cc0d989d6c5f40a48b05947beb10b3afe335a2aa55800a28a7e1066"
+  ],
+  "prompts": "aa4af0c93d72a6c78c9b2861c12329b44a2aede7f6fae2d6f24da15188f12273",
+  "policy": "All 0.5 checks plus per-form domain accuracy and coverage. Gain >=4 native answers per form. No slower resident median."
+}
