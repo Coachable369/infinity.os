@@ -250,3 +250,67 @@ and no wins. This fails the prespecified incremental benefit test. WordNet
 was used in earlier lexical work, and first senses can differ from the
 training sense. This is a diagnostic only. Reproduce with
 `./build-kit run python3 -Bu LLM/bench/acf_discovery.py`.
+
+### Contrastive action pathways · 0.1.0
+
+This separate, opt-in reader uses a new signed graph for two proposed
+solutions. It can choose an alternative or abstain. It cannot execute actions,
+write profiles, or dispatch operating-system commands. An unresolved choice
+returns to the unchanged research reader. Ordinary Orbit stays unchanged.
+
+```sh
+./LLM/orbit --acf-actions 'Dry a wet floor. Which is the more likely solution? A) Wipe it with a towel. B) Pour water on it. Answer A or B.'
+./build-kit run python3 -Bu -m unittest discover -s LLM -p test_fabric_actions.py -v
+./build-kit run python3 -Bu LLM/bench/acf_action_gate.py
+```
+
+The packaged graph is 155,294 bytes compressed, 3,544,021 bytes as JSON.
+Check both digests, the backbone, the expert bank and arc schema before use.
+This reader requires the same local CPU assets as the contextual reader.
+For a separate new trial, `./build-kit run python3 -Bu LLM/bench/acf_actions.py reference`
+creates an independent lock and runs Hermes and native Orbit.
+Pass its build ID to `./build-kit run python3 -Bu LLM/bench/acf_action_eval.py BUILD_ID`.
+Those commands write under runs without changing this head or the release.
+
+Two balanced PIQA panels excluded previous goals by normalized text.
+Neither panel contributed goals or exact option strings to training.
+PIQA train supplied 7,201 annotated examples for learning associations
+and 7,202 separate examples for calibration. Both halves use the same tasks
+and annotation conventions as validation. Their labels are supervision,
+not independently verified statements about the world. Signed outcome
+differences reinforce or inhibit links between goals and actions and between
+co-occurring action terms. The graph stores 16,384 arcs. A common ridge
+fit combines these features with lexical alignment, option differences,
+word priors and a 200-channel representation of distinguishing terms.
+The controls refit on the same examples with identical regularization.
+
+| Correct, abstentions counted as misses | First 384 | Second 384 | Combined 768 |
+|---|---:|---:|---:|
+| Prior experimental reader | 180 | 192 | 372 |
+| Static similarity | 192 | 212 | 404 |
+| Shuffled credit | 225 | 215 | 440 |
+| Without edges | 223 | 219 | 442 |
+| Action graph and readout | 234 | 236 | 470 |
+| With general reader fallback | 234 | 238 | 472 |
+| Hermes 3B | 293 | 289 | 582 |
+
+The standalone head beat its matched no-edge control by 28 answers
+(56 paired wins, 28 losses, exact two-sided p = 0.003). In the first half
+alone the difference was inconclusive (p = 0.108). The second half gave
+p = 0.016. On the 261 requests without a retained differential arc the
+difference was 148 vs 144, p = 0.50. This subset can still contain familiar
+concepts. These secondary tests have no multiple-comparison correction.
+The full 100-answer improvement over the prior reader includes new training,
+other features and fallback. The graph alone cannot take credit for it.
+The integrated route answered 763/768. It still trailed Hermes by 110.
+
+The original 312-question panel rose from 224 to 227, with 310 answered.
+Historical replay preserved the four forms, eight extensions and seven
+transfer panels. The index remained 135.63. These results support a narrow
+gain in choosing physical actions. They do not establish a general
+intelligence improvement, an advantage over Hermes on open language,
+or a benefit from changing specialist weights. No native promotion.
+
+[Panel identities](bench/results/acf/action-lock.json) ·
+[Fit, signed predictions and ablations](bench/results/acf/action-fit.json) ·
+[Reader and historical gate](bench/results/acf/action-gate.json)

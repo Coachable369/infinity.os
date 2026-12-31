@@ -1,0 +1,314 @@
+{
+  "build": "20261231T101250200745Z-19673",
+  "reader": "dc213c07b49be1573703101510470a485e78d58a1b8f1b51cb4606bdd28ef05b",
+  "model": "a96db782120207a60edd327edeafb94800ddf9fc581583367a1599d023cbe57f",
+  "gate": "e5a1097b64c67c2bae1136f937a2a0791f8a8a2cc93365dbedfa4b1c57ed7321",
+  "integrated": {
+    "all": {
+      "n": 768,
+      "correct": {
+        "actions": 472,
+        "no_edges": 442,
+        "unigram": 362,
+        "edges_only": 291,
+        "scrambled": 440,
+        "static": 404,
+        "context12": 372,
+        "Hermes": 582,
+        "native": 4,
+        "general": 372
+      },
+      "coverage": {
+        "actions": 763,
+        "no_edges": 758,
+        "unigram": 661,
+        "edges_only": 501,
+        "scrambled": 758,
+        "static": 752,
+        "context12": 755,
+        "Hermes": 768,
+        "native": 4,
+        "general": 755
+      },
+      "paired": {
+        "no_edges": {
+          "wins": 58,
+          "losses": 28,
+          "p": 0.001605564929564241
+        },
+        "unigram": {
+          "wins": 198,
+          "losses": 88,
+          "p": 6.765866525359144e-11
+        },
+        "edges_only": {
+          "wins": 243,
+          "losses": 62,
+          "p": 1.7680519666351808e-26
+        },
+        "scrambled": {
+          "wins": 57,
+          "losses": 25,
+          "p": 0.0005347214913281791
+        },
+        "static": {
+          "wins": 200,
+          "losses": 132,
+          "p": 0.00022528572225308807
+        },
+        "context12": {
+          "wins": 240,
+          "losses": 140,
+          "p": 3.2747681459975963e-07
+        },
+        "Hermes": {
+          "wins": 114,
+          "losses": 224,
+          "p": 2.221560291427752e-09
+        },
+        "native": {
+          "wins": 470,
+          "losses": 2,
+          "p": 1.8308344531533363e-137
+        },
+        "general": {
+          "wins": 240,
+          "losses": 140,
+          "p": 3.2747681459975963e-07
+        }
+      }
+    },
+    "first": {
+      "n": 384,
+      "correct": {
+        "actions": 234,
+        "no_edges": 223,
+        "unigram": 182,
+        "edges_only": 138,
+        "scrambled": 225,
+        "static": 192,
+        "context12": 180,
+        "Hermes": 293,
+        "native": 2,
+        "general": 180
+      },
+      "coverage": {
+        "actions": 381,
+        "no_edges": 379,
+        "unigram": 323,
+        "edges_only": 246,
+        "scrambled": 379,
+        "static": 378,
+        "context12": 379,
+        "Hermes": 384,
+        "native": 2,
+        "general": 379
+      },
+      "paired": {
+        "no_edges": {
+          "wins": 25,
+          "losses": 14,
+          "p": 0.10812902140605729
+        },
+        "unigram": {
+          "wins": 99,
+          "losses": 47,
+          "p": 2.0151658417759e-05
+        },
+        "edges_only": {
+          "wins": 126,
+          "losses": 30,
+          "p": 3.390964479785077e-15
+        },
+        "scrambled": {
+          "wins": 23,
+          "losses": 14,
+          "p": 0.18774155899882317
+        },
+        "static": {
+          "wins": 108,
+          "losses": 66,
+          "p": 0.001800199793547577
+        },
+        "context12": {
+          "wins": 124,
+          "losses": 70,
+          "p": 0.00012927981647310304
+        },
+        "Hermes": {
+          "wins": 53,
+          "losses": 112,
+          "p": 5.076173568329694e-06
+        },
+        "native": {
+          "wins": 232,
+          "losses": 0,
+          "p": 2.897817305224548e-70
+        },
+        "general": {
+          "wins": 124,
+          "losses": 70,
+          "p": 0.00012927981647310304
+        }
+      }
+    },
+    "replica": {
+      "n": 384,
+      "correct": {
+        "actions": 238,
+        "no_edges": 219,
+        "unigram": 180,
+        "edges_only": 153,
+        "scrambled": 215,
+        "static": 212,
+        "context12": 192,
+        "Hermes": 289,
+        "native": 2,
+        "general": 192
+      },
+      "coverage": {
+        "actions": 382,
+        "no_edges": 379,
+        "unigram": 338,
+        "edges_only": 255,
+        "scrambled": 379,
+        "static": 374,
+        "context12": 376,
+        "Hermes": 384,
+        "native": 2,
+        "general": 376
+      },
+      "paired": {
+        "no_edges": {
+          "wins": 33,
+          "losses": 14,
+          "p": 0.007942726509483578
+        },
+        "unigram": {
+          "wins": 99,
+          "losses": 41,
+          "p": 1.0330793850718322e-06
+        },
+        "edges_only": {
+          "wins": 117,
+          "losses": 32,
+          "p": 1.3948558841961199e-12
+        },
+        "scrambled": {
+          "wins": 34,
+          "losses": 11,
+          "p": 0.0008240823595997426
+        },
+        "static": {
+          "wins": 92,
+          "losses": 66,
+          "p": 0.04636935439219191
+        },
+        "context12": {
+          "wins": 116,
+          "losses": 70,
+          "p": 0.0009180999579128643
+        },
+        "Hermes": {
+          "wins": 61,
+          "losses": 112,
+          "p": 0.0001298019247418519
+        },
+        "native": {
+          "wins": 238,
+          "losses": 2,
+          "p": 3.273741182984342e-68
+        },
+        "general": {
+          "wins": 116,
+          "losses": 70,
+          "p": 0.0009180999579128643
+        }
+      }
+    }
+  },
+  "original": "6cf4f0a0bde6d6df79e10117d24bedb4a493ed4a3ca2d8f7181f264a3394f9ae",
+  "scores": {
+    "analogy": {
+      "n": 24,
+      "correct": 20,
+      "answered": 24
+    },
+    "composition": {
+      "n": 24,
+      "correct": 24,
+      "answered": 24
+    },
+    "detour": {
+      "n": 24,
+      "correct": 24,
+      "answered": 24
+    },
+    "ecare-validation": {
+      "n": 96,
+      "correct": 62,
+      "answered": 96
+    },
+    "functional_transfer": {
+      "n": 24,
+      "correct": 21,
+      "answered": 24
+    },
+    "horizon": {
+      "n": 24,
+      "correct": 24,
+      "answered": 24
+    },
+    "piqa": {
+      "n": 96,
+      "correct": 52,
+      "answered": 94
+    },
+    "total": {
+      "n": 312,
+      "correct": 227,
+      "answered": 310
+    }
+  },
+  "requests": 11268,
+  "action_route": 1417,
+  "declined": [],
+  "transfer": {
+    "causal": {
+      "correct": 55,
+      "answered": 100
+    },
+    "ecare-validation": {
+      "correct": 128,
+      "answered": 191
+    },
+    "piqa": {
+      "correct": 118,
+      "answered": 188
+    },
+    "rte": {
+      "correct": 112,
+      "answered": 192
+    },
+    "snli-validation": {
+      "correct": 161,
+      "answered": 192
+    },
+    "replication": {
+      "correct": 117,
+      "answered": 190
+    },
+    "physical": {
+      "correct": 110,
+      "answered": 190
+    }
+  },
+  "forms": [
+    135.63,
+    135.63,
+    135.63,
+    135.63
+  ],
+  "human_iq": null,
+  "promoted": false
+}
