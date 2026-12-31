@@ -138,7 +138,7 @@ impl<'a> Meaning<'a> {
     // FUNC: evidence
     // DESC: Look up a symmetric lexical relation without materializing an adjacency matrix.
     // ------------------=
-    fn evidence(&self, a: usize, b: usize) -> f32 {
+    pub(crate) fn evidence(&self, a: usize, b: usize) -> f32 {
         let target = ((a.min(b) as u64) << 32) | a.max(b) as u64;
         let (mut lo, mut hi) = (0, self.senses.len() / 8);
         while lo < hi {

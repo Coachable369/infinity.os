@@ -104,6 +104,10 @@ if __name__=='__main__':
         print(d,flush=True)
         measure([q for s in items for _,q,_,_ in s],d)
 
+PROTOCOL_SHA="6384dfbc85fae8d6576ef78b9719990e132ca3cbbc8989b9dd629e5280e98170"
+HERMES="20261231T070721149685Z-5494"
+
+# ------------------------=
 # FUNC: locked_forms
 # DESC: Reconstruct and check every key and prompt against the preregistration.
 # ------------------=
@@ -118,9 +122,9 @@ def locked_forms():
 # DESC: Match the frozen local CPU run to the committed input order.
 # ------------------=
 def reference():
-    path=LOCK.with_name('concept-hermes.json')
+    path=LOCK.with_name('fluid-hermes.json')
     result=read(path)
-    if (digest(path)!='3401d25c43cec6ffb10908dc41ccd091faea5632123afc935fecd15015588de2'
+    if (digest(path)!='52327ff63196931d0641665154d36907d4f6422960dd6de7702474eb6723a25f'
         or result['sha256']!=read(LOCK)['prompts'] or result['build']!=HERMES or len(result['logits'])!=352):
         raise ValueError('unpaired Hermes trial')
     return [a-b for a,b in result['logits']]

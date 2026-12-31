@@ -1,5 +1,5 @@
 {
-  "promoted": "0.8.0",
+  "promoted": "0.9.0",
   "versions": {
     "0.1.0": {
       "build": "20261231T014452742543Z-85040",
@@ -89,6 +89,18 @@
       "assessment": "20261231T065745997434Z-4266",
       "candidate": "0.8.0-rc.1",
       "evidence_sha256": "54b5d58c6972a8866eb6f24dc2dd77b1593cd8cc102fc5d3b1f07e10cb0a203a"
+    },
+    "0.9.0": {
+      "build": "20261231T071415237419Z-6050",
+      "model": "3978012a722b011a2b97a3319c92bcbaf32a5ec81a3e7359e7aabf23e687bf9e",
+      "bank": "c0cc9c54d66567e82f8e04c3ce41cab7bbb7190bd4848d705b23f0d00637ea06",
+      "optimizer": "248e4100c981aad6fc51560579dbfd494be8205ea4153046e592ef8f8575819e",
+      "encoder": "20261231T051002999633Z-93929",
+      "encoder_optimizer": "2b9df96625bd716b65f4c330538b03772acb5eda0b308b3ad71a78cc99d33d21",
+      "parent": "0.8.0",
+      "assessment": "20261231T071819609062Z-6498",
+      "candidate": "0.9.0-rc.2",
+      "evidence_sha256": "bcddfc5bab50c31625b65bcde4facb5fe47f813f3c8bf61b86c8e6b41d1b1bbd"
     }
   },
   "rejected": {
@@ -133,6 +145,11 @@
       "build": "20261231T063228940254Z-2176",
       "parent": "0.6.0",
       "reason": "failed assessment 20261231T063810350970Z-2529"
+    },
+    "0.9.0-rc.1": {
+      "parent": "0.8.0",
+      "build": "20261231T071415237419Z-6050",
+      "reason": "Native antonym smoke test failed after aggregate checks. Assessment 20261231T071438308487Z-6071"
     }
   },
   "candidates": {
@@ -164,6 +181,11 @@
     "0.8.0-rc.1": {
       "build": "20261231T065155505136Z-3813",
       "parent": "0.7.0",
+      "status": "promoted"
+    },
+    "0.9.0-rc.2": {
+      "build": "20261231T071415237419Z-6050",
+      "parent": "0.8.0",
       "status": "promoted"
     }
   }

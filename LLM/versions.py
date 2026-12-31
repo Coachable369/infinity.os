@@ -108,7 +108,17 @@ def validate(data,version,entry,report):
                 or bank['parent_sha256']!=parent['bank'] or bank['device']!='cpu'):
                 raise ValueError('unmatched concept training')
             import concept_transfer
-            validate_control(report,parent,concept_transfer)
+            if semver(version)>=(0,9,0):
+                import fluid_transfer
+                if 'contrasts' not in report or len(report['contrasts'].get('native',[]))!=6:
+                    raise ValueError('missing ordinary language checks')
+                if ('fluid_transfer' not in report or len(bank.get('fluid',{}).get('routes',[]))!=3
+                    or set(bank['fluid']['routes']) & set(bank['concepts']['routes']+bank['expert']['routes']+[bank['route']])):
+                    raise ValueError('missing or conflicting fluid experts')
+                validate_control(report,parent,fluid_transfer)
+                eligible+=tuple(fluid_transfer.FORM)
+            else:
+                validate_control(report,parent,concept_transfer)
             eligible+=tuple(concept_transfer.FORM)
         else:
             validate_control(report,parent)

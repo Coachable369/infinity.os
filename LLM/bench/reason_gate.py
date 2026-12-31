@@ -63,7 +63,9 @@ def run(candidate,base_bank,base_model):
     record['composition']=extend(base_bank,candidate,reason_transfer)
     import concept_transfer
     record['concepts']=extend(base_bank,candidate,concept_transfer)
-    record['weight_control']=reason_transfer.control(base_bank,candidate,concept_transfer)
+    import fluid_transfer
+    record['fluid_transfer']=extend(base_bank,candidate,fluid_transfer)
+    record['weight_control']=reason_transfer.control(base_bank,candidate,fluid_transfer)
     print([t['scores']['after_unassisted'] for t in record['depth']['forms']],flush=True)
     for i,sheet in enumerate(sheets):
         previous = [read(OUT/'augmented.json'),rep['after'],None,None][i]
@@ -75,6 +77,7 @@ def run(candidate,base_bank,base_model):
         result = combined(result,record['geometry']['forms'][i],geometry_transfer.FORM)
         result = combined(result,record['composition']['forms'][i],reason_transfer.FORM)
         result = combined(result,record['concepts']['forms'][i],concept_transfer.FORM)
+        result = combined(result,record['fluid_transfer']['forms'][i],fluid_transfer.FORM)
         if after['operators']!=previous['operators']:
             raise ValueError('operator mismatch')
         hermes = score(sheet,[read(OUT/'hermes.json'),rep['hermes']][i]) if i<2 else None
@@ -120,12 +123,14 @@ def release(candidate,version):
         if 'spatial' in meta or 'spatial' in read(base/'core.json'):
             from test_spatial import check
             transfer=check(candidate,candidate,base,model)
+        from contrast_generalization import acceptance
+        contrasts=acceptance(base,candidate)
         report = run(candidate,base,model)
         if all(x['gate']['passed'] for x in report['forms']) and not all(x['gate']['improved'] for x in report['forms']):
             raise ValueError('insufficient replicated gain '+report['build'])
         if not report.get('generation',{}).get('passed'):
             raise ValueError('failed assessment '+report['build'])
-        report.update(training=training,bank=meta)
+        report.update(training=training,bank=meta,contrasts=contrasts)
         if transfer is not None:
             report['spatial_transfer']=transfer
         entry = dict(build=candidate.name,model=meta['backbone_sha256'],bank=meta['sha256'],

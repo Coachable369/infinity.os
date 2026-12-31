@@ -32,6 +32,7 @@ struct Matrix<'a> {
     scales: &'a [u8],
     weights: &'a [u8],
     cols: usize,
+    fixed: bool,
 }
 #[derive(Clone, Copy)]
 struct Block<'a> {
@@ -80,6 +81,7 @@ impl<'a> Reader<'a> {
             scales: self.take(rows * 4)?,
             weights: self.take(rows * cols)?,
             cols,
+            fixed: false,
         };
         if (0..rows).any(|r| !(m.scale(r) > 0.0 && m.scale(r) < 1.0)) {
             return Err(Error::Model);
@@ -117,6 +119,13 @@ impl Matrix<'_> {
         for (a, b) in x.iter().zip(q.iter_mut()) {
             *b = libm::roundf(a * (127.0 / peak)) as i8;
         }
+        if self.fixed {
+            match self.cols {
+                W => return self.rows::<W>(&q, peak, out),
+                256 => return self.rows::<256>(&q, peak, out),
+                _ => {}
+            }
+        }
         for (i, (v, row)) in out
             .iter_mut()
             .zip(self.weights.chunks_exact(self.cols))
@@ -128,6 +137,23 @@ impl Matrix<'_> {
                 .map(|(&a, &b)| a as i8 as i32 * b as i32)
                 .sum();
             *v = dot as f32 * self.scale(i) * (peak / 127.0);
+        }
+    }
+    // ------------------------=
+    // FUNC: rows
+    // DESC: Use fixed inner dimensions so CPU vectorization can omit per-row length checks.
+    // ------------------=
+    fn rows<const C: usize>(self, q: &[i8; 2 * W], peak: f32, out: &mut [f32]) {
+        for ((v, row), scale) in out
+            .iter_mut()
+            .zip(self.weights.chunks_exact(C))
+            .zip(self.scales.chunks_exact(4))
+        {
+            let mut dot = 0i32;
+            for j in 0..C {
+                dot += row[j] as i8 as i32 * q[j] as i32;
+            }
+            *v = dot as f32 * f32::from_le_bytes(scale.try_into().unwrap()) * (peak / 127.);
         }
     }
 }
@@ -460,6 +486,19 @@ impl<'a> Model<'a> {
         self.kv_prefill = true;
     }
     // ------------------------=
+    // FUNC: enable_fixed_dots
+    // DESC: Specialize the signed byte projections without changing quantization or accumulation.
+    // ------------------=
+    pub(crate) fn enable_fixed_dots(&mut self) {
+        for block in &mut self.blocks {
+            block.qkv.fixed = true;
+            block.out.fixed = true;
+            block.up.fixed = true;
+            block.down.fixed = true;
+        }
+        self.text.fixed = true;
+    }
+    // ------------------------=
     // FUNC: token_features
     // DESC: Advance one position without vocabulary projection or decoder side effects.
     // ------------------=
@@ -483,6 +522,7 @@ impl<'a> Model<'a> {
                     scales: &b.qkv.scales[W * 4..],
                     weights: &b.qkv.weights[W * W..],
                     cols: W,
+                    fixed: b.qkv.fixed,
                 }
                 .apply(&norm(&x), &mut s.cache[i][pos]);
                 s.at += 1;
@@ -586,6 +626,7 @@ impl<'a> Model<'a> {
                     Matrix {
                         scales: &self.text.scales[id * 4..id * 4 + 4],
                         weights: &self.text.weights[id * W..id * W + W],
+                        fixed: self.text.fixed,
                         cols: W,
                     }
                     .apply(&x, core::slice::from_mut(v));
@@ -809,6 +850,7 @@ mod assessment_tests {
             state.reset();
             if fast {
                 model.enable_kv_prefill();
+                model.enable_fixed_dots();
             }
             state.prefix = 9;
             state.tokens[0] = START;

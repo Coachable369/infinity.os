@@ -6,7 +6,7 @@ pub(crate) type Tables = [[[u8; 3]; 3]; 2];
 // FUNC: feature
 // DESC: Encode a pair of normalized vectors using symmetric products, distances and presence.
 // ------------------=
-fn feature(a: &[u8], b: &[u8]) -> [f32; 128] {
+pub(crate) fn feature(a: &[u8], b: &[u8]) -> [f32; 128] {
     let mut x = [0.; 128];
     x[0] = 1.;
     for (i, (&left, &right)) in a.iter().zip(b).enumerate() {
@@ -158,6 +158,7 @@ pub(crate) fn infer(
     text: &Meaning,
     tables: &Tables,
     concepts: Option<impl Fn(usize, &[f32; 128]) -> f32>,
+    fluid: Option<impl Fn(usize, &[f32; 128]) -> f32>,
     score: impl FnOnce(usize, &[f32; 128]) -> f32,
 ) -> Option<(bool, f32)> {
     if input.len() > 512 || !input.is_ascii() {
@@ -178,6 +179,11 @@ pub(crate) fn infer(
     bytes.copy_from_slice(body.as_bytes());
     bytes.make_ascii_lowercase();
     let body = core::str::from_utf8(bytes).ok()?;
+    if let Some(f) = fluid {
+        if let Some(v) = crate::fluid::infer(body, text, f) {
+            return Some((plain, sign * v));
+        }
+    }
     if let Some(f) = concepts {
         if body.starts_with('{')
             || body.contains(" than to ")

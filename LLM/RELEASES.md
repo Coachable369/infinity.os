@@ -8,6 +8,67 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
+## 0.9.0 — CPU continuation from 0.8.0
+
+[Paired assessment](bench/results/releases/0.9.0/assessment.json) ·
+[Volunteer comparison](bench/results/releases/0.9.0/comparison.json) ·
+[Frozen question hashes](bench/results/fluid-v1.json) ·
+[Hermes on the new forms](bench/results/fluid-hermes.json) ·
+[Hermes on the additional contrasts](bench/results/contrast-generalization-hermes.json)
+
+| Measurement | 0.8.0 | New code with 0.8.0 weights | 0.9.0 | Hermes 3 3B Q4 |
+|---|---:|---:|---:|---:|
+| Transfer a rearrangement /128 | 67 | 64 | 128 | 68 |
+| Check the proposed next number /128 | 67 | 64 | 128 | 68 |
+| Opposites versus synonyms /96 | 1 | 48 | 96 | 56 |
+| Total correct /352 | 135 | 176 | 352 | 192 |
+| Additional word contrasts /72 | 20 | — | 67 | 58 |
+| Adapted verbal net /21 | 16 | — | 16 | 18 |
+| Shaded 3D reasoning net /26 | 4 | — | 4 | 4 |
+| Visible recognition /26 | 26 | — | 26 | 10 |
+| Volunteer-reference index | 99.77 | — | 99.77 | 84.12 |
+| Excluding visible recognition | 93.56 | — | 93.56 | 95.66 |
+
+**What changed.** Local run `20261231T071415237419Z-6050` continued three
+existing Q4 experts (424, 289, 287) with CPU AdamW. The attention backbone
+and 509 other experts stayed fixed. The new training used 12,288 symbol
+transformations, 18,432 numerical sequences and 22,285 word contrasts.
+Post-quantization validation loss fell from 0.687 to 0.00014, 0.704 to
+0.00030 and 0.739 to 0.124 respectively. Each 1,536-row validation split
+was used for checkpoint selection. The local state.pt retains the optimizer.
+
+**Interpretation.** The 352 questions were committed in `ce4a16c8`
+before training. The first run missed small swaps on longer permutations.
+After reviewing those errors, the representation changed from counts to
+presence. These probes now measure development progress. A separate check
+tests 224 transformations of length 12–18, beyond the training lengths of
+five and six. Numerical questions verify a proposed integer using features
+for constant, accelerating, alternating or geometric changes. The questions
+do not measure free generation of an arbitrary series.
+
+Earlier WordNet embeddings and dictionary entries can contain the lexical
+relationships being tested. Held pairs are excluded from the new optimizer
+and validation rows only. Native inference uses engineered features and a
+bounded parser. The weight control reuses those features and the dictionary,
+replacing only the expert weights. All three modes have identical results
+on the 352 questions. These are constrained system-level scores. There is
+no measured gain on the separate 3,194-volunteer index, which is sensitive
+to visible recognition and does not establish human IQ. The 145 target is open.
+
+**Release checks.** The first registered candidate passed aggregate checks
+but failed an ordinary question about hot and cold. Its provisional local
+promotion was rolled back. The second candidate uses the same weights and
+gives conflict-free antonym evidence priority. The release gate now checks
+six plain questions through the CLI before publishing. The added contrast
+panel includes 24 examples per group. Orbit identified 24 opposites and
+correctly rejected 20 related and 23 unrelated pairs. Hermes scored 12,
+23 and 23. The 72 prompts include development examples, so they are a
+regression check. Delayed recall held at 642/672. Across three interleaved
+trials per model, median summed resident time on 342 short prompts fell
+from 70.39 to 68.49 ms. Median peak RSS went from 280.0 to 280.3 MiB.
+The CPU projection optimization specializes fixed inner widths. This
+timing excludes model load and does not measure free-form chat throughput.
+
 ## 0.8.0 — promoted from 0.7.0
 
 [Paired assessment](bench/results/releases/0.8.0/assessment.json) ·

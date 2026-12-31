@@ -258,6 +258,9 @@ def validate_depth(report):
     if 'concepts' in report:
         import concept_transfer
         suites['concepts']=concept_transfer
+    if 'fluid_transfer' in report:
+        import fluid_transfer
+        suites['fluid_transfer']=fluid_transfer
     panels=[]
     for name,suite in suites.items():
         depth=report[name]

@@ -162,6 +162,9 @@ def control(parent,candidate,suite=None):
     concepts=after.get('concepts')
     offset=24 if not concepts else 24+8*concepts['reciprocal']
     expected=concepts['routes'] if concepts else after['replay']['updated']+after['expert']['routes']
+    if 'fluid' in after:
+        offset=20
+        expected=after['fluid']['routes']
     first=bytearray((parent/'core.bin').read_bytes())
     last=(candidate/'core.bin').read_bytes()
     if (digest(parent/'core.bin')!=after['parent_sha256'] or digest(candidate/'core.bin')!=after['sha256']
@@ -202,6 +205,9 @@ def validate_control(report,parent,suite=None):
     bank=report['bank']
     key='concepts' if suite else 'composition'
     expected=sorted(bank['concepts']['routes'] if suite else bank['replay']['updated']+bank['expert']['routes'])
+    if suite and suite.__name__=='fluid_transfer':
+        key='fluid_transfer'
+        expected=sorted(bank['fluid']['routes'])
     suite=suite or sys.modules[__name__]
     forms=suite.locked_forms()
     counts=suite.FORM

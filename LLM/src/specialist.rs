@@ -223,6 +223,12 @@ impl<'a> Core<'a> {
                                 z[1] - z[0]
                             }
                         }),
+                        c.fluid.map(|routes| {
+                            move |k: usize, x: &[f32; W]| {
+                                let z = self.message(routes[k], x);
+                                z[1] - z[0]
+                            }
+                        }),
                         |k, x| {
                             let z = self.message(routes[k], x);
                             z[1] - z[0]
