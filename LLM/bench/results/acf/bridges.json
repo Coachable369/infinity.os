@@ -1,0 +1,113 @@
+{
+  "representation": {
+    "kind": "representation",
+    "version": "0.1.0",
+    "build": "20261231T093245310070Z-17225",
+    "model": "80921cda2851cf41ec7893c520d5f4375fdda7d4cf4d110a7e5b7f9a12215596",
+    "bank": "be1b0ff4c6cc344c970a810cc91ba9710b611f18e75c73c457949c0441f529c3",
+    "sha256": "46cf5e9f38c6c764da3eb8830ceedcd277cb763e421edd971f8d2a6a05dbd413",
+    "rank": 24,
+    "training": 343,
+    "development": 86,
+    "trials": {
+      "dense": {
+        "cosine": 0.3437325220848269,
+        "coefficients": 25600
+      },
+      "sparse": {
+        "cosine": 0.2646609738456319,
+        "coefficients": 2560
+      },
+      "8": {
+        "cosine": 0.34931713342666626,
+        "coefficients": 2624
+      },
+      "24": {
+        "cosine": 0.3528679311275482,
+        "coefficients": 7872
+      },
+      "48": {
+        "cosine": 0.3470105826854706,
+        "coefficients": 15744
+      }
+    },
+    "device": "cpu",
+    "neural_updates": 1,
+    "association_updates": 0,
+    "memory_updates": 0
+  },
+  "analogy": {
+    "kind": "analogy",
+    "version": "0.1.0",
+    "build": "20261231T093245310070Z-17225",
+    "model": "80921cda2851cf41ec7893c520d5f4375fdda7d4cf4d110a7e5b7f9a12215596",
+    "bank": "be1b0ff4c6cc344c970a810cc91ba9710b611f18e75c73c457949c0441f529c3",
+    "sha256": "37c14ccbc4c0df9ba3ee7a8c424b85ff396bad82e952060f3d60e0e791b74aed",
+    "rank": 8,
+    "training": 114,
+    "development": 29,
+    "trials": {
+      "dense": {
+        "cosine": 0.4999658626988793,
+        "coefficients": 40000
+      },
+      "sparse": {
+        "cosine": 0.4732496414423792,
+        "coefficients": 4000
+      },
+      "8": {
+        "cosine": 0.5089941620826721,
+        "coefficients": 3200
+      },
+      "24": {
+        "cosine": 0.5094919800758362,
+        "coefficients": 9600
+      },
+      "48": {
+        "cosine": 0.5035659670829773,
+        "coefficients": 19200
+      }
+    },
+    "device": "cpu",
+    "neural_updates": 1,
+    "association_updates": 0,
+    "memory_updates": 0
+  },
+  "causal": {
+    "kind": "causal",
+    "version": "0.1.0",
+    "build": "20261231T093245310070Z-17225",
+    "model": "80921cda2851cf41ec7893c520d5f4375fdda7d4cf4d110a7e5b7f9a12215596",
+    "bank": "be1b0ff4c6cc344c970a810cc91ba9710b611f18e75c73c457949c0441f529c3",
+    "sha256": "64966643eccb25a0231d2438b0967b47d7160f56a241055d6b9154ac6a42db01",
+    "rank": 48,
+    "training": 10878,
+    "development": 2720,
+    "trials": {
+      "dense": {
+        "cosine": 0.03634452845987429,
+        "coefficients": 40000
+      },
+      "sparse": {
+        "cosine": 0.023378325309385956,
+        "coefficients": 4000
+      },
+      "8": {
+        "cosine": 0.014661392197012901,
+        "coefficients": 3200
+      },
+      "24": {
+        "cosine": 0.021886328235268593,
+        "coefficients": 9600
+      },
+      "48": {
+        "cosine": 0.028244350105524063,
+        "coefficients": 19200
+      }
+    },
+    "device": "cpu",
+    "neural_updates": 1,
+    "association_updates": 0,
+    "memory_updates": 0
+  }
+}

@@ -11,3 +11,9 @@ sha2 = { version = "0.11", default-features = false }
 
 [features]
 parallel-views = []
+acf-probe = []
+
+[[bin]]
+name = "acf-probe"
+path = "src/bin/acf-probe.rs"
+required-features = ["acf-probe"]

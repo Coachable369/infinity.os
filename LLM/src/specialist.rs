@@ -388,6 +388,14 @@ impl<'a> Core<'a> {
                 route = i;
             }
         }
+        self.apply_route(x, route);
+        route
+    }
+    // ------------------------=
+    // FUNC: apply_route
+    // DESC: Apply exactly one signed Q4 residual, shared by normal and research-only routes.
+    // ------------------=
+    fn apply_route(&self, x: &mut [f32; W], route: usize) {
         let expert = &self.bank[route * STRIDE..(route + 1) * STRIDE];
         let mut h = [0.; H];
         let mut delta = [0.; W];
@@ -399,7 +407,42 @@ impl<'a> Core<'a> {
         for (v, d) in x.iter_mut().zip(delta) {
             *v += self.gain * d;
         }
-        route
+    }
+    // ------------------------=
+    // FUNC: fabric_state
+    // DESC: Extract a normalized state from known words only, without changing the live session.
+    // ------------------=
+    #[cfg(feature = "acf-probe")]
+    pub fn fabric_state(&self, s: &mut State, text: &[u8]) -> Option<[f32; W]> {
+        let mut buf = [0; 512];
+        let mut n = 0;
+        for w in text.split(|v| !v.is_ascii_alphanumeric()).filter(|w| !w.is_empty()) {
+            if n + w.len() + 1 > buf.len() { break; }
+            if self.model.vocab[6..self.model.count].binary_search_by(|&p| self.model.word(p).cmp(w)).is_ok() {
+                buf[n..n+w.len()].copy_from_slice(w);
+                n += w.len();
+                buf[n] = b' ';
+                n += 1;
+            }
+        }
+        self.model.encode(s, &buf[..n], false, true).ok()?;
+        while s.at + 1 < s.prefix { self.model.step(s).ok()?; }
+        let mut state = None;
+        let _ = self.model.step_with(s, |x, _| state = Some(*x));
+        s.reset();
+        state
+    }
+    // ------------------------=
+    // FUNC: fabric_apply
+    // DESC: Apply one bounded research proposal without changing bank data or attention state.
+    // ------------------=
+    #[cfg(feature = "acf-probe")]
+    pub fn fabric_apply(&self, route: usize, x: &mut [f32; W]) -> Result<(), Error> {
+        if route >= EXPERTS || !x.iter().all(|v| v.is_finite() && v.abs() <= 64.) {
+            return Err(Error::Unsupported);
+        }
+        self.apply_route(x, route);
+        Ok(())
     }
     // ------------------------=
     // FUNC: step

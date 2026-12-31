@@ -1,0 +1,36 @@
+{
+  "seed": 2920869935587066070,
+  "files": {
+    "ecare-train": "4e0fdab5318f7cee8a09b0c88741ff338f7df8ef905c6859fda3264e56a34b17",
+    "ecare-validation": "5dd74abce0ed444a5eb7e16762fe54c599d45b4a3ae3a5a75f0d57acc37e2239",
+    "snli-train": "ef9a7b25d97390a62aeda7abe26aec8640600f50b818eaeb9107097d60ac6620",
+    "snli-validation": "00f5ed8deaed007fef3022f0215b287efbab815b1bb31ac3f3ff4f4129d41ffe",
+    "rte": "b3740aac80522a9a86e9d926287b813531eeabdead967399b1fd899c640fac76",
+    "piqa": "f040e39ea88b7361a1c821c7feb5c95567433e51cd385dba8bc39636af4c87cb",
+    "copa": "247a7f586c5cc706eb18a15ad20f1a5b543b9c7af0df4161df138a25edc95d67"
+  },
+  "parent": "80921cda2851cf41ec7893c520d5f4375fdda7d4cf4d110a7e5b7f9a12215596",
+  "bank": "be1b0ff4c6cc344c970a810cc91ba9710b611f18e75c73c457949c0441f529c3",
+  "hermes": "91776fe0f6cd7483d9d5e06162fdd1f8f0262c15ced269791b4d96a655e8a5a2",
+  "prompts": "aa508b6323759c72aa5083847aa15b611a633454e86a32428c12df2c3da9dfa6",
+  "keys": "67e366efb15ef90bf77340349490dcddb21bb8f8bd17c2465d1edcefa73edc60",
+  "count": 312,
+  "files_sha": {
+    "LLM/acf/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "LLM/acf/bridges.py": "2e6251924bf147160a12540d079aaa8dfe3c0fbc678f7481fe2eb079a253ce08",
+    "LLM/acf/cli.py": "6adae68e065f48b5d74a4a7ee5db1f3c2d8fd390fa44503ab0d200c81c782758",
+    "LLM/acf/engine.py": "69ef14ffe2f532fbdafe0b3ff57a832cc11ff527167eeab04be0ad52ea7a5da0",
+    "LLM/acf/experience.py": "00aa3df4bcb4a6bdcf4125046ba1d0318b01e757e44858390c94287790e56063",
+    "LLM/acf/graph.py": "577ab79cc4cde43ab3c3e716fbcd628bff4d16421dc67ba8a8654c8c4ee0edc4",
+    "LLM/acf/native.py": "2770468dd49043670d381975422f9a24d4016918df201f90ab7fa418288aa6d2",
+    "LLM/acf/search.py": "8ce41c5d3983aa3f057dee16775eefbd1f249ecfc1a12b18f7364199c9ad53c0",
+    "LLM/acf/tasks.py": "4c9932112f6d4db243a380b932f4d8b597a77ba582cb7b8b94075ab36139329f",
+    "LLM/bench/acf_lock.py": "e9540a98ad8b9b23b60cb3b5ad7186ad95d7f78bd9c77dd518b45b323c86a6c5",
+    "LLM/bench/results/acf/bridges.json": "5a1d303f9a0021489235f45e76fb6cf9bc1d7ed7f3e68e758418ff5f9bcecda5",
+    "LLM/experimental12.py": "4dd01c91edb946b13590161bf0e8779f36d42395d4eb6387b3cc494c3590fb72",
+    "LLM/src/specialist.rs": "68bf9de9fbaa6e7c403cf0148430c711fc5868c6d67492b1ea11af8ece7e2a69",
+    "LLM/src/bin/acf-probe.rs": "5f040c796a11b24d94bff9b6d623b892fa11e0a6ac15bba1fb0bdf0e64c2226f",
+    "build/cargo/release/acf-probe": "4cb86fbd6609332fa2f1cfd045b9c5bdf8d79624e7980eccc67364a2384bb798",
+    "build/cargo/release/assess": "6b484cc9b9286747178cc07a8059009d54c46d4405df772377650f44e665b4d9"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "build": "20261231T094413259725Z-17946",
+  "binaries": [
+    "6b484cc9b9286747178cc07a8059009d54c46d4405df772377650f44e665b4d9",
+    "ae97d29025381fb8cd19b3e10f14d1c9165fc25cb1abc75a6abd84989f21b150"
+  ],
+  "bank": "be1b0ff4c6cc344c970a810cc91ba9710b611f18e75c73c457949c0441f529c3",
+  "form": "5058ccc636acc276464e1a964d49ded812bfe503848cad579da4242ff366be69",
+  "tasks": {
+    "binary": {
+      "prompts": 1388,
+      "values": 1388,
+      "output": "b453d758625b0dd7c707486cfe4e1761b40e51704ba4609235ef227b06eb5031"
+    },
+    "joint": {
+      "prompts": 1388,
+      "values": 1388,
+      "output": "09fd5711ad9f857a5be37761971f305a33dc8316d0c06933ab2475900ae3b391"
+    },
+    "memory": {
+      "prompts": 132,
+      "values": 1320,
+      "output": "d3c1483dbb2395e38e28230fe5ec1ebed7c4de16a92563e52843d975497dc147"
+    },
+    "coding": {
+      "prompts": 136,
+      "values": 1224,
+      "output": "18ad0bd44118dc9f07a646068d9aa038311440f29f3fa2798364a5101d8d44ac"
+    }
+  }
+}

@@ -3,6 +3,11 @@
 set -eu
 start=$PWD
 cd "$(dirname "$0")/.."
+if [ "${1:-}" = --acf ]; then
+    shift
+    cd LLM
+    exec python3 -B -m acf.cli "$@"
+fi
 if [ "${1:-}" = --experimental-context ]; then
     shift
     exec python3 -B LLM/experimental12.py "$@"
