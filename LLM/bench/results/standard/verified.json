@@ -1,0 +1,12 @@
+{
+  "forms": [
+    "5058ccc636acc276464e1a964d49ded812bfe503848cad579da4242ff366be69",
+    "54c3726494bb1796f30e040c838f0c1db1c4ef6d10337fa01199b7f5a7d6ebd9"
+  ],
+  "passed": true,
+  "bank": "2e4346d9e9f2ddc6cda79b36b15fc9524d3ae322b44ae7830b56a86dfa7ef2df",
+  "operators": "b380a38887c6701cb75a6059a02d09b8e2bf7aba0b669ddc0db266bc851a1b1f",
+  "human_iq": null,
+  "changed_default": false,
+  "reference_target_met": false
+}

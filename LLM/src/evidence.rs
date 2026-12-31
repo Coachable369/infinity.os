@@ -15,7 +15,8 @@ pub fn evidence(input: &str) -> Option<i32> {
     }
     let words = lower.split_whitespace().collect::<Vec<_>>();
     match words.as_slice() {
-        ["does", a, "mean", "the", "same", "as", b]
+        ["is", "the", "meaning", "of", a, "similar", "to", b]
+        | ["does", a, "mean", "the", "same", "as", b]
         | ["is", a, "a", "synonym", "of" | "for", b]
         | ["are", a, "and", b, "synonyms"] => crate::relations::similarity(a, b),
         ["was" | "is", item, "in", "the", "sequence" | "list", elements @ ..]

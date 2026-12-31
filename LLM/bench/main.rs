@@ -37,7 +37,8 @@ fn record(start: Instant, first: u64, tokens: usize, done: bool, bytes: &[u8]) {
 // ------------------=
 fn hermes(dialogue: bool) {
     let mode = std::env::args().nth(1).unwrap();
-    let choices = matches!(mode.as_str(), "choices" | "tokenize" | "turns");
+    let timed = mode == "coding";
+    let choices = timed || matches!(mode.as_str(), "choices" | "tokenize" | "turns" | "digits");
     let weights = std::fs::read("model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf").unwrap();
     assert_eq!(
         Sha256::digest(&weights)
@@ -76,7 +77,7 @@ fn hermes(dialogue: bool) {
         let mut buf = [0; 512];
         // An assessment may include prior user turns with a fixed neutral acknowledgement.
         let mut line = line.as_str();
-        if mode == "turns" {
+        if mode == "turns" || mode == "digits" {
             while let Some((prior, tail)) = line.split_once('\t') {
                 for (text, control) in [
                     (format!("user\n{prior}"), end),
@@ -109,7 +110,14 @@ fn hermes(dialogue: bool) {
                 assert_eq!(tok.encode(label, &mut buf).unwrap(), 1);
                 labels[i] = buf[0];
             }
-            if mode == "turns" {
+            if mode == "digits" {
+                let mut digits = [0; 10];
+                for (i, v) in digits.iter_mut().enumerate() {
+                    assert_eq!(tok.encode(&i.to_string(), &mut buf).unwrap(), 1);
+                    *v = buf[0];
+                }
+                println!("{:?}", [digits.to_vec(), ids].concat());
+            } else if mode == "turns" {
                 assert_eq!(tok.encode("E", &mut buf).unwrap(), 1);
                 println!("{:?}", [labels.to_vec(), vec![buf[0]], ids].concat());
             } else if mode == "tokenize" {
@@ -123,10 +131,23 @@ fn hermes(dialogue: bool) {
                         status = engine.step().unwrap();
                     }
                 }
-                println!(
-                    "{:?}",
-                    labels.map(|id| engine.acceptance_logits()[id as usize])
-                );
+                if timed {
+                    let mut scores = [0f32; 9];
+                    for (v, c) in scores.iter_mut().zip(b'a'..=b'i') {
+                        assert_eq!(tok.encode(&(c as char).to_string(), &mut buf).unwrap(), 1);
+                        *v = engine.acceptance_logits()[buf[0] as usize];
+                    }
+                    let mut out = io::stdout().lock();
+                    for v in scores {
+                        out.write_all(&v.to_le_bytes()).unwrap();
+                    }
+                    out.flush().unwrap();
+                } else {
+                    println!(
+                        "{:?}",
+                        labels.map(|id| engine.acceptance_logits()[id as usize])
+                    );
+                }
             }
             continue;
         }
@@ -236,7 +257,7 @@ fn small(use_core: bool, guided: bool, limit: usize) {
 // ------------------=
 fn main() {
     match std::env::args().nth(1).as_deref() {
-        Some("hermes" | "choices" | "tokenize" | "turns") => hermes(false),
+        Some("hermes" | "choices" | "tokenize" | "turns" | "digits" | "coding") => hermes(false),
         Some("hermes-chat") => hermes(true),
         Some("small") => small(false, false, LIMIT),
         Some("core") => small(true, false, LIMIT),

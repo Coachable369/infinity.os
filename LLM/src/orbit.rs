@@ -318,6 +318,71 @@ impl<'a> Model<'a> {
             .ok_or_else(|| result.err().unwrap_or(Error::Model))
     }
     // ------------------------=
+    // FUNC: probe
+    // DESC: Erase study tokens and KV after a distractor, leaving only indirect traces for recall.
+    // ------------------=
+    pub(crate) fn probe(
+        &self,
+        s: &mut State,
+        parts: &[&str],
+        labels: &[u8],
+        output: &mut [f32],
+        refine: impl FnOnce(&[f32; W], &mut [f32]),
+    ) -> Result<(), Error> {
+        if !matches!(parts.len(), 1 | 3) || output.len() != labels.len() {
+            return Err(Error::Model);
+        }
+        let mut seq = [0usize; N];
+        let mut len = 0;
+        let mut study = 0;
+        let mut query = 0;
+        for (i, part) in parts.iter().enumerate() {
+            self.encode(s, part.as_bytes(), false, true)?;
+            let range = usize::from(i != 0)..s.prefix - usize::from(i + 1 != parts.len());
+            if len + range.len() >= N {
+                return Err(Error::TooLong);
+            }
+            if i == 1 {
+                study = len;
+            }
+            if i == 2 {
+                query = len;
+            }
+            seq[len..len + range.len()].copy_from_slice(&s.tokens[range.clone()]);
+            len += range.len();
+        }
+        s.tokens = seq;
+        s.prefix = len;
+        while s.at + 1 < s.prefix {
+            if study > 0 && s.at == query {
+                s.tokens[1..study].fill(0);
+                for layer in &mut s.cache {
+                    layer[..study].fill([0.; 2 * W]);
+                }
+                s.first_key = study;
+            }
+            self.step(s)?;
+        }
+        let mut valid = false;
+        let _ = self.step_with(s, |x, scores| {
+            refine(x, scores);
+            for (v, label) in output.iter_mut().zip(labels) {
+                let Ok(idx) = self.vocab[FIRST..self.count]
+                    .binary_search_by(|&offset| self.word(offset).cmp(&[*label]))
+                else {
+                    return;
+                };
+                *v = scores[idx + FIRST];
+            }
+            valid = output.iter().all(|v| v.is_finite());
+        });
+        if valid {
+            Ok(())
+        } else {
+            Err(Error::Model)
+        }
+    }
+    // ------------------------=
     // FUNC: project_text
     // DESC: Reuse the runtime output path for calibrated specialist logits.
     // ------------------=
@@ -352,13 +417,16 @@ impl<'a> Model<'a> {
                 let from = head * 32;
                 let mut scores = [0.; N];
                 let mut max = f32::NEG_INFINITY;
-                for (k, row) in s.cache[i][..=pos].iter().enumerate() {
+                for (k, row) in s.cache[i][s.first_key..=pos].iter().enumerate() {
                     let dot: f32 = (from..from + 32).map(|j| qkv[j] * row[j]).sum();
                     scores[k] = dot * 0.1767767;
                     max = max.max(scores[k]);
                 }
                 let mut denom = 0.;
-                for (score, row) in scores[..=pos].iter().zip(&s.cache[i]) {
+                for (score, row) in scores[..=pos - s.first_key]
+                    .iter()
+                    .zip(&s.cache[i][s.first_key..])
+                {
                     let p = libm::expf(score - max);
                     denom += p;
                     for j in from..from + 32 {
@@ -461,6 +529,7 @@ pub struct State {
     cache: [[[f32; W * 2]; N]; LAYERS],
     tokens: [usize; N],
     at: usize,
+    first_key: usize,
     prefix: usize,
     out: [u8; 1024],
     used: usize,
@@ -476,6 +545,7 @@ impl State {
             cache: [[[0.; W * 2]; N]; LAYERS],
             tokens: [0; N],
             at: 0,
+            first_key: 0,
             prefix: 0,
             out: [0; 1024],
             used: 0,
@@ -489,6 +559,7 @@ impl State {
     pub fn reset(&mut self) {
         self.tokens.fill(0);
         self.at = 0;
+        self.first_key = 0;
         self.prefix = 0;
         self.out.fill(0);
         self.used = 0;
@@ -528,5 +599,42 @@ impl State {
     // ------------------=
     pub fn pixels(&self) -> &[u8] {
         &self.rgb
+    }
+}
+
+#[cfg(test)]
+mod assessment_tests {
+    use super::*;
+
+    // ------------------------=
+    // FUNC: study_erasure
+    // DESC: Confirm the native attention window excludes erased study tokens and resets between requests.
+    // ------------------=
+    #[test]
+    fn study_erasure() {
+        let model = Model::load(include_bytes!("../artifacts/recall/orbit.bin")).unwrap();
+        let mut state = State::new();
+        let mut out = [0.; 10];
+        model
+            .probe(
+                &mut state,
+                &["Remember digits 5 8 2", "Wait. a b c d e", "Now which number at 2?"],
+                b"0123456789",
+                &mut out,
+                // Force an unambiguous final token so the decoder's abstention reset
+                // cannot erase the evidence we want to inspect after prefill.
+                |_, logits| logits[FIRST] = 1e6,
+            )
+            .unwrap();
+        assert_eq!(state.first_key, 6);
+        assert_eq!(&state.tokens[1..6], &[0; 5]);
+        for layer in &state.cache {
+            assert!(layer[..6].iter().flatten().all(|&v| v == 0.));
+            assert!(layer[6].iter().any(|&v| v != 0.));
+        }
+        assert!(out.iter().all(|v| v.is_finite()));
+        state.reset();
+        assert_eq!(state.first_key, 0);
+        assert!(state.cache.iter().flatten().flatten().all(|&v| v == 0.));
     }
 }

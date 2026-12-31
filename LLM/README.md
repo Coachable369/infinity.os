@@ -1,5 +1,7 @@
 # Orbit • local CPU model for InfinityOS
 
+See the [two-form CPU assessment, training results and no-regression gate](STANDARD.md).
+
 Read [instructions, examples and permissions](INSTRUCTIONS.md) and the [assisted CPU reasoning comparison](TENFOLD.md).
 
 See the [matched assisted, unassisted and Hermes comparison](MATCHED.md).

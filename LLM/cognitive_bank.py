@@ -76,17 +76,17 @@ def reroute(x,old):
 # FUNC: train_bank
 # DESC: Verify provenance, fit all branches, and choose one global gain on calibration data only.
 # ------------------=
-def train_bank(folder,first=False,recall=False):
+def train_bank(folder,first=False,recall=False,consolidate=False):
     start = time.monotonic()
     torch.set_num_threads(4)
     torch.set_num_interop_threads(1)
     torch.manual_seed(SEED)
     torch.use_deterministic_algorithms(True)
-    source = ROOT/'artifacts/cognition' if recall else BASE if first else FIRST
+    source = ROOT/'artifacts/recall' if consolidate else ROOT/'artifacts/cognition' if recall else BASE if first else FIRST
     epochs = 2 if first else 1
     info = json.loads((source/'core.json').read_text())
     parent = ROOT/'runs'/info['build']/'core.bin'
-    parent = Path(os.environ.get('ORBIT_COGNITIVE_BANK' if recall else 'ORBIT_GENERAL_BANK' if first else 'ORBIT_FIRST_BANK',parent))
+    parent = Path(os.environ.get('ORBIT_RECALL_BANK' if consolidate else 'ORBIT_COGNITIVE_BANK' if recall else 'ORBIT_GENERAL_BANK' if first else 'ORBIT_FIRST_BANK',parent))
     parent_hash = digest(parent)
     if parent_hash!=info['sha256']:
         raise ValueError('parent digest')
@@ -96,19 +96,31 @@ def train_bank(folder,first=False,recall=False):
         raise ValueError('unpaired bank')
     out = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     out.mkdir(parents=True)
-    if recall:
+    if recall or consolidate:
         from recall import continuation
         _,vocab,_,groups,_,cal = continuation()
     else:
         _,vocab,_,groups,_,cal = corpus(not first)
     meta = json.loads((folder/'training.json').read_text())
-    if fingerprint(groups)!=meta['train_sha256'] or meta['parent']!=digest(source/'orbit.bin'):
+    if fingerprint(groups)!=meta['train_sha256'] or meta['sha256' if consolidate else 'parent']!=digest(source/'orbit.bin'):
         raise ValueError('replay drift')
+    extra = {}
+    if consolidate:
+        from transfer_curriculum import expand
+        extra = expand(vocab,groups,cal)
+        print('curriculum',extra,flush=True)
     model = backbone(vocab,folder/'orbit.bin')
     rows = [r for g,group in groups.items() if g!='image' for r in group]
     x,y = features(model,rows)
     old = torch.from_numpy(np.frombuffer(prior,'<f4',EXPERTS*WIDTH,52).copy().reshape(EXPERTS,WIDTH))
-    centers,ids,counts = reroute(x,old)
+    if consolidate:
+        centers = old
+        ids = assign(x,centers)
+        counts = ids.bincount(minlength=EXPERTS)
+        if counts.min()==0:
+            raise ArithmeticError('empty parent route')
+    else:
+        centers,ids,counts = reroute(x,old)
     print(out,len(x),counts.min().item(),counts.max().item(),round(time.monotonic()-start,2))
     a,b = features(model,cal)
     routes = assign(a,centers)
@@ -139,6 +151,8 @@ def train_bank(folder,first=False,recall=False):
                                                  for g,(l,c,n) in zip(GAINS,scores,strict=True)],
                   bytes=tmp.stat().st_size,sha256=digest(tmp),seconds=round(time.monotonic()-start,2),
                   rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=='darwin' else 1024))
+    if consolidate:
+        report.update(extra=extra,train_sha256=fingerprint(groups))
     (out/'core.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     (out/'bank.id').write_text(out.name+'\n')
     (out/'core.sha256').write_text(report['sha256']+'\n')
@@ -148,6 +162,6 @@ def train_bank(folder,first=False,recall=False):
 if __name__=='__main__':
     folder = (ROOT/'runs'/sys.argv[1]).resolve()
     folder.relative_to(ROOT)
-    if sys.argv[2:] not in ([],['--first'],['--recall']):
-        raise SystemExit('expected --first or --recall')
-    train_bank(folder,first="--first" in sys.argv,recall="--recall" in sys.argv)
+    if sys.argv[2:] not in ([],['--first'],['--recall'],['--consolidate']):
+        raise SystemExit('expected --first, --recall or --consolidate')
+    train_bank(folder,first="--first" in sys.argv,recall="--recall" in sys.argv,consolidate="--consolidate" in sys.argv)

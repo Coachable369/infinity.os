@@ -1,0 +1,11 @@
+{
+  "build": "20261231T040218074523Z-88681",
+  "seed": 6691528,
+  "device": "cpu",
+  "steps": 800,
+  "batch": 128,
+  "words": 1213,
+  "parameters": 62396,
+  "bytes": 276447,
+  "sha256": "b380a38887c6701cb75a6059a02d09b8e2bf7aba0b669ddc0db266bc851a1b1f"
+}

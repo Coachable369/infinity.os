@@ -8,6 +8,16 @@ if [ ! -x "$bin" ] || [ -n "$(find LLM/src LLM/data LLM/artifacts LLM/build.rs L
 fi
 if [ "${1:-}" = bench ]; then
     shift
+    if [ "${1:-}" = --standard ]; then
+        shift
+        ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin assess >&2
+        if [ "${1:-}" = --hermes ]; then
+            shift
+            ./build-kit run cargo build --offline --release --manifest-path LLM/bench/Cargo.toml >&2
+            exec ./build-kit run python3 -u LLM/bench/standard_hermes.py "$@"
+        fi
+        exec ./build-kit run python3 -u LLM/bench/standard.py "$@"
+    fi
     for arg do
         if [ "$arg" = --hermes ]; then
             ./build-kit run cargo build --offline --release --manifest-path LLM/bench/Cargo.toml >&2

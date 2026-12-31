@@ -207,6 +207,23 @@ impl<'a> Core<'a> {
         Some(route)
     }
     // ------------------------=
+    // FUNC: probe
+    // DESC: Restrict a scored query to the retained delay state and clear all state on return.
+    // ------------------=
+    pub fn probe(
+        &self,
+        state: &mut State,
+        parts: &[&str],
+        labels: &[u8],
+        output: &mut [f32],
+    ) -> Result<(), Error> {
+        let result = self.model.probe(state, parts, labels, output, |x, scores| {
+            self.refine_scores(x, scores, true);
+        });
+        state.reset();
+        result
+    }
+    // ------------------------=
     // FUNC: label_margin
     // DESC: Use the adaptive resident bank on the first prediction without any language tools.
     // ------------------=
