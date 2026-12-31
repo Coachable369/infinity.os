@@ -1,5 +1,7 @@
 # Orbit • local CPU model for InfinityOS
 
+Try [local evidence selection and CPU experiments](GROUNDING.md) with `./LLM/orbit --grounded notes.txt "question"`. Research only.
+
 See the [two-form CPU assessment, training results and no-regression gate](STANDARD.md).
 
 Read [instructions, examples and permissions](INSTRUCTIONS.md) and the [assisted CPU reasoning comparison](TENFOLD.md).

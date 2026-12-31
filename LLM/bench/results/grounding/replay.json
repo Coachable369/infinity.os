@@ -1,0 +1,38 @@
+[
+  {
+    "form": "5058ccc636acc276464e1a964d49ded812bfe503848cad579da4242ff366be69",
+    "same_decisions": true,
+    "elapsed_ns": {
+      "unassisted": [
+        202951042,
+        203902417
+      ],
+      "assisted": [
+        139686750,
+        185030917
+      ],
+      "augmented": [
+        12784583,
+        13432958
+      ]
+    }
+  },
+  {
+    "form": "54c3726494bb1796f30e040c838f0c1db1c4ef6d10337fa01199b7f5a7d6ebd9",
+    "same_decisions": true,
+    "elapsed_ns": {
+      "unassisted": [
+        99170458,
+        230280333
+      ],
+      "assisted": [
+        187214584,
+        201068375
+      ],
+      "augmented": [
+        14684500,
+        14151583
+      ]
+    }
+  }
+]

@@ -207,6 +207,20 @@ impl<'a> Model<'a> {
         allow_repeat: bool,
     ) -> Result<(), Error> {
         s.reset();
+        self.encode_tokens(s, input, draw, allow_repeat)
+    }
+
+    // ------------------------=
+    // FUNC: encode_tokens
+    // DESC: Tokenize a fresh span independently of any retained attention prefix.
+    // ------------------=
+    fn encode_tokens(
+        &self,
+        s: &mut State,
+        input: &[u8],
+        draw: bool,
+        allow_repeat: bool,
+    ) -> Result<(), Error> {
         if input.len() > 512 {
             return Err(Error::TooLong);
         }
@@ -390,14 +404,10 @@ impl<'a> Model<'a> {
         self.text.apply(x, scores);
     }
     // ------------------------=
-    // FUNC: step_with
-    // DESC: Apply an optional local refinement only to normalized answer states, never to images or KV.
+    // FUNC: token_features
+    // DESC: Advance one position without vocabulary projection or decoder side effects.
     // ------------------=
-    pub(crate) fn step_with(
-        &self,
-        s: &mut State,
-        refine: impl FnOnce(&[f32; W], &mut [f32]),
-    ) -> Result<Progress, Error> {
+    fn token_features(&self, s: &mut State) -> Result<[f32; W], Error> {
         if s.prefix == 0 || s.at >= N || s.tokens[s.at] >= self.count {
             return Err(Error::Incomplete);
         }
@@ -453,6 +463,97 @@ impl<'a> Model<'a> {
             }
         }
         s.at += 1;
+        Ok(x)
+    }
+
+    // ------------------------=
+    // FUNC: rank_group
+    // DESC: Score one isolated candidate group, retaining only identical leading token positions.
+    // ------------------=
+    pub fn rank_group(
+        &self,
+        s: &mut State,
+        candidates: &[&[u8]],
+        reuse: bool,
+        margins: &mut [f32],
+    ) -> Result<usize, Error> {
+        self.rank_until(s, candidates, reuse, margins, |_, _| false)
+    }
+
+    // ------------------------=
+    // FUNC: rank_until
+    // DESC: Let a caller prove a winner without losing the shared query prefix to a batch boundary.
+    // ------------------=
+    pub fn rank_until(
+        &self,
+        s: &mut State,
+        candidates: &[&[u8]],
+        reuse: bool,
+        margins: &mut [f32],
+        mut stop: impl FnMut(usize, f32) -> bool,
+    ) -> Result<usize, Error> {
+        s.reset();
+        margins.fill(0.);
+        let result = (|| {
+            if candidates.len() != margins.len() || margins.is_empty() || margins.len() > 256 {
+                return Err(Error::Model);
+            }
+            let mut labels = [0; 2];
+            for (i, label) in [b"A", b"B"].iter().enumerate() {
+                labels[i] = FIRST + self.vocab[FIRST..self.count]
+                    .binary_search_by(|&o| self.word(o).cmp(*label))
+                    .map_err(|_| Error::Model)?;
+            }
+            let mut skipped = 0;
+            for (i, (candidate, margin)) in candidates.iter().zip(margins.iter_mut()).enumerate() {
+                let prior = s.tokens;
+                let length = s.prefix;
+                s.tokens.fill(0);
+                self.encode_tokens(s, candidate, false, false)?;
+                s.at = if reuse {
+                    prior[..length].iter().zip(&s.tokens[..s.prefix - 1])
+                        .take_while(|(a, b)| a == b).count()
+                } else { 0 };
+                skipped += s.at;
+                while s.at + 1 < s.prefix {
+                    self.token_features(s)?;
+                }
+                let x = norm(&self.token_features(s)?);
+                let mut scores = [0.; 2];
+                for (v, id) in scores.iter_mut().zip(labels) {
+                    Matrix {
+                        scales: &self.text.scales[id*4..id*4+4],
+                        weights: &self.text.weights[id*W..id*W+W],
+                        cols: W,
+                    }.apply(&x, core::slice::from_mut(v));
+                }
+                *margin = scores[0] - scores[1];
+                if !margin.is_finite() {
+                    return Err(Error::Model);
+                }
+                if stop(i, *margin) {
+                    break;
+                }
+            }
+            Ok(skipped)
+        })();
+        s.reset();
+        if result.is_err() {
+            margins.fill(0.);
+        }
+        result
+    }
+
+    // ------------------------=
+    // FUNC: step_with
+    // DESC: Apply an optional local refinement only to normalized answer states, never to images or KV.
+    // ------------------=
+    pub(crate) fn step_with(
+        &self,
+        s: &mut State,
+        refine: impl FnOnce(&[f32; W], &mut [f32]),
+    ) -> Result<Progress, Error> {
+        let x = self.token_features(s)?;
         if s.at < s.prefix {
             return Ok(Progress::Working);
         }
@@ -605,6 +706,38 @@ impl State {
 #[cfg(test)]
 mod assessment_tests {
     use super::*;
+
+    // ------------------------=
+    // FUNC: rank_isolation
+    // DESC: Compare partial projection and prefix reuse to an independent full vocabulary pass.
+    // ------------------=
+    #[test]
+    fn rank_isolation() {
+        let model = Model::load(include_bytes!("../artifacts/grounding/orbit.bin")).unwrap();
+        let mut state = State::new();
+        let inputs: [&[u8]; 5] = [
+            b"question what is blue text blue",
+            b"question what is blue text blue",
+            b"question what is blue",
+            b"question what is blue text red",
+            b"what is red",
+        ];
+        let expected = inputs.map(|row| {
+            model.label_margin(&mut state, row, [b"A", b"B"], |_, _| {}).unwrap()
+        });
+        for reuse in [true, false] {
+            let mut scores = [0.; 5];
+            let saved = model.rank_group(&mut state, &inputs, reuse, &mut scores).unwrap();
+            assert_eq!(saved > 0, reuse);
+            assert_eq!(scores, expected);
+            assert_eq!(state.at, 0);
+            assert!(state.cache.iter().flatten().flatten().all(|&v| v == 0.));
+        }
+        assert!(model.rank_group(&mut state, &inputs, true, &mut [0.; 4]).is_err());
+        assert!(model.rank_group(&mut state, &[inputs[0], b"\x00"], true, &mut [0.; 2]).is_err());
+        assert!(state.tokens.iter().all(|&id| id == 0));
+        assert!(state.cache.iter().flatten().flatten().all(|&v| v == 0.));
+    }
 
     // ------------------------=
     // FUNC: study_erasure

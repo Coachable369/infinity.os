@@ -1,0 +1,17 @@
+{
+  "build": "20261231T042514144637Z-90284",
+  "template": 0,
+  "selected": "supervised",
+  "sha256": "59ab78e7aaf91cb2cb460245bc81d70d2b7d59695a209aecd37832ccadf5e288",
+  "policy": [
+    0,
+    1.0,
+    2.0
+  ],
+  "trials": 240,
+  "validation": {
+    "n": 126,
+    "correct": 72,
+    "mrr": 0.702019
+  }
+}

@@ -1,7 +1,18 @@
 #!/bin/sh
 # macOS launcher. Only compile when needed, always under the repository build kit.
 set -eu
+start=$PWD
 cd "$(dirname "$0")/.."
+if [ "${1:-}" = --grounded ]; then
+    shift
+    worker=build/cargo/release/rank
+    if [ ! -x "$worker" ] || [ -n "$(find LLM/src LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$worker" -type f -print -quit)" ]; then
+        ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin rank >&2
+    fi
+    script="$PWD/LLM/grounded.py"
+    cd "$start"
+    exec python3 -B "$script" "$@"
+fi
 bin=build/cargo/release/orbit
 if [ ! -x "$bin" ] || [ -n "$(find LLM/src LLM/data LLM/artifacts LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$bin" -type f -print -quit)" ]; then
     ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin orbit >&2

@@ -1,0 +1,32 @@
+{
+  "build": "20261231T043115719007Z-90709",
+  "questions": 632,
+  "reference": 242,
+  "same_decisions": true,
+  "timings": {
+    "full": [
+      {
+        "ns": 6208209962,
+        "rows": 6160,
+        "kv_saved": 57779
+      },
+      {
+        "ns": 5913429545,
+        "rows": 6160,
+        "kv_saved": 57779
+      }
+    ],
+    "bounded": [
+      {
+        "ns": 5231324306,
+        "rows": 4460,
+        "kv_saved": 40745
+      },
+      {
+        "ns": 4743418167,
+        "rows": 4460,
+        "kv_saved": 40745
+      }
+    ]
+  }
+}

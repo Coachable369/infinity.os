@@ -1,0 +1,51 @@
+{
+  "build": "20261231T042302301565Z-90147",
+  "seed": 66781,
+  "base": "93984633aabdc12cfeaa6f8f0be5c45a1b32fe546eb57b16b8d6d9713e39949f",
+  "teacher": "0fdd10afa1bc53b5b609da604b8c5e62f6c1a8ba8bdfc50fa7dd935704e4e604",
+  "device": "cpu",
+  "prompts": [
+    {
+      "n": 126,
+      "correct": 31,
+      "mrr": 0.450767
+    },
+    {
+      "n": 126,
+      "correct": 29,
+      "mrr": 0.455751
+    },
+    {
+      "n": 126,
+      "correct": 26,
+      "mrr": 0.400952
+    }
+  ],
+  "template": 0,
+  "train_questions": 857,
+  "preference_pairs": 2038,
+  "teacher_items": 272,
+  "variants": {
+    "supervised": {
+      "sha256": "59ab78e7aaf91cb2cb460245bc81d70d2b7d59695a209aecd37832ccadf5e288",
+      "n": 126,
+      "correct": 54,
+      "mrr": 0.601404
+    },
+    "preference": {
+      "sha256": "d2d4eb5de61bc2845923141b9b140ae5cd071805499a86658f9f70b018e0db65",
+      "n": 126,
+      "correct": 55,
+      "mrr": 0.588945
+    },
+    "distilled": {
+      "sha256": "78e79c40e2d40d9e68cd4d63e42dea11347a2763e0e945425a0c2d509a7c6b72",
+      "n": 126,
+      "correct": 52,
+      "mrr": 0.581343
+    }
+  },
+  "trainable": 18432,
+  "seconds": 37.831,
+  "rss": 504184832
+}
