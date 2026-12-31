@@ -59,6 +59,7 @@ pub struct Reply {
 #[derive(Default)]
 pub struct Session {
     topic: Option<&'static str>,
+    recent_topic: Option<&'static str>,
     facts: Vec<(String, String)>,
     number: Option<i64>,
     last: Option<String>,
@@ -172,6 +173,40 @@ pub(crate) fn decode(engine: &Engine, state: &mut State) -> Result<Reply, Error>
     Err(Error::Incomplete)
 }
 
+// ------------------------=
+// FUNC: plain_language
+// DESC: Rephrase technical language in a generated definition without supplying topic-specific answers.
+// ------------------=
+fn plain_language(text: &str) -> String {
+    let mut result = text.to_string();
+    for (term, simpler) in [
+        ("attracts", "pulls"),
+        ("objects with mass", "things"),
+        ("a sequence of", "a list of"),
+        ("concurrent work", "tasks running at the same time"),
+        ("can execute", "can run"),
+        ("executes instructions", "follows instructions"),
+        ("query and update", "search and change"),
+        ("a separate copy", "another copy"),
+        ("participants", "people or computers"),
+        ("in parallel", "at the same time"),
+        ("a proposed explanation", "an idea"),
+        (
+            "the oldest waiting item",
+            "the person at the front of the line",
+        ),
+        ("the newest item", "the last thing added"),
+        ("per hundred", "out of a hundred"),
+        ("coordinates work", "organizes work"),
+        ("exchange messages", "send messages to each other"),
+    ] {
+        if result.contains(term) {
+            result = result.replace(term, simpler);
+        }
+    }
+    result
+}
+
 impl Session {
     // ------------------------=
     // FUNC: reset
@@ -235,6 +270,22 @@ impl Session {
             .and_then(|s| s.split_once(" is "))
             .or_else(|| {
                 correction
+                    .strip_prefix("change my ")
+                    .or_else(|| correction.strip_prefix("update my "))?
+                    .split_once(" to ")
+            })
+            .or_else(|| {
+                let (key, change) = correction.strip_prefix("back to my ")?.split_once(", ")?;
+                let value = change
+                    .strip_prefix("make it ")
+                    .or_else(|| change.strip_prefix("change it to "))?;
+                self.facts
+                    .iter()
+                    .any(|(k, _)| k == key)
+                    .then_some((key, value))
+            })
+            .or_else(|| {
+                correction
                     .strip_prefix("call me ")
                     .map(|name| ("name", name))
             })
@@ -284,6 +335,11 @@ impl Session {
                     format!("I'll use {value} for your {key} in this chat."),
                 ));
             }
+        } else if correction.starts_with("make that ") || correction.starts_with("back to my ") {
+            result = Some(answer(
+                Source::Clarification,
+                "Which detail should I change?".into(),
+            ));
         } else if matches!(
             q,
             "are you human" | "are you a person" | "are you conscious" | "who are you"
@@ -307,6 +363,8 @@ impl Session {
             .strip_prefix("what is my ")
             .or_else(|| q.strip_prefix("what's my "))
             .or_else(|| q.strip_prefix("do you remember my "))
+            .or_else(|| q.strip_prefix("remind me of my "))
+            .or_else(|| q.strip_prefix("what did i change my ")?.strip_suffix(" to"))
             .or_else(|| match q {
                 "what was it again" | "what is it now" | "what did i change it to" => {
                     Some(self.last_fact.as_deref().unwrap_or(""))
@@ -401,22 +459,50 @@ impl Session {
                     | "how is it used"
                     | "why is that useful"
             );
-            let topic = if follow { self.topic } else { subject(q) };
+            let resume = q
+                .strip_prefix("back to ")
+                .or_else(|| q.strip_prefix("return to "));
+            let simple = matches!(
+                q,
+                "in simpler terms"
+                    | "say it more simply"
+                    | "explain it simply"
+                    | "can you simplify that"
+                    | "put that in plain english"
+            ) || q
+                .strip_prefix("can you explain it to ")
+                .is_some_and(|s| s.ends_with("year-old"));
+            let example = resume.and_then(|s| s.strip_suffix(", give me an example"));
+            let topic = if let Some(target) = resume {
+                match target {
+                    "the previous topic" | "the earlier topic" => self.recent_topic,
+                    _ => subject(example.unwrap_or(target)),
+                }
+            } else if follow || simple {
+                self.topic
+            } else {
+                subject(q)
+            };
             next_topic = topic;
             result = Some(if let Some(t) = topic {
-                let prompt = if follow {
+                let prompt = if follow || example.is_some() {
                     format!("{t} then give me an example")
                 } else {
                     format!("explain {t}")
                 };
                 let mut r = infer(engine, state, &prompt)?;
+                if simple {
+                    let shorter = plain_language(&r.text);
+                    if shorter != r.text {
+                        r.text = shorter;
+                    } else if self.last.as_ref() == Some(&r.text) {
+                        r = infer(engine, state, &format!("{t} then give me an example"))?;
+                    }
+                }
                 r.source = Source::Context;
                 r
-            } else if follow {
-                answer(
-                    Source::Clarification,
-                    "Which topic would you like an example of?".into(),
-                )
+            } else if follow || resume.is_some() || simple {
+                answer(Source::Clarification, "Which topic do you mean?".into())
             } else {
                 let canonical =
                     crate::anchors::anchor(q.as_bytes()).and_then(|b| core::str::from_utf8(b).ok());
@@ -428,6 +514,9 @@ impl Session {
             });
         }
         let reply = result.ok_or(Error::Incomplete)?;
+        if self.topic.is_some() && self.topic != next_topic {
+            self.recent_topic = self.topic;
+        }
         self.last = Some(reply.text.clone());
         self.last_fact = next_fact;
         self.color_active = color_active;
@@ -657,6 +746,88 @@ fn expression(s: &mut &[u8], min: u8, depth: u8) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+    // ------------------------=
+    // FUNC: interrupted_topics
+    // DESC: Restore a prior concept after a detour without leaking ambiguous references across resets.
+    // ------------------=
+    #[test]
+    fn interrupted_topics() {
+        let engine = Engine::Dense(Model::load(WEIGHTS).unwrap());
+        let mut state = State::new();
+        let mut chat = Session::default();
+        for (q, topic) in [
+            ("Explain a stack.", Some("a stack")),
+            ("Explain a queue.", Some("a queue")),
+            ("Return to the previous topic.", Some("a stack")),
+            ("Can you simplify that?", Some("a stack")),
+            ("4 + 9", None),
+            ("Back to the previous topic.", Some("a stack")),
+            ("Back to a queue, give me an example.", Some("a queue")),
+        ] {
+            let reply = chat.turn(&engine, &mut state, q).unwrap();
+            assert_eq!(chat.topic, topic);
+            if topic.is_some() {
+                assert_eq!(reply.source, Source::Context);
+                assert!(reply.tokens > 0);
+            }
+        }
+        chat.reset(&mut state);
+        assert_eq!(
+            chat.turn(&engine, &mut state, "Back to the previous topic.")
+                .unwrap()
+                .source,
+            Source::Clarification
+        );
+        assert_eq!(chat.recent_topic, None);
+    }
+
+    // ------------------------=
+    // FUNC: interrupted_revision
+    // DESC: Require an explicit referent after a detour, then update one fact without reviving forgotten ones.
+    // ------------------=
+    #[test]
+    fn interrupted_revision() {
+        let engine = Engine::Dense(Model::load(WEIGHTS).unwrap());
+        let mut state = State::new();
+        let mut chat = Session::default();
+        for q in ["My destination is Rennes.", "My station is East.", "13 + 7"] {
+            chat.turn(&engine, &mut state, q).unwrap();
+        }
+        for (q, source) in [
+            ("Make that West.", Source::Clarification),
+            (
+                "Back to my destination, change it to Paris.",
+                Source::Memory,
+            ),
+            ("Remind me of my station.", Source::Memory),
+            ("Make that North.", Source::Memory),
+            ("Change my destination to Lyon.", Source::Memory),
+            ("What did I change my station to?", Source::Memory),
+        ] {
+            assert_eq!(chat.turn(&engine, &mut state, q).unwrap().source, source);
+        }
+        assert_eq!(chat.last_fact.as_deref(), Some("station"));
+        assert_eq!(
+            chat.facts,
+            [
+                ("station".into(), "North".into()),
+                ("destination".into(), "Lyon".into())
+            ]
+        );
+        chat.turn(&engine, &mut state, "Forget my station.")
+            .unwrap();
+        assert_eq!(
+            chat.turn(&engine, &mut state, "Back to my station, make it East.")
+                .unwrap()
+                .source,
+            Source::Clarification
+        );
+        assert_eq!(chat.facts.len(), 1);
+        assert!(chat
+            .turn(&engine, &mut state, "Change my password to text.")
+            .is_err());
+    }
+
     // ------------------------=
     // FUNC: follow_up_revision
     // DESC: Resolve recent corrections and require clarification after reset or deletion.

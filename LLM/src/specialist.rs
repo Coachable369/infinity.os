@@ -186,6 +186,20 @@ impl<'a> Core<'a> {
         Ok(core)
     }
     // ------------------------=
+    // FUNC: enable_dependencies
+    // DESC: Opt into experimental rule composition only on a checkpoint with a trained intersection route.
+    // ------------------=
+    pub fn enable_dependencies(&mut self) -> Result<(), Error> {
+        let s = self
+            .continued
+            .as_mut()
+            .and_then(|c| c.structure.as_mut())
+            .filter(|s| s.walk.is_some())
+            .ok_or(Error::Model)?;
+        s.dependencies = true;
+        Ok(())
+    }
+    // ------------------------=
     // FUNC: message
     // DESC: Evaluate a full resident Q4 expert with a three-channel reasoning readout.
     // ------------------=

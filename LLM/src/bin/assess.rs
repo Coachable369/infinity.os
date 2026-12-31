@@ -24,7 +24,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for (i, v) in hash.iter_mut().enumerate() {
         *v = u8::from_str_radix(&digest[i * 2..i * 2 + 2], 16)?;
     }
-    let core = Core::paired(&base, &weights, &hash).map_err(|_| "bank mismatch")?;
+    let mut core = Core::paired(&base, &weights, &hash).map_err(|_| "bank mismatch")?;
+    if mode == "dependencies" {
+        core.enable_dependencies()
+            .map_err(|_| "missing intersection route")?;
+    }
     if mode == "pixels" {
         use std::io::Read;
         let mut input = io::stdin().lock();
@@ -49,7 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let line = line?;
         let mut scores = [0f32; 10];
         let result = match mode.as_str() {
-            "binary" => engine
+            "binary" | "dependencies" => engine
                 .label_margin(&mut state, line.as_bytes(), [b"A", b"B"])
                 .map(|v| {
                     scores[0] = v;

@@ -1,0 +1,14 @@
+{
+  "source": "dcd3d5a43724d4e763b9c7f7f28f3785c5cc73e79144346c3b5904c667719530",
+  "excluded": "065b7f0406494d7daece5b51b38d67f34801fb3e130c319e533fea7661875b73",
+  "dev": "4fd4a0e1d79b78a32032c0f5fe107d1163aff64388130c8a522c8450ee34f761",
+  "training_count": 262,
+  "seed": 76139852,
+  "keys": "fef018bde19eee86005b9576e38e0d7dced19a5aa50796a0d2b2a4d3beb68db9",
+  "prompts": "e3c2fda77d0a7c66aa40acc715b3268ad0bda94273e9da32514b9e127a291f35",
+  "count": 768,
+  "model": "80921cda2851cf41ec7893c520d5f4375fdda7d4cf4d110a7e5b7f9a12215596",
+  "bank": "be1b0ff4c6cc344c970a810cc91ba9710b611f18e75c73c457949c0441f529c3",
+  "hermes": "91776fe0f6cd7483d9d5e06162fdd1f8f0262c15ced269791b4d96a655e8a5a2",
+  "metric": "Correct first choices, ties count as misses. Two-sided exact paired test vs parent."
+}

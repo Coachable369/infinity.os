@@ -4,6 +4,7 @@ use crate::vision::raster;
 use alloc::vec::Vec;
 type Basis = [[f32; 3]; 2];
 pub(crate) struct Structure<'a> {
+    pub dependencies: bool,
     pub route: usize,
     pub walk: Option<usize>,
     branches: &'a [u8],
@@ -179,6 +180,7 @@ impl<'a> Structure<'a> {
             return Err(Error::Model);
         }
         Ok(Self {
+            dependencies: false,
             route,
             walk: None,
             branches: &[],
@@ -524,6 +526,10 @@ impl<'a> Structure<'a> {
             || !(input.contains(&b',')
                 || input.contains(&b'>')
                 || input.contains(&b'/')
+                || (self.dependencies
+                    && input
+                        .windows(8)
+                        .any(|w| w.eq_ignore_ascii_case(b". rules:")))
                 || input.windows(4).any(|w| w.eq_ignore_ascii_case(b"same")))
         {
             return None;
@@ -602,6 +608,9 @@ impl<'a> Structure<'a> {
             } else {
                 prior.min(-0.1)
             }
+        } else if self.dependencies && body.contains(". rules: ") {
+            let route = self.walk?;
+            crate::walk::dependency(body, |x| score(route, x))?
         } else if body.contains('>') {
             let route = self.walk?;
             crate::walk::infer(body, |x| score(route, x))?

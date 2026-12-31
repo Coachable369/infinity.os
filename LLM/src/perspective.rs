@@ -66,19 +66,25 @@ pub(crate) fn fit(points: &[u8], frame: Basis, mask: &[u8; 144], f: f32) -> f32 
         *pos = [x, y];
     }
     let step = [(hi[0] - lo[0]) / 12., (hi[1] - lo[1]) / 12.];
-    let mut total = 0.;
-    for (i, &on) in mask.iter().enumerate() {
-        let x = lo[0] + step[0] * ((i % 12) as f32 + 0.5);
-        let y = lo[1] + step[1] * ((i / 12) as f32 + 0.5);
-        let mut best = f32::MAX;
-        for k in 0..count {
-            let (dx, dy) = (x - xy[k][0], y - xy[k][1]);
-            let mut d = f32::MIN;
-            for [a, b, r] in boxes[k] {
-                d = d.max((a * dx + b * dy).abs() - r);
+    // Rasterize across adjacent pixels so LLVM can vectorize the same code on both CPUs.
+    // Preserve the scalar reduction order for camera selection.
+    let xs: [f32; 12] = core::array::from_fn(|i| lo[0] + step[0] * (i as f32 + 0.5));
+    let mut distances = [[f32::MAX; 12]; 12];
+    for (planes, [cx, cy]) in boxes[..count].iter().zip(xy) {
+        let [[a, b, r], [c, d, s], [e, g, t]] = *planes;
+        let dx = xs.map(|x| x - cx);
+        for (j, row) in distances.iter_mut().enumerate() {
+            let dy = lo[1] + step[1] * (j as f32 + 0.5) - cy;
+            for i in 0..12 {
+                let u = (a * dx[i] + b * dy).abs() - r;
+                let v = (c * dx[i] + d * dy).abs() - s;
+                let w = (e * dx[i] + g * dy).abs() - t;
+                row[i] = row[i].min(u.max(v).max(w));
             }
-            best = best.min(d);
         }
+    }
+    let mut total = 0.;
+    for (&best, &on) in distances.as_flattened().iter().zip(mask) {
         let z = if on == 0 { -28. * best } else { 28. * best };
         total += z.max(0.)
             + if z.abs() > 8. {
@@ -116,7 +122,13 @@ pub(crate) fn shade(points: &[u8], frame: Basis, mask: &[u8; 144], f: f32) -> f3
     }
     let mut lo = [f32::MAX; 2];
     let mut hi = [f32::MIN; 2];
-    for (c, p) in cubes.iter_mut().zip(points[..3 * count].chunks_exact(3)) {
+    let mut bounds = [([f32::MAX; 2], [f32::MIN; 2]); 16];
+    let mut bounded = true;
+    for ((c, (low, high)), p) in cubes
+        .iter_mut()
+        .zip(&mut bounds)
+        .zip(points[..3 * count].chunks_exact(3))
+    {
         for i in 0..3 {
             c[i] = p[i] as i8 as f32 - center[i];
         }
@@ -126,8 +138,12 @@ pub(crate) fn shade(points: &[u8], frame: Basis, mask: &[u8; 144], f: f32) -> f3
                 a[k] += if corner & (1 << k) == 0 { -0.5 } else { 0.5 }
             }
             let dot = |r: [f32; 3]| r[0] * a[0] + r[1] * a[1] + r[2] * a[2];
+            let distance = 1. + f * dot(w);
+            bounded &= distance > 0.01;
             for k in 0..2 {
-                let x = dot(frame[k]) / (1. + f * dot(w));
+                let x = dot(frame[k]) / distance;
+                low[k] = low[k].min(x - 0.032);
+                high[k] = high[k].max(x + 0.032);
                 lo[k] = lo[k].min(x - 0.032);
                 hi[k] = hi[k].max(x + 0.032);
             }
@@ -142,7 +158,30 @@ pub(crate) fn shade(points: &[u8], frame: Basis, mask: &[u8; 144], f: f32) -> f3
     let mut n = 0.;
     let dx = (hi[0] - lo[0]) / 12.;
     let dy = (hi[1] - lo[1]) / 12.;
+    // Positive-depth perspective preserves convexity. Conservatively tile the projected
+    // bounding rectangles. Fall back to exhaustive intersections across the near plane.
+    let mut tiles = [[0u16; 12]; 12];
+    for (k, (low, high)) in bounds[..count].iter().enumerate() {
+        for (j, row) in tiles.iter_mut().enumerate() {
+            if bounded
+                && (lo[1] + dy * ((j + 1) as f32) < low[1] || lo[1] + dy * j as f32 > high[1])
+            {
+                continue;
+            }
+            for (i, tile) in row.iter_mut().enumerate() {
+                if !bounded
+                    || (lo[0] + dx * (i + 1) as f32 >= low[0] && lo[0] + dx * (i as f32) <= high[0])
+                {
+                    *tile |= 1 << k;
+                }
+            }
+        }
+    }
     for (i, &level) in mask.iter().enumerate() {
+        let candidates = tiles.as_flattened()[i];
+        if candidates == 0 && level == 0 {
+            continue;
+        }
         let mut coverage = 0f32;
         let mut intensity = 0.;
         for tx in [0.166667, 0.5, 0.833333] {
@@ -158,8 +197,11 @@ pub(crate) fn shade(points: &[u8], frame: Basis, mask: &[u8; 144], f: f32) -> f3
                     inv[j] = 1. / if ray[j].abs() < 1e-6 { 1e-6 } else { ray[j] };
                 }
                 let mut depth = f32::MAX;
-                let mut value = 0.;
-                for c in &cubes[..count] {
+                let mut hit = None;
+                let mut pending = candidates;
+                while pending != 0 {
+                    let c = &cubes[pending.trailing_zeros() as usize];
+                    pending &= pending - 1;
                     let mut near = f32::MIN;
                     let mut far = f32::MAX;
                     let mut face = 0;
@@ -176,21 +218,26 @@ pub(crate) fn shade(points: &[u8], frame: Basis, mask: &[u8; 144], f: f32) -> f3
                         continue;
                     }
                     depth = near;
+                    hit = Some((c, face));
+                }
+                // Only the closest visible face contributes intensity. Empty target
+                // pixels only need coverage and never consume the seam shading.
+                if let Some((c, face)) = hit {
+                    coverage += 1.;
+                    if level == 0 {
+                        continue;
+                    }
                     let mut edge = 1f32;
                     for j in 0..3 {
                         if j != face {
-                            let d = 0.5 - (origin[j] + ray[j] * near - c[j]).abs();
+                            let d = 0.5 - (origin[j] + ray[j] * depth - c[j]).abs();
                             let ratio = ray[j] * inv[face];
                             let norm = libm::sqrtf(1. + ratio * ratio);
                             edge = edge.min(d / norm);
                         }
                     }
-                    value =
+                    intensity +=
                         (0.5 + 0.5 * w[face].abs()) * (edge / (0.08 * dx.min(dy) + 0.01)).min(1.);
-                }
-                if depth < f32::MAX {
-                    coverage += 1.;
-                    intensity += value
                 }
             }
         }
