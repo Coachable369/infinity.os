@@ -96,10 +96,16 @@ def release(candidate,version):
         raise ValueError('missing or stale optimizer state')
     name=reserve(version,candidate.name)
     try:
+        transfer=None
+        if 'spatial' in meta or 'spatial' in read(base/'core.json'):
+            from test_spatial import check
+            transfer=check(candidate,candidate,base,model)
         report = run(candidate,base,model)
         if not report.get('generation',{}).get('passed'):
             raise ValueError('failed assessment '+report['build'])
         report.update(training=training,bank=meta)
+        if transfer is not None:
+            report['spatial_transfer']=transfer
         entry = dict(build=candidate.name,model=meta['backbone_sha256'],bank=meta['sha256'],
                      optimizer=meta['optimizer_sha256'],encoder=meta['encoder'],encoder_optimizer=training['optimizer_sha256'],
                      parent=data['promoted'],assessment=report['build'],candidate=name)

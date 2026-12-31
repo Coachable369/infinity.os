@@ -144,6 +144,14 @@ impl<'a> Core<'a> {
     // ------------------=
     fn begin(&self, s: &mut State, input: &[u8], dialogue: bool) -> Result<(), Error> {
         if let Some(c) = &self.continued {
+            if let Some(score) = c.perception.as_ref().and_then(|p| p.compare(input)) {
+                s.reset();
+                s.prefix = 2;
+                s.tokens[..2].copy_from_slice(&[2, 3]);
+                s.branch = 3;
+                s.comparison = score;
+                return Ok(());
+            }
             if c.model.encode(s, input, false, dialogue).is_ok() {
                 s.branch = c.select(s);
                 if s.branch != 0 {
@@ -230,6 +238,17 @@ impl<'a> Core<'a> {
                 s.branch = 0;
                 return Ok((Progress::Text, None));
             }
+            if s.branch == 3 {
+                let mut scores = [f32::NEG_INFINITY; crate::orbit::CAPACITY];
+                for (label, value) in [(b"A", s.comparison), (b"B", -s.comparison)] {
+                    let i = c.model.vocab[6..c.model.count]
+                        .binary_search_by(|&p| c.model.word(p).cmp(label))
+                        .map_err(|_| Error::Model)?;
+                    scores[6 + i] = value / 2.;
+                }
+                s.at = s.prefix;
+                return Ok((c.model.emit(s, &scores[..c.model.count])?, None));
+            }
             if s.branch == 2 {
                 let mut scores = [0.; crate::orbit::CAPACITY];
                 let scores = &mut scores[..c.model.count];
@@ -273,6 +292,20 @@ impl<'a> Core<'a> {
         output: &mut [f32],
     ) -> Result<(), Error> {
         if let (Some(c), Some(first)) = (&self.continued, parts.first()) {
+            if let Some(memory) = &c.memory {
+                if parts.len() == 3
+                    && first
+                        .split_ascii_whitespace()
+                        .rev()
+                        .take_while(|w| w.len() == 1 && w.as_bytes()[0].is_ascii_digit())
+                        .count()
+                        >= 3
+                {
+                    let result = memory.probe(state, parts, labels, output, |_, _| {});
+                    state.reset();
+                    return result;
+                }
+            }
             // Decide from the study only. No retained input, router features or answer across the delay.
             if c.model.encode(state, first.as_bytes(), false, true).is_ok() && c.select(state) == 1
             {
@@ -299,6 +332,15 @@ impl<'a> Core<'a> {
     ) -> Result<f32, Error> {
         if let Some(c) = &self.continued {
             self.begin(state, input, true)?;
+            if state.branch == 3 {
+                let value = state.comparison;
+                state.reset();
+                return match labels {
+                    [b"A", b"B"] => Ok(value),
+                    [b"B", b"A"] => Ok(-value),
+                    _ => Err(Error::Unsupported),
+                };
+            }
             if state.branch != 0 {
                 let features = (state.branch == 2).then(|| c.relative(state));
                 return c.model.label_margin(state, input, labels, |_, scores| {

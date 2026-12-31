@@ -3,6 +3,7 @@
 pub mod anchors;
 pub mod orbit;
 mod continuation;
+mod vision;
 pub mod specialist;
 extern crate alloc;
 mod decimal;

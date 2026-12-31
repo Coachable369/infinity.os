@@ -1,0 +1,24 @@
+{
+  "build": "20261231T051329666958Z-94037",
+  "seed": 40841175,
+  "rotations": 512,
+  "visible": 192,
+  "projections": 256,
+  "max_error": 8.940696716308594e-08,
+  "prior_projection_correct": 0,
+  "projection_correct": 149,
+  "delayed": {
+    "before": {
+      "build": "20261231T050107907811Z-92928",
+      "n": 672,
+      "answered": 672,
+      "correct": 519
+    },
+    "after": {
+      "build": "20261231T051329666958Z-94037",
+      "n": 672,
+      "answered": 672,
+      "correct": 642
+    }
+  }
+}

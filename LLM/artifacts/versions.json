@@ -1,5 +1,5 @@
 {
-  "promoted": "0.2.0",
+  "promoted": "0.3.0",
   "versions": {
     "0.1.0": {
       "build": "20261231T014452742543Z-85040",
@@ -17,6 +17,18 @@
       "parent": "0.1.0",
       "assessment": "20261231T050320786858Z-93119",
       "evidence_sha256": "f644ff94b693103874e7de2117e680ef9b9d91ff460ce783a3c7de0f265f213d"
+    },
+    "0.3.0": {
+      "build": "20261231T051329666958Z-94037",
+      "model": "7463c2c5ddac4dfa92f7b39cb09d6fa3f47f9f63a4d566235f1ed83b26b9fc26",
+      "bank": "b6176895388531e9c5f42c8a611a30d35cb2c74037ea28d1e4d7a64510921dd8",
+      "optimizer": "c19b47d697aa207394cf95f64b214ec8ddef864b454f0e13d491fa62ed08b09c",
+      "encoder": "20261231T051002999633Z-93929",
+      "encoder_optimizer": "2b9df96625bd716b65f4c330538b03772acb5eda0b308b3ad71a78cc99d33d21",
+      "parent": "0.2.0",
+      "assessment": "20261231T051450429001Z-94126",
+      "candidate": "0.3.0-rc.1",
+      "evidence_sha256": "958246c133625bec203a7769aa2abd582f4291a44ed659044264e94f49dcccce"
     }
   },
   "rejected": {
@@ -31,6 +43,13 @@
     "0.2.0-rc.3": {
       "build": "20261231T045658953968Z-92586",
       "reason": "Ordinary completions fell from 15 to 14"
+    }
+  },
+  "candidates": {
+    "0.3.0-rc.1": {
+      "build": "20261231T051329666958Z-94037",
+      "parent": "0.2.0",
+      "status": "promoted"
     }
   }
 }

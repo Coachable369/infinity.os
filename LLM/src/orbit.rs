@@ -644,6 +644,7 @@ pub struct State {
     cache: [[[f32; W * 2]; N]; LAYERS],
     pub(crate) tokens: [usize; N],
     pub(crate) branch: u8,
+    pub(crate) comparison: f32,
     pub(crate) at: usize,
     first_key: usize,
     pub(crate) prefix: usize,
@@ -661,6 +662,7 @@ impl State {
             cache: [[[0.; W * 2]; N]; LAYERS],
             tokens: [0; N],
             branch: 0,
+            comparison: 0.,
             at: 0,
             first_key: 0,
             prefix: 0,
@@ -676,6 +678,7 @@ impl State {
     pub fn reset(&mut self) {
         self.tokens.fill(0);
         self.branch = 0;
+        self.comparison = 0.;
         self.at = 0;
         self.first_key = 0;
         self.prefix = 0;
