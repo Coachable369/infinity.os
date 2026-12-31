@@ -8,7 +8,41 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
-## 0.12.0 research — promotion withheld
+## Guarded reader 0.12.0 • promoted on Core 0.11.0
+
+The [reader registry](artifacts/readers.json) selects the CPU reasoning layer.
+The [release evidence](artifacts/readers/0.12.0/release.json) pins its base,
+implementation, verification run and 49,106-byte training profile. The profile
+contains 487 aggregate routing records from two training-only streams of
+10,000 verified cases each. No personal profiles were imported. The release
+does not enable persistent learning for CLI users.
+
+```sh
+./LLM/orbit versions
+./LLM/orbit --promoted --problem '{"domain":"math","cues":["scale","difference"],"examples":[[[4,5,2],[7,9,3]],[[9,2,5],[17,3,9]]],"query":[10,9,8],"depth":2}'
+./LLM/orbit --version 0.12.0 --choice 'Links: a42>b42, b42>c42. Avoid: z42. From a42 which is reachable? A) d42 B) c42 Answer A or B.'
+```
+
+The first decision returns [19, 17, 15] after a bounded second search.
+The second returns zero-based choice 1. A complete A/B prompt ending in
+`Answer A or B.` also routes automatically through `--promoted` and returns A or B.
+Use `--adaptive --inspect` for JSON and a trace, or `--recall` or
+`--version 0.11.0` to bypass the reader. Ordinary text, interactive chat and
+the native frame protocol remain on their previous paths. The installed OS
+is unchanged. Like the original ACF experiments, the reader requires the local
+trained assets and the two exact CPU executables from the
+[worker lock](bench/results/acf/recheck.json). A different worker build needs
+its own replay before use.
+
+The release replay reproduced all 504 program outcomes, the 110/192 causal
+control, 227/312 mixed and 472/768 action results, and the four historical
+forms. The guarded reader preserves supported decisions. The unrestricted
+alternative remains rejected. The [DAM study](DAM.md) documents the slower
+search, the stronger wide-beam baseline on unfamiliar designs and the gaps
+to Hermes. The 135.63 adapted development index belongs to the full reader
+evaluation. Core remains at 124.00. No independent IQ gain is attributed to DAM.
+
+## 0.12.0 context study • native promotion withheld
 
 The [CPU context and activation study](bench/results/context12/README.md)
 reached 135.63 on the repeated development index, up 11.63 from 0.11.0.

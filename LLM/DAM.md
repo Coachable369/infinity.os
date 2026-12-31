@@ -1,10 +1,10 @@
 # Orbit • Distributed Associative Memory and Cognitive Pathway Pretraining
 
-**Research status, 31 December 2026.** Orbit Core 0.11.0 remains promoted. The
-guarded reader cleared the historical replay. The unrestricted router failed
-it, and neither experiment qualifies for promotion. This is an opt-in local
-research implementation. It does not enroll users, run in the background or
-change InfinityOS chat, audio or installation media.
+**Release status, 31 December 2026.** The [guarded local reader 0.12.0](RELEASES.md)
+is promoted for supported structured requests above native Orbit Core 0.11.0.
+The unrestricted router failed the historical replay. Neither experiment
+qualified as a native checkpoint replacement. The reader does not enroll
+users, run in the background or change InfinityOS chat, audio or installation media.
 
 ## Using the reader
 
@@ -18,7 +18,8 @@ From the repository root with the existing ACF weights and local CPU worker:
 The first example returns [15, 17] from double followed by subtract. The
 terminal prints branch scores and the accepted program separately from JSON.
 Choices are zero-based. A null value indicates abstention. The command has no
-profile secret or write grant. In a trusted host, use the following interfaces.
+profile secret or write grant. It loads a fixed training-only profile. In a
+trusted host, use the following interfaces for a separate personal profile.
 
 * Open one `dam.Store(root, principal, profile_key, rights)` per authenticated
   session in a private directory (0700). Default access is read-only. Explicit

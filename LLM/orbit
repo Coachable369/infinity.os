@@ -3,7 +3,11 @@
 set -eu
 start=$PWD
 cd "$(dirname "$0")/.."
-if [ "${1:-}" = --adaptive ] || [ "${1:-}" = --acf ] || [ "${1:-}" = --acf-actions ]; then
+case "${1:-}" in
+    versions) exec python3 -B LLM/reader_dispatch.py versions ;;
+    --adaptive) exec python3 -B LLM/reader_dispatch.py "$@" ;;
+esac
+if [ "${1:-}" = --acf ] || [ "${1:-}" = --acf-actions ]; then
     profile=$1
     shift
     worker=build/cargo/release/acf-probe
@@ -11,9 +15,6 @@ if [ "${1:-}" = --adaptive ] || [ "${1:-}" = --acf ] || [ "${1:-}" = --acf-actio
         ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin acf-probe --features acf-probe >&2
     fi
     cd LLM
-    if [ "$profile" = --adaptive ]; then
-        exec python3 -B -m adaptive_cli "$@"
-    fi
     if [ "$profile" = --acf-actions ]; then
         exec python3 -B -m fabric_action_reader "$@"
     fi
@@ -38,13 +39,12 @@ if [ "${1:-}" = --grounded ]; then
     exec python3 -B "$script" "$@"
 fi
 bin=build/cargo/release/orbit
-if [ ! -x "$bin" ] || [ -n "$(find LLM/src LLM/data LLM/artifacts LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$bin" -type f ! -name versions.json -print -quit)" ]; then
+if [ ! -x "$bin" ] || [ -n "$(find LLM/src LLM/data LLM/artifacts LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$bin" -type f ! -name versions.json ! -name readers.json ! -path 'LLM/artifacts/readers/*' -print -quit)" ]; then
     ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin orbit >&2
 fi
 case "${1:-}" in
-    --recall|--promoted) shift; exec python3 -B LLM/versions.py --promoted "$@" ;;
-    versions) exec python3 -B LLM/versions.py list ;;
-    --version) exec python3 -B LLM/versions.py "$@" ;;
+    --recall) shift; exec python3 -B LLM/versions.py --promoted "$@" ;;
+    --promoted|--version) exec python3 -B LLM/reader_dispatch.py "$@" ;;
 esac
 if [ "${1:-}" = bench ]; then
     shift
