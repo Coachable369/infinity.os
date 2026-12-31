@@ -144,7 +144,12 @@ impl<'a> Core<'a> {
     // ------------------=
     fn begin(&self, s: &mut State, input: &[u8], dialogue: bool) -> Result<(), Error> {
         if let Some(c) = &self.continued {
-            if let Some(score) = c.perception.as_ref().and_then(|p| p.compare(input)) {
+            if let Some(score) = c
+                .perception
+                .as_ref()
+                .and_then(|p| p.compare(input))
+                .or_else(|| c.meaning.as_ref().and_then(|m| m.compare(input, &c.model)))
+            {
                 s.reset();
                 s.prefix = 2;
                 s.tokens[..2].copy_from_slice(&[2, 3]);

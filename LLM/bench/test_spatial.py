@@ -62,10 +62,16 @@ def check(bank,model,previous,previous_model):
     inputs=[f'Compare these rotated objects {render(x,".xyz")} and {render(y,".xyz")}? A) Yes B) No'
             for x,y in zip(a,b,strict=True)]
     raw=np.array(probe(cmd,'binary',inputs,1))
-    network=torch.nn.Sequential(torch.nn.Linear(13,24),torch.nn.ReLU(),torch.nn.Linear(24,1))
+    features=descriptors
+    if spec.get('format')==2:
+        from view_train import network as expanded, shape
+        network=expanded()
+        features=shape
+    else:
+        network=torch.nn.Sequential(torch.nn.Linear(13,24),torch.nn.ReLU(),torch.nn.Linear(24,1))
     network.load_state_dict(torch.load(view/'state.pt',map_location='cpu',weights_only=True)['solid'])
     with torch.no_grad():
-        expected=network(torch.tensor(abs(descriptors(a)-descriptors(b)),dtype=torch.float32)).flatten().numpy()
+        expected=network(torch.tensor(abs(features(a)-features(b)),dtype=torch.float32)).flatten().numpy()
     gap=float(np.max(abs(raw-expected)))
     if not gap<1e-5:
         raise AssertionError('native shaded representation drift')
@@ -76,7 +82,7 @@ def check(bank,model,previous,previous_model):
     report['prior_projection_correct']=sum(pick([v,0.])==1-int(y) for v,y in zip(prior,truth,strict=True))
     report['projection_correct']=sum(pick([v,0.])==1-int(y) for v,y in zip(raw,truth,strict=True))
     if report['projection_correct']<report['prior_projection_correct']:
-        raise AssertionError('projected view regression')
+        raise AssertionError(('projected view regression',report['prior_projection_correct'],report['projection_correct']))
     prompts=[]
     answers=[]
     for n in range(3,10):

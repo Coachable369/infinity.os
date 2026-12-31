@@ -26,8 +26,8 @@ fn raster<const N: usize>(raw: &[u8], palette: &[u8]) -> Option<[[u8; N]; N]> {
 // FUNC: describe
 // DESC: Compute normalized boundary, directional overlap and sorted shade counts as in training.
 // ------------------=
-fn describe(p: [[u8; 12]; 12]) -> [f32; 13] {
-    let mut x = [0.; 13];
+fn describe(p: [[u8; 12]; 12], expanded: bool) -> [f32; 37] {
+    let mut x = [0.; 37];
     for i in 0..12 {
         for j in 0..12 {
             if p[i][j] == 0 {
@@ -50,9 +50,63 @@ fn describe(p: [[u8; 12]; 12]) -> [f32; 13] {
     for v in &mut x[2..10] {
         *v /= 288.;
     }
-    x[10..].sort_unstable_by(f32::total_cmp);
-    for v in &mut x[10..] {
+    x[10..13].sort_unstable_by(f32::total_cmp);
+    for v in &mut x[10..13] {
         *v /= 144.;
+    }
+    if expanded && x[0] > 0. {
+        let n = x[0] * 144.;
+        let mut chords = [0f32; 24];
+        let (mut sx, mut sy) = (0., 0.);
+        for i in 0..12 {
+            for j in 0..12 {
+                if p[i][j] != 0 {
+                    sx += j as f32;
+                    sy += i as f32;
+                    chords[j] += 1.;
+                    chords[i + 12] += 1.;
+                }
+            }
+        }
+        chords.sort_unstable_by(f32::total_cmp);
+        for (k, c) in chords.chunks_exact(4).enumerate() {
+            x[23 + k] = c.iter().sum::<f32>() / 48.;
+        }
+        let (mut xx, mut yy, mut xy) = (0., 0., 0.);
+        for i in 0..12 {
+            for j in 0..12 {
+                if p[i][j] == 0 {
+                    continue;
+                }
+                let u = j as f32 - sx / n;
+                let v = i as f32 - sy / n;
+                xx += u * u;
+                yy += v * v;
+                xy += u * v;
+                for d in 1..=8 {
+                    if u * u + v * v < (7 * d) as f32 {
+                        x[14 + d] += 1.;
+                    }
+                    if i + d < 12 {
+                        if j + d < 12 && p[i + d][j + d] != 0 {
+                            x[28 + d] += 1.;
+                        }
+                        if j >= d && p[i + d][j - d] != 0 {
+                            x[28 + d] += 1.;
+                        }
+                    }
+                }
+            }
+        }
+        let scale = (xx + yy).max(n);
+        x[13] = scale / (32. * n);
+        x[14] = libm::sqrtf((xx - yy) * (xx - yy) + 4. * xy * xy) / scale;
+        for v in &mut x[15..23] {
+            *v /= n;
+        }
+        for v in &mut x[29..] {
+            *v /= 2. * n;
+        }
     }
     x
 }
@@ -74,8 +128,15 @@ impl<'a> Perception<'a> {
     // DESC: Reject incompatible, truncated or nonfinite checkpoints before serving requests.
     // ------------------=
     pub fn load(raw: &'a [u8]) -> Result<Self, Error> {
-        let weights = raw.strip_prefix(b"ORBV01\0\0").ok_or(Error::Model)?;
-        if weights.len() != 4 * (37 + 24 * 14 + 25 + 36 * 36)
+        let (weights, count) = if let Some(w) = raw.strip_prefix(b"ORBV02\0\0") {
+            (w, 37 + 48 * 38 + 49 + 36 * 36)
+        } else {
+            (
+                raw.strip_prefix(b"ORBV01\0\0").ok_or(Error::Model)?,
+                37 + 24 * 14 + 25 + 36 * 36,
+            )
+        };
+        if weights.len() != 4 * count
             || weights
                 .chunks_exact(4)
                 .any(|v| !f32::from_le_bytes(v.try_into().unwrap()).is_finite())
@@ -113,18 +174,21 @@ impl<'a> Perception<'a> {
             }
             return Some(best);
         }
-        let left = describe(raster::<12>(a, b".xyz")?);
-        let right = describe(raster::<12>(b, b".xyz")?);
+        let expanded = self.0.len() > 4 * (398 + 36 * 36);
+        let (width, hidden) = if expanded { (37, 48) } else { (13, 24) };
+        let left = describe(raster::<12>(a, b".xyz")?, expanded);
+        let right = describe(raster::<12>(b, b".xyz")?, expanded);
         if left[0] == 0. || right[0] == 0. {
             return None;
         }
-        let mut z = self.weight(397);
-        for i in 0..24 {
-            let mut h = self.weight(349 + i);
-            for j in 0..13 {
-                h += self.weight(37 + 13 * i + j) * (left[j] - right[j]).abs();
+        let bias = 37 + width * hidden;
+        let mut z = self.weight(bias + 2 * hidden);
+        for i in 0..hidden {
+            let mut h = self.weight(bias + i);
+            for j in 0..width {
+                h += self.weight(37 + width * i + j) * (left[j] - right[j]).abs();
             }
-            z += self.weight(373 + i) * h.max(0.);
+            z += self.weight(bias + hidden + i) * h.max(0.);
         }
         Some(z)
     }
@@ -192,7 +256,9 @@ impl<'a> Perception<'a> {
         let mut score = f32::NEG_INFINITY;
         let mut n = 0;
         for word in words {
-            score = score.max(self.weight(398 + 36 * query + symbol(word.as_bytes())?));
+            score = score.max(
+                self.weight(self.0.len() / 4 - 36 * 36 + 36 * query + symbol(word.as_bytes())?),
+            );
             n += 1;
         }
         (n >= 3).then_some(sign * score)

@@ -69,7 +69,7 @@ def run(candidate,base_bank,base_model):
             break
     if frozen!=[digest(p) for p in files]:
         raise ValueError('weights changed')
-    if len(record["forms"])==4 and all(x["gate"]["improved"] for x in record["forms"]):
+    if len(record["forms"])==4 and all(x["gate"]["passed"] for x in record["forms"]):
         from inference_gate import compare_generation
         record["generation"] = compare_generation(sheets[0],base_bank,base_model,candidate)
         print(record["generation"]["elapsed_ms"],record["generation"]["regressions"],flush=True)
@@ -101,6 +101,8 @@ def release(candidate,version):
             from test_spatial import check
             transfer=check(candidate,candidate,base,model)
         report = run(candidate,base,model)
+        if all(x['gate']['passed'] for x in report['forms']) and not all(x['gate']['improved'] for x in report['forms']):
+            raise ValueError('insufficient replicated gain '+report['build'])
         if not report.get('generation',{}).get('passed'):
             raise ValueError('failed assessment '+report['build'])
         report.update(training=training,bank=meta)

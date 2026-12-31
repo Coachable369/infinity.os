@@ -1,0 +1,26 @@
+{
+  "Hermes": {
+    "direct_positive": 52,
+    "direct_positive_correct": 39,
+    "unlinked_negative": 64,
+    "unlinked_negative_correct": 52,
+    "unlinked_positive": 12,
+    "unlinked_positive_correct": 11
+  },
+  "0.3.0": {
+    "direct_positive": 52,
+    "direct_positive_correct": 8,
+    "unlinked_negative": 64,
+    "unlinked_negative_correct": 7,
+    "unlinked_positive": 12,
+    "unlinked_positive_correct": 0
+  },
+  "candidate": {
+    "direct_positive": 52,
+    "direct_positive_correct": 52,
+    "unlinked_negative": 64,
+    "unlinked_negative_correct": 62,
+    "unlinked_positive": 12,
+    "unlinked_positive_correct": 1
+  }
+}

@@ -8,6 +8,82 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
+## 0.4.0 candidates from 0.3.0 — rejected
+
+**0.3.0 remains promoted.** CPU training changed two specialist heads for
+structured comparisons. The text encoder, Q4 expert weights, delayed recall
+model and default chat are unchanged. This experiment does not establish a
+general chat improvement.
+
+| Matched CPU comparison | 0.3.0 | rc.2 | rc.3 | Hermes 3 3B Q4 |
+|---|---:|---:|---:|---:|
+| Branched 3D objects /64 | 35 | 37 | 37 | 32 |
+| Word relationships /128 | 15 | 115 | 115 | 102 |
+| Word questions answered /128 | 29 | 124 | 124 | 128 |
+| Adapted verbal net /21 | -2 | 10 | 10 | 18 |
+| Adapted rotation net /26 | 0 | 3 | 3 | 4 |
+| Visible recognition /26 | 26 | 26 | 26 | 10 |
+| Adapted total /73 | 24 | 39 | 39 | 32 |
+| Experimental volunteer-reference index | 73.81 | 92.26 | 92.26 | 84.12 |
+
+The [rc.2 comparison](bench/results/candidates/0.4.0-rc.2/comparison.json)
+and [rc.3 comparison](bench/results/candidates/0.4.0-rc.3/comparison.json)
+use the same 768 prompts and one fresh CPU Hermes run. Figures are serialized
+grids, projections can be ambiguous and the two-question gain is small.
+Hermes leads on the combined verbal and rotation measures, 22 to 13. The
+visible-list task accounts for Orbit's overall lead. The adapted index uses
+3,194 volunteers. It is not a clinical IQ or evidence of reaching 145.
+
+The [spatial training record](bench/results/candidates/0.4.0-rc.2/core.json)
+covers 196,608 synthetic pair presentations with a wider projection network
+initialized from 0.3.0 and a fresh AdamW optimizer. Development accuracy
+rose from 9,109 to 9,800 of 16,384. On a separate [transfer
+check](bench/results/candidates/0.4.0-rc.2/transfer.json), projected matches
+rose from 149 to 152 of 256, while delayed recall stayed at 642/672.
+
+The 96-dimensional int8 lexical table covers 47,043 words. The
+[rc.2 overlap audit](bench/results/candidates/0.4.0-rc.2/lexical.json)
+finds direct training links for 52 of 64 synonym pairs. All 52 were correct,
+but only 1/12 others was correct versus 11/12 for Hermes. Adding 166,922
+two-hop associations raised separate vocabulary net points from 13.25 to
+17.90 versus 23.30 for Hermes. [One more positive
+pair](bench/results/candidates/0.4.0-rc.3/lexical.json) was now supervised,
+leaving rc.3 at 1/11 versus 10/11 for Hermes. Generalization remains weak.
+
+* rc.1 regressed on projected objects (148/256).
+* [rc.2](bench/results/candidates/0.4.0-rc.2/assessment.json) preserved all
+  four forms, with unassisted similarity gains of 1, 4, 4 and 4. Assisted
+  index was 93.28. Median resident time for 342 prompts across three
+  interleaved trials fell from 105.73 to 97.98 ms. Graded correct completions
+  rose from 298 to 303 of 320. Both completed 15/22 ungraded chat prompts.
+* [rc.3](bench/results/candidates/0.4.0-rc.3/assessment.json) stopped on the
+  first form when assisted similarity dropped from 62 to 61.
+
+Promotion still requires four additional correct answers in one eligible
+unassisted domain on **each** form. The first form has at most three left
+in any domain (61/64 similarity, 63/64 concepts and otherwise saturated).
+The performance check now also runs on candidates that preserve all four
+forms but fall short of the gain requirement. No release criterion changed.
+A future promotion protocol needs a larger preregistered assessment with
+headroom, retaining the existing forms as regression checks.
+
+### Local replay with the existing CPU tools and parent artifacts
+
+Run from the repository root. Use the build IDs printed by the training and
+packing steps. Omit `--indirect` for rc.2. The last command registers a new
+candidate and rejects it on any failed release condition.
+
+```sh
+./build-kit run python3 -u LLM/bench/test_view_candidate.py
+./build-kit run python3 -u LLM/bench/view_audit.py 0.4.0-rc.3
+./build-kit run python3 -u LLM/view_train.py
+./build-kit run python3 -u LLM/meaning_train.py --indirect
+./build-kit run python3 -u LLM/view_pack.py VIEW_BUILD LANGUAGE_BUILD
+./build-kit run python3 -u LLM/bench/view_compare.py
+./build-kit run python3 -u LLM/bench/view_compare.py HERMES_BUILD BANK_BUILD
+./build-kit run python3 -u LLM/bench/reason_gate.py BANK_BUILD 0.4.0
+```
+
 ## 0.3.0 compared with 0.2.0
 
 The [paired CPU assessment](bench/results/releases/0.3.0/assessment.json)

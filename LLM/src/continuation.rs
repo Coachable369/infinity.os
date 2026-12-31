@@ -6,6 +6,7 @@ pub(crate) struct Continuation<'a> {
     pub model: Model<'a>,
     pub memory: Option<Model<'a>>,
     pub perception: Option<crate::vision::Perception<'a>>,
+    pub meaning: Option<crate::meaning::Meaning<'a>>,
     pub expert: usize,
     weights: &'a [u8],
 }
@@ -24,8 +25,10 @@ impl<'a> Continuation<'a> {
     // DESC: Validate both embedded attention models and every routing row before enabling inference.
     // ------------------=
     pub fn split(raw: &'a [u8]) -> Result<(Model<'a>, Option<Self>), Error> {
-        if raw.starts_with(b"ORBR03\0\0") {
-            let payload = raw.get(16..).ok_or(Error::Model)?;
+        let lexical = raw.starts_with(b"ORBR04\0\0");
+        if lexical || raw.starts_with(b"ORBR03\0\0") {
+            let header = if lexical { 20 } else { 16 };
+            let payload = raw.get(header..).ok_or(Error::Model)?;
             let n = index(&raw[8..]);
             let m = index(&raw[12..]);
             let parent = payload.get(..n).ok_or(Error::Model)?;
@@ -34,11 +37,21 @@ impl<'a> Continuation<'a> {
             }
             let rest = &payload[n..];
             let memory = Model::load(rest.get(..m).ok_or(Error::Model)?)?;
-            let perception = crate::vision::Perception::load(&rest[m..])?;
+            let extra = &rest[m..];
+            let (view, meaning) = if lexical {
+                let len = index(&raw[16..]);
+                let language =
+                    crate::meaning::Meaning::load(extra.get(len..).ok_or(Error::Model)?)?;
+                (&extra[..len], Some(language))
+            } else {
+                (extra, None)
+            };
+            let perception = crate::vision::Perception::load(view)?;
             let (base, continued) = Self::split(parent)?;
             let mut c = continued.ok_or(Error::Model)?;
             c.memory = Some(memory);
             c.perception = Some(perception);
+            c.meaning = meaning;
             return Ok((base, Some(c)));
         }
         if !raw.starts_with(b"ORBR02\0\0") {
@@ -66,6 +79,7 @@ impl<'a> Continuation<'a> {
                 model,
                 memory: None,
                 perception: None,
+                meaning: None,
                 expert,
                 weights,
             }),
