@@ -112,13 +112,17 @@ def run():
         (folder/'lock.json').write_text(json.dumps(meta)+'\n')
         measure(questions,folder)
         return
-    parent=paths(read(ROOT/'artifacts/versions.json')['versions']['0.3.0'])[0]
+    versions=read(ROOT/'artifacts/versions.json')['versions']
+    candidate=ROOT/'runs'/sys.argv[2]
+    source=read(candidate/'core.json')['parent_sha256']
+    parent_id,entry=next((name,v) for name,v in versions.items() if v['bank']==source)
+    parent=paths(entry)[0]
     ref=ROOT/'runs'/sys.argv[1]
     hermes=read(ref/'hermes.json')
     if hermes['sha256']!=fingerprint(questions) or len(hermes['logits'])!=len(questions):
         raise ValueError('unpaired evaluation')
     report=dict(hermes=read(ref/'lock.json'),reference_build=ref.name,models={})
-    for name,path in [('Hermes',None),('0.3.0',parent),('candidate',ROOT/'runs'/sys.argv[2])]:
+    for name,path in [('Hermes',None),(parent_id,parent),('candidate',candidate)]:
         if path:
             meta=read(path/'core.json')
             if digest(path/'orbit.bin')!=meta['backbone_sha256'] or digest(path/'core.bin')!=meta['sha256']:

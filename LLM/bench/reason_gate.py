@@ -54,7 +54,9 @@ def run(candidate,base_bank,base_model):
     sheets = [locked(directory/'images'),generate(directory,rep['seed']),challenge(directory,15800028201764375040),challenge(directory,seed)]
     print(directory,seed,flush=True)
     from depth import extend,combined
+    import induction
     record['depth']=extend(base_bank,candidate)
+    record['induction']=extend(base_bank,candidate,induction)
     print([t['scores']['after_unassisted'] for t in record['depth']['forms']],flush=True)
     for i,sheet in enumerate(sheets):
         previous = [read(OUT/'augmented.json'),rep['after'],None,None][i]
@@ -62,6 +64,7 @@ def run(candidate,base_bank,base_model):
             previous = assess(sheet,base_model,base_bank,True)
         after = assess(sheet,candidate,candidate,True)
         result = combined(paired(sheet,previous,after),record['depth']['forms'][i])
+        result = combined(result,record['induction']['forms'][i],induction.FORM)
         if after['operators']!=previous['operators']:
             raise ValueError('operator mismatch')
         hermes = score(sheet,[read(OUT/'hermes.json'),rep['hermes']][i]) if i<2 else None

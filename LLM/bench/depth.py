@@ -171,9 +171,11 @@ def reference():
 # FUNC: summarize
 # DESC: Derive every score from ordered numeric margins, counting ties as skipped and incorrect.
 # ------------------=
-def summarize(rows,margins):
-    scores={k:dict(correct=0,answered=0,positive_correct=0,negative_correct=0,n=0) for k in FORM}
+def summarize(rows,margins,counts=FORM):
+    scores={k:dict(correct=0,answered=0,positive_correct=0,negative_correct=0,n=0) for k in counts}
     for (k,_,label,positive),margin in zip(rows,margins,strict=True):
+        if k=='handwriting':
+            positive=label
         choice=pick([margin,0.])
         right=choice==1-label
         scores[k]['correct']+=right
@@ -196,11 +198,12 @@ def locked_forms():
 # FUNC: extend
 # DESC: Pair the same native, lexical, assisted and Hermes decisions with each legacy form.
 # ------------------=
-def extend(base,candidate):
+def extend(base,candidate,suite=None):
     from augmented import assist
-    sheets=locked_forms()
+    suite=suite or sys.modules[__name__]
+    sheets=suite.locked_forms()
     prompts=[q for sheet in sheets for _,q,_,_ in sheet]
-    arms={'Hermes':reference()}
+    arms={'Hermes':suite.reference()}
     support=lexical(prompts)
     for name,bank in [('before',base),('after',candidate)]:
         meta=read(bank/'core.json')
@@ -212,19 +215,19 @@ def extend(base,candidate):
     trials=[]
     for i,rows in enumerate(sheets):
         margins={key:v[i*len(rows):(i+1)*len(rows)] for key,v in arms.items()}
-        trials.append(dict(form=seal(rows),margins=margins,scores={k:summarize(rows,v) for k,v in margins.items()}))
-    return dict(protocol=PROTOCOL_SHA,hermes=MODEL_SHA,reference=HERMES,forms=trials)
+        trials.append(dict(form=seal(rows),margins=margins,scores={k:summarize(rows,v,suite.FORM) for k,v in margins.items()}))
+    return dict(protocol=suite.PROTOCOL_SHA,hermes=MODEL_SHA,reference=suite.HERMES,forms=trials)
 
 # ------------------------=
 # FUNC: combined
 # DESC: Preserve each old and new domain separately and require a four-answer gain on every form.
 # ------------------=
-def combined(legacy,trial):
+def combined(legacy,trial,counts=FORM):
     import copy
     result=copy.deepcopy(legacy)
     for mode in MODES:
         before,after=[trial['scores'][k+'_'+mode] for k in ('before','after')]
-        for group in FORM:
+        for group in counts:
             result['changes'][mode][group]=after[group]['correct']-before[group]['correct']
             for metric in ('correct','answered'):
                 a,b=before[group][metric],after[group][metric]
@@ -242,19 +245,30 @@ def validate_depth(report):
     from reason_gate import paired, challenge, generate, OUT
     from form import locked
     import tempfile
-    depth=report['depth']
-    if (depth['protocol']!=PROTOCOL_SHA or depth['hermes']!=MODEL_SHA or depth['reference']!=HERMES
-            or [v for trial in depth['forms'] for v in trial['margins']['Hermes']]!=reference()):
-        raise ValueError('wrong extension')
+    suites={'depth':sys.modules[__name__]}
+    if 'induction' in report:
+        import induction
+        suites['induction']=induction
+    panels=[]
+    for name,suite in suites.items():
+        depth=report[name]
+        if (depth['protocol']!=suite.PROTOCOL_SHA or depth['hermes']!=MODEL_SHA or depth['reference']!=suite.HERMES
+                or [v for trial in depth['forms'] for v in trial['margins']['Hermes']]!=suite.reference()):
+            raise ValueError('wrong extension')
+        panels.append((suite.FORM,list(zip(suite.locked_forms(),depth['forms'],strict=True))))
     with tempfile.TemporaryDirectory(dir=ROOT/'runs') as path:
         d=Path(path)
         legacy=[locked(d/'a'),generate(d,read(OUT/'replication.json')['seed']),
                 challenge(d,15800028201764375040),challenge(d,report['seed'])]
-        for rows,trial,old,row in zip(locked_forms(),depth['forms'],legacy,report['forms'],strict=True):
-            if trial['form']!=seal(rows) or row['form']!=seal(old):
-                raise ValueError('unpaired form')
-            for key in ['Hermes']+[arm+'_'+m for arm in ['before','after'] for m in MODES]:
-                if summarize(rows,trial['margins'][key])!=trial['scores'][key]:
-                    raise ValueError('changed decisions')
-            if combined(paired(old,row['before'],row['after']),trial)!=row['gate']:
+        for i,(old,row) in enumerate(zip(legacy,report['forms'],strict=True)):
+            result=paired(old,row['before'],row['after'])
+            for counts,items in panels:
+                rows,trial=items[i]
+                if trial['form']!=seal(rows) or row['form']!=seal(old):
+                    raise ValueError('unpaired form')
+                for key in ['Hermes']+[arm+'_'+m for arm in ['before','after'] for m in MODES]:
+                    if summarize(rows,trial['margins'][key],counts)!=trial['scores'][key]:
+                        raise ValueError('changed decisions')
+                result=combined(result,trial,counts)
+            if result!=row['gate']:
                 raise ValueError('changed assessment')

@@ -1,10 +1,12 @@
 //! Quantized, normalized word embeddings. Inference needs only the candidate's resident weights.
+use crate::induction::{Heads, BYTES};
 use crate::orbit::Error;
 const ROW: usize = 120;
 pub(crate) struct Meaning<'a> {
     data: &'a [u8],
     stride: usize,
     context: Option<[f32; 3]>,
+    pub heads: Option<Heads<'a>>,
 }
 
 impl<'a> Meaning<'a> {
@@ -13,32 +15,49 @@ impl<'a> Meaning<'a> {
     // DESC: Validate row boundaries and strict token order for bounded resident lookup.
     // ------------------=
     pub fn load(raw: &'a [u8]) -> Result<Self, Error> {
-        let (data, stride, context) = if let Some(body) = raw.strip_prefix(b"ORBL02\0\0") {
-            let mut values = [0.; 3];
-            for (dst, chunk) in values
-                .iter_mut()
-                .zip(body.get(4..16).ok_or(Error::Model)?.chunks_exact(4))
-            {
-                *dst = f32::from_le_bytes(chunk.try_into().unwrap());
-            }
-            let [cut, weight, bias] = values;
-            if !values.iter().all(|v| v.is_finite())
-                || !(0.0..1.0).contains(&cut)
-                || bias <= 0.
-                || weight + bias >= 0.
-            {
-                return Err(Error::Model);
-            }
-            (body, ROW + 50, Some(values))
+        let extended = raw.strip_prefix(b"ORBL03\0\0");
+        let (data, stride, context) =
+            if let Some(body) = raw.strip_prefix(b"ORBL02\0\0").or(extended) {
+                let mut values = [0.; 3];
+                for (dst, chunk) in values
+                    .iter_mut()
+                    .zip(body.get(4..16).ok_or(Error::Model)?.chunks_exact(4))
+                {
+                    *dst = f32::from_le_bytes(chunk.try_into().unwrap());
+                }
+                let [cut, weight, bias] = values;
+                if !values.iter().all(|v| v.is_finite())
+                    || !(0.0..1.0).contains(&cut)
+                    || bias <= 0.
+                    || weight + bias >= 0.
+                {
+                    return Err(Error::Model);
+                }
+                (
+                    body,
+                    ROW + if extended.is_some() { 200 } else { 50 },
+                    Some(values),
+                )
+            } else {
+                (
+                    raw.strip_prefix(b"ORBL01\0\0").ok_or(Error::Model)?,
+                    ROW,
+                    None,
+                )
+            };
+        let heads = if let Some(body) = extended {
+            Some(Heads::load(body.get(16..16 + BYTES).ok_or(Error::Model)?).ok_or(Error::Model)?)
         } else {
-            (
-                raw.strip_prefix(b"ORBL01\0\0").ok_or(Error::Model)?,
-                ROW,
-                None,
-            )
+            None
         };
         let rows = data
-            .get(if context.is_some() { 16.. } else { 4.. })
+            .get(if heads.is_some() {
+                16 + BYTES..
+            } else if context.is_some() {
+                16..
+            } else {
+                4..
+            })
             .ok_or(Error::Model)?;
         let count = u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
         if count == 0 || rows.len() != count.checked_mul(stride).ok_or(Error::Model)? {
@@ -55,6 +74,7 @@ impl<'a> Meaning<'a> {
             data: rows,
             stride,
             context,
+            heads,
         })
     }
     // ------------------------=
@@ -86,6 +106,11 @@ impl<'a> Meaning<'a> {
     // DESC: Extract two terms from a positive similarity question and return a signed choice margin.
     // ------------------=
     pub fn compare(&self, raw: &[u8], text: &crate::orbit::Model) -> Option<f32> {
+        if raw.len() >= 220 && raw.contains(&b'/') {
+            if let Some(score) = self.heads.as_ref().and_then(|h| h.picture(raw)) {
+                return Some(score);
+            }
+        }
         if let Some([_, weight, bias]) = self.context {
             if raw.contains(&b';') {
                 return crate::solid::compare(raw, weight, bias);
@@ -104,6 +129,11 @@ impl<'a> Meaning<'a> {
         } else {
             return None;
         };
+        if let Some(heads) = &self.heads {
+            if let Some(v) = heads.pattern(body) {
+                return Some(v * sign);
+            }
+        }
         let mut terms = [""; 2];
         let mut found = 0;
         let mut relation = false;

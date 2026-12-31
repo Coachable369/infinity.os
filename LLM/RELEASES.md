@@ -8,6 +8,78 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
+## 0.5.0 — promoted from 0.4.0
+
+The [paired CPU assessment](bench/results/releases/0.5.0/assessment.json)
+promoted rc.2. The experimental volunteer-reference index rose **93.28 → 94.40**
+in all three modes. The same 3,194-person reference places the new raw
+score of 41/73 at the 35.44th percentile. This is an adapted task index.
+It cannot establish a human IQ, and the 145 target remains unmet.
+The new tasks carry zero weight in this index. The repeated reference
+questions yield one estimate across the four forms.
+
+| Matched trials | Orbit 0.4.0 | Orbit 0.5.0 | Hermes 3 3B Q4 |
+|---|---:|---:|---:|
+| New word meanings /96 | 54 | 59 | 74 |
+| Repetition under renaming /128 | 62 | 128 | 61 |
+| Handwriting, two choices /160 | 0 answered | 159 | 78 |
+| Previous word meanings /192 | 117 | 127 | 145 |
+| Separate verbal transfer /128 | 118 | 125 | 102 |
+| Shaded 3D objects /64 | 37 | 37 | 32 |
+| Adapted verbal net /21 | 11 | 12 | 18 |
+| Adapted rotation net /26 | 3 | 3 | 4 |
+| Visible recognition /26 | 26 | 26 | 10 |
+| Separate vocabulary net /44 | 17.05 | 24.20 | 23.30 |
+| Volunteer-reference index | 93.28 | 94.40 | 84.12 |
+| Index excluding visible recognition | 84.86 | 86.30 | 95.66 |
+
+The [384-question protocol](bench/results/induction-v1.json) was committed
+in `5674190e` before training. [Hermes](bench/results/induction-hermes.json)
+received the same isolated prompts, including hexadecimal image rows. It
+is a text model without a pixel encoder. The handwriting comparison measures
+the two systems on this encoding, not competing general vision models.
+The [earlier comparison](bench/results/releases/0.5.0/comparison.json)
+uses the pinned CPU Hermes decisions and new measurements for both Orbit
+versions. Ties and abstentions earn zero on binary items.
+
+### What changed
+
+* The Q4 bank and attention encoder stayed frozen. The 72,312-word table
+  now combines the dictionary vectors with [200-dimensional GloVe](https://huggingface.co/kcz358/glove/blob/main/glove.6B/glove.6B.200d.txt)
+  after removing two common directions and propagating neighbor evidence.
+  Rc.1 failed the older verbal form and adapted verbal score. Rc.2 kept
+  dictionary recall and antonym rejection at or above their previous
+  development values. Neither used SimLex labels in fitting. Exposure during
+  pretraining is unknown. Across the two SimLex panels, correct negative
+  decisions rose from 50 to 71, while correct positive decisions fell from
+  121 to 115. The gate protects domain totals and coverage, not each subtype.
+* A network learned whether pairs of positions preserve equality under
+  renaming from 18,000 examples. Its four local logits are pooled across
+  the sequence. Test lengths 7–10 were excluded from training. This
+  measures one family of abstract relations, not broad reasoning.
+* A 196→128→64→10 network learned [MNIST](https://yann.lecun.org/exdb/mnist/)
+  digits from 55,000 images with 5,000 for validation. The native Rust
+  `Core::classify_digit` API consumes 14×14 four-bit samples directly.
+  [Ten-class testing](bench/results/releases/0.5.0/pixels.json) found
+  **9,810/10,000** correct, falling to 1,065 when spatial positions were
+  permuted. There were no duplicate training rasters in the test set.
+  Rust and CPU PyTorch agreed on every top prediction. Maximum logit
+  deviation was 0.00000763. The binary handwriting subset comes from this
+  same test split. These counts are not independent.
+
+All four forms passed every existing domain and coverage check in native,
+assisted and augmented modes. Delayed recall held at 642/672. Median CPU
+time for 342 resident prompts was 98.25 → 97.88 ms over three runs per
+model, effectively flat. Median load time increased 194.95 → 207.71 ms
+and peak RSS rose 264 → 274.45 MiB. The timing gate measures resident
+inference only. The forms were reused after rejection, so further evidence
+of generalization requires fresh questions.
+
+Replay locally with `./build-kit run python3 LLM/bench/test_induction.py`.
+The paired gate used manifest `20261231T060136281045Z-98806`. Native pixel
+verification used `20261231T060300118867Z-98927`. The host release does
+not change installed InfinityOS or its default chat model.
+
 ## 0.4.0 — promoted from 0.3.0
 
 The [four-form assessment](bench/results/releases/0.4.0/assessment.json)

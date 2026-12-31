@@ -5,6 +5,7 @@ pub mod orbit;
 mod continuation;
 mod vision;
 mod meaning;
+mod induction;
 mod solid;
 pub mod specialist;
 extern crate alloc;

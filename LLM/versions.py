@@ -95,6 +95,10 @@ def validate(data,version,entry,report):
     if len(forms)!=4 or len({v['form'] for v in forms})!=4:
         raise ValueError('missing independent trials')
     eligible=('fluid','concept','similarity','digits','ordered','rotation')
+    if semver(version)>=(0,5,0):
+        if 'induction' not in report:
+            raise ValueError('missing induction forms')
+        eligible+=('semantics','abstract','handwriting')
     if semver(version)>=(0,4,0):
         if 'depth' not in report:
             raise ValueError('missing expanded forms')

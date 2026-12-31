@@ -23,16 +23,22 @@ def assemble(vision,words):
                           (words/'meaning.bin',language['sha256']),(words/'meaning.pt',language['optimizer_sha256'])]:
         if digest(path)!=expected:
             raise ValueError('changed artifact')
-    if visual['parent']!=meta['spatial']['sha256'] or any(x['device']!='cpu' for x in (meta,visual,language)):
+    if any(x['device']!='cpu' for x in (meta,visual,language)):
         raise ValueError('wrong parent or device')
     raw=(model/'orbit.bin').read_bytes()
     magic,n,m=struct.unpack_from('<8sII',raw)
-    if magic!=b'ORBR03\0\0' or not raw[16+n+m:].startswith(b'ORBV01\0\0'):
-        raise ValueError('expected 0.3 parent')
+    if magic==b'ORBR04\0\0':
+        start=20
+        if visual['sha256']!=meta['spatial']['sha256'] or language['parent']!=meta['language']['sha256']:
+            raise ValueError('wrong extension parent')
+    elif magic==b'ORBR03\0\0' and raw[16+n+m:].startswith(b'ORBV01\0\0') and visual['parent']==meta['spatial']['sha256']:
+        start=16
+    else:
+        raise ValueError('unexpected parent')
     out=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     out.mkdir()
     view=(vision/'vision.bin').read_bytes()
-    bundle=struct.pack('<8sIII',b'ORBR04\0\0',n,m,len(view))+raw[16:16+n+m]+view+(words/'meaning.bin').read_bytes()
+    bundle=struct.pack('<8sIII',b'ORBR04\0\0',n,m,len(view))+raw[start:start+n+m]+view+(words/'meaning.bin').read_bytes()
     (out/'orbit.bin').write_bytes(bundle)
     backbone=digest(out/'orbit.bin')
     shutil.copyfile(base/'core.bin',out/'core.bin')

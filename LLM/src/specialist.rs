@@ -56,6 +56,32 @@ fn project<const C: usize, const R: usize>(block: &[u8], x: &[f32; C], out: &mut
 
 impl<'a> Core<'a> {
     // ------------------------=
+    // FUNC: classify_digit
+    // DESC: Return all ten native logits for a 14x14 image of four-bit intensities.
+    // ------------------=
+    pub fn classify_digit(&self, pixels: &[u8; 196]) -> Option<[f32; 10]> {
+        self.continued
+            .as_ref()?
+            .meaning
+            .as_ref()?
+            .heads
+            .as_ref()?
+            .classify(pixels)
+    }
+    // ------------------------=
+    // FUNC: compare_patterns
+    // DESC: Compare positional repetition structure over arbitrary byte alphabets.
+    // ------------------=
+    pub fn compare_patterns(&self, a: &[u8], b: &[u8]) -> Option<f32> {
+        self.continued
+            .as_ref()?
+            .meaning
+            .as_ref()?
+            .heads
+            .as_ref()?
+            .relations(a, b)
+    }
+    // ------------------------=
     // FUNC: load
     // DESC: Bind the residual bank to its exact backbone and authenticate bytes against a supplied digest.
     // ------------------=

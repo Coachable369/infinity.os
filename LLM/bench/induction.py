@@ -107,3 +107,30 @@ if __name__=='__main__':
         d.mkdir()
         print(d,flush=True)
         measure([q for rows in items for _,q,_,_ in rows],d)
+
+HERMES='20261231T055430481081Z-97782'
+PROTOCOL_SHA='5c3caa08e2e382298bb46e9bc2a4ac59a29fcedf2f15bc84375c664a42114d82'
+FORM=COUNTS
+
+# ------------------------=
+# FUNC: locked_forms
+# DESC: Recompute every image, prompt and answer key against the pre-training commitment.
+# ------------------=
+def locked_forms():
+    result=sheets()
+    if digest(LOCK)!=PROTOCOL_SHA or lock(result)!=read(LOCK):
+        raise ValueError('changed induction forms')
+    return result
+
+# ------------------------=
+# FUNC: reference
+# DESC: Bind recorded CPU Hermes decisions to the identical ordered prompts.
+# ------------------=
+def reference():
+    path=LOCK.with_name('induction-hermes.json')
+    if digest(path)!='d120c1e077e067db244e9f2b20eeec52a7096a54a711dea7951fc8f02b6a959f':
+        raise ValueError('Hermes evidence drift')
+    data=read(path)
+    if data['build']!=HERMES or data['sha256']!=read(LOCK)['prompts'] or len(data['logits'])!=384:
+        raise ValueError('wrong comparison')
+    return [a-b for a,b in data['logits']]

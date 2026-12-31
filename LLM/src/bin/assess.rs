@@ -25,6 +25,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         *v = u8::from_str_radix(&digest[i * 2..i * 2 + 2], 16)?;
     }
     let core = Core::paired(&base, &weights, &hash).map_err(|_| "bank mismatch")?;
+    if mode == "pixels" {
+        use std::io::Read;
+        let mut input = io::stdin().lock();
+        let mut out = io::BufWriter::new(io::stdout().lock());
+        let mut pixels = [0; 196];
+        while !input.fill_buf()?.is_empty() {
+            input.read_exact(&mut pixels)?;
+            for value in core
+                .classify_digit(&pixels)
+                .ok_or("invalid image or unsupported bank")?
+            {
+                out.write_all(&value.to_le_bytes())?;
+            }
+        }
+        out.flush()?;
+        return Ok(());
+    }
     let mut state = State::new();
     let engine = Engine::Sparse(core);
     let mut out = io::stdout().lock();
