@@ -43,10 +43,24 @@ def check(root):
         # ------------------=
         def activation():
             engine.index = Index(a)
-            with patch.object(engine.native,'apply',wraps=engine.native.apply) as p:
+            native = engine.native.request
+            sent = []
+
+            # ------------------------=
+            # FUNC: instrument
+            # DESC: Count specialist replies only after the budget checks and a real worker response.
+            # ------------------=
+            def instrument(tag,*args,**kwargs):
+                value = native(tag,*args,**kwargs)
+                if tag<512 and value is not None:
+                    sent.append(int(tag))
+                return value
+
+            with patch.object(engine.native,'apply',wraps=engine.native.apply) as p, \
+                 patch.object(engine.native,'request',instrument):
                 answer = engine.activate(GOAL)
                 return dict(index=answer.index,reported=answer.stats['specialists'],
-                            applied=[int(c.args[0]) for c in p.call_args_list],credits=answer.stats['memories'])
+                            attempted=[int(c.args[0]) for c in p.call_args_list],applied=sent,credits=answer.stats['memories'])
 
         proof['before'] = activation()
         route = [observation('c:terminal','s:0','tools','procedural',concepts(GOAL.intent),True,'tr'+str(i)) for i in range(24)]
@@ -62,6 +76,17 @@ def check(root):
         proof['mixed'] = dict(origin=row.origin,wins=row.wins,losses=row.losses,strength=row.strength)
         checks['origin_separation'] = not (row.origin=='verified' and row.wins==12)
         checks['no_mixed_export'] = blocked(a,lambda:alice.export({'check'},'b',0,transport))
+        if not checks['no_mixed_export']:
+            receiver = Store(root,'receiver',private,RIGHTS)
+            try:
+                blob = alice.export({'check'},'receiver',0,transport)
+                Learner(receiver,keys,lambda x,y:len(y)<=2048).receive(blob,'a',transport)
+                transfer = receiver.snapshot()[2][0]
+                proof['received'] = dict(origin=transfer.origin,wins=transfer.wins,losses=transfer.losses,
+                                        strength=transfer.strength,credit=Index(receiver).query(
+                                            'study',('weight',)).biases('r:compare'))
+            finally:
+                receiver.close()
         secret = observation('m:episode','c:alpha','study','episodic',('alpha',),True,'private')
         sign_in([secret])
         checks['no_episode_export'] = blocked(a,lambda:alice.export({'private'},'b',0,transport))
