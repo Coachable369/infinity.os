@@ -7,6 +7,8 @@ pub(crate) struct Meaning<'a> {
     stride: usize,
     context: Option<[f32; 3]>,
     pub heads: Option<Heads<'a>>,
+    senses: &'a [u8],
+    effects: [f32; 2],
 }
 
 impl<'a> Meaning<'a> {
@@ -15,7 +17,26 @@ impl<'a> Meaning<'a> {
     // DESC: Validate row boundaries and strict token order for bounded resident lookup.
     // ------------------=
     pub fn load(raw: &'a [u8]) -> Result<Self, Error> {
-        let extended = raw.strip_prefix(b"ORBL03\0\0");
+        let mut effects = [0.; 2];
+        let mut senses = &[][..];
+        let extended = if let Some(b) = raw.strip_prefix(b"ORBL04\0\0") {
+            let header = b.get(..12).ok_or(Error::Model)?;
+            let entries = u32::from_le_bytes(header[..4].try_into().unwrap()) as usize;
+            for (value, bytes) in effects.iter_mut().zip(header[4..].chunks_exact(4)) {
+                *value = f32::from_le_bytes(bytes.try_into().unwrap());
+            }
+            if entries == 0
+                || !(-16.0..0.0).contains(&effects[0])
+                || !(0. < effects[1] && effects[1] < 16.)
+            {
+                return Err(Error::Model);
+            }
+            let len = entries.checked_mul(8).ok_or(Error::Model)?;
+            senses = b[12..].get(..len).ok_or(Error::Model)?;
+            Some(&b[12 + len..])
+        } else {
+            raw.strip_prefix(b"ORBL03\0\0")
+        };
         let (data, stride, context) =
             if let Some(body) = raw.strip_prefix(b"ORBL02\0\0").or(extended) {
                 let mut values = [0.; 3];
@@ -63,6 +84,14 @@ impl<'a> Meaning<'a> {
         if count == 0 || rows.len() != count.checked_mul(stride).ok_or(Error::Model)? {
             return Err(Error::Model);
         }
+        let mut previous = 0;
+        for bytes in senses.chunks_exact(8) {
+            let key = u64::from_le_bytes(bytes.try_into().unwrap()) >> 1;
+            if key <= previous || key >> 32 >= key as u32 as u64 || key as u32 as usize >= count {
+                return Err(Error::Model);
+            }
+            previous = key;
+        }
         let mut prev = &[][..];
         for row in rows.chunks_exact(stride) {
             if row[0] == 0 || &row[..24] <= prev || row[24..].iter().all(|v| *v == 0) {
@@ -75,13 +104,15 @@ impl<'a> Meaning<'a> {
             stride,
             context,
             heads,
+            senses,
+            effects,
         })
     }
     // ------------------------=
     // FUNC: embedding
     // DESC: Resolve one ordinary alphabetic token without retaining user strings.
     // ------------------=
-    fn embedding(&self, token: &str) -> Option<&[u8]> {
+    fn embedding(&self, token: &str) -> Option<(usize, &[u8])> {
         if token.len() > 24 || !token.bytes().all(|b| b.is_ascii_alphabetic()) {
             return None;
         }
@@ -94,12 +125,30 @@ impl<'a> Meaning<'a> {
             let mid = (lo + hi) / 2;
             let row = &self.data[mid * self.stride..(mid + 1) * self.stride];
             match row[..24].cmp(&key) {
-                core::cmp::Ordering::Equal => return Some(&row[24..]),
+                core::cmp::Ordering::Equal => return Some((mid, &row[24..])),
                 core::cmp::Ordering::Less => lo = mid + 1,
                 core::cmp::Ordering::Greater => hi = mid,
             }
         }
         None
+    }
+    // ------------------------=
+    // FUNC: evidence
+    // DESC: Look up a symmetric lexical relation without materializing an adjacency matrix.
+    // ------------------=
+    fn evidence(&self, a: usize, b: usize) -> f32 {
+        let target = ((a.min(b) as u64) << 32) | a.max(b) as u64;
+        let (mut lo, mut hi) = (0, self.senses.len() / 8);
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            let value = u64::from_le_bytes(self.senses[mid * 8..mid * 8 + 8].try_into().unwrap());
+            match (value >> 1).cmp(&target) {
+                core::cmp::Ordering::Equal => return self.effects[(value & 1) as usize],
+                core::cmp::Ordering::Less => lo = mid + 1,
+                core::cmp::Ordering::Greater => hi = mid,
+            }
+        }
+        0.
     }
     // ------------------------=
     // FUNC: compare
@@ -130,14 +179,74 @@ impl<'a> Meaning<'a> {
             return None;
         };
         if let Some(heads) = &self.heads {
+            if !self.senses.is_empty()
+                && body
+                    .as_bytes()
+                    .get(..3)
+                    .is_some_and(|s| s.eq_ignore_ascii_case(b"if "))
+            {
+                if let Some(v) = heads.analogy(body) {
+                    return Some(v * sign);
+                }
+            }
             if let Some(v) = heads.pattern(body) {
                 return Some(v * sign);
             }
         }
+        let terms = Self::terms(body, false).or_else(|| {
+            if self.senses.is_empty() {
+                None
+            } else {
+                Self::terms(body, true)
+            }
+        })?;
+        self.similarity(terms, text).map(|m| m * sign)
+    }
+    // ------------------------=
+    // FUNC: terms
+    // DESC: Prefer literal words, allowing quoted terms and conversational framing as a fallback.
+    // ------------------=
+    fn terms(body: &str, flexible: bool) -> Option<[&str; 2]> {
         let mut terms = [""; 2];
         let mut found = 0;
         let mut relation = false;
         for w in body.split_ascii_whitespace() {
+            let mut w = w;
+            if flexible {
+                w = w.trim_matches(['"', '\'', ',']);
+                if [
+                    "near-synonyms",
+                    "synonymous",
+                    "interchangeable",
+                    "equivalents",
+                ]
+                .iter()
+                .any(|s| w.eq_ignore_ascii_case(s))
+                {
+                    relation = true;
+                    continue;
+                }
+                if [
+                    "would",
+                    "you",
+                    "call",
+                    "ordinary",
+                    "usage",
+                    "express",
+                    "ideas",
+                    "essentially",
+                    "nearly",
+                    "basically",
+                    "terms",
+                    "generally",
+                    "convey",
+                ]
+                .iter()
+                .any(|s| w.eq_ignore_ascii_case(s))
+                {
+                    continue;
+                }
+            }
             if [
                 "meaning",
                 "mean",
@@ -167,8 +276,15 @@ impl<'a> Meaning<'a> {
         if !relation || found != 2 {
             return None;
         }
-        let a = self.embedding(terms[0])?;
-        let b = self.embedding(terms[1])?;
+        Some(terms)
+    }
+    // ------------------------=
+    // FUNC: similarity
+    // DESC: Combine learned word representations with direct evidence when both terms resolve.
+    // ------------------=
+    fn similarity(&self, terms: [&str; 2], text: &crate::orbit::Model) -> Option<f32> {
+        let (ia, a) = self.embedding(terms[0])?;
+        let (ib, b) = self.embedding(terms[1])?;
         let dot: i32 = a[..96]
             .iter()
             .zip(b)
@@ -200,6 +316,6 @@ impl<'a> Meaning<'a> {
         if familiar && similarity < 0.4 {
             return None;
         }
-        Some(sign * margin)
+        Some(margin + self.evidence(ia, ib))
     }
 }

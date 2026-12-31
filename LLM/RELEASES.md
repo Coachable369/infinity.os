@@ -8,6 +8,68 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
+## 0.6.0 — promoted from 0.5.0
+
+The [paired CPU assessment](bench/results/releases/0.6.0/assessment.json)
+promoted rc.2. Orbit gained one net rotation item on the same adapted
+volunteer assessment. The total rose from 41 to 42 out of 73, or **94.40
+to 95.60** on the experimental index. That places Orbit at the 38.46th
+percentile among 3,194 volunteers. Repeating these questions across modes
+and forms gives one estimate. It does not establish human IQ or meet 145.
+None of the new 312 trials contribute to this index.
+
+| Matched assessment | Orbit 0.5.0 | Orbit 0.6.0 | Hermes 3 3B Q4 |
+|---|---:|---:|---:|
+| Volunteer-reference index | 94.40 | 95.60 | 84.12 |
+| Index excluding visible recognition | 86.30 | 87.91 | 95.66 |
+| Adapted rotation net /26 | 3 | 4 | 4 |
+| Adapted verbal net /21 | 12 | 12 | 18 |
+| Visible recognition /26 | 26 | 26 | 10 |
+| Shifted silhouettes /96 | 0 answered | 96 | 48 |
+| Cube folding /96 | 0 answered | 96 | 50 |
+| Transitive comparisons /96 | 1 | 96 | 52 |
+| Paraphrased word meanings /24 | 9 | 19 | 18 |
+| Earlier word meanings /192 | 127 | 127 | 145 |
+| Second meaning panel /96 | 59 | 59 | 74 |
+| Separate verbal transfer /128 | 125 | 125 | 102 |
+| Shaded branched solids /64 | 37 | 37 | 32 |
+
+The [protocol](bench/results/geometry-v1.json) was committed in
+`bc54f0b5` before training. [New Hermes decisions](bench/results/geometry-hermes.json)
+used the same isolated prompts. The [separate comparison](bench/results/releases/0.6.0/comparison.json)
+replayed pinned CPU Hermes decisions against both local Orbit releases.
+Abstentions earn zero. Orbit attempted 14 then 22 paraphrases. The new
+geometry inputs are binary grids in text. Hermes has no visual encoder.
+Net layouts can repeat at different positions. The task families were
+known during development and the fixed panels were reused after rejection.
+
+### Where the gains came from
+
+* The Q4 core and attention encoder stayed frozen. The spatial network
+  resumed AdamW with 57,344 new synthetic projection pairs and 65,536
+  replay pairs. At step 2,000, development accuracy rose from 4,805 to
+  4,887 out of 8,192. On the independent projection check it rose from
+  152 to 153 out of 256. Delayed recall stayed at 642/672.
+* Two learned corrections use 66,044 matching and 6,671 opposing dictionary
+  pairs, excluding 18 conflicts. More flexible parsing improved coverage.
+  The older word panels show no broad gain in verbal comprehension.
+* Native code compares rotation and translation, propagates face orientation
+  across cube nets and follows chains of comparisons. These specialized
+  operations are active even in the mode named unassisted. The large gains
+  measure the combined system. They cannot be attributed to neural training
+  alone. The CLI source label also includes these operations.
+
+All four forms passed accuracy and coverage checks in all three modes.
+Rc.1 failed the resident timing check. Rc.2 used the same weights and
+routed explicit permutations through the learned equality classifier.
+Median time across three interleaved runs of 342 resident prompts fell
+from 98.10 to 90.62 ms. Median load time fell from 206.31 to 203.81 ms.
+Peak RSS rose from 274.47 to 275.05 MiB. Only resident time is gated.
+
+Replay with `./build-kit run python3 -Bu LLM/bench/test_geometry_transfer.py`.
+The paired gate used manifest `20261231T061740456518Z-587` and the separate
+comparison used `20261231T061941369995Z-818`. This is a local model release.
+
 ## 0.5.0 — promoted from 0.4.0
 
 The [paired CPU assessment](bench/results/releases/0.5.0/assessment.json)

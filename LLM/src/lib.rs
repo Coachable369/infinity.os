@@ -6,6 +6,7 @@ mod continuation;
 mod vision;
 mod meaning;
 mod induction;
+mod spatial_transfer;
 mod solid;
 pub mod specialist;
 extern crate alloc;

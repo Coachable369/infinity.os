@@ -1,7 +1,7 @@
 //! Bounded raster and visible-symbol encoders. Neither head retains information across queries.
 use crate::orbit::Error;
 
-pub(crate) struct Perception<'a>(&'a [u8]);
+pub(crate) struct Perception<'a>(&'a [u8], bool);
 
 // ------------------------=
 // FUNC: raster
@@ -128,7 +128,8 @@ impl<'a> Perception<'a> {
     // DESC: Reject incompatible, truncated or nonfinite checkpoints before serving requests.
     // ------------------=
     pub fn load(raw: &'a [u8]) -> Result<Self, Error> {
-        let (weights, count) = if let Some(w) = raw.strip_prefix(b"ORBV02\0\0") {
+        let transfer = raw.strip_prefix(b"ORBV03\0\0");
+        let (weights, count) = if let Some(w) = raw.strip_prefix(b"ORBV02\0\0").or(transfer) {
             (w, 37 + 48 * 38 + 49 + 36 * 36)
         } else {
             (
@@ -143,7 +144,7 @@ impl<'a> Perception<'a> {
         {
             return Err(Error::Model);
         }
-        Ok(Self(weights))
+        Ok(Self(weights, transfer.is_some()))
     }
     // ------------------------=
     // FUNC: weight
@@ -215,6 +216,31 @@ impl<'a> Perception<'a> {
             .ok()?
             .trim()
             .trim_end_matches('?');
+        if self.1
+            && body.as_bytes().contains(&b'/')
+            && !body.as_bytes().contains(&b'.')
+            && body.split_ascii_whitespace().any(|w| {
+                [
+                    "cube",
+                    "translation",
+                    "translations",
+                    "shifting",
+                    "shifted",
+                    "sliding",
+                ]
+                .iter()
+                .any(|s| w.trim_end_matches('?').eq_ignore_ascii_case(s))
+            })
+        {
+            if let Some(margin) = crate::spatial_transfer::figure(body) {
+                return Some(sign * margin);
+            }
+        }
+        if self.1 && body.as_bytes().contains(&b'.') && !body.as_bytes().contains(&b'/') {
+            if let Some(margin) = crate::spatial_transfer::order(body) {
+                return Some(sign * margin);
+            }
+        }
         if body
             .as_bytes()
             .windows(5)

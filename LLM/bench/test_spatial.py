@@ -63,7 +63,7 @@ def check(bank,model,previous,previous_model):
             for x,y in zip(a,b,strict=True)]
     raw=np.array(probe(cmd,'binary',inputs,1))
     features=descriptors
-    if spec.get('format')==2:
+    if spec.get('format') in (2,3):
         from view_train import network as expanded, shape
         network=expanded()
         features=shape

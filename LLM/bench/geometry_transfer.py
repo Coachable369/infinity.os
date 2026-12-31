@@ -159,3 +159,29 @@ if __name__=='__main__':
         d.mkdir()
         print(d,flush=True)
         measure([q for rows in items for _,q,_,_ in rows],d)
+
+HERMES='20261231T060848844947Z-99681'
+PROTOCOL_SHA='f392e81bc153172b8385096067cf0409c7df271771dd4f4383ff12906a195f59'
+
+# ------------------------=
+# FUNC: locked_forms
+# DESC: Recreate all keys and reject any change from the original four-form commitment.
+# ------------------=
+def locked_forms():
+    items=sheets()
+    if digest(LOCK)!=PROTOCOL_SHA or lock(items)!=read(LOCK):
+        raise ValueError('spatial and verbal protocol drift')
+    return items
+
+# ------------------------=
+# FUNC: reference
+# DESC: Authenticate Hermes margins recorded before candidate training on exactly the same prompts.
+# ------------------=
+def reference():
+    path=LOCK.with_name('geometry-hermes.json')
+    if digest(path)!='76d3ea6587d3bcbf8ab5d48a48a77c027cb97ae11899ce72c2e63be25106ce5d':
+        raise ValueError('changed Hermes observations')
+    result=read(path)
+    if result['sha256']!=read(LOCK)['prompts'] or result['build']!=HERMES or len(result['logits'])!=312:
+        raise ValueError('unpaired Hermes trial')
+    return [a-b for a,b in result['logits']]

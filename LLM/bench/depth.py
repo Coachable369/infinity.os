@@ -249,6 +249,9 @@ def validate_depth(report):
     if 'induction' in report:
         import induction
         suites['induction']=induction
+    if 'geometry' in report:
+        import geometry_transfer
+        suites['geometry']=geometry_transfer
     panels=[]
     for name,suite in suites.items():
         depth=report[name]

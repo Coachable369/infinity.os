@@ -29,8 +29,10 @@ def assemble(vision,words):
     magic,n,m=struct.unpack_from('<8sII',raw)
     if magic==b'ORBR04\0\0':
         start=20
-        if visual['sha256']!=meta['spatial']['sha256'] or language['parent']!=meta['language']['sha256']:
-            raise ValueError('wrong extension parent')
+        for key,head in [('spatial',visual),('language',language)]:
+            parent=meta[key]['sha256']
+            if head['sha256']!=parent and head.get('parent')!=parent:
+                raise ValueError('wrong extension parent')
     elif magic==b'ORBR03\0\0' and raw[16+n+m:].startswith(b'ORBV01\0\0') and visual['parent']==meta['spatial']['sha256']:
         start=16
     else:
@@ -41,7 +43,11 @@ def assemble(vision,words):
     bundle=struct.pack('<8sIII',b'ORBR04\0\0',n,m,len(view))+raw[start:start+n+m]+view+(words/'meaning.bin').read_bytes()
     (out/'orbit.bin').write_bytes(bundle)
     backbone=digest(out/'orbit.bin')
-    shutil.copyfile(base/'core.bin',out/'core.bin')
+    if sys.platform=='darwin':
+        import subprocess
+        subprocess.run(['cp','-c',base/'core.bin',out/'core.bin'],check=True)
+    else:
+        shutil.copyfile(base/'core.bin',out/'core.bin')
     with (out/'core.bin').open('r+b') as f:
         f.seek(20)
         f.write(bytes.fromhex(backbone))

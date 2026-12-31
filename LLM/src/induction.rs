@@ -147,4 +147,54 @@ impl<'a> Heads<'a> {
         }
         self.relations(&symbols[0][..lengths[0]], &symbols[1][..lengths[1]])
     }
+    // ------------------------=
+    // FUNC: analogy
+    // DESC: Compare two explicit permutations through the trained equality head without a dense Q4 projection.
+    // ------------------=
+    pub fn analogy(&self, body: &str) -> Option<f32> {
+        let mut words = body.split_ascii_whitespace();
+        if !words.next()?.eq_ignore_ascii_case("if") {
+            return None;
+        }
+        let mut parts = [[0u8; 32]; 4];
+        let mut sizes = [0usize; 4];
+        let mut index = 0;
+        while let Some(w) = words.next() {
+            if w.len() == 1 && w.as_bytes()[0].is_ascii_alphanumeric() {
+                *parts[index].get_mut(sizes[index])? = w.as_bytes()[0];
+                sizes[index] += 1;
+                continue;
+            }
+            if index == 3 {
+                return None;
+            }
+            if index == 1 {
+                if !w.eq_ignore_ascii_case("and") && !w.eq_ignore_ascii_case("then") {
+                    return None;
+                }
+            } else if w.eq_ignore_ascii_case("maps") {
+                if !words.next()?.eq_ignore_ascii_case("to") {
+                    return None;
+                }
+            } else if !w.eq_ignore_ascii_case("becomes") && !w.eq_ignore_ascii_case("to") {
+                return None;
+            }
+            index += 1;
+        }
+        let n = sizes[0];
+        if n < 2 || sizes != [n; 4] {
+            return None;
+        }
+        let mut lists = [[0u8; 64]; 2];
+        for (dst, pair) in lists.iter_mut().zip(parts.chunks_exact(2)) {
+            for (i, &x) in pair[0][..n].iter().enumerate() {
+                if pair[0][..i].contains(&x) || !pair[1][..n].contains(&x) {
+                    return None;
+                }
+            }
+            dst[..n].copy_from_slice(&pair[0][..n]);
+            dst[n..2 * n].copy_from_slice(&pair[1][..n]);
+        }
+        self.relations(&lists[0][..2 * n], &lists[1][..2 * n])
+    }
 }

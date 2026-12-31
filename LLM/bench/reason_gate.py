@@ -55,8 +55,10 @@ def run(candidate,base_bank,base_model):
     print(directory,seed,flush=True)
     from depth import extend,combined
     import induction
+    import geometry_transfer
     record['depth']=extend(base_bank,candidate)
     record['induction']=extend(base_bank,candidate,induction)
+    record['geometry']=extend(base_bank,candidate,geometry_transfer)
     print([t['scores']['after_unassisted'] for t in record['depth']['forms']],flush=True)
     for i,sheet in enumerate(sheets):
         previous = [read(OUT/'augmented.json'),rep['after'],None,None][i]
@@ -65,6 +67,7 @@ def run(candidate,base_bank,base_model):
         after = assess(sheet,candidate,candidate,True)
         result = combined(paired(sheet,previous,after),record['depth']['forms'][i])
         result = combined(result,record['induction']['forms'][i],induction.FORM)
+        result = combined(result,record['geometry']['forms'][i],geometry_transfer.FORM)
         if after['operators']!=previous['operators']:
             raise ValueError('operator mismatch')
         hermes = score(sheet,[read(OUT/'hermes.json'),rep['hermes']][i]) if i<2 else None
