@@ -1,0 +1,17 @@
+{
+  "seed": 901874713,
+  "counts": {
+    "implication": 32,
+    "consistency": 32,
+    "association": 32,
+    "definition": 24
+  },
+  "keys": [
+    "db332dbb9200eb1f208f8b00aca2ca369df0cdb03de1e137890b4f2dd8f8e924",
+    "3791e3975a78cd6814f5b0e0ef82495389cc869d43a1c38eb460a3d67ba9465c",
+    "288cbbc938d93b8b5458d6307e1cc7e622b20ff715b964e2f66ea45c18498784",
+    "b825ee0f5017cb3e2f812b4f33aa328677f6d579455bee0ffbd40821cecacdea"
+  ],
+  "prompts": "23cce04a316c84c6c08d1314ab42ae96f7c61437defb152759beec32e376ab43",
+  "policy": "Keep every 0.6 gate. No loss in any new count or coverage. Require >=4 new native correct in one domain on every form and improvement over a parent-weight control."
+}
