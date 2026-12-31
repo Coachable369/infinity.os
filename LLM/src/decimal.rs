@@ -114,6 +114,33 @@ pub(crate) fn sequence(terms: &[&str]) -> Option<String> {
             candidate = Some(next);
         }
     }
+    // Periodic increments. Require a repeated observation and reject competing continuations.
+    if terms.len() >= 4 {
+        let deltas: Vec<_> = terms
+            .windows(2)
+            .map(|w| predict(1, w[1], w[0]))
+            .collect::<Option<_>>()?;
+        for period in 2..=deltas.len() / 2 + 1 {
+            if deltas.len() < period * 2 - 1
+                || !deltas
+                    .iter()
+                    .skip(period)
+                    .eq(deltas.iter().take(deltas.len() - period))
+            {
+                continue;
+            }
+            let inc = &deltas[deltas.len() % period];
+            let last = terms.last()?;
+            let next = match inc.strip_prefix('-') {
+                Some(n) => predict(1, last, n)?,
+                None => predict(0, last, inc)?,
+            };
+            if candidate.as_ref().is_some_and(|v| v != &next) {
+                return None;
+            }
+            candidate = Some(next);
+        }
+    }
     candidate
 }
 
@@ -148,6 +175,18 @@ mod tests {
             }
         }
         assert!(sequence(&["2", "4", "8"]).is_none());
+        assert_eq!(
+            sequence(&["9", "7", "12", "10", "15"])
+                .unwrap()
+                .parse::<i32>(),
+            Ok(13)
+        );
+        assert_eq!(
+            sequence(&["2", "4", "7", "12", "14", "17"])
+                .unwrap()
+                .parse::<i32>(),
+            Ok(22)
+        );
         for (input, output) in [
             (["13", "26", "52", "104"], 208),
             (["5", "9", "14", "23"], 37),

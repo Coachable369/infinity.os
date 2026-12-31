@@ -19,18 +19,20 @@ def check(replay):
         for file,digest in files.items():
             assert hashlib.sha256((folder/file).read_bytes()).hexdigest()==digest
     recorded = json.loads((OUT/'trials.json').read_bytes())
-    updated = OUT.parent/'transfer_cpu'
+    updated = OUT.parent/'tenfold'
     report = json.loads((updated/'metrics.json').read_bytes())
     choices = json.loads((updated/'decisions.json').read_bytes())
+    stems = json.loads((updated/'horizon-stem.json').read_bytes())
     text = ''.join(prompt(row)+'\n' for row in recorded)
     assert hashlib.sha256(text.encode()).hexdigest()==report['questions_sha256']
     items = generate()
     validate(items,[r['hermes_logits'] for r in recorded],text)
     actual = json.loads((replay/'trials.json').read_bytes())
-    for example,ref,new,value in zip(items,recorded,actual,choices,strict=True):
+    for example,ref,new,value,stem in zip(items,recorded,actual,choices,stems,strict=True):
         assert all(ref[k]==v for k,v in example.items())
         assert new['relations-core']==value and value in (None,0,1,2,3)
-        for mode in ['horizon-core','horizon-core-stem','hermes']:
+        assert new['horizon-core-stem']==stem and stem in (None,0,1,2,3)
+        for mode in ['horizon-core','hermes']:
             assert new[mode]==ref[mode] and ref[mode] in (None,0,1,2,3)
     assert summarize(actual)==report['scores']
     control = json.loads((OUT/'qualification.json').read_bytes())
@@ -45,7 +47,7 @@ def check(replay):
         assert Counter(r['key'] for r in sample)==Counter({k:10 for k in range(4)})
         for mode,total in models.items():
             assert total==sum(r[mode]==r['key'] for r in sample)
-    return score(OUT)
+    return score(updated)
 
 
 if __name__=='__main__':

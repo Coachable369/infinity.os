@@ -159,7 +159,7 @@ pub fn evaluate(input: &str) -> Option<i64> {
 // ------------------=
 pub fn infer(question: &str) -> Option<String> {
     let q = question.to_lowercase();
-    if let Some(answer) = crate::geometry::solve(&q) {
+    if let Some(answer) = crate::geometry::solve(&q).or_else(|| crate::quantity::solve(&q)) {
         return Some(answer);
     }
     if let Some(body) = q

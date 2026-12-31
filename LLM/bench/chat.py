@@ -88,6 +88,7 @@ def run(mode,cases,quiet=False):
 # ------------------=
 def main():
     p=argparse.ArgumentParser()
+    p.add_argument('--generalization',action='store_true',help='measure tenfold error reduction on alternate question forms')
     p.add_argument('--reasoning',action='store_true',help='run delayed memory, geometry, paths and the Fermat comparison')
     p.add_argument('--human',action='store_true',help='compare against human reference samples, optionally with live --hermes')
     p.add_argument('--fetch',action='store_true',help='download missing checksum-pinned public study archives for --human')
@@ -106,6 +107,11 @@ def main():
         p.error('positive round count required')
     if args.reference and (not (args.transfer or args.paired or args.horizon) or args.hermes or args.rounds!=1):
         p.error('--reference requires one transfer round without --hermes')
+    if args.generalization:
+        if args.fetch or args.reasoning or args.human or args.expanded or args.faculties or args.horizon or args.transfer or args.paired or args.rounds!=1 or args.quality or args.dense_only or args.reference:
+            p.error('use --generalization with optional --hermes')
+        from generalization import measure
+        return measure(args.hermes)
     if args.reasoning:
         if args.human or args.expanded or args.faculties or args.horizon or args.transfer or args.paired or args.rounds!=1 or args.quality or args.dense_only or args.reference:
             p.error('use --reasoning with optional --fetch and --hermes')

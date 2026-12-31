@@ -7,6 +7,24 @@ from human_data import load_study, load_vocabulary, calibrate
 
 class Controls(unittest.TestCase):
     # ------------------------=
+    # FUNC: test_tenfold
+    # DESC: Check an inclusive integer threshold, the perfect tie and out-of-range inputs.
+    # ------------------=
+    def test_tenfold(self):
+        from generalization import comparison, cases
+        self.assertTrue(comparison(110,100,10)['tenfold'])
+        self.assertFalse(comparison(110,100,11)['tenfold'])
+        self.assertFalse(comparison(10,10,10)['tenfold'])
+        self.assertIsNone(comparison(10,10,2)['ratio'])
+        with self.assertRaises(ValueError):
+            comparison(10,11,0)
+        rows=cases()
+        self.assertEqual(len({r['prompt'] for r in rows}),120)
+        for i in range(4):
+            self.assertEqual(sum(r['key']==i for r in rows),30)
+
+
+    # ------------------------=
     # FUNC: test_transfer
     # DESC: Check the contest ceiling, independent trial boundaries and unseen query structure.
     # ------------------=

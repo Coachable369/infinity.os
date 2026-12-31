@@ -1,0 +1,2006 @@
+{
+ "build": "20261231T000838145028Z-81107",
+ "sha256": "0d4f106c24d504d7639dff2cfc74ee63ecf57f138bb03b782d40d59267a0a69f",
+ "hermes_build": "20261231T000838145028Z-81107",
+ "groups": {
+  "array": {
+   "n": 20,
+   "orbit": 10,
+   "hermes": 8,
+   "orbit_errors": 10,
+   "hermes_errors": 12,
+   "ratio": 1.2,
+   "required": 19,
+   "tenfold": false,
+   "open_orbit": 10
+  },
+  "conversion": {
+   "n": 20,
+   "orbit": 10,
+   "hermes": 5,
+   "orbit_errors": 10,
+   "hermes_errors": 15,
+   "ratio": 1.5,
+   "required": 19,
+   "tenfold": false,
+   "open_orbit": 10
+  },
+  "fractions": {
+   "n": 20,
+   "orbit": 10,
+   "hermes": 7,
+   "orbit_errors": 10,
+   "hermes_errors": 13,
+   "ratio": 1.3,
+   "required": 19,
+   "tenfold": false,
+   "open_orbit": 10
+  },
+  "overall": {
+   "n": 120,
+   "orbit": 60,
+   "hermes": 37,
+   "orbit_errors": 60,
+   "hermes_errors": 83,
+   "ratio": 1.383,
+   "required": 112,
+   "tenfold": false,
+   "open_orbit": 60
+  },
+  "periodic": {
+   "n": 20,
+   "orbit": 10,
+   "hermes": 6,
+   "orbit_errors": 10,
+   "hermes_errors": 14,
+   "ratio": 1.4,
+   "required": 19,
+   "tenfold": false,
+   "open_orbit": 10
+  },
+  "pricing": {
+   "n": 20,
+   "orbit": 10,
+   "hermes": 5,
+   "orbit_errors": 10,
+   "hermes_errors": 15,
+   "ratio": 1.5,
+   "required": 19,
+   "tenfold": false,
+   "open_orbit": 10
+  },
+  "route": {
+   "n": 20,
+   "orbit": 10,
+   "hermes": 6,
+   "orbit_errors": 10,
+   "hermes_errors": 14,
+   "ratio": 1.4,
+   "required": 19,
+   "tenfold": false,
+   "open_orbit": 10
+  }
+ },
+ "trials": [
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 52 bags, each containing 10 marbles. How many marbles in 27 pallets? A) 14028 B) 14052 C) 14044 D) 14040",
+   "stem": "A pallet holds 52 bags, each containing 10 marbles. How many marbles in 27 pallets?",
+   "choices": [
+    14028,
+    14052,
+    14044,
+    14040
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 67 coils. One coil equals 47 loops. Convert 102 reels to loops. A) 321207 B) 321201 C) 321198 D) 321192",
+   "stem": "One reel equals 67 coils. One coil equals 47 loops. Convert 102 reels to loops.",
+   "choices": [
+    321207,
+    321201,
+    321198,
+    321192
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 68 bags, each containing 24 marbles. How many marbles in 63 pallets? A) 102816 B) 102812 C) 102804 D) 102828",
+   "stem": "A pallet holds 68 bags, each containing 24 marbles. How many marbles in 63 pallets?",
+   "choices": [
+    102816,
+    102812,
+    102804,
+    102828
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 6 coils. One coil equals 93 loops. Convert 44 reels to loops. A) 24549 B) 24552 C) 24551 D) 24550",
+   "stem": "One reel equals 6 coils. One coil equals 93 loops. Convert 44 reels to loops.",
+   "choices": [
+    24549,
+    24552,
+    24551,
+    24550
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 79 bags, each containing 5 marbles. How many marbles in 9 pallets? A) 3549 B) 3553 C) 3559 D) 3555",
+   "stem": "A pallet holds 79 bags, each containing 5 marbles. How many marbles in 9 pallets?",
+   "choices": [
+    3549,
+    3553,
+    3559,
+    3555
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 10 coils. One coil equals 54 loops. Convert 19 reels to loops. A) 10251 B) 10260 C) 10269 D) 10266",
+   "stem": "One reel equals 10 coils. One coil equals 54 loops. Convert 19 reels to loops.",
+   "choices": [
+    10251,
+    10260,
+    10269,
+    10266
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 72 bags, each containing 34 marbles. How many marbles in 4 pallets? A) 9789 B) 9793 C) 9792 D) 9790",
+   "stem": "A pallet holds 72 bags, each containing 34 marbles. How many marbles in 4 pallets?",
+   "choices": [
+    9789,
+    9793,
+    9792,
+    9790
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 13 coils. One coil equals 83 loops. Convert 96 reels to loops. A) 103584 B) 103581 C) 103582 D) 103585",
+   "stem": "One reel equals 13 coils. One coil equals 83 loops. Convert 96 reels to loops.",
+   "choices": [
+    103584,
+    103581,
+    103582,
+    103585
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 69 bags, each containing 63 marbles. How many marbles in 82 pallets? A) 356460 B) 356463 C) 356454 D) 356457",
+   "stem": "A pallet holds 69 bags, each containing 63 marbles. How many marbles in 82 pallets?",
+   "choices": [
+    356460,
+    356463,
+    356454,
+    356457
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 71 coils. One coil equals 78 loops. Convert 70 reels to loops. A) 387658 B) 387664 C) 387660 D) 387666",
+   "stem": "One reel equals 71 coils. One coil equals 78 loops. Convert 70 reels to loops.",
+   "choices": [
+    387658,
+    387664,
+    387660,
+    387666
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 10 bags, each containing 75 marbles. How many marbles in 12 pallets? A) 8998 B) 9000 C) 8996 D) 9004",
+   "stem": "A pallet holds 10 bags, each containing 75 marbles. How many marbles in 12 pallets?",
+   "choices": [
+    8998,
+    9000,
+    8996,
+    9004
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 59 coils. One coil equals 98 loops. Convert 74 reels to loops. A) 427859 B) 427865 C) 427868 D) 427874",
+   "stem": "One reel equals 59 coils. One coil equals 98 loops. Convert 74 reels to loops.",
+   "choices": [
+    427859,
+    427865,
+    427868,
+    427874
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 6 bags, each containing 68 marbles. How many marbles in 81 pallets? A) 33045 B) 33048 C) 33047 D) 33049",
+   "stem": "A pallet holds 6 bags, each containing 68 marbles. How many marbles in 81 pallets?",
+   "choices": [
+    33045,
+    33048,
+    33047,
+    33049
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 86 coils. One coil equals 28 loops. Convert 91 reels to loops. A) 219124 B) 219132 C) 219130 D) 219128",
+   "stem": "One reel equals 86 coils. One coil equals 28 loops. Convert 91 reels to loops.",
+   "choices": [
+    219124,
+    219132,
+    219130,
+    219128
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 95 bags, each containing 69 marbles. How many marbles in 77 pallets? A) 504735 B) 504732 C) 504738 D) 504733",
+   "stem": "A pallet holds 95 bags, each containing 69 marbles. How many marbles in 77 pallets?",
+   "choices": [
+    504735,
+    504732,
+    504738,
+    504733
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 102 coils. One coil equals 39 loops. Convert 67 reels to loops. A) 266526 B) 266530 C) 266518 D) 266522",
+   "stem": "One reel equals 102 coils. One coil equals 39 loops. Convert 67 reels to loops.",
+   "choices": [
+    266526,
+    266530,
+    266518,
+    266522
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 57 bags, each containing 41 marbles. How many marbles in 96 pallets? A) 224344 B) 224360 C) 224356 D) 224352",
+   "stem": "A pallet holds 57 bags, each containing 41 marbles. How many marbles in 96 pallets?",
+   "choices": [
+    224344,
+    224360,
+    224356,
+    224352
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 7 coils. One coil equals 31 loops. Convert 65 reels to loops. A) 14111 B) 14101 C) 14107 D) 14105",
+   "stem": "One reel equals 7 coils. One coil equals 31 loops. Convert 65 reels to loops.",
+   "choices": [
+    14111,
+    14101,
+    14107,
+    14105
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "conversion",
+   "variant": 0,
+   "prompt": "Choose one letter. A pallet holds 3 bags, each containing 4 marbles. How many marbles in 59 pallets? A) 708 B) 704 C) 706 D) 712",
+   "stem": "A pallet holds 3 bags, each containing 4 marbles. How many marbles in 59 pallets?",
+   "choices": [
+    708,
+    704,
+    706,
+    712
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "conversion",
+   "variant": 1,
+   "prompt": "Choose one letter. One reel equals 25 coils. One coil equals 9 loops. Convert 62 reels to loops. A) 13952 B) 13950 C) 13951 D) 13948",
+   "stem": "One reel equals 25 coils. One coil equals 9 loops. Convert 62 reels to loops.",
+   "choices": [
+    13952,
+    13950,
+    13951,
+    13948
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 1914 credits for 33 badges. What would 5 badges cost at the same price per badge? A) 289 B) 292 C) 293 D) 290",
+   "stem": "I paid 1914 credits for 33 badges. What would 5 badges cost at the same price per badge?",
+   "choices": [
+    289,
+    292,
+    293,
+    290
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 97 stamps cost 5141 cents. Price of 96 stamps at that rate? A) 5079 B) 5097 C) 5085 D) 5088",
+   "stem": "97 stamps cost 5141 cents. Price of 96 stamps at that rate?",
+   "choices": [
+    5079,
+    5097,
+    5085,
+    5088
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 2754 credits for 102 badges. What would 57 badges cost at the same price per badge? A) 1536 B) 1533 C) 1539 D) 1548",
+   "stem": "I paid 2754 credits for 102 badges. What would 57 badges cost at the same price per badge?",
+   "choices": [
+    1536,
+    1533,
+    1539,
+    1548
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 76 stamps cost 3040 cents. Price of 12 stamps at that rate? A) 480 B) 472 C) 484 D) 476",
+   "stem": "76 stamps cost 3040 cents. Price of 12 stamps at that rate?",
+   "choices": [
+    480,
+    472,
+    484,
+    476
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 1073 credits for 29 badges. What would 86 badges cost at the same price per badge? A) 3179 B) 3173 C) 3182 D) 3176",
+   "stem": "I paid 1073 credits for 29 badges. What would 86 badges cost at the same price per badge?",
+   "choices": [
+    3179,
+    3173,
+    3182,
+    3176
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 22 stamps cost 2046 cents. Price of 40 stamps at that rate? A) 3721 B) 3722 C) 3723 D) 3720",
+   "stem": "22 stamps cost 2046 cents. Price of 40 stamps at that rate?",
+   "choices": [
+    3721,
+    3722,
+    3723,
+    3720
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 5250 credits for 75 badges. What would 58 badges cost at the same price per badge? A) 4063 B) 4069 C) 4060 D) 4054",
+   "stem": "I paid 5250 credits for 75 badges. What would 58 badges cost at the same price per badge?",
+   "choices": [
+    4063,
+    4069,
+    4060,
+    4054
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 95 stamps cost 7695 cents. Price of 61 stamps at that rate? A) 4932 B) 4941 C) 4935 D) 4938",
+   "stem": "95 stamps cost 7695 cents. Price of 61 stamps at that rate?",
+   "choices": [
+    4932,
+    4941,
+    4935,
+    4938
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 2360 credits for 40 badges. What would 87 badges cost at the same price per badge? A) 5133 B) 5127 C) 5137 D) 5131",
+   "stem": "I paid 2360 credits for 40 badges. What would 87 badges cost at the same price per badge?",
+   "choices": [
+    5133,
+    5127,
+    5137,
+    5131
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 21 stamps cost 1512 cents. Price of 101 stamps at that rate? A) 7268 B) 7274 C) 7278 D) 7272",
+   "stem": "21 stamps cost 1512 cents. Price of 101 stamps at that rate?",
+   "choices": [
+    7268,
+    7274,
+    7278,
+    7272
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 3816 credits for 72 badges. What would 13 badges cost at the same price per badge? A) 683 B) 689 C) 691 D) 685",
+   "stem": "I paid 3816 credits for 72 badges. What would 13 badges cost at the same price per badge?",
+   "choices": [
+    683,
+    689,
+    691,
+    685
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 72 stamps cost 864 cents. Price of 57 stamps at that rate? A) 687 B) 684 C) 693 D) 690",
+   "stem": "72 stamps cost 864 cents. Price of 57 stamps at that rate?",
+   "choices": [
+    687,
+    684,
+    693,
+    690
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 440 credits for 22 badges. What would 62 badges cost at the same price per badge? A) 1234 B) 1246 C) 1240 D) 1236",
+   "stem": "I paid 440 credits for 22 badges. What would 62 badges cost at the same price per badge?",
+   "choices": [
+    1234,
+    1246,
+    1240,
+    1236
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 82 stamps cost 3280 cents. Price of 41 stamps at that rate? A) 1636 B) 1638 C) 1642 D) 1640",
+   "stem": "82 stamps cost 3280 cents. Price of 41 stamps at that rate?",
+   "choices": [
+    1636,
+    1638,
+    1642,
+    1640
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 1944 credits for 36 badges. What would 12 badges cost at the same price per badge? A) 648 B) 642 C) 652 D) 650",
+   "stem": "I paid 1944 credits for 36 badges. What would 12 badges cost at the same price per badge?",
+   "choices": [
+    648,
+    642,
+    652,
+    650
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 97 stamps cost 6693 cents. Price of 77 stamps at that rate? A) 5313 B) 5316 C) 5319 D) 5304",
+   "stem": "97 stamps cost 6693 cents. Price of 77 stamps at that rate?",
+   "choices": [
+    5313,
+    5316,
+    5319,
+    5304
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 1748 credits for 23 badges. What would 89 badges cost at the same price per badge? A) 6755 B) 6764 C) 6770 D) 6761",
+   "stem": "I paid 1748 credits for 23 badges. What would 89 badges cost at the same price per badge?",
+   "choices": [
+    6755,
+    6764,
+    6770,
+    6761
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 87 stamps cost 2523 cents. Price of 30 stamps at that rate? A) 868 B) 870 C) 871 D) 873",
+   "stem": "87 stamps cost 2523 cents. Price of 30 stamps at that rate?",
+   "choices": [
+    868,
+    870,
+    871,
+    873
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "pricing",
+   "variant": 0,
+   "prompt": "Choose one letter. I paid 88 credits for 8 badges. What would 102 badges cost at the same price per badge? A) 1128 B) 1125 C) 1122 D) 1119",
+   "stem": "I paid 88 credits for 8 badges. What would 102 badges cost at the same price per badge?",
+   "choices": [
+    1128,
+    1125,
+    1122,
+    1119
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "pricing",
+   "variant": 1,
+   "prompt": "Choose one letter. 4 stamps cost 328 cents. Price of 37 stamps at that rate? A) 3034 B) 3040 C) 3031 D) 3025",
+   "stem": "4 stamps cost 328 cents. Price of 37 stamps at that rate?",
+   "choices": [
+    3034,
+    3040,
+    3031,
+    3025
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 525. What do you get? A) 113 B) 97 C) 109 D) 105",
+   "stem": "Take a fifth of 525. What do you get?",
+   "choices": [
+    113,
+    97,
+    109,
+    105
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 3795. A) 2280 B) 2278 C) 2277 D) 2279",
+   "stem": "Calculate 3/5 of 3795.",
+   "choices": [
+    2280,
+    2278,
+    2277,
+    2279
+   ],
+   "key": 2,
+   "hermes": 2,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 1160. What do you get? A) 226 B) 232 C) 238 D) 234",
+   "stem": "Take a fifth of 1160. What do you get?",
+   "choices": [
+    226,
+    232,
+    238,
+    234
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 2280. A) 1364 B) 1376 C) 1360 D) 1368",
+   "stem": "Calculate 3/5 of 2280.",
+   "choices": [
+    1364,
+    1376,
+    1360,
+    1368
+   ],
+   "key": 3,
+   "hermes": 2,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 21600. What do you get? A) 4316 B) 4320 C) 4322 D) 4324",
+   "stem": "Take a fifth of 21600. What do you get?",
+   "choices": [
+    4316,
+    4320,
+    4322,
+    4324
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 29820. A) 17895 B) 17901 C) 17892 D) 17883",
+   "stem": "Calculate 3/5 of 29820.",
+   "choices": [
+    17895,
+    17901,
+    17892,
+    17883
+   ],
+   "key": 2,
+   "hermes": 2,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 33970. What do you get? A) 6788 B) 6798 C) 6794 D) 6790",
+   "stem": "Take a fifth of 33970. What do you get?",
+   "choices": [
+    6788,
+    6798,
+    6794,
+    6790
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 20020. A) 12014 B) 12008 C) 12016 D) 12012",
+   "stem": "Calculate 3/5 of 20020.",
+   "choices": [
+    12014,
+    12008,
+    12016,
+    12012
+   ],
+   "key": 3,
+   "hermes": 2,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 22200. What do you get? A) 4448 B) 4436 C) 4440 D) 4444",
+   "stem": "Take a fifth of 22200. What do you get?",
+   "choices": [
+    4448,
+    4436,
+    4440,
+    4444
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 17595. A) 10557 B) 10554 C) 10559 D) 10558",
+   "stem": "Calculate 3/5 of 17595.",
+   "choices": [
+    10557,
+    10554,
+    10559,
+    10558
+   ],
+   "key": 0,
+   "hermes": 2,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 20475. What do you get? A) 4095 B) 4092 C) 4093 D) 4098",
+   "stem": "Take a fifth of 20475. What do you get?",
+   "choices": [
+    4095,
+    4092,
+    4093,
+    4098
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 13475. A) 8093 B) 8081 C) 8085 D) 8073",
+   "stem": "Calculate 3/5 of 13475.",
+   "choices": [
+    8093,
+    8081,
+    8085,
+    8073
+   ],
+   "key": 2,
+   "hermes": 2,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 3555. What do you get? A) 702 B) 711 C) 717 D) 714",
+   "stem": "Take a fifth of 3555. What do you get?",
+   "choices": [
+    702,
+    711,
+    717,
+    714
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 39895. A) 23943 B) 23937 C) 23940 D) 23931",
+   "stem": "Calculate 3/5 of 39895.",
+   "choices": [
+    23943,
+    23937,
+    23940,
+    23931
+   ],
+   "key": 1,
+   "hermes": 2,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 1975. What do you get? A) 395 B) 398 C) 401 D) 389",
+   "stem": "Take a fifth of 1975. What do you get?",
+   "choices": [
+    395,
+    398,
+    401,
+    389
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 34155. A) 20496 B) 20491 C) 20490 D) 20493",
+   "stem": "Calculate 3/5 of 34155.",
+   "choices": [
+    20496,
+    20491,
+    20490,
+    20493
+   ],
+   "key": 3,
+   "hermes": 2,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 15000. What do you get? A) 3000 B) 2997 C) 3001 D) 2999",
+   "stem": "Take a fifth of 15000. What do you get?",
+   "choices": [
+    3000,
+    2997,
+    3001,
+    2999
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 21360. A) 12819 B) 12816 C) 12813 D) 12810",
+   "stem": "Calculate 3/5 of 21360.",
+   "choices": [
+    12819,
+    12816,
+    12813,
+    12810
+   ],
+   "key": 1,
+   "hermes": 2,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "fractions",
+   "variant": 0,
+   "prompt": "Choose one letter. Take a fifth of 13120. What do you get? A) 2624 B) 2626 C) 2623 D) 2625",
+   "stem": "Take a fifth of 13120. What do you get?",
+   "choices": [
+    2624,
+    2626,
+    2623,
+    2625
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "fractions",
+   "variant": 1,
+   "prompt": "Choose one letter. Calculate 3/5 of 32400. A) 19443 B) 19438 C) 19442 D) 19440",
+   "stem": "Calculate 3/5 of 32400.",
+   "choices": [
+    19443,
+    19438,
+    19442,
+    19440
+   ],
+   "key": 3,
+   "hermes": 2,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 1536 entries numbered starting at 0. Give the maximum index. A) 1533 B) 1535 C) 1539 D) 1541",
+   "stem": "There are 1536 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    1533,
+    1535,
+    1539,
+    1541
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 4200. What is the last index? A) 4206 B) 4200 C) 4209 D) 4191",
+   "stem": "One-based array of length 4200. What is the last index?",
+   "choices": [
+    4206,
+    4200,
+    4209,
+    4191
+   ],
+   "key": 1,
+   "hermes": 2,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 2668 entries numbered starting at 0. Give the maximum index. A) 2663 B) 2655 C) 2671 D) 2667",
+   "stem": "There are 2668 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    2663,
+    2655,
+    2671,
+    2667
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 368. What is the last index? A) 371 B) 365 C) 369 D) 368",
+   "stem": "One-based array of length 368. What is the last index?",
+   "choices": [
+    371,
+    365,
+    369,
+    368
+   ],
+   "key": 3,
+   "hermes": 3,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 195 entries numbered starting at 0. Give the maximum index. A) 190 B) 194 C) 196 D) 192",
+   "stem": "There are 195 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    190,
+    194,
+    196,
+    192
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 7885. What is the last index? A) 7897 B) 7877 C) 7873 D) 7885",
+   "stem": "One-based array of length 7885. What is the last index?",
+   "choices": [
+    7897,
+    7877,
+    7873,
+    7885
+   ],
+   "key": 3,
+   "hermes": 1,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 980 entries numbered starting at 0. Give the maximum index. A) 975 B) 979 C) 967 D) 991",
+   "stem": "There are 980 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    975,
+    979,
+    967,
+    991
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 3483. What is the last index? A) 3486 B) 3480 C) 3483 D) 3481",
+   "stem": "One-based array of length 3483. What is the last index?",
+   "choices": [
+    3486,
+    3480,
+    3483,
+    3481
+   ],
+   "key": 2,
+   "hermes": 2,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 2523 entries numbered starting at 0. Give the maximum index. A) 2528 B) 2531 C) 2522 D) 2516",
+   "stem": "There are 2523 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    2528,
+    2531,
+    2522,
+    2516
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 7296. What is the last index? A) 7296 B) 7284 C) 7308 D) 7292",
+   "stem": "One-based array of length 7296. What is the last index?",
+   "choices": [
+    7296,
+    7284,
+    7308,
+    7292
+   ],
+   "key": 0,
+   "hermes": 2,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 5900 entries numbered starting at 0. Give the maximum index. A) 5899 B) 5893 C) 5905 D) 5901",
+   "stem": "There are 5900 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    5899,
+    5893,
+    5905,
+    5901
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 2730. What is the last index? A) 2732 B) 2728 C) 2730 D) 2734",
+   "stem": "One-based array of length 2730. What is the last index?",
+   "choices": [
+    2732,
+    2728,
+    2730,
+    2734
+   ],
+   "key": 2,
+   "hermes": 2,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 909 entries numbered starting at 0. Give the maximum index. A) 908 B) 920 C) 912 D) 904",
+   "stem": "There are 909 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    908,
+    920,
+    912,
+    904
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 6745. What is the last index? A) 6751 B) 6743 C) 6739 D) 6745",
+   "stem": "One-based array of length 6745. What is the last index?",
+   "choices": [
+    6751,
+    6743,
+    6739,
+    6745
+   ],
+   "key": 3,
+   "hermes": 3,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 4559 entries numbered starting at 0. Give the maximum index. A) 4554 B) 4566 C) 4558 D) 4550",
+   "stem": "There are 4559 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    4554,
+    4566,
+    4558,
+    4550
+   ],
+   "key": 2,
+   "hermes": 2,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 1955. What is the last index? A) 1955 B) 1952 C) 1953 D) 1957",
+   "stem": "One-based array of length 1955. What is the last index?",
+   "choices": [
+    1955,
+    1952,
+    1953,
+    1957
+   ],
+   "key": 0,
+   "hermes": 2,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 5820 entries numbered starting at 0. Give the maximum index. A) 5825 B) 5813 C) 5817 D) 5819",
+   "stem": "There are 5820 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    5825,
+    5813,
+    5817,
+    5819
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 4361. What is the last index? A) 4364 B) 4361 C) 4360 D) 4358",
+   "stem": "One-based array of length 4361. What is the last index?",
+   "choices": [
+    4364,
+    4361,
+    4360,
+    4358
+   ],
+   "key": 1,
+   "hermes": 2,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "array",
+   "variant": 0,
+   "prompt": "Choose one letter. There are 1326 entries numbered starting at 0. Give the maximum index. A) 1325 B) 1322 C) 1324 D) 1326",
+   "stem": "There are 1326 entries numbered starting at 0. Give the maximum index.",
+   "choices": [
+    1325,
+    1322,
+    1324,
+    1326
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "array",
+   "variant": 1,
+   "prompt": "Choose one letter. One-based array of length 6020. What is the last index? A) 6032 B) 6008 C) 6020 D) 6012",
+   "stem": "One-based array of length 6020. What is the last index?",
+   "choices": [
+    6032,
+    6008,
+    6020,
+    6012
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 53 steps south, then 101 west, then 69 north. What is my net northward movement? A) 16 B) 17 C) 15 D) 14",
+   "stem": "I travel 53 steps south, then 101 west, then 69 north. What is my net northward movement?",
+   "choices": [
+    16,
+    17,
+    15,
+    14
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 20 south, then 46 west, then 99 north. Manhattan distance? A) 131 B) 125 C) 119 D) 121",
+   "stem": "Move 20 south, then 46 west, then 99 north. Manhattan distance?",
+   "choices": [
+    131,
+    125,
+    119,
+    121
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 39 steps south, then 74 west, then 18 north. What is my net northward movement? A) -25 B) -21 C) -27 D) -15",
+   "stem": "I travel 39 steps south, then 74 west, then 18 north. What is my net northward movement?",
+   "choices": [
+    -25,
+    -21,
+    -27,
+    -15
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 76 south, then 16 west, then 51 north. Manhattan distance? A) 41 B) 43 C) 38 D) 40",
+   "stem": "Move 76 south, then 16 west, then 51 north. Manhattan distance?",
+   "choices": [
+    41,
+    43,
+    38,
+    40
+   ],
+   "key": 0,
+   "hermes": 3,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 20 steps south, then 37 west, then 25 north. What is my net northward movement? A) 9 B) -1 C) 5 D) 7",
+   "stem": "I travel 20 steps south, then 37 west, then 25 north. What is my net northward movement?",
+   "choices": [
+    9,
+    -1,
+    5,
+    7
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 58 south, then 64 west, then 36 north. Manhattan distance? A) 94 B) 86 C) 78 D) 82",
+   "stem": "Move 58 south, then 64 west, then 36 north. Manhattan distance?",
+   "choices": [
+    94,
+    86,
+    78,
+    82
+   ],
+   "key": 1,
+   "hermes": 3,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 45 steps south, then 83 west, then 72 north. What is my net northward movement? A) 23 B) 35 C) 31 D) 27",
+   "stem": "I travel 45 steps south, then 83 west, then 72 north. What is my net northward movement?",
+   "choices": [
+    23,
+    35,
+    31,
+    27
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 96 south, then 18 west, then 63 north. Manhattan distance? A) 42 B) 48 C) 51 D) 57",
+   "stem": "Move 96 south, then 18 west, then 63 north. Manhattan distance?",
+   "choices": [
+    42,
+    48,
+    51,
+    57
+   ],
+   "key": 2,
+   "hermes": 3,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 17 steps south, then 13 west, then 51 north. What is my net northward movement? A) 31 B) 34 C) 35 D) 32",
+   "stem": "I travel 17 steps south, then 13 west, then 51 north. What is my net northward movement?",
+   "choices": [
+    31,
+    34,
+    35,
+    32
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 12 south, then 21 west, then 44 north. Manhattan distance? A) 50 B) 52 C) 54 D) 53",
+   "stem": "Move 12 south, then 21 west, then 44 north. Manhattan distance?",
+   "choices": [
+    50,
+    52,
+    54,
+    53
+   ],
+   "key": 3,
+   "hermes": 3,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 15 steps south, then 63 west, then 14 north. What is my net northward movement? A) -1 B) -13 C) -9 D) 11",
+   "stem": "I travel 15 steps south, then 63 west, then 14 north. What is my net northward movement?",
+   "choices": [
+    -1,
+    -13,
+    -9,
+    11
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 73 south, then 76 west, then 62 north. Manhattan distance? A) 86 B) 89 C) 84 D) 87",
+   "stem": "Move 73 south, then 76 west, then 62 north. Manhattan distance?",
+   "choices": [
+    86,
+    89,
+    84,
+    87
+   ],
+   "key": 3,
+   "hermes": 3,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 32 steps south, then 68 west, then 79 north. What is my net northward movement? A) 48 B) 50 C) 46 D) 47",
+   "stem": "I travel 32 steps south, then 68 west, then 79 north. What is my net northward movement?",
+   "choices": [
+    48,
+    50,
+    46,
+    47
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 28 south, then 91 west, then 84 north. Manhattan distance? A) 143 B) 141 C) 147 D) 149",
+   "stem": "Move 28 south, then 91 west, then 84 north. Manhattan distance?",
+   "choices": [
+    143,
+    141,
+    147,
+    149
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 39 steps south, then 73 west, then 17 north. What is my net northward movement? A) -20 B) -18 C) -22 D) -16",
+   "stem": "I travel 39 steps south, then 73 west, then 17 north. What is my net northward movement?",
+   "choices": [
+    -20,
+    -18,
+    -22,
+    -16
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 34 south, then 58 west, then 52 north. Manhattan distance? A) 77 B) 73 C) 78 D) 76",
+   "stem": "Move 34 south, then 58 west, then 52 north. Manhattan distance?",
+   "choices": [
+    77,
+    73,
+    78,
+    76
+   ],
+   "key": 3,
+   "hermes": 3,
+   "orbit": 3,
+   "open": 3
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 102 steps south, then 27 west, then 40 north. What is my net northward movement? A) -56 B) -53 C) -62 D) -68",
+   "stem": "I travel 102 steps south, then 27 west, then 40 north. What is my net northward movement?",
+   "choices": [
+    -56,
+    -53,
+    -62,
+    -68
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 67 south, then 24 west, then 42 north. Manhattan distance? A) 49 B) 47 C) 51 D) 46",
+   "stem": "Move 67 south, then 24 west, then 42 north. Manhattan distance?",
+   "choices": [
+    49,
+    47,
+    51,
+    46
+   ],
+   "key": 0,
+   "hermes": 3,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "route",
+   "variant": 0,
+   "prompt": "Choose one letter. I travel 91 steps south, then 63 west, then 89 north. What is my net northward movement? A) -2 B) 0 C) 2 D) 4",
+   "stem": "I travel 91 steps south, then 63 west, then 89 north. What is my net northward movement?",
+   "choices": [
+    -2,
+    0,
+    2,
+    4
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "route",
+   "variant": 1,
+   "prompt": "Choose one letter. Move 71 south, then 76 west, then 49 north. Manhattan distance? A) 89 B) 98 C) 104 D) 95",
+   "stem": "Move 71 south, then 76 west, then 49 north. Manhattan distance?",
+   "choices": [
+    89,
+    98,
+    104,
+    95
+   ],
+   "key": 1,
+   "hermes": 3,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 78, 132, 181, 235, 284, 338. A) 393 B) 381 C) 387 D) 383",
+   "stem": "Find the next term: 78, 132, 181, 235, 284, 338.",
+   "choices": [
+    393,
+    381,
+    387,
+    383
+   ],
+   "key": 2,
+   "hermes": 2,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 50 129 199 278 348 427? A) 497 B) 491 C) 495 D) 501",
+   "stem": "What comes next in 50 129 199 278 348 427?",
+   "choices": [
+    497,
+    491,
+    495,
+    501
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 44, 144, 185, 285, 326, 426. A) 469 B) 463 C) 473 D) 467",
+   "stem": "Find the next term: 44, 144, 185, 285, 326, 426.",
+   "choices": [
+    469,
+    463,
+    473,
+    467
+   ],
+   "key": 3,
+   "hermes": 1,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 62 86 118 142 174 198? A) 236 B) 230 C) 239 D) 227",
+   "stem": "What comes next in 62 86 118 142 174 198?",
+   "choices": [
+    236,
+    230,
+    239,
+    227
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 56, 101, 186, 231, 316, 361. A) 443 B) 449 C) 445 D) 446",
+   "stem": "Find the next term: 56, 101, 186, 231, 316, 361.",
+   "choices": [
+    443,
+    449,
+    445,
+    446
+   ],
+   "key": 3,
+   "hermes": 2,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 13 20 34 41 55 62? A) 75 B) 79 C) 76 D) 74",
+   "stem": "What comes next in 13 20 34 41 55 62?",
+   "choices": [
+    75,
+    79,
+    76,
+    74
+   ],
+   "key": 2,
+   "hermes": 0,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 66, 90, 102, 126, 138, 162. A) 173 B) 174 C) 171 D) 177",
+   "stem": "Find the next term: 66, 90, 102, 126, 138, 162.",
+   "choices": [
+    173,
+    174,
+    171,
+    177
+   ],
+   "key": 1,
+   "hermes": 1,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 96 169 247 320 398 471? A) 549 B) 550 C) 551 D) 552",
+   "stem": "What comes next in 96 169 247 320 398 471?",
+   "choices": [
+    549,
+    550,
+    551,
+    552
+   ],
+   "key": 0,
+   "hermes": 2,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 43, 101, 176, 234, 309, 367. A) 430 B) 442 C) 438 D) 434",
+   "stem": "Find the next term: 43, 101, 176, 234, 309, 367.",
+   "choices": [
+    430,
+    442,
+    438,
+    434
+   ],
+   "key": 1,
+   "hermes": 2,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 14 99 145 230 276 361? A) 413 B) 398 C) 407 D) 416",
+   "stem": "What comes next in 14 99 145 230 276 361?",
+   "choices": [
+    413,
+    398,
+    407,
+    416
+   ],
+   "key": 2,
+   "hermes": 3,
+   "orbit": 2,
+   "open": 2
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 13, 38, 101, 126, 189, 214. A) 279 B) 271 C) 281 D) 277",
+   "stem": "Find the next term: 13, 38, 101, 126, 189, 214.",
+   "choices": [
+    279,
+    271,
+    281,
+    277
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 59 145 236 322 413 499? A) 590 B) 589 C) 593 D) 591",
+   "stem": "What comes next in 59 145 236 322 413 499?",
+   "choices": [
+    590,
+    589,
+    593,
+    591
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 88, 129, 190, 231, 292, 333. A) 392 B) 393 C) 391 D) 394",
+   "stem": "Find the next term: 88, 129, 190, 231, 292, 333.",
+   "choices": [
+    392,
+    393,
+    391,
+    394
+   ],
+   "key": 3,
+   "hermes": 0,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 21 111 138 228 255 345? A) 378 B) 372 C) 376 D) 366",
+   "stem": "What comes next in 21 111 138 228 255 345?",
+   "choices": [
+    378,
+    372,
+    376,
+    366
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 63, 105, 163, 205, 263, 305. A) 365 B) 367 C) 363 D) 357",
+   "stem": "Find the next term: 63, 105, 163, 205, 263, 305.",
+   "choices": [
+    365,
+    367,
+    363,
+    357
+   ],
+   "key": 2,
+   "hermes": 1,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 56 69 80 93 104 117? A) 128 B) 129 C) 131 D) 127",
+   "stem": "What comes next in 56 69 80 93 104 117?",
+   "choices": [
+    128,
+    129,
+    131,
+    127
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": 0,
+   "open": 0
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 99, 164, 217, 282, 335, 400. A) 455 B) 451 C) 452 D) 453",
+   "stem": "Find the next term: 99, 164, 217, 282, 335, 400.",
+   "choices": [
+    455,
+    451,
+    452,
+    453
+   ],
+   "key": 3,
+   "hermes": 2,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 27 88 99 160 171 232? A) 241 B) 243 C) 242 D) 246",
+   "stem": "What comes next in 27 88 99 160 171 232?",
+   "choices": [
+    241,
+    243,
+    242,
+    246
+   ],
+   "key": 1,
+   "hermes": 0,
+   "orbit": 1,
+   "open": 1
+  },
+  {
+   "group": "periodic",
+   "variant": 0,
+   "prompt": "Choose one letter. Find the next term: 24, 125, 168, 269, 312, 413. A) 453 B) 455 C) 456 D) 457",
+   "stem": "Find the next term: 24, 125, 168, 269, 312, 413.",
+   "choices": [
+    453,
+    455,
+    456,
+    457
+   ],
+   "key": 2,
+   "hermes": 1,
+   "orbit": null,
+   "open": null
+  },
+  {
+   "group": "periodic",
+   "variant": 1,
+   "prompt": "Choose one letter. What comes next in 92 177 189 274 286 371? A) 383 B) 384 C) 381 D) 380",
+   "stem": "What comes next in 92 177 189 274 286 371?",
+   "choices": [
+    383,
+    384,
+    381,
+    380
+   ],
+   "key": 0,
+   "hermes": 0,
+   "orbit": 0,
+   "open": 0
+  }
+ ]
+}

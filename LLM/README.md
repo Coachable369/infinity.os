@@ -1,6 +1,6 @@
 # Orbit • local CPU model for InfinityOS
 
-Read [instructions, examples and permissions](INSTRUCTIONS.md) and the [latest CPU reasoning comparison](TRANSFER.md).
+Read [instructions, examples and permissions](INSTRUCTIONS.md) and the [latest CPU reasoning comparison](TENFOLD.md).
 
 Run the [human reference benchmark](HUMAN.md) with `./LLM/orbit bench --human --fetch`.
 After the initial download, `./LLM/orbit bench --human` works offline.

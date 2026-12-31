@@ -1,0 +1,27 @@
+{
+  "assessor": "Assistant semantic review, model identities visible, single reviewer",
+  "rubric": "Zero-based case numbers. One point for an explicit correct answer or equivalent concept, even before truncation. No credit for an unfinished derivation without the requested result, an incorrect answer, or abstention. Final-answer accuracy and reasoning quality are distinct.",
+  "notes": {
+    "relations-core": {
+      "remaining": "All remaining cases were declines. Numerical results were compared against the independent rubric."
+    }
+  },
+  "engines": {
+    "relations-core": {
+      "build": "20261231T000736813486Z-81036",
+      "sha256": "3565e7fb08b8c319a546e11224f06e3db8b430021101c5121a3314b9a741a6f6",
+      "correct": [
+        0,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        28,
+        31
+      ]
+    }
+  }
+}
