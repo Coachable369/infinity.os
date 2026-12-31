@@ -68,18 +68,20 @@ def check_transfer(results):
 # FUNC: run
 # DESC: Rescore eight extensions and four forms with original scoring and no registry access for writing.
 # ------------------=
-def run():
+def run(engine=None,reader_path=None):
     folder = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     folder.mkdir()
     print(folder,flush=True)
-    engine = Research()
+    if engine is None:
+        engine = Research()
+        reader_path = ROOT/'experimental12.py'
     path = ROOT/'bench/results/releases/0.11.0/assessment.json'
     if digest(path)!=PARENT['evidence_sha256']:
         raise ValueError('parent drift')
     old = read(path)
     bank,model = paths(PARENT)
     record = dict(build=folder.name,parent=digest(path),seed=old['seed'],forms=[],promoted=False,
-                  human_iq=None,reader=digest(ROOT/'experimental12.py'),binary=digest(BIN/'assess'))
+                  human_iq=None,reader=digest(reader_path),binary=digest(BIN/'assess'))
     record['transfer'] = transfer(engine)
     (folder/'transfer.json').write_text(json.dumps(record,allow_nan=False)+'\n')
     check_transfer(record["transfer"])

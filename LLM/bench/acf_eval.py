@@ -53,25 +53,29 @@ def summarize(rows,values):
 # FUNC: run
 # DESC: Pair all arms with the exact same panel and preserve raw numeric outcomes and process measurements.
 # ------------------=
-def run(ref):
+def run(ref,lockfile=LOCK,generate=panel,freeze=identity,router=None):
     out = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     out.mkdir()
-    lock = read(LOCK)
-    rows = panel(lock['seed'])
-    if lock!=identity(lock['seed'],rows):
+    lock = read(lockfile)
+    rows = generate(lock['seed'])
+    if lock!=freeze(lock['seed'],rows):
         raise ValueError('source drift')
     qs = [q for _,q,_ in rows]
     h,p = read(ref/'hermes.json'),read(ref/'orbit.json')
     if not h['sha256']==p['sha256']==lock['prompts']==fingerprint(qs) or h['build']!=ref.name:
         raise ValueError('mismatched cohort')
-    result = dict(build=out.name,reference=ref.name,lock=digest(LOCK),budget=asdict(Budget()),
+    result = dict(build=out.name,reference=ref.name,lock=digest(lockfile),budget=asdict(Budget()),
                   promoted=False,human_iq=None,joules=None,arms={})
     arms = result['arms']
     arms['Hermes'] = dict(summarize(rows,[a-b for a,b in h['logits']]),seconds=h['seconds'])
     arms['0.11.0'] = dict(summarize(rows,p['margins']),seconds=p['seconds'])
     reader = Research()
     start = time.monotonic()
+    prior_cpu = time.process_time()
+    child = resource.getrusage(resource.RUSAGE_CHILDREN)
     prior = reader.batch(qs)
+    used = resource.getrusage(resource.RUSAGE_CHILDREN)
+    prior_cpu = time.process_time()-prior_cpu+used.ru_utime+used.ru_stime-child.ru_utime-child.ru_stime
     arms['context12'] = dict(summarize(rows,prior),seconds=time.monotonic()-start)
     del reader
     start = time.monotonic()
@@ -86,6 +90,12 @@ def run(ref):
             stats,values = [],[]
             t0,c0 = time.monotonic(),time.process_time()
             for i,q in enumerate(qs):
+                if mode=='integrated' and router:
+                    value,r = router(f,q,prior[i])
+                    values.append(value)
+                    if r is not None:
+                        stats.append(r.stats)
+                    continue
                 if mode=='integrated':
                     r = decide_text(f,q,'full',prior=(prior[i]/2,-prior[i]/2) if prior[i] else None)
                 else:
@@ -107,6 +117,11 @@ def run(ref):
                    stops=dict(Counter(s['stop'] for s in stats)))
         for k in ('active_specialists','cycles','activations','bridges','depth','reserved'):
             row[k] = dict(mean=statistics.mean(s[k] for s in stats),peak=max(s[k] for s in stats))
+        if mode=='integrated':
+            row['explored'] = len(stats)
+            row['combined_seconds'] = wall+arms['context12']['seconds']
+            row['combined_cpu_s'] = prior_cpu+cpu+worker_cpu
+            row['combined_correct_per_cpu_s'] = row['scores']['total']['correct']/row['combined_cpu_s']
         arms[mode] = row
         print(mode,row['scores']['total'],row['seconds'],flush=True)
     for which,name in [(resource.RUSAGE_SELF,'parent'),(resource.RUSAGE_CHILDREN,'child')]:
@@ -120,7 +135,12 @@ def run(ref):
                     regressions.append([control,name,metric,old[metric],new])
     result['regressions'] = regressions
     print('regressions',regressions,flush=True)
+    if freeze(lock['seed'],rows)!=lock:
+        raise ValueError('source drift during evaluation')
     (out/'evaluation.json').write_text(json.dumps(result,allow_nan=False,indent=2)+'\n')
+
+    if regressions:
+        raise SystemExit(2)
 
 if __name__=='__main__':
     run(ROOT/'runs'/sys.argv[1])

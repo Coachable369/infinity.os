@@ -34,7 +34,7 @@ class Goal:
         for items in (self.options,self.constraints,self.forbidden,self.unresolved):
             if type(items)!=tuple or len(items)>12 or any(not isinstance(w,str) or not 0<len(w)<=512 for w in items):
                 raise ValueError('invalid objective fields')
-        if len(self.examples)>8 or any(len(pair)!=2 or any(not isinstance(t,str) or not 0<len(t)<=256 for t in pair)
+        if type(self.examples)!=tuple or len(self.examples)>8 or any(len(pair)!=2 or any(not isinstance(t,str) or not 0<len(t)<=256 for t in pair)
                                        for pair in self.examples):
             raise ValueError('invalid demonstrations')
         if len(self.options)<2 and self.output!='explore':
@@ -270,5 +270,8 @@ class Fabric:
         if not meter.stop:
             meter.stop = 'direct'
         stats = meter.report()
+        stats['pathways'] = [{'src':s.path[-2],'dst':s.path[-1],'origin':s.origin,
+                              'depth':len(s.path)-1,'signal':s.signal,'decision':s.decision}
+                             for s in trace if len(s.path)>1]
         stats.update(bridges_used=[k for k,_ in projections],strategy=mode)
         return Answer(answer,tuple(map(float,scores)),anchor,trace,stats)

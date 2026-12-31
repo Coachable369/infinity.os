@@ -53,9 +53,12 @@ class Native:
         self.centers = np.fromfile(bank/'core.bin',dtype='<f4',count=512*128,offset=52).reshape(512,128)
         self.worker = subprocess.Popen([WORKER,model/'orbit.bin',bank/'core.bin',MODEL['bank']],
                                        stdin=subprocess.PIPE,stdout=subprocess.PIPE,bufsize=0)
-        if self.receive(1,time.monotonic()+12)!=b'\1':
+        try:
+            if self.receive(1,time.monotonic()+12)!=b'\1':
+                raise RuntimeError('unverified native worker')
+        except BaseException:
             self.close()
-            raise RuntimeError('unverified native worker')
+            raise
 
     # ------------------------=
     # FUNC: close

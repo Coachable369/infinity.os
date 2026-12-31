@@ -37,9 +37,21 @@ def main():
     parser.add_argument('--mode',choices=MODES,default='full')
     parser.add_argument('--avoid',action='append',default=[])
     parser.add_argument('--task',action='store_true')
+    parser.add_argument('--reader',action='store_true')
     parser.add_argument('--inspect',action='store_true')
     parser.add_argument('--steps',type=int,default=8)
     args = parser.parse_args()
+    if args.reader:
+        if args.choices or args.inspect or args.task or args.avoid or args.mode!='full' or args.steps!=8:
+            parser.error('reader expects one complete choice prompt')
+        from .reader import Reader
+        reader = Reader()
+        try:
+            v = reader.batch([args.intent])[0]
+            print(json.dumps(dict(choice=None if not v else int(v<0),explored=reader.explored,cycles=reader.cycles)))
+        finally:
+            reader.close()
+        return
     goal = Goal(args.intent,tuple(args.choices),args.kind if args.choices else 'explore',forbidden=tuple(args.avoid))
     context = None
     if args.task:

@@ -85,13 +85,17 @@ class Bridges:
     # ------------------=
     def __init__(self,pins=PINS):
         self.weights = {}
-        for name,m in read(pins).items():
+        records = read(pins)
+        if pins==PINS and set(records)!=set(SHAPES):
+            raise ValueError('missing bridge')
+        for name,m in records.items():
             semver(m['version'])
             width,rank = SHAPES[name],m['rank']
             if (name!=m['kind'] or rank not in (8,24,48) or m['model']!=MODEL['model']
                     or m['bank']!=MODEL['bank'] or not re.fullmatch(r'[0-9]+T[0-9]+Z-[0-9]+',m['build'])):
                 raise ValueError('incompatible bridge')
-            path = ROOT/'runs'/m['build']/(name+'.bin')
+            path = (PINS.parent/'weights'/(name+'.bin') if pins==PINS else
+                    ROOT/'runs'/m['build']/(name+'.bin'))
             if path.stat().st_size!=(width+200)*rank*4 or digest(path)!=m['sha256']:
                 raise ValueError('bridge corruption')
             raw = np.fromfile(path,'<f4')

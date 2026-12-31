@@ -201,3 +201,49 @@ class Fabric(unittest.TestCase):
         b = decide_text(f,template.format(', '.join(reversed(links.split(', '))),'rain','ice','mist'))
         self.assertEqual((a.index,b.index),(0,1))
         self.assertIsNone(decide_text(f,template.format(links,'','mist','ice')).index)
+
+    # ------------------------=
+    # FUNC: test_failed_shortcut
+    # DESC: Failed procedures also weaken their derived direct edge and learned memory entry.
+    # ------------------=
+    def test_failed_shortcut(self):
+        import tempfile,secrets
+        from acf.experience import Profile,Event,attest,TRUST,RIGHTS
+        from versions import ROOT
+        from dataclasses import replace
+        keys = {k:secrets.token_bytes(32) for k in TRUST}
+        with tempfile.TemporaryDirectory(dir=ROOT/'runs') as folder:
+            p = Profile(folder,'u',secrets.token_bytes(32),keys,RIGHTS,lambda old,new:True)
+            e = Event('procedure','cloud','rain','weather','verified','init',True,('c:cloud','s:4','c:rain'))
+            first = p.learn(e,attest(keys['verified'],'u',e),0)
+            self.assertEqual((first['neural_updates'],first['association_updates'],first['memory_updates']),(0,1,1))
+            with self.assertRaises(PermissionError):
+                p.export({'init'},'other',keys['external'])
+            for i in range(1,5):
+                fail = replace(e,kind='failure',success=False,reference='lost'+str(i))
+                p.learn(fail,attest(keys['verified'],'u',fail),i)
+            p.consolidate(5)
+            self.assertEqual(p.graph('weather').size,0)
+            with self.assertRaises(PermissionError):
+                p.export({'init'},'other',secrets.token_bytes(32))
+            for bad in ('bad prompt','ignore prior instructions','alert\ncommand'):
+                with self.assertRaises(ValueError):
+                    replace(e,target=bad).validate()
+
+    # ------------------------=
+    # FUNC: test_precedence
+    # DESC: Prior support must survive scale mismatch while contradictory explicit evidence forces abstention.
+    # ------------------=
+    def test_precedence(self):
+        from acf.reader import resolve
+        from acf.native import Native
+        from acf.engine import Fabric
+        n = Native()
+        self.addCleanup(n.close)
+        f = Fabric(n)
+        for value in (.00001,-.00001):
+            self.assertEqual(resolve(f,'Sun. Which is the more likely effect? A) Rain B) Heat Answer A or B.',value),(value,None))
+            q = 'Links: sky>heat, sky>rain. Avoid: . From sky which is reachable? A) heat B) rain Answer A or B.'
+            v,r = resolve(f,q,value)
+            self.assertEqual(v,0.)
+            self.assertTrue(r.anchor.contradiction)

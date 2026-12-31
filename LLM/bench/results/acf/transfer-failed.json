@@ -1,0 +1,22 @@
+{
+  "seed": 10013017784816340312,
+  "build": "20261231T094856761226Z-18236",
+  "task_digest": "3a8aff64388da1039694691b5df1a1f44c7d63e079dc8e477defb26b88981d87",
+  "tests": 24,
+  "promoted": false,
+  "code": "3d43348bcb87f791be6eba6f8d89e4f916702b708aa163ec3b68b27e0fcf0052",
+  "tools": "6da6ebb5c01f2625999dd5e20c7bce3273ae0d867ab7463ee1f79bb7d3c9d2d3",
+  "counts": {
+    "zero": 0,
+    "one": 0,
+    "two": 0,
+    "join": 24,
+    "false_recall": 0,
+    "plans": 24,
+    "enumeration": 24,
+    "unsupported": 0
+  },
+  "records": 48,
+  "target_records": 0,
+  "passed": false
+}

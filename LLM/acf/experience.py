@@ -247,11 +247,11 @@ class Profile:
             if any(k.startswith('m:') for k in path):
                 raise ValueError('reserved memory binding')
             pairs = list(zip(path,path[1:]))
-            if len(path)>2 and event.success:
+            if len(path)>2:
                 pairs.append((path[0],path[-1]))
             for a,b in pairs:
                 self._adjust(graph,a,b,event,state['tick'])
-            if event.kind=='procedure' and event.success:
+            if event.kind=='procedure' or not event.success:
                 for route in path:
                     if route.startswith('s:'):
                         self._adjust(graph,'m:'+source,route,event,state['tick'])
@@ -294,7 +294,7 @@ class Profile:
     def _decay(self,state):
         keep = []
         for e in state['edges']:
-            if not e['src'].startswith('m:'):
+            if not (e['src'].startswith('m:') and e['dst'].startswith('c:')):
                 if state['tick']-e['last']>=8 and e['wins']<=1:
                     e['strength'] *= .85
                 if e['losses']>e['wins'] and e['strength']<.12:
@@ -320,12 +320,19 @@ class Profile:
     # DESC: Sign only explicitly selected successful evidence for a designated recipient.
     # ------------------=
     def export(self,references,recipient,transfer_key):
+        if transfer_key in [self.key,*self.authorities.values()] or recipient==self.user:
+            raise PermissionError('dedicated transfer grant required')
         if not TOKEN.fullmatch(recipient) or not references or len(references)>32:
             raise ValueError('invalid selection')
         with self.transaction('share') as data:
             records = [r for r in data['history'][-1]['records'] if r['reference'] in references
                        and r['success'] and r['kind']!='episode' and r['origin'] in ('external','verified')
                        and 'shared_by' not in r]
+            # A negative outcome invalidates sharing earlier endorsements of that path.
+            failed = {(r['domain'],r['subject'],r['target']) for r in data['history'][-1]['records']
+                      if not r['success']}
+            if any((r['domain'],r['subject'],r['target']) in failed for r in records):
+                raise PermissionError('contested transfer')
             if len(records)!=len(set(references)):
                 raise PermissionError('not shareable')
             payload = dict(sender=self.user,recipient=recipient,bank=MODEL['bank'],schema=FORMAT,records=records)
@@ -336,6 +343,8 @@ class Profile:
     # DESC: Verify an allowlisted sender, recipient and model before replaying typed evidence locally.
     # ------------------=
     def accept(self,blob,sender,transfer_key,expected):
+        if transfer_key in [self.key,*self.authorities.values()] or sender==self.user:
+            raise PermissionError('dedicated transfer grant required')
         if len(blob)>65536 or 'learn' not in self.rights:
             raise PermissionError('import not authorized')
         bundle = json.loads(blob)
