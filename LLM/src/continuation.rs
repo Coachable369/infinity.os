@@ -29,6 +29,29 @@ impl<'a> Continuation<'a> {
     // DESC: Validate both embedded attention models and every routing row before enabling inference.
     // ------------------=
     pub fn split(raw: &'a [u8]) -> Result<(Model<'a>, Option<Self>), Error> {
+        if let Some(bytes) = raw.strip_prefix(b"ORBR09\0\0") {
+            let n = index(bytes.get(4..8).ok_or(Error::Model)?);
+            let (extra, inner) = bytes[8..].split_at_checked(n).ok_or(Error::Model)?;
+            if !inner.starts_with(b"ORBR08\0\0") {
+                return Err(Error::Model);
+            }
+            let (model, parent) = Self::split(inner)?;
+            let mut c = parent.ok_or(Error::Model)?;
+            let r = index(bytes);
+            let s = c.structure.as_mut().ok_or(Error::Model)?;
+            if r >= EXPERTS
+                || r == s.route
+                || r == c.expert
+                || c.fluid.ok_or(Error::Model)?.contains(&r)
+                || c.reasoning.ok_or(Error::Model)?.contains(&r)
+                || c.concepts.ok_or(Error::Model)?.contains(&r)
+            {
+                return Err(Error::Model);
+            }
+            s.walk = Some(r);
+            s.extend(extra)?;
+            return Ok((model, Some(c)));
+        }
         if let Some(bytes) = raw.strip_prefix(b"ORBR08\0\0") {
             let header = bytes.get(..16).ok_or(Error::Model)?;
             let n = index(&header[12..]);

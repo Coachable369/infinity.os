@@ -85,10 +85,11 @@ def reject(name,reason):
 # FUNC: index_gain
 # DESC: Recompute every paired decision against frozen respondent norms and the published parent.
 # ------------------=
-def index_gain(parent,report):
+def index_gain(parent,report,version='0.9.0'):
     from matched import panel,score,digest
     tasks,norms=panel()
-    path=ROOT/'bench/results/releases/0.9.0/assessment.json'
+    semver(version)
+    path=ROOT/'bench/results/releases'/version/'assessment.json'
     if digest(path)!=parent['evidence_sha256']:
         raise ValueError('unverified reference for index gain')
     baseline=read(path)['forms'][0]['after']
@@ -144,9 +145,17 @@ def validate(data,version,entry,report):
                     if ('structure_transfer' not in report or len(routes)!=1 or
                         set(routes)&set(bank['fluid']['routes']+bank['concepts']['routes']+bank['expert']['routes']+[bank['route']])):
                         raise ValueError('missing or conflicting structure expert')
-                    if data['promoted']=='0.9.0':
-                        index_gain(parent,report)
-                    validate_control(report,parent,structure_transfer)
+                    index_gain(parent,report,data['promoted'])
+                    if semver(version)>=(0,11,0):
+                        import path_transfer
+                        walk=bank.get('walk',{}).get('routes',[])
+                        if ('path_transfer' not in report or len(walk)!=1 or
+                            set(walk)&set(routes+bank['fluid']['routes']+bank['concepts']['routes']+bank['expert']['routes']+[bank['route']])):
+                            raise ValueError('missing or conflicting walk expert')
+                        validate_control(report,parent,path_transfer)
+                        eligible+=tuple(path_transfer.FORM)
+                    else:
+                        validate_control(report,parent,structure_transfer)
                     eligible+=tuple(structure_transfer.FORM)
                 else:
                     validate_control(report,parent,fluid_transfer)

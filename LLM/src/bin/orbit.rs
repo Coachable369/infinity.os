@@ -92,11 +92,12 @@ fn bank(general: bool, cognitive: bool, recall: bool) -> Result<Vec<u8>, String>
 // ------------------=
 fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1).peekable();
+    let mut chat = false;
     let (mut mode, mut frames, mut stats) = ("auto".to_string(), false, false);
     while let Some(option) = args.peek() {
         match option.as_str() {
             "--help" | "-h" => {
-                println!("orbit [--recall | --recall-dense | --cognitive | --cognitive-dense | --relations | --relations-core | --horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\n--recall uses the latest sequence and vocabulary checkpoint. --cognitive uses the previous 500M model without tools or session memory. --cognitive-dense omits the bank.\n--relations adds local word relations, logic and integer tracing to Horizon. --horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
+                println!("orbit [--recall | --recall-dense | --cognitive | --cognitive-dense | --relations | --relations-core | --horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\nAdd --conversation to --promoted for bounded in-memory follow-ups.\n--recall uses the latest sequence and vocabulary checkpoint. --cognitive uses the previous 500M model without tools or session memory. --cognitive-dense omits the bank.\n--relations adds local word relations, logic and integer tracing to Horizon. --horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
                 return Ok(());
             }
             "--relations" | "--relations-core" | "--horizon" | "--horizon-core" | "--general"
@@ -104,6 +105,7 @@ fn main() -> Result<(), String> {
             | "--raw-core" | "--original" | "--cognitive" | "--cognitive-dense" | "--recall"
             | "--recall-dense" => mode = option[2..].to_string(),
             "--stats" => stats = true,
+            "--conversation" => chat = true,
             "--frames" => {
                 frames = true;
                 args.next();
@@ -119,6 +121,13 @@ fn main() -> Result<(), String> {
         args.next();
     }
     let prompt = args.collect::<Vec<_>>().join(" ");
+    if frames && mode == "recall-chat" {
+        chat = true;
+        mode = "recall".into();
+    }
+    if chat && mode != "recall" {
+        return Err("Use --promoted --conversation or --version VERSION --conversation".into());
+    }
     if mode == "auto" {
         mode = if std::env::var_os("ORBIT_BANK").is_none() && !bank_path(false).exists() {
             eprintln!("Local Core bank absent. Using the compact dialogue model (--dense).");
@@ -251,7 +260,9 @@ fn main() -> Result<(), String> {
     let mut conversation = Conversation::default();
     let terminal = io::stdin().is_terminal() && prompt.is_empty() && !frames;
     if terminal {
-        let name = if recall && mode == "single-core" {
+        let name = if chat {
+            "conversation"
+        } else if recall && mode == "single-core" {
             "recall"
         } else if recall {
             "recall-dense"
@@ -303,6 +314,8 @@ fn main() -> Result<(), String> {
             horizon.reset(&mut state);
             conversation.reset(&mut state);
             None
+        } else if chat {
+            session.turn(&engine, &mut state, q).ok()
         } else if matches!(mode.as_str(), "relations" | "relations-core") {
             horizon.reason(&engine, &mut state, q).ok()
         } else if matches!(mode.as_str(), "horizon" | "horizon-core") {

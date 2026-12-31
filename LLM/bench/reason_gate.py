@@ -70,6 +70,10 @@ def run(candidate,base_bank,base_model):
         import structure_transfer
         record['structure_transfer']=extend(base_bank,candidate,structure_transfer)
         control_suite=structure_transfer
+    if 'walk' in read(candidate/'core.json'):
+        import path_transfer
+        record['path_transfer']=extend(base_bank,candidate,path_transfer)
+        control_suite=path_transfer
     record['weight_control']=reason_transfer.control(base_bank,candidate,control_suite)
     print([t['scores']['after_unassisted'] for t in record['depth']['forms']],flush=True)
     for i,sheet in enumerate(sheets):
@@ -85,6 +89,8 @@ def run(candidate,base_bank,base_model):
         result = combined(result,record['fluid_transfer']['forms'][i],fluid_transfer.FORM)
         if 'structure_transfer' in record:
             result = combined(result,record['structure_transfer']['forms'][i],structure_transfer.FORM)
+        if 'path_transfer' in record:
+            result = combined(result,record['path_transfer']['forms'][i],path_transfer.FORM)
         if after['operators']!=previous['operators']:
             raise ValueError('operator mismatch')
         hermes = score(sheet,[read(OUT/'hermes.json'),rep['hermes']][i]) if i<2 else None

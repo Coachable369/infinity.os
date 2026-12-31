@@ -239,12 +239,19 @@ impl Session {
                     .map(|name| ("name", name))
             })
             .or_else(|| {
-                if correction == statement {
-                    return None;
-                }
                 let key = self.last_fact.as_ref()?;
                 correction
-                    .strip_prefix("it is ")
+                    .strip_prefix("make that ")
+                    .or_else(|| correction.strip_prefix("i meant "))
+                    .or_else(|| {
+                        if correction != statement {
+                            correction
+                                .strip_prefix("it is ")
+                                .or_else(|| correction.strip_prefix("it's "))
+                        } else {
+                            None
+                        }
+                    })
                     .map(|value| (key.as_str(), value))
             });
         if let Some((key, value)) = update {
@@ -277,6 +284,14 @@ impl Session {
                     format!("I'll use {value} for your {key} in this chat."),
                 ));
             }
+        } else if matches!(
+            q,
+            "are you human" | "are you a person" | "are you conscious" | "who are you"
+        ) {
+            result = Some(answer(
+                Source::Context,
+                "I'm Orbit, a local AI model.".into(),
+            ));
         } else if let Some(key) = q.strip_prefix("forget my ") {
             let before = self.facts.len();
             self.facts.retain(|(k, _)| k != key);
@@ -292,8 +307,17 @@ impl Session {
             .strip_prefix("what is my ")
             .or_else(|| q.strip_prefix("what's my "))
             .or_else(|| q.strip_prefix("do you remember my "))
+            .or_else(|| match q {
+                "what was it again" | "what is it now" | "what did i change it to" => {
+                    Some(self.last_fact.as_deref().unwrap_or(""))
+                }
+                _ => None,
+            })
         {
             result = Some(match self.facts.iter().find(|(k, _)| k == key) {
+                None if key.is_empty() => {
+                    answer(Source::Clarification, "Which detail do you mean?".into())
+                }
                 Some((_, v)) => {
                     next_fact = Some(key.into());
                     answer(Source::Memory, format!("Your {key} is {v}."))
@@ -633,6 +657,44 @@ fn expression(s: &mut &[u8], min: u8, depth: u8) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+    // ------------------------=
+    // FUNC: follow_up_revision
+    // DESC: Resolve recent corrections and require clarification after reset or deletion.
+    // ------------------=
+    #[test]
+    fn follow_up_revision() {
+        let engine = Engine::Dense(Model::load(WEIGHTS).unwrap());
+        let mut state = State::new();
+        let mut chat = Session::default();
+        for q in [
+            "My project is Dawn.",
+            "Actually, it's Aurora.",
+            "Make that North Star.",
+            "What was it again?",
+        ] {
+            assert_eq!(
+                chat.turn(&engine, &mut state, q).unwrap().source,
+                Source::Memory
+            );
+        }
+        assert_eq!(chat.facts, [("project".into(), "North Star".into())]);
+        chat.turn(&engine, &mut state, "Forget my project.")
+            .unwrap();
+        assert_eq!(
+            chat.turn(&engine, &mut state, "What is it now?")
+                .unwrap()
+                .source,
+            Source::Clarification
+        );
+        chat.turn(&engine, &mut state, "Call me Sky").unwrap();
+        chat.reset(&mut state);
+        assert_eq!(
+            chat.turn(&engine, &mut state, "What was it again?")
+                .unwrap()
+                .source,
+            Source::Clarification
+        );
+    }
     use super::*;
 
     // ------------------------=

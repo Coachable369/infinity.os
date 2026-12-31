@@ -63,6 +63,33 @@ fn project_rows<const C: usize>(block: &[u8], x: &[f32; C], out: &mut [f32], row
     }
 }
 
+// ------------------------=
+// FUNC: sparse_up
+// DESC: Accumulate only active one-hot features, using the same Q4 weights and Q8 scaling as project.
+// ------------------=
+fn sparse_up(block: &[u8], x: &[f32; W], out: &mut [f32; H]) {
+    let mut columns = [0usize; 16];
+    let mut n = 0;
+    for (i, &v) in x.iter().enumerate() {
+        if v == 0. {
+            continue;
+        }
+        if v != 1. || n == columns.len() {
+            return project(block, x, out);
+        }
+        columns[n] = i;
+        n += 1;
+    }
+    let (scales, w) = block.split_at(4 * H);
+    for ((row, scale), v) in w.chunks_exact(W / 2).zip(scales.chunks_exact(4)).zip(out) {
+        let dot = columns[..n]
+            .iter()
+            .map(|&i| ((row[i / 2] >> ((i % 2) * 4)) & 15) as i32 - 8)
+            .sum::<i32>();
+        *v = (dot * 127) as f32 * scalar(scale) * (1. / 127.);
+    }
+}
+
 impl<'a> Core<'a> {
     // ------------------------=
     // FUNC: classify_digit
@@ -166,7 +193,16 @@ impl<'a> Core<'a> {
         let e = &self.bank[route * STRIDE..(route + 1) * STRIDE];
         let mut h = [0.; H];
         let mut z = [0.; W];
-        project(&e[..UP], x, &mut h);
+        if self
+            .continued
+            .as_ref()
+            .and_then(|c| c.structure.as_ref())
+            .is_some_and(|s| s.walk.is_some())
+        {
+            sparse_up(&e[..UP], x, &mut h);
+        } else {
+            project(&e[..UP], x, &mut h);
+        }
         for v in &mut h {
             *v = v.max(0.);
         }
@@ -226,8 +262,8 @@ impl<'a> Core<'a> {
                 r.predict(
                     input,
                     || c.meaning.as_ref()?.compare(input, &c.model),
-                    |x| {
-                        let z = self.message(r.route, x);
+                    |route, x| {
+                        let z = self.message(route, x);
                         z[1] - z[0]
                     },
                 )
@@ -295,7 +331,16 @@ impl<'a> Core<'a> {
         let e = &self.bank[c.expert * STRIDE..(c.expert + 1) * STRIDE];
         let mut h = [0.; H];
         let mut z = [0.; W];
-        project(&e[..UP], x, &mut h);
+        if self
+            .continued
+            .as_ref()
+            .and_then(|c| c.structure.as_ref())
+            .is_some_and(|s| s.walk.is_some())
+        {
+            sparse_up(&e[..UP], x, &mut h);
+        } else {
+            project(&e[..UP], x, &mut h);
+        }
         for v in &mut h {
             *v = v.max(0.);
         }
@@ -544,6 +589,22 @@ mod tests {
     // ------------------=
     #[test]
     fn q4_rows() {
+        let mut block = alloc::vec![0u8;UP];
+        for s in block[..H * 4].chunks_exact_mut(4) {
+            s.copy_from_slice(&0.23f32.to_le_bytes())
+        }
+        for (i, v) in block[H * 4..].iter_mut().enumerate() {
+            *v = (29 * i + 11) as u8
+        }
+        let mut x = [0.; W];
+        let mut a = [0.; H];
+        let mut b = [0.; H];
+        for i in 0..19 {
+            x[7 * i] = 1.;
+            sparse_up(&block, &x, &mut a);
+            project(&block, &x, &mut b);
+            assert!(a == b);
+        }
         let bytes = [0, 0, 0, 63, 0, 0, 128, 62, 0x1f, 0x88, 0xf1, 0x88];
         let mut y = [0.; 2];
         project(&bytes, &[1., -1., 0., 0.], &mut y);

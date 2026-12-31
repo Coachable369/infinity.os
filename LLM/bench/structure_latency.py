@@ -13,15 +13,16 @@ from human_hermes import fingerprint
 # FUNC: measure_views
 # DESC: Warm each native process once and collect latency and decision margins for every shaded pair.
 # ------------------=
-def measure_views():
-    release=ROOT/'bench/results/releases/0.10.0'
+def measure_views(version_id='0.10.0'):
+    release=ROOT/'bench/results/releases'/version_id
     ref=read(release/'comparison.json')['models']
     models=read(ROOT/'artifacts/versions.json')['versions']
     prompts=[p for t in panel()[0] if t.section=='R' for p in t.prompts]
     folder=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     folder.mkdir()
     result=dict(build=folder.name,device='cpu',prompts=fingerprint(prompts),trials={})
-    for version,source in [('0.9.0','0.9.0'),('0.10.0','candidate')]:
+    parent=models[version_id]['parent']
+    for version,source in [(parent,parent),(version_id,'candidate')]:
         entry=models[version]
         bank,model=paths(entry)
         if digest(model/'orbit.bin')!=entry['model'] or ref[source]['build']!=entry['build']:
@@ -49,4 +50,5 @@ def measure_views():
     print(folder)
 
 if __name__=='__main__':
-    measure_views()
+    import sys
+    measure_views(*sys.argv[1:])

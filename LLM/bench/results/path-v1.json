@@ -1,0 +1,15 @@
+{
+  "seed": 763194182,
+  "counts": {
+    "exact_walk": 24,
+    "bounded_walk": 24
+  },
+  "keys": [
+    "6d554eb8ca052d064c0780d36ebd1a68c0e44f461232aa699d0437d084843f49",
+    "f2e193fe5cf34e60e89736105642d9ef7f2e72d8f810c1d71638a298def905e4",
+    "b9421b2a5e0a12c20885f1bb01c9172f5f3ba764fbf7c53e90904fde02533311",
+    "f60f37396278babfc97805705fb433de5212b730907af77771bf70f9a0e8abc0"
+  ],
+  "prompts": "e68114b07ec5c843ee77da5500b0781a589a7a10b4278ba64704cb59ca2e5591",
+  "policy": "Require +10 on the frozen volunteer index, all legacy gates, +4 correct on one new domain per form, and a gain against the parent weight control on every form."
+}

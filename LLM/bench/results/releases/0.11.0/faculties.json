@@ -1,0 +1,55 @@
+{
+  "assessment": "b7072901722941087f0ae8d991a60d92e36dab22c0c9f07126cbc7a59b827955",
+  "parent": "0.10.0",
+  "version": "0.11.0",
+  "results": {
+    "fluid": {
+      "before_unassisted": 128,
+      "after_unassisted": 128,
+      "after_assisted": 128,
+      "after_augmented": 128,
+      "Hermes": 68,
+      "n": 128
+    },
+    "abstract": {
+      "before_unassisted": 128,
+      "after_unassisted": 128,
+      "after_assisted": 128,
+      "after_augmented": 128,
+      "Hermes": 61,
+      "n": 128
+    },
+    "verbal": {
+      "before_unassisted": 131,
+      "after_unassisted": 131,
+      "after_assisted": 131,
+      "after_augmented": 131,
+      "Hermes": 145,
+      "n": 192
+    },
+    "quantitative": {
+      "before_unassisted": 128,
+      "after_unassisted": 128,
+      "after_assisted": 128,
+      "after_augmented": 128,
+      "Hermes": 68,
+      "n": 128
+    },
+    "generalization": {
+      "before_unassisted": 101,
+      "after_unassisted": 192,
+      "after_assisted": 192,
+      "after_augmented": 192,
+      "Hermes": 92,
+      "n": 192
+    },
+    "working_memory": {
+      "n": 48,
+      "before_unassisted": 48,
+      "after_unassisted": 48,
+      "after_assisted": 48,
+      "after_augmented": 48,
+      "Hermes": 0
+    }
+  }
+}

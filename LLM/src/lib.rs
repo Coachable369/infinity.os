@@ -11,6 +11,8 @@ mod composition;
 mod concepts;
 mod fluid;
 mod structure;
+mod walk;
+mod perspective;
 mod solid;
 pub mod specialist;
 extern crate alloc;

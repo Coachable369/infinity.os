@@ -5,6 +5,9 @@ use alloc::vec::Vec;
 type Basis = [[f32; 3]; 2];
 pub(crate) struct Structure<'a> {
     pub route: usize,
+    pub walk: Option<usize>,
+    branches: &'a [u8],
+    extra: &'a [u8],
     masks: &'a [u8],
     solids: &'a [u8],
     cameras: &'a [u8],
@@ -177,6 +180,9 @@ impl<'a> Structure<'a> {
         }
         Ok(Self {
             route,
+            walk: None,
+            branches: &[],
+            extra: &[],
             masks: &data[..end],
             solids: &data[end..m],
             cameras,
@@ -184,6 +190,22 @@ impl<'a> Structure<'a> {
             words,
             edges,
         })
+    }
+    // ------------------------=
+    // FUNC: extend
+    // DESC: Require a complete pose table and one padded point array per branched hypothesis.
+    // ------------------=
+    pub fn extend(&mut self, data: &'a [u8]) -> Result<(), Error> {
+        let size = self.poses * 18 + 48;
+        let count = data.len() / size;
+        if !(1..=1024).contains(&count) || count * size != data.len() {
+            return Err(Error::Model);
+        }
+        (self.extra, self.branches) = data.split_at(count * self.poses * 18);
+        if self.branches.iter().any(|&v| (v as i8).unsigned_abs() > 16) {
+            return Err(Error::Model);
+        }
+        Ok(())
     }
     // ------------------------=
     // FUNC: lookup
@@ -234,7 +256,7 @@ impl<'a> Structure<'a> {
     // DESC: Search a bounded set of plausible objects, then refine independent camera poses in continuous space.
     // ------------------=
     fn posterior(&self, pixels: [[u8; 12]; 12]) -> Option<Vec<f32>> {
-        let mask = pixels.as_flattened();
+        let mask: &[u8; 144] = pixels.as_flattened().try_into().ok()?;
         let mut changes = 0;
         let mut used = 0;
         let (mut sx, mut sy, mut xx, mut yy, mut xy) = (0i64, 0i64, 0i64, 0i64, 0i64);
@@ -274,29 +296,43 @@ impl<'a> Structure<'a> {
         }
         let a = u128::from_le_bytes(packed[..16].try_into().ok()?);
         let b = u16::from_le_bytes(packed[16..].try_into().ok()?);
+        let detailed = self.walk.is_some();
         let mut list = Vec::new();
-        for (i, block) in self.masks.chunks_exact(self.poses * 18).enumerate() {
-            let mut top = [(145, 0); 3];
+        for (i, block) in self
+            .masks
+            .chunks_exact(self.poses * 18)
+            .chain(self.extra.chunks_exact(self.poses * 18))
+            .enumerate()
+        {
+            let mut top = [(145, 0); 8];
+            let last = if detailed { 7 } else { 2 };
             for (j, row) in block.chunks_exact(18).enumerate() {
                 let d = distance(row, a, b);
-                if d < top[2].0 {
-                    top[2] = (d, j);
-                    if d < top[1].0 {
-                        top.swap(1, 2);
-                        if d < top[0].0 {
-                            top.swap(0, 1)
+                if d < top[last].0 {
+                    top[last] = (d, j);
+                    for k in (1..=last).rev() {
+                        if d >= top[k - 1].0 {
+                            break;
                         }
+                        top.swap(k, k - 1);
                     }
                 }
             }
-            list.push((top[0].0, i, top));
+            let prior = if self.walk.is_some() {
+                crate::perspective::complexity(self.points(i))
+            } else {
+                0.
+            };
+            list.push((top[0].0 * 4 + (4. * prior) as u32, i, top));
         }
         list.sort_unstable();
         let mut cost = alloc::vec![200f32;list.len()];
         let mut min = 200f32;
-        for &(_, i, top) in list.iter().take(48) {
-            let pts = &self.solids[i * 33..i * 33 + 33];
-            for (_, j) in top {
+        let mut hypotheses = Vec::new();
+        for (rank, &(_, i, top)) in list.iter().take(48).enumerate() {
+            let pts = self.points(i);
+            let seeds = if detailed && rank < 12 { 8 } else { 3 };
+            for &(_, j) in &top[..seeds.min(self.poses)] {
                 let mut camera = [[0.; 3]; 2];
                 for (v, row) in camera
                     .as_flattened_mut()
@@ -305,28 +341,173 @@ impl<'a> Structure<'a> {
                 {
                     *v = f32::from_le_bytes(row.try_into().ok()?);
                 }
-                let mut best = loss(pts, camera, mask.try_into().ok()?);
+                let measure = |c, f| {
+                    if self.walk.is_some() {
+                        crate::perspective::fit(pts, c, mask, f)
+                    } else {
+                        loss(pts, c, mask)
+                    }
+                };
+                let mut focal = 0.055;
+                let mut best = measure(camera, focal);
                 for step in [0.085, 0.043, 0.021, 0.010] {
                     for axis in 0..3 {
                         let start = camera;
                         for delta in [step, -step] {
                             let next = rotate(start, axis, delta);
-                            let score = loss(pts, next, mask.try_into().ok()?);
+                            let score = measure(next, focal);
                             if score < best {
                                 best = score;
                                 camera = next;
                             }
                         }
                     }
+                    if self.walk.is_some() {
+                        let start = focal;
+                        for f in [start + step * 0.4, start - step * 0.4] {
+                            if !(0.01..=0.105).contains(&f) {
+                                continue;
+                            }
+                            let score = measure(camera, f);
+                            if score < best {
+                                best = score;
+                                focal = f
+                            }
+                        }
+                    }
+                }
+                if self.walk.is_some() {
+                    hypotheses.push((
+                        best + crate::perspective::complexity(pts) / 0.65,
+                        i,
+                        camera,
+                        focal,
+                    ));
+                    continue;
                 }
                 cost[i] = cost[i].min(best);
                 min = min.min(best);
             }
         }
+        // Use the more expensive subpixel renderer only for promising fits. Revisit pose and
+        // zoom jointly so a slightly better silhouette cannot hide a mismatched front surface.
+        hypotheses.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        let mut refined = 0;
+        let mut counts = alloc::vec![0;list.len()];
+        for &(base, i, mut camera, mut f) in &hypotheses {
+            if counts[i] >= 2 {
+                continue;
+            }
+            counts[i] += 1;
+            if refined >= 24 {
+                break;
+            }
+            refined += 1;
+            let pts = self.points(i);
+            let prior = crate::perspective::complexity(pts) / 0.65;
+            let measure = |c, d| {
+                crate::perspective::fit(pts, c, mask, d)
+                    + crate::perspective::shade(pts, c, mask, d)
+                    + prior
+            };
+            let mut best = base + crate::perspective::shade(pts, camera, mask, f);
+            for step in [0.036, 0.018] {
+                for axis in 0..4 {
+                    let (origin, zoom) = (camera, f);
+                    for delta in [step, -step] {
+                        let (c, d) = if axis == 3 {
+                            (origin, (zoom + delta * 0.5).clamp(0.01, 0.105))
+                        } else {
+                            (rotate(origin, axis, delta), zoom)
+                        };
+                        let score = measure(c, d);
+                        if score < best {
+                            best = score;
+                            camera = c;
+                            f = d
+                        }
+                    }
+                }
+            }
+            cost[i] = cost[i].min(best);
+            min = min.min(best);
+        }
+        if detailed && min > -5. {
+            // Ambiguous projections often have several local minima in orientation.
+            // Re-seed distinct camera regions for the leading shape families.
+            let mut seen = alloc::vec![false;list.len()];
+            let mut remaining = 12;
+            for &(_, i, _, _) in &hypotheses {
+                if seen[i] {
+                    continue;
+                }
+                seen[i] = true;
+                let pts = self.points(i);
+                let prior = crate::perspective::complexity(pts) / 0.65;
+                let mut starts = Vec::with_capacity(self.poses);
+                for row in self.cameras.chunks_exact(24) {
+                    let mut cam = [[0.; 3]; 2];
+                    for (d, b) in cam.as_flattened_mut().iter_mut().zip(row.chunks_exact(4)) {
+                        *d = f32::from_le_bytes(b.try_into().ok()?)
+                    }
+                    let loss = crate::perspective::fit(pts, cam, mask, 0.06);
+                    starts.push((loss, cam));
+                }
+                starts.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+                for &(_, mut cam) in starts.iter().take(6) {
+                    let mut f = 0.06f32;
+                    let mut best = crate::perspective::fit(pts, cam, mask, f);
+                    for step in [0.14, 0.08, 0.04, 0.02, 0.01] {
+                        for axis in 0..4 {
+                            let (start, z) = (cam, f);
+                            for delta in [step, -step] {
+                                let (next, d) = if axis == 3 {
+                                    (start, (z + delta * 0.4).clamp(0.01, 0.105))
+                                } else {
+                                    (rotate(start, axis, delta), z)
+                                };
+                                let score = crate::perspective::fit(pts, next, mask, d);
+                                if score < best {
+                                    best = score;
+                                    cam = next;
+                                    f = d
+                                }
+                            }
+                        }
+                    }
+                    best += prior + crate::perspective::shade(pts, cam, mask, f);
+                    cost[i] = cost[i].min(best);
+                    min = min.min(best);
+                }
+                remaining -= 1;
+                if remaining == 0 {
+                    break;
+                }
+            }
+        }
+        // Weak fits leave more pose uncertainty. Flatten the likelihood continuously when residuals rise.
+        let precision = if detailed {
+            0.65 / (1. + (min + 5.).max(0.) / 6.)
+        } else {
+            0.65
+        };
         for v in &mut cost {
-            *v = libm::expf(-0.65 * (*v - min));
+            *v = libm::expf(-precision * (*v - min));
         }
         Some(cost)
+    }
+    // ------------------------=
+    // FUNC: points
+    // DESC: Resolve a hypothesis from the contiguous rod and branched model spaces.
+    // ------------------=
+    fn points(&self, i: usize) -> &[u8] {
+        let offset = i * 33;
+        if offset < self.solids.len() {
+            &self.solids[offset..offset + 33]
+        } else {
+            let j = (i - self.solids.len() / 33) * 48;
+            &self.branches[j..j + 48]
+        }
     }
     // ------------------------=
     // FUNC: predict
@@ -336,11 +517,12 @@ impl<'a> Structure<'a> {
         &self,
         input: &[u8],
         original: impl FnOnce() -> Option<f32>,
-        score: impl FnOnce(&[f32; 128]) -> f32,
+        score: impl Fn(usize, &[f32; 128]) -> f32,
     ) -> Option<(bool, f32)> {
         if input.len() > 512
             || !input.is_ascii()
             || !(input.contains(&b',')
+                || input.contains(&b'>')
                 || input.contains(&b'/')
                 || input.windows(4).any(|w| w.eq_ignore_ascii_case(b"same")))
         {
@@ -371,6 +553,35 @@ impl<'a> Structure<'a> {
             }
             let x = self.posterior(a)?;
             let y = self.posterior(b)?;
+            // A competing reconstruction is a close variant of the most likely object.
+            // Compare pooled evidence with the number of local edits (3 axes, 2 signs).
+            if self.walk.is_some() {
+                let mut overlap = x.iter().zip(&y).map(|(a, b)| a * b).sum::<f32>();
+                // Marginalize one-cube length errors without identifying reflections.
+                let plausible = |mass: &[f32]| {
+                    mass.iter()
+                        .enumerate()
+                        .filter(|(_, v)| **v > 0.025)
+                        .map(|(i, &v)| (v, crate::perspective::skeleton(self.points(i))))
+                        .collect::<Vec<_>>()
+                };
+                let left = plausible(&x);
+                let right = plausible(&y);
+                for (p, (n, key)) in left {
+                    for (q, (m, other)) in &right {
+                        if n.abs_diff(*m) == 1 && key == *other {
+                            overlap += p * q / 3.;
+                        }
+                    }
+                }
+                let effective = libm::sqrtf(
+                    x.iter().map(|a| a * a).sum::<f32>() * y.iter().map(|a| a * a).sum::<f32>(),
+                );
+                return Some((
+                    plain,
+                    sign * libm::logf((6. * overlap / effective).max(1e-25)),
+                ));
+            }
             let joint = x.iter().zip(&y).map(|(a, b)| a * b).sum::<f32>();
             libm::logf(
                 (joint * x.len() as f32 / (x.iter().sum::<f32>() * y.iter().sum::<f32>()))
@@ -391,8 +602,11 @@ impl<'a> Structure<'a> {
             } else {
                 prior.min(-0.1)
             }
+        } else if body.contains('>') {
+            let route = self.walk?;
+            crate::walk::infer(body, |x| score(route, x))?
         } else {
-            score(&encode(body)?)
+            score(self.route, &encode(body)?)
         };
         Some((plain, sign * v))
     }

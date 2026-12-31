@@ -8,6 +8,111 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
+## 0.11.0 — graph reasoning and 3D reconstruction
+
+[Release decision](bench/results/releases/0.11.0/assessment.json) ·
+[Matched cohort](bench/results/releases/0.11.0/comparison.json) ·
+[Six faculties](bench/results/releases/0.11.0/faculties.json) ·
+[New graph forms](bench/results/path-v1.json) ·
+[Hermes CPU observations](bench/results/path-hermes.json)
+
+The local CPU checkpoint advanced from 0.10.0 after the four-form gate.
+The adapted volunteer index rose from 111.83 to 124.00 (+12.17) against 84.12 for Hermes.
+The 61/73 net score ranks at the 94.52nd percentile of 3,194 volunteers. The same
+panel was used during development, including visual inspection of the shapes.
+It is a development index on a 100/15 scale, with no clinical IQ or population claim.
+The four forms repeat that one panel. Without visible recognition the index went
+from 103.41 to 114.02. The 145 target remains open.
+
+| Selected measure | 0.10.0 | 0.11.0 | Hermes 3 3B Q4 |
+|---|---:|---:|---:|
+| Shaded rotation, net /26 | 11 | 17 | 4 |
+| Vocabulary, net /21 | 18 | 18 | 18 |
+| Visible recognition, net /26 | 26 | 26 | 10 |
+| Fluid, unfamiliar rearrangements /128 | 128 | 128 | 68 |
+| Abstract, equivalent repetition patterns /128 | 128 | 128 | 61 |
+| Working memory, exact delayed sequences /48 | 48 | 48 | 0 |
+| Verbal, held-out SimLex contrasts /192 | 131 | 131 | 145 |
+| Quantitative, proposed sequence continuation /128 | 128 | 128 | 68 |
+| Generalization, previously unseen directed walks /192 | 101 | 192 | 92 |
+
+Each row measures one task family. Native Orbit includes purpose-built parsers,
+feature extraction, inverse rendering and learned classifiers. Additional Relations
+and augmented modes matched these six native totals. Memory compares the two
+forms with recorded Hermes outcomes. Other faculty rows use four matched forms.
+Hermes ran locally on the new graph prompts. The other comparisons reuse paired
+observations, with fingerprints checked. These narrow tasks cannot establish
+general superiority. Several suites are saturated.
+
+**Training and expansion.** Run `20261231T080337238307Z-10783` updates Q4 route
+251 of 512 using 23,040 distinct one-step examples, preserving the other 511 and
+the parent model inside a versioned header. The optimizer selected step 340 on
+1,536 validation cases, improving from 730 to 1,536 correct and cross-entropy
+0.68963 to 0.00047. Only the new route was trained. The transformer did not
+undergo broad pretraining. To add a specialist, train its two projections with
+`core_reasoning.fit`, reserve an unused specialist ID among the dedicated routes,
+bind it and the parent checkpoint in the header and register a frozen transfer
+suite and weight-control gate. This uses existing capacity and requires a native
+adapter for new feature types. No arbitrary plug-in loader is enabled.
+
+The native graph adapter repeatedly scores intersections of incoming edges with
+the active frontier for up to 16 steps. It supports 26 single-letter vertices.
+Swapping in only the old weights scores 96/192. The improvement in the volunteer
+index instead comes from visual inference. The visual path adds 631 branched
+prototypes, perspective camera refinement, surface shading and a rotation-only
+skeleton comparison tolerant of one cube of length error.
+
+**Performance and limits.** The interleaved median on ordinary generation and
+short tasks was 67.01 versus 66.47 ms per batch. No meaningful speedup is claimed.
+[Shaded pairs](bench/results/releases/0.11.0/latency.json) cost 29.6 versus
+130.6 ms median and 31.0 versus 438.6 ms maximum. This slowdown falls outside
+the existing generation gate. The separate 64-pair test stayed at 37 correct.
+[Post-freeze 13-cube trials](bench/results/releases/0.11.0/blind.json) tied
+at 52/96 solid and 54/96 speckled. Broader visual transfer remains weak.
+
+### Separate CPU experiments
+
+[Routing evidence](bench/results/releases/0.11.0/routing.json) and
+[policy](bench/results/releases/0.11.0/policy.json) exercise a two-specialist
+chain. The walk specialist supplies counts to the order specialist. A linear
+policy trained on 640 outcomes from 160 small graphs selects exact or cumulative
+reachability and rank or directional comparisons. It scored 192/192 against a best
+constant route of 132/192 on 48 larger graphs with four questions each. Instructions
+use shared task vocabulary in a different template. Cumulative reachability is
+monotone, so the two cumulative comparisons are equivalent. This experiment runs
+through a separate local Python driver using the native worker and does not affect
+the promoted score. Supply JSON lines with request, edges, start and reference to
+`LLM/circuit.py LLM/bench/results/releases/0.11.0/policy.json`.
+
+[Dialogue observations](bench/results/releases/0.11.0/conversation.json) record
+real outputs. Try `./LLM/orbit --promoted --conversation` for session-local facts
+and corrections. Raw Orbit completed 7/16 turns and the assisted session 13/16.
+The session handled corrections, forgetting and arithmetic. It declined both
+empathy turns and returned an unrelated single word on a simplification request.
+Hermes completed 10/16 within its different 40-token cap. Completions cannot
+rank naturalness. No human imitation test has passed.
+
+To review independently, collect consenting human replies to the six scenarios
+as a JSON array of arrays of strings in question order. Pass its local path to
+`conversation_review.py`. Share only review.json with independent raters. Keep
+the key and raw observations separate. Have raters score relevance, continuity,
+naturalness and omissions before guessing speaker identity. A real imitation
+trial needs live human controls, comparable limits, fresh interactive prompts,
+independent judges and a preregistered equivalence margin. It cannot determine
+consciousness.
+
+### Replay
+
+```sh
+./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bins
+./build-kit run python3 -Bu LLM/bench/faculty_report.py
+./build-kit run python3 -Bu LLM/bench/test_path_transfer.py -v
+./build-kit run python3 -Bu LLM/bench/structure_latency.py 0.11.0
+ORBIT_BLIND_VERSION=0.11.0 ./build-kit run python3 -Bu LLM/bench/structure_blind.py
+./build-kit run python3 -Bu LLM/bench/circuit_transfer.py
+./build-kit run python3 -Bu LLM/bench/conversation_review.py
+```
+
 ## 0.9.0 — CPU continuation from 0.8.0
 
 [Paired assessment](bench/results/releases/0.9.0/assessment.json) ·
