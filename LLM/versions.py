@@ -95,6 +95,12 @@ def validate(data,version,entry,report):
     if len(forms)!=4 or len({v['form'] for v in forms})!=4:
         raise ValueError('missing independent trials')
     eligible=('fluid','concept','similarity','digits','ordered','rotation')
+    if semver(version)>=(0,7,0):
+        if 'composition' not in report or 'weight_control' not in report:
+            raise ValueError('missing reasoning or weight control')
+        from reason_transfer import validate_control, FORM
+        validate_control(report,parent)
+        eligible+=tuple(FORM)
     if semver(version)>=(0,6,0):
         if 'geometry' not in report:
             raise ValueError('missing geometric and verbal comparisons')

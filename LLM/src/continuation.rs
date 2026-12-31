@@ -8,6 +8,7 @@ pub(crate) struct Continuation<'a> {
     pub perception: Option<crate::vision::Perception<'a>>,
     pub meaning: Option<crate::meaning::Meaning<'a>>,
     pub expert: usize,
+    pub reasoning: Option<[usize; 4]>,
     weights: &'a [u8],
 }
 
@@ -25,6 +26,24 @@ impl<'a> Continuation<'a> {
     // DESC: Validate both embedded attention models and every routing row before enabling inference.
     // ------------------=
     pub fn split(raw: &'a [u8]) -> Result<(Model<'a>, Option<Self>), Error> {
+        if let Some(bytes) = raw.strip_prefix(b"ORBR05\0\0") {
+            let inner = bytes.get(16..).ok_or(Error::Model)?;
+            if !inner.starts_with(b"ORBR04\0\0") {
+                return Err(Error::Model);
+            }
+            let (mut model, parent) = Self::split(inner)?;
+            let mut c = parent.ok_or(Error::Model)?;
+            let routes: [usize; 4] = core::array::from_fn(|i| index(&bytes[i * 4..]));
+            for (i, &r) in routes.iter().enumerate() {
+                if r >= EXPERTS || r == c.expert || routes[..i].contains(&r) {
+                    return Err(Error::Model);
+                }
+            }
+            c.reasoning = Some(routes);
+            model.prepare_start();
+            c.model.prepare_start();
+            return Ok((model, Some(c)));
+        }
         let lexical = raw.starts_with(b"ORBR04\0\0");
         if lexical || raw.starts_with(b"ORBR03\0\0") {
             let header = if lexical { 20 } else { 16 };
@@ -81,6 +100,7 @@ impl<'a> Continuation<'a> {
                 perception: None,
                 meaning: None,
                 expert,
+                reasoning: None,
                 weights,
             }),
         ))

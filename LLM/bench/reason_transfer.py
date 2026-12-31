@@ -11,7 +11,7 @@ from human_hermes import measure, fingerprint
 LOCK=ROOT/'bench/results/reason-transfer-v1.json'
 FORM=dict(implication=32,consistency=32,association=32,definition=24)
 SEED=901874713
-# Held-out semantic fields and independent vocabulary. No train split shares these templates.
+# Some earlier topics overlap. The new lexical optimizer excludes held-out synonym links.
 FIELDS="""violin cello piano guitar flute trumpet
 sandal sneaker boot slipper shoe moccasin
 tulip rose orchid lily daisy sunflower
@@ -120,3 +120,83 @@ if __name__=='__main__':
         d.mkdir()
         print(d,flush=True)
         measure([q for rows in items for _,q,_,_ in rows],d)
+
+HERMES='20261231T062702090120Z-1815'
+PROTOCOL_SHA='a7175ea5e0a19039579f6d3d1619ad758912bacaccb30567e03ec07d6ea89306'
+
+# ------------------------=
+# FUNC: locked_forms
+# DESC: Bind every paired stimulus and answer to the pre-training protocol.
+# ------------------=
+def locked_forms():
+    forms=sheets()
+    if digest(LOCK)!=PROTOCOL_SHA or read(LOCK)!=lock(forms):
+        raise ValueError('changed reasoning assessment')
+    return forms
+
+# ------------------------=
+# FUNC: reference
+# DESC: Replay the measured CPU Hermes decisions for the pinned panel.
+# ------------------=
+def reference():
+    path=LOCK.with_name('reason-transfer-hermes.json')
+    result=read(path)
+    if (digest(path)!='ce62211633bd86636746e1353492bd52e1584aff71b11638e18c83a00fb1584d'
+        or result['build']!=HERMES or result['sha256']!=read(LOCK)['prompts'] or len(result['logits'])!=480):
+        raise ValueError('changed Hermes evidence')
+    return [a-b for a,b in result['logits']]
+
+# ------------------------=
+# FUNC: control
+# DESC: Use the same native implementation, routing and inputs while replacing only the expert weight bytes.
+# ------------------=
+def control(parent,candidate):
+    from standard import BIN, probe
+    from cognitive_bank import OFFSET,STRIDE,EXPERTS
+    from pathlib import Path
+    import tempfile
+    from depth import summarize
+    before=read(parent/'core.json')
+    after=read(candidate/'core.json')
+    first=bytearray((parent/'core.bin').read_bytes())
+    last=(candidate/'core.bin').read_bytes()
+    if (digest(parent/'core.bin')!=after['parent_sha256'] or digest(candidate/'core.bin')!=after['sha256']
+        or (candidate/'orbit.bin').read_bytes()[24:]!=(parent/'orbit.bin').read_bytes()):
+        raise ValueError('unmatched control')
+    first[20:52]=last[20:52]
+    changed=[j for j in range(EXPERTS) if first[OFFSET+j*STRIDE:OFFSET+(j+1)*STRIDE]!=last[OFFSET+j*STRIDE:OFFSET+(j+1)*STRIDE]]
+    if (first[:OFFSET]!=last[:OFFSET] or first[-4:]!=last[-4:] or
+        changed!=sorted(after['replay']['updated']+after['expert']['routes'])):
+        raise ValueError('unverified modifications')
+    forms=locked_forms()
+    with tempfile.TemporaryDirectory(dir=ROOT/'runs') as temp:
+        path=Path(temp)/'parent.bin'
+        path.write_bytes(first)
+        pin=digest(path)
+        values=probe([BIN/'assess',candidate/'orbit.bin',path,pin],'binary',[q for s in forms for _,q,_,_ in s],1)
+    n=sum(FORM.values())
+    return dict(parent=before['sha256'],control=pin,changed=changed,margins=values,
+                scores=[summarize(s,values[i*n:(i+1)*n],FORM) for i,s in enumerate(forms)])
+
+# ------------------------=
+# FUNC: validate_control
+# DESC: Require replicated improvement with both the original runtime and the matched weight swap.
+# ------------------=
+def validate_control(report,parent):
+    from depth import summarize
+    control=report['weight_control']
+    bank=report['bank']
+    expected=sorted(bank['replay']['updated']+bank['expert']['routes'])
+    forms=locked_forms()
+    n=sum(FORM.values())
+    if (control['parent']!=parent['bank'] or control['changed']!=expected
+        or len(set(expected))!=len(expected) or not expected
+        or len(control['margins'])!=len(forms)*n):
+        raise ValueError('invalid parent weight control')
+    for i,(rows,trial,scores) in enumerate(zip(forms,report['composition']['forms'],control['scores'],strict=True)):
+        before=trial['scores']['before_unassisted']
+        after=trial['scores']['after_unassisted']
+        if (summarize(rows,control['margins'][i*n:(i+1)*n],FORM)!=scores
+            or max(after[k]['correct']-before[k]['correct'] for k in FORM)<4
+            or sum(after[k]['correct']-scores[k]['correct'] for k in FORM)<=0):
+            raise ValueError('insufficient replicated trained gain')

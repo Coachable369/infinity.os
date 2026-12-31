@@ -47,6 +47,7 @@ pub struct Model<'a> {
     token: Matrix<'a>,
     position: Matrix<'a>,
     blocks: [Block<'a>; LAYERS],
+    start_cache: Option<[[f32; 2 * W]; LAYERS]>,
     text: Matrix<'a>,
     image: Matrix<'a>,
 }
@@ -172,6 +173,7 @@ impl<'a> Model<'a> {
             token: r.matrix(count, W)?,
             position: r.matrix(N, W)?,
             blocks: [r.block()?, r.block()?, r.block()?],
+            start_cache: None,
             text: r.matrix(count, W)?,
             image: r.matrix(SIDE * SIDE + 3, W)?,
         };
@@ -404,6 +406,51 @@ impl<'a> Model<'a> {
         self.text.apply(x, scores);
     }
     // ------------------------=
+    // FUNC: prepare_start
+    // DESC: Cache only the fixed public start symbol. Single-position attention has unit weight.
+    // ------------------=
+    pub(crate) fn prepare_start(&mut self) {
+        let mut cache = [[0.; 2 * W]; LAYERS];
+        let mut x = self.embedding(START, 0);
+        for (b, row) in self.blocks.iter().zip(&mut cache) {
+            let mut qkv = [0.; 3 * W];
+            b.qkv.apply(&norm(&x), &mut qkv);
+            row.copy_from_slice(&qkv[W..]);
+            Self::residual(b, &mut x, &qkv[2 * W..]);
+        }
+        self.start_cache = Some(cache);
+    }
+    // ------------------------=
+    // FUNC: embedding
+    // DESC: Compose token and position vectors with their original independent scales.
+    // ------------------=
+    fn embedding(&self, token: usize, pos: usize) -> [f32; W] {
+        core::array::from_fn(|j| {
+            self.token.weights[token * W + j] as i8 as f32 * self.token.scale(token)
+                + self.position.weights[pos * W + j] as i8 as f32 * self.position.scale(pos)
+        })
+    }
+    // ------------------------=
+    // FUNC: residual
+    // DESC: Apply the same attention projection and feed-forward block at every position.
+    // ------------------=
+    fn residual(b: &Block<'_>, x: &mut [f32; W], a: &[f32]) {
+        let mut delta = [0.; W];
+        b.out.apply(a, &mut delta);
+        for j in 0..W {
+            x[j] += delta[j];
+        }
+        let mut hidden = [0.; 2 * W];
+        b.up.apply(&norm(x), &mut hidden);
+        for h in &mut hidden {
+            *h = h.max(0.);
+        }
+        b.down.apply(&hidden, &mut delta);
+        for j in 0..W {
+            x[j] += delta[j];
+        }
+    }
+    // ------------------------=
     // FUNC: token_features
     // DESC: Advance one position without vocabulary projection or decoder side effects.
     // ------------------=
@@ -413,11 +460,7 @@ impl<'a> Model<'a> {
         }
         let pos = s.at;
         let token = s.tokens[pos];
-        let mut x = [0.0; W];
-        for (j, v) in x.iter_mut().enumerate() {
-            *v = self.token.weights[token * W + j] as i8 as f32 * self.token.scale(token)
-                + self.position.weights[pos * W + j] as i8 as f32 * self.position.scale(pos);
-        }
+        let mut x = self.embedding(token, pos);
         for (i, b) in self.blocks.iter().enumerate() {
             let mut qkv = [0.0; 3 * W];
             b.qkv.apply(&norm(&x), &mut qkv);
@@ -447,20 +490,7 @@ impl<'a> Model<'a> {
                     a[j] /= denom;
                 }
             }
-            let mut delta = [0.; W];
-            b.out.apply(&a, &mut delta);
-            for j in 0..W {
-                x[j] += delta[j];
-            }
-            let mut hidden = [0.; 2 * W];
-            b.up.apply(&norm(&x), &mut hidden);
-            for h in &mut hidden {
-                *h = h.max(0.);
-            }
-            b.down.apply(&hidden, &mut delta);
-            for j in 0..W {
-                x[j] += delta[j];
-            }
+            Self::residual(b, &mut x, &a);
         }
         s.at += 1;
         Ok(x)
@@ -560,6 +590,15 @@ impl<'a> Model<'a> {
         s: &mut State,
         refine: impl FnOnce(&[f32; W], &mut [f32]),
     ) -> Result<Progress, Error> {
+        if s.at == 0 && s.prefix > 1 && s.tokens[0] == START {
+            if let Some(rows) = &self.start_cache {
+                for (layer, row) in s.cache.iter_mut().zip(rows) {
+                    layer[0] = *row;
+                }
+                s.at = 1;
+                return Ok(Progress::Working);
+            }
+        }
         let x = self.token_features(s)?;
         if s.at < s.prefix {
             return Ok(Progress::Working);
@@ -726,6 +765,29 @@ impl State {
 #[cfg(test)]
 mod assessment_tests {
     use super::*;
+
+    // ------------------------=
+    // FUNC: fixed_start_matches_full_attention
+    // DESC: Compare all private cache rows after a cold and a precomputed start.
+    // ------------------=
+    #[test]
+    fn fixed_start_matches_full_attention() {
+        let mut model = Model::load(MODEL).unwrap();
+        let mut state = State::new();
+        state.prefix = 2;
+        state.tokens[0] = START;
+        model.step(&mut state).unwrap();
+        let expected: [[f32; 2 * W]; LAYERS] = core::array::from_fn(|i| state.cache[i][0]);
+        state.reset();
+        model.prepare_start();
+        state.prefix = 2;
+        state.tokens[0] = START;
+        model.step(&mut state).unwrap();
+        assert_eq!(state.at, 1);
+        for (i, row) in expected.iter().enumerate() {
+            assert_eq!(state.cache[i][0], *row);
+        }
+    }
 
     // ------------------------=
     // FUNC: rank_isolation

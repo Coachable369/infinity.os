@@ -252,6 +252,9 @@ def validate_depth(report):
     if 'geometry' in report:
         import geometry_transfer
         suites['geometry']=geometry_transfer
+    if 'composition' in report:
+        import reason_transfer
+        suites['composition']=reason_transfer
     panels=[]
     for name,suite in suites.items():
         depth=report[name]

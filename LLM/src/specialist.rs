@@ -17,6 +17,7 @@ pub struct Core<'a> {
     centers: &'a [u8],
     bank: &'a [u8],
     gain: f32,
+    transitions: crate::composition::Tables,
 }
 
 // ------------------------=
@@ -121,13 +122,48 @@ impl<'a> Core<'a> {
             }
         }
         let (model, continued) = Continuation::split(base)?;
-        Ok(Self {
+        let mut core = Self {
             model,
             continued,
             centers,
             bank,
             gain,
-        })
+            transitions: [[[0; 3]; 3]; 2],
+        };
+        if let Some(routes) = core.continued.as_ref().and_then(|c| c.reasoning) {
+            for (kind, &route) in routes[..2].iter().enumerate() {
+                for i in 0..9 {
+                    let mut x = [0.; W];
+                    x[i / 3] = 1.;
+                    x[3 + i % 3] = 1.;
+                    x[6] = 1.;
+                    let z = core.message(route, &x);
+                    let mut k = 0;
+                    for j in 1..3 {
+                        if z[j] > z[k] {
+                            k = j;
+                        }
+                    }
+                    core.transitions[kind][i / 3][i % 3] = k as u8;
+                }
+            }
+        }
+        Ok(core)
+    }
+    // ------------------------=
+    // FUNC: message
+    // DESC: Evaluate a full resident Q4 expert with a three-channel reasoning readout.
+    // ------------------=
+    fn message(&self, route: usize, x: &[f32; W]) -> [f32; 3] {
+        let e = &self.bank[route * STRIDE..(route + 1) * STRIDE];
+        let mut h = [0.; H];
+        let mut z = [0.; W];
+        project(&e[..UP], x, &mut h);
+        for v in &mut h {
+            *v = v.max(0.);
+        }
+        project(&e[UP..], &h, &mut z);
+        [z[0], z[1], z[2]]
     }
     // ------------------------=
     // FUNC: from_hex
@@ -170,16 +206,33 @@ impl<'a> Core<'a> {
     // ------------------=
     fn begin(&self, s: &mut State, input: &[u8], dialogue: bool) -> Result<(), Error> {
         if let Some(c) = &self.continued {
+            let mut natural = false;
             if let Some(score) = c
                 .perception
                 .as_ref()
                 .and_then(|p| p.compare(input))
+                .or_else(|| {
+                    let routes = c.reasoning?;
+                    crate::composition::infer(
+                        input,
+                        c.meaning.as_ref()?,
+                        &self.transitions,
+                        |k, x| {
+                            let z = self.message(routes[k], x);
+                            z[1] - z[0]
+                        },
+                    )
+                    .map(|(plain, margin)| {
+                        natural = plain;
+                        margin
+                    })
+                })
                 .or_else(|| c.meaning.as_ref().and_then(|m| m.compare(input, &c.model)))
             {
                 s.reset();
                 s.prefix = 2;
                 s.tokens[..2].copy_from_slice(&[2, 3]);
-                s.branch = 3;
+                s.branch = if natural { 4 } else { 3 };
                 s.comparison = score;
                 return Ok(());
             }
@@ -269,16 +322,21 @@ impl<'a> Core<'a> {
                 s.branch = 0;
                 return Ok((Progress::Text, None));
             }
-            if s.branch == 3 {
+            if matches!(s.branch, 3 | 4) {
+                let (output, labels): (_, [&[u8]; 2]) = if s.branch == 4 {
+                    (&self.model, [b"yes", b"no"])
+                } else {
+                    (&c.model, [b"A", b"B"])
+                };
                 let mut scores = [f32::NEG_INFINITY; crate::orbit::CAPACITY];
-                for (label, value) in [(b"A", s.comparison), (b"B", -s.comparison)] {
-                    let i = c.model.vocab[6..c.model.count]
-                        .binary_search_by(|&p| c.model.word(p).cmp(label))
+                for (label, value) in labels.into_iter().zip([s.comparison, -s.comparison]) {
+                    let i = output.vocab[6..output.count]
+                        .binary_search_by(|&p| output.word(p).cmp(label))
                         .map_err(|_| Error::Model)?;
                     scores[6 + i] = value / 2.;
                 }
                 s.at = s.prefix;
-                return Ok((c.model.emit(s, &scores[..c.model.count])?, None));
+                return Ok((output.emit(s, &scores[..output.count])?, None));
             }
             if s.branch == 2 {
                 let mut scores = [0.; crate::orbit::CAPACITY];
@@ -363,12 +421,13 @@ impl<'a> Core<'a> {
     ) -> Result<f32, Error> {
         if let Some(c) = &self.continued {
             self.begin(state, input, true)?;
-            if state.branch == 3 {
+            if matches!(state.branch, 3 | 4) {
+                let natural = state.branch == 4;
                 let value = state.comparison;
                 state.reset();
-                return match labels {
-                    [b"A", b"B"] => Ok(value),
-                    [b"B", b"A"] => Ok(-value),
+                return match (natural, labels) {
+                    (false, [b"A", b"B"]) | (true, [b"yes", b"no"]) => Ok(value),
+                    (false, [b"B", b"A"]) | (true, [b"no", b"yes"]) => Ok(-value),
                     _ => Err(Error::Unsupported),
                 };
             }

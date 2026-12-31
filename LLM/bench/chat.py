@@ -80,6 +80,8 @@ def run(mode,cases,quiet=False):
         if child.poll() is None:
             child.kill()
             child.wait()
+        child.stdin.close()
+        child.stdout.close()
     return dict(load_ms=ready,peak_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024),rows=records)
 
 # ------------------------=

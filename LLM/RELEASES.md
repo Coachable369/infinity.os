@@ -8,6 +8,77 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
+## 0.7.0 — promoted from 0.6.0
+
+[Paired results](bench/results/releases/0.7.0/assessment.json) and
+[volunteer comparison](bench/results/releases/0.7.0/comparison.json) show
+a focused gain in short logical chains and word relationships. **The human
+reference index stayed at 95.60** (42/73, 38.46th percentile among 3,194
+volunteers). This adapted index does not establish human IQ. The target of
+145 remains open. Removing visible recognition reverses the ordering against
+Hermes. The new questions have no human norms and never enter either index.
+
+| Matched measurement | 0.6.0 | New inference with 0.6.0 weights | 0.7.0 | Hermes 3 3B Q4 |
+|---|---:|---:|---:|---:|
+| Implication /128 | 60 | 64 | 128 | 67 |
+| Binary agreement /128 | 0 | 0 | 128 | 65 |
+| Association /128 | 2 | 62 | 96 | 75 |
+| Synonym judgment /96 | 6 | 45 | 75 | 64 |
+| Total correct /480 | 68 | 171 | 427 | 271 |
+| Assisted correct /480 | 78 | — | 430 | — |
+| Adapted verbal net /21 | 12 | — | 12 | 18 |
+| Separate verbal transfer /128 | 125 | — | 125 | 102 |
+| Volunteer-reference index | 95.60 | — | 95.60 | 84.12 |
+| Index excluding visible recognition | 87.91 | — | 87.91 | 95.66 |
+
+The [protocol](bench/results/reason-transfer-v1.json) was committed in
+`4421601f` before training. [Fresh CPU Hermes logits](bench/results/reason-transfer-hermes.json)
+come from the same 480 prompts. The older panel reuses input-matched
+Hermes measurements. The new scores are binary logit comparisons, with
+abstentions counted wrong. Native coverage rose from 150 to 476. Each
+120-item form balances truth and response order. The candidate scored
+107, 105, 108 and 107 versus 44, 44, 40 and 43 with the parent weights
+under the new inference code. These are system-level comparisons. The
+control tests the need for learned weights in these new roles, not the
+isolated benefit of replay on ordinary chat.
+
+**Training.** CPU only. Kept the attention backbone, vocabulary, centroid
+assignments and bank dimensions. Replayed 175,964 examples (730,315 token
+states) with fresh AdamW moments and retained 330 Q4 route updates. On the
+33,573 calibration tokens evaluated for selection, summed negative log
+likelihood fell from 3,021.85 to 2,743.80 and correct predictions rose from
+32,224 to 32,308. These are selection statistics, not independent evaluation.
+Four additional resident experts learned two elementary transition tables
+(nine states each) and two lexical decisions (30,452 and 30,464 training
+pairs, each with 1,536 validation pairs). Their optimizer states are saved.
+
+**Scope.** Native inference includes a restricted English parser, bounded
+graph traversal and learned transitions. Agreement assumes two possible
+positions on one issue. Association asks whether two words belong to a
+common category. Randomly mismatched negatives can be easier than close
+distractors. No evaluation prompt matched the replay corpus and no test
+word pair appeared in either new lexical split. Earlier topics and inherited
+word vectors may overlap. The grammar was developed with knowledge of
+the question families. These results do not show broad conversational
+generalization. A separate native decoder check covers 12 plain yes/no
+questions with alternate phrasing, cycles and chains up to 18 nodes.
+
+**Regression gate.** Rc.1 lost an ordinary completion and missed the
+resident timing limit. Rc.2 retained the previous weights on route 445
+and cached the public start token's attention keys and values. The restored
+arithmetic response was already wrong in 0.6.0. Completion alone does
+not measure its correctness. All four form checks passed in all three
+modes with no losses under the existing rules. Median resident time for
+342 prompts fell from 90.34 to 87.92 ms in three interleaved runs per model.
+Median load time rose from 204.40 to 204.69 ms and peak RSS rose from
+275.27 to 275.45 MiB. Only resident time is gated.
+
+Replay with `./build-kit run python3 -Bu LLM/bench/test_reason_transfer.py`.
+The build manifests for CPU replay, expert training, the paired gate and
+the separate comparison are `20261231T064045021397Z-2764`,
+`20261231T064132833680Z-2790`, `20261231T064217802880Z-2800`
+and `20261231T064345997939Z-3022`.
+
 ## 0.6.0 — promoted from 0.5.0
 
 The [paired CPU assessment](bench/results/releases/0.6.0/assessment.json)

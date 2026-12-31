@@ -112,7 +112,7 @@ impl<'a> Meaning<'a> {
     // FUNC: embedding
     // DESC: Resolve one ordinary alphabetic token without retaining user strings.
     // ------------------=
-    fn embedding(&self, token: &str) -> Option<(usize, &[u8])> {
+    pub(crate) fn embedding(&self, token: &str) -> Option<(usize, &[u8])> {
         if token.len() > 24 || !token.bytes().all(|b| b.is_ascii_alphabetic()) {
             return None;
         }

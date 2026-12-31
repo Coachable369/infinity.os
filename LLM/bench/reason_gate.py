@@ -59,6 +59,9 @@ def run(candidate,base_bank,base_model):
     record['depth']=extend(base_bank,candidate)
     record['induction']=extend(base_bank,candidate,induction)
     record['geometry']=extend(base_bank,candidate,geometry_transfer)
+    import reason_transfer
+    record['composition']=extend(base_bank,candidate,reason_transfer)
+    record['weight_control']=reason_transfer.control(base_bank,candidate)
     print([t['scores']['after_unassisted'] for t in record['depth']['forms']],flush=True)
     for i,sheet in enumerate(sheets):
         previous = [read(OUT/'augmented.json'),rep['after'],None,None][i]
@@ -68,6 +71,7 @@ def run(candidate,base_bank,base_model):
         result = combined(paired(sheet,previous,after),record['depth']['forms'][i])
         result = combined(result,record['induction']['forms'][i],induction.FORM)
         result = combined(result,record['geometry']['forms'][i],geometry_transfer.FORM)
+        result = combined(result,record['composition']['forms'][i],reason_transfer.FORM)
         if after['operators']!=previous['operators']:
             raise ValueError('operator mismatch')
         hermes = score(sheet,[read(OUT/'hermes.json'),rep['hermes']][i]) if i<2 else None
