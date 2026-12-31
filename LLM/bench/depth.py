@@ -1,0 +1,150 @@
+"""Four fixed extension forms. Only the evaluator reads SimLex or the rotation keys."""
+import csv
+import itertools
+import json
+import os
+import random
+import sys
+from pathlib import Path
+
+from standard import ROOT, BIN, SUFFIX, digest, read, seal, probe, pick, lexical, panel
+from human_hermes import fingerprint, measure
+
+SOURCE = Path('build/orbit/simlex.tsv')
+SHA = '065b7f0406494d7daece5b51b38d67f34801fb3e130c319e533fea7661875b73'
+LOCK = ROOT/'bench/results/depth-v1.json'
+SEED = 840273616359
+FORM = dict(verbal=48,solid=32)
+
+# ------------------------=
+# FUNC: vocabulary
+# DESC: Exclude supervised edges in either direction, development links and earlier verbal tasks.
+# ------------------=
+def vocabulary():
+    from meaning_train import graph
+    from reason_train import LINKS, TOPICS, curriculum
+    from view_compare import challenges
+    from form import PAIRS, ALTERNATE
+    if digest(SOURCE)!=SHA:
+        raise ValueError('unverified SimLex input')
+    _,_,links,near,held,opp=graph()
+    forbidden={tuple(sorted((a,b))) for a,b in held+opp}
+    old=[q for g,q,_ in challenges() if g=='verbal']
+    old.extend(q for t in panel()[0] if t.section in ('V','pairs') for q in t.prompts)
+    old.extend(q for q,*_ in curriculum()['meaning'])
+    old.extend((PAIRS+'\n'+ALTERNATE).splitlines())
+    for terms in [*LINKS,*TOPICS,*[q.lower().split('?')[0].split() for q in old]]:
+        forbidden.update(tuple(sorted(p)) for p in itertools.combinations(terms,2))
+    pools=[[],[]]
+    with SOURCE.open() as f:
+        for row in csv.DictReader(f,delimiter='\t'):
+            a,b=row['word1'],row['word2']
+            key=tuple(sorted((a,b)))
+            value=float(row['SimLex999'])
+            if key in forbidden or b in links.get(a,()) or b in near.get(a,()) or 3<value<7:
+                continue
+            forbidden.add(key)
+            pools[int(value>=7)].append((a,b))
+    return pools
+
+# ------------------------=
+# FUNC: rotate
+# DESC: Enumerate orientation-preserving lattice rotations independently of the native model.
+# ------------------=
+def rotate(points):
+    for p in itertools.permutations(range(3)):
+        parity=(-1)**sum(a>b for a,b in itertools.combinations(p,2))
+        for x,y in itertools.product((-1,1),repeat=2):
+            rows=[tuple(v[i]*s for i,s in zip(p,(x,y,x*y*parity))) for v in points]
+            start=list(map(min,zip(*rows)))
+            yield tuple(sorted(tuple(t-u for t,u in zip(v,start)) for v in rows))
+
+# ------------------------=
+# FUNC: objects
+# DESC: Grow disjoint test objects and verify chiral mirrors and equal-size distractors exhaustively.
+# ------------------=
+def objects(rng,seen,n):
+    while True:
+        cells={(0,0,0)}
+        while len(cells)<n:
+            p=list(rng.choice(sorted(cells)))
+            p[rng.randrange(3)]+=rng.choice([-1,1])
+            cells.add(tuple(p))
+        variants=list(rotate(cells))
+        mirror=list(rotate([(-x,y,z) for x,y,z in cells]))
+        if min(variants)==min(mirror) or min(variants) in seen or min(mirror) in seen:
+            continue
+        seen.update([min(variants),min(mirror)])
+        return variants,mirror
+
+# ------------------------=
+# FUNC: encode
+# DESC: Randomize origin and cell order without changing the occupancy set.
+# ------------------=
+def encode(rng,shape):
+    rows=list(rng.choice(shape))
+    rng.shuffle(rows)
+    offset=[rng.randrange(3) for _ in range(3)]
+    return ';'.join(','.join(str(a+b) for a,b in zip(row,offset)) for row in rows)
+
+# ------------------------=
+# FUNC: forms
+# DESC: Counterbalance labels and option order independently within each family on each form.
+# ------------------=
+def forms():
+    rng=random.Random(SEED)
+    pools=vocabulary()
+    for pool in pools:
+        rng.shuffle(pool)
+    seen=set()
+    result=[]
+    for _ in range(4):
+        rows=[]
+        for group,size in FORM.items():
+            for i in range(size):
+                positive=i%2==0
+                swap=i%4>=2
+                if group=='verbal':
+                    a,b=pools[int(positive)].pop()
+                    template=rng.choice(['Are {} and {} similar in meaning?', 'Does {} mean roughly the same as {}?',
+                                         'Is {} close in meaning to {}?', 'Do {} and {} have similar meanings?'])
+                    q=template.format(a,b)
+                else:
+                    n=rng.randint(8,13)
+                    obj,mirror=objects(rng,seen,n)
+                    other=obj if positive else mirror if i%8 in (1,3) else objects(rng,seen,n)[0]
+                    q=f'Can rotation and translation align these voxel sets (x,y,z) without reflection? {encode(rng,obj)} vs {encode(rng,other)}?'
+                suffix=SUFFIX if not swap else ' A) No B) Yes. Answer A or B.'
+                rows.append((group,q+suffix,int(positive!=swap),int(positive)))
+        rng.shuffle(rows)
+        result.append(rows)
+    return result
+
+# ------------------------=
+# FUNC: manifest
+# DESC: Bind keys, inputs, minimum gains and source to the published protocol before inference.
+# ------------------=
+def manifest(sheets):
+    questions=[q for rows in sheets for _,q,_,_ in rows]
+    if len(set(questions))!=320:
+        raise ValueError('duplicate or missing prompts')
+    return dict(protocol=1,seed=SEED,source=SHA,forms=[seal(x) for x in sheets],
+                prompts=fingerprint(questions),counts=FORM,minimum_gain=4,
+                policy='Keep every legacy and extension domain and coverage in all modes. Gain >=4 in a native domain per expanded form. No slower median.')
+
+if __name__=='__main__':
+    sheets=forms()
+    meta=manifest(sheets)
+    if sys.argv[1:] == ['lock']:
+        with LOCK.open('x') as f:
+            json.dump(meta,f,indent=2)
+            f.write('\n')
+    elif sys.argv[1:] == ['hermes']:
+        from hermes_matrix import MODEL
+        if read(LOCK)!=meta:
+            raise ValueError('form drift')
+        folder=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
+        folder.mkdir()
+        print(folder,flush=True)
+        (folder/'lock.json').write_text(json.dumps(dict(model=digest(ROOT.parent/MODEL),protocol=seal(meta),device='cpu')))
+        measure([q for rows in sheets for _,q,_,_ in rows],folder)

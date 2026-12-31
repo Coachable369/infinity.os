@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "seed": 840273616359,
+  "source": "065b7f0406494d7daece5b51b38d67f34801fb3e130c319e533fea7661875b73",
+  "forms": [
+    "7d00292ad4640124148a6bd22701bff7e80fe4adc226b1dd1ca4b0a61414f105",
+    "ac109ecbc15c9b60492a19049760f72ab4076852e582c59466dc9d85edbc4ea3",
+    "7be65d5fe6ee4b8cb9c6eea4d003c09d0068ad639ae9da8e49713ad50e3c13b0",
+    "177583eb9bfe40397cf1aaed9c74813305c947cdfcec7dd62e4a1fb7b0c88557"
+  ],
+  "prompts": "27c6699e8156b9c27b593d1e3633b3975a73bfb260edb17d44dae39cc005c97a",
+  "counts": {
+    "verbal": 48,
+    "solid": 32
+  },
+  "minimum_gain": 4,
+  "policy": "Keep every legacy and extension domain and coverage in all modes. Gain >=4 in a native domain per expanded form. No slower median."
+}
