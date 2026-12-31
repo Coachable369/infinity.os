@@ -1,0 +1,52 @@
+"""Measure resident request time for the slower inverse graphics path, including pipe round trip."""
+import json
+import os
+import statistics
+import struct
+import subprocess
+import time
+from standard import ROOT, BIN, panel, read, digest
+from versions import paths
+from human_hermes import fingerprint
+
+# ------------------------=
+# FUNC: measure_views
+# DESC: Warm each native process once and collect latency and decision margins for every shaded pair.
+# ------------------=
+def measure_views():
+    release=ROOT/'bench/results/releases/0.10.0'
+    ref=read(release/'comparison.json')['models']
+    models=read(ROOT/'artifacts/versions.json')['versions']
+    prompts=[p for t in panel()[0] if t.section=='R' for p in t.prompts]
+    folder=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
+    folder.mkdir()
+    result=dict(build=folder.name,device='cpu',prompts=fingerprint(prompts),trials={})
+    for version,source in [('0.9.0','0.9.0'),('0.10.0','candidate')]:
+        entry=models[version]
+        bank,model=paths(entry)
+        if digest(model/'orbit.bin')!=entry['model'] or ref[source]['build']!=entry['build']:
+            raise ValueError('changed version')
+        times=[]
+        values=[]
+        with subprocess.Popen([BIN/'assess',model/'orbit.bin',bank/'core.bin',entry['bank'],'binary'],
+                              stdin=subprocess.PIPE,stdout=subprocess.PIPE) as proc:
+            for q in [prompts[0],*prompts]:
+                start=time.monotonic_ns()
+                proc.stdin.write((q+'\n').encode())
+                proc.stdin.flush()
+                values.append(struct.unpack('<f',proc.stdout.read(4))[0])
+                times.append(time.monotonic_ns()-start)
+            proc.stdin.close()
+            if proc.wait()!=0:
+                raise ValueError('failed inference')
+        times=times[1:]
+        if sum((v>0)<<i for i,v in enumerate(values[1:]))!=sum(
+            choice<<(8*j) for j,choice in enumerate(ref[source]['human']['decisions'][5:11])):
+            raise ValueError('changed predictions')
+        result['trials'][version]=dict(ns=times,median_ms=statistics.median(times)/1e6,max_ms=max(times)/1e6)
+        print(version,statistics.median(times)/1e6,max(times)/1e6)
+    (folder/'latency.json').write_text(json.dumps(result,indent=2)+'\n')
+    print(folder)
+
+if __name__=='__main__':
+    measure_views()

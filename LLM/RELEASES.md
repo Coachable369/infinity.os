@@ -597,3 +597,83 @@ unassisted cognitive measure by four raw points. This engineering threshold
 does not establish statistical significance. Rejected versions cannot be
 selected from the release history. The serialized release action verifies the
 current parent before atomically replacing the pointer. Never reuse a version.
+
+## Orbit 0.10.0
+
+The [local CPU checkpoint](artifacts/versions.json) advanced from 0.9.0 after
+all four [paired forms](bench/results/releases/0.10.0/assessment.json) passed.
+The fixed volunteer index increased **12.06 points**, above the required 10.
+The 145 target remains open. This is an engineering comparison on a reused
+panel of 3,194 volunteer responses, with no claim of human IQ or clinical norms.
+The index combines vocabulary, shaded rotation and visible recognition only.
+Its 78.48th percentile describes this cohort. The four forms share this index
+panel. They provide no independent replications of the index gain.
+
+| Measure | 0.9.0 | 0.10.0 | Hermes 3B Q4 |
+| --- | ---: | ---: | ---: |
+| Volunteer index | 99.77 | 111.83 | 84.12 |
+| Raw total /73 | 46 | 55 | 32 |
+| Verbal synonyms, net /21 | 16 | 18 | 18 |
+| Shaded 3D rotation, net /26 | 4 | 11 | 4 |
+| Visible recognition, net /26 | 26 | 26 | 10 |
+| Index excluding recognition | 93.56 | 103.41 | 95.66 |
+| Independent vocabulary pairs, net /44 | 24.50 | 34.65 | 23.30 |
+| New ordinal and contour comparisons /256 | 33 | 256 | 126 |
+| Fluid analogies /128 | 128 | 128 | 63 |
+| Concept classification /128 | 126 | 126 | 70 |
+| Binary pattern rotation /128 | 128 | 128 | 64 |
+| Delayed recall, complete sequences /48 | 48 | 48 | 0 |
+| Timed substitutions /266 | 266 | 266 | 13 |
+| Numerical extrapolation /128 | 128 | 128 | 68 |
+
+The [matched comparison](bench/results/releases/0.10.0/comparison.json)
+replays fingerprinted CPU Hermes logits. Analogies through timed substitutions use
+the two forms with matched Hermes data. Timed substitutions use text symbols
+and 120 seconds per form. Recall uses a distractor and hidden sequence, with
+no calibrated wall-clock delay. Extra delayed probes stayed at 642/672.
+The benchmark does not establish broad knowledge, expression, arithmetic,
+or reasoning outside these task families. On 22 ordinary prompts, 15 completed
+for each Orbit version. Free-form quality remains ungraded.
+
+### Attribution and limits
+
+* One Q4 expert, route 458, was continued on 23,040 synthetic short examples
+  with fresh AdamW moments and 1,536 development presentations. The attention
+  backbone and other 511 routes stayed fixed. The input represents pairs of
+  ternary comparisons pooled across neighboring or all positions. The expert
+  learned the readout. Development loss fell from 0.7021 to 0.000033. Feature
+  states repeat, so this is not evidence of 23,040 independent problems.
+  The [preregistered questions](bench/results/structure-v1.json) use lengths
+  10–16 versus 4–9 in training. The parent answered only 61/256. With the new
+  parser but the old expert, accuracy was 128/256. The [fresh Hermes run](bench/results/structure-hermes.json)
+  used the same 256 prompts. Signed sequences with ties of length 17–25
+  were tested separately.
+* **All of the volunteer index gain** came from hybrid inference. The native
+  path checks exact synonym claims against a resident WordNet and Moby graph.
+  It estimates common 3D structure from a synthetic occupancy atlas with
+  577 jointed solids and 2,304 poses each, then refines the cameras. The index
+  does not isolate a learned-weight gain. Panel inputs and aggregate scores
+  informed development. No panel answer keys entered the training data.
+* The first extra [texture challenge](bench/results/releases/0.10.0/texture.json)
+  exposed a 54 to 48 drop on noisy branched objects. A runtime boundary
+  correlation check restored 54/96 and preserved 57/96 for flat colors.
+  [Fresh replication](bench/results/releases/0.10.0/replication.json) tied
+  at 57/96 and 55/96 respectively. These 13-cube objects are outside the
+  5–11 cube atlas. The full matched comparison remained byte-identical after
+  the correction. The separate 64 projected trees stayed at 37/64.
+* The three-run median for 342 resident prompts improved from 68.69 to
+  67.06 ms. Median startup rose from 212.10 to 234.46 ms and peak RSS from
+  280.4 to 314.7 MiB. The standard timing gate excludes shaded images.
+  [Resident shaded comparisons](bench/results/releases/0.10.0/latency.json)
+  rose from 0.035 to 33.48 ms median, including pipe overhead.
+
+The model and optimizer are local artifacts. Git contains the training and
+inference implementation, immutable release hashes and benchmark records.
+Replay from the repository root with the retained parent and candidate.
+
+```sh
+./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bins
+./build-kit run python3 -Bu LLM/bench/test_structure_transfer.py -v
+./build-kit run python3 -Bu LLM/bench/test_spatial.py
+./build-kit run python3 -Bu LLM/bench/structure_latency.py
+```

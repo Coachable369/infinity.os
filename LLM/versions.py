@@ -82,6 +82,29 @@ def reject(name,reason):
         os.replace(tmp,REGISTRY)
 
 # ------------------------=
+# FUNC: index_gain
+# DESC: Recompute every paired decision against frozen respondent norms and the published parent.
+# ------------------=
+def index_gain(parent,report):
+    from matched import panel,score,digest
+    tasks,norms=panel()
+    path=ROOT/'bench/results/releases/0.9.0/assessment.json'
+    if digest(path)!=parent['evidence_sha256']:
+        raise ValueError('unverified reference for index gain')
+    baseline=read(path)['forms'][0]['after']
+    for trial in report['forms']:
+        for mode in ('unassisted','assisted','augmented'):
+            before,after=[trial[k][mode]['human'] for k in ('before','after')]
+            if before!=baseline[mode]['human']:
+                raise ValueError('changed parent decisions')
+            for arm in (before,after):
+                if score(tasks,norms,arm['decisions'])!=arm['scores']:
+                    raise ValueError('unverified reference score')
+            first,last=[arm['scores']['total']['norm_score'] for arm in (before,after)]
+            if last is None or round(last-first,2)<10 or any(after['scores'][k]['constant_response'] for k in 'VRM'):
+                raise ValueError('minimum ten-point index gain not met')
+
+# ------------------------=
 # FUNC: validate
 # DESC: A tie, a failed guard, reused version, stale parent, or incomplete assessment blocks replacement.
 # ------------------=
@@ -115,7 +138,18 @@ def validate(data,version,entry,report):
                 if ('fluid_transfer' not in report or len(bank.get('fluid',{}).get('routes',[]))!=3
                     or set(bank['fluid']['routes']) & set(bank['concepts']['routes']+bank['expert']['routes']+[bank['route']])):
                     raise ValueError('missing or conflicting fluid experts')
-                validate_control(report,parent,fluid_transfer)
+                if semver(version)>=(0,10,0):
+                    import structure_transfer
+                    routes=bank.get('structure',{}).get('routes',[])
+                    if ('structure_transfer' not in report or len(routes)!=1 or
+                        set(routes)&set(bank['fluid']['routes']+bank['concepts']['routes']+bank['expert']['routes']+[bank['route']])):
+                        raise ValueError('missing or conflicting structure expert')
+                    if data['promoted']=='0.9.0':
+                        index_gain(parent,report)
+                    validate_control(report,parent,structure_transfer)
+                    eligible+=tuple(structure_transfer.FORM)
+                else:
+                    validate_control(report,parent,fluid_transfer)
                 eligible+=tuple(fluid_transfer.FORM)
             else:
                 validate_control(report,parent,concept_transfer)

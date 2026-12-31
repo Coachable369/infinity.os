@@ -7,7 +7,7 @@ pub(crate) struct Perception<'a>(&'a [u8], bool);
 // FUNC: raster
 // DESC: Decode square binary or shaded rows without tokenizing individual pixels.
 // ------------------=
-fn raster<const N: usize>(raw: &[u8], palette: &[u8]) -> Option<[[u8; N]; N]> {
+pub(crate) fn raster<const N: usize>(raw: &[u8], palette: &[u8]) -> Option<[[u8; N]; N]> {
     let mut pixels = [[0; N]; N];
     let mut rows = raw.split(|b| *b == b'/');
     for row in &mut pixels {

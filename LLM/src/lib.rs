@@ -10,6 +10,7 @@ mod spatial_transfer;
 mod composition;
 mod concepts;
 mod fluid;
+mod structure;
 mod solid;
 pub mod specialist;
 extern crate alloc;

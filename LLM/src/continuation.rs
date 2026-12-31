@@ -11,6 +11,7 @@ pub(crate) struct Continuation<'a> {
     pub reasoning: Option<[usize; 4]>,
     pub concepts: Option<[usize; 3]>,
     pub fluid: Option<[usize; 3]>,
+    pub structure: Option<crate::structure::Structure<'a>>,
     weights: &'a [u8],
 }
 
@@ -28,6 +29,32 @@ impl<'a> Continuation<'a> {
     // DESC: Validate both embedded attention models and every routing row before enabling inference.
     // ------------------=
     pub fn split(raw: &'a [u8]) -> Result<(Model<'a>, Option<Self>), Error> {
+        if let Some(bytes) = raw.strip_prefix(b"ORBR08\0\0") {
+            let header = bytes.get(..16).ok_or(Error::Model)?;
+            let n = index(&header[12..]);
+            let (data, inner) = bytes[16..].split_at_checked(n).ok_or(Error::Model)?;
+            if !inner.starts_with(b"ORBR07\0\0") {
+                return Err(Error::Model);
+            }
+            let (model, parent) = Self::split(inner)?;
+            let mut c = parent.ok_or(Error::Model)?;
+            let r = index(header);
+            if r >= EXPERTS
+                || r == c.expert
+                || c.fluid.ok_or(Error::Model)?.contains(&r)
+                || c.reasoning.ok_or(Error::Model)?.contains(&r)
+                || c.concepts.ok_or(Error::Model)?.contains(&r)
+            {
+                return Err(Error::Model);
+            }
+            c.structure = Some(crate::structure::Structure::load(
+                data,
+                r,
+                index(&header[4..]),
+                index(&header[8..]),
+            )?);
+            return Ok((model, Some(c)));
+        }
         if let Some(payload) = raw.strip_prefix(b"ORBR07\0\0") {
             let inner = payload.get(12..).ok_or(Error::Model)?;
             if !inner.starts_with(b"ORBR06\0\0") {
@@ -156,6 +183,7 @@ impl<'a> Continuation<'a> {
                 reasoning: None,
                 concepts: None,
                 fluid: None,
+                structure: None,
                 weights,
             }),
         ))

@@ -33,7 +33,15 @@ fn scalar(b: &[u8]) -> f32 {
 // DESC: Quantize activations and accumulate two signed Q4 weights per byte with bounded i32 dots.
 // ------------------=
 fn project<const C: usize, const R: usize>(block: &[u8], x: &[f32; C], out: &mut [f32; R]) {
-    let (scales, weights) = block.split_at(4 * R);
+    project_rows(block, x, out, R)
+}
+
+// ------------------------=
+// FUNC: project_rows
+// DESC: Read only the required output channels, retaining the full serialized scale stride.
+// ------------------=
+fn project_rows<const C: usize>(block: &[u8], x: &[f32; C], out: &mut [f32], rows: usize) {
+    let (scales, weights) = block.split_at(4 * rows);
     let peak = x.iter().fold(1e-12f32, |v, a| v.max(a.abs()));
     let mut q = [0i8; C];
     for (b, &v) in q.iter_mut().zip(x) {
@@ -162,7 +170,15 @@ impl<'a> Core<'a> {
         for v in &mut h {
             *v = v.max(0.);
         }
-        project(&e[UP..], &h, &mut z);
+        if self
+            .continued
+            .as_ref()
+            .is_some_and(|c| c.structure.is_some())
+        {
+            project_rows(&e[UP..], &h, &mut z[..3], W);
+        } else {
+            project(&e[UP..], &h, &mut z);
+        }
         [z[0], z[1], z[2]]
     }
     // ------------------------=
@@ -206,11 +222,20 @@ impl<'a> Core<'a> {
     // ------------------=
     fn begin(&self, s: &mut State, input: &[u8], dialogue: bool) -> Result<(), Error> {
         if let Some(c) = &self.continued {
-            let mut natural = false;
-            if let Some(score) = c
-                .perception
-                .as_ref()
-                .and_then(|p| p.compare(input))
+            let structured = c.structure.as_ref().and_then(|r| {
+                r.predict(
+                    input,
+                    || c.meaning.as_ref()?.compare(input, &c.model),
+                    |x| {
+                        let z = self.message(r.route, x);
+                        z[1] - z[0]
+                    },
+                )
+            });
+            let mut natural = structured.is_some_and(|v| v.0);
+            if let Some(score) = structured
+                .map(|v| v.1)
+                .or_else(|| c.perception.as_ref().and_then(|p| p.compare(input)))
                 .or_else(|| {
                     let routes = c.reasoning?;
                     crate::composition::infer(

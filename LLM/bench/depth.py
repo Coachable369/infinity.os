@@ -261,6 +261,9 @@ def validate_depth(report):
     if 'fluid_transfer' in report:
         import fluid_transfer
         suites['fluid_transfer']=fluid_transfer
+    if 'structure_transfer' in report:
+        import structure_transfer
+        suites['structure_transfer']=structure_transfer
     panels=[]
     for name,suite in suites.items():
         depth=report[name]
