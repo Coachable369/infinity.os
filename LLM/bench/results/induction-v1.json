@@ -1,0 +1,17 @@
+{
+  "seed": 495431107,
+  "counts": {
+    "semantics": 24,
+    "abstract": 32,
+    "handwriting": 40
+  },
+  "images": "8d422c7b0a1c1c79245a5bcf07fe86e33eeafee792b84584aec276f5a2dbc4e6",
+  "keys": [
+    "d927c0fc4de9eadd06a79a8dc0aeb5af1a8ce0bd364c4876ab31b9b9dce482fe",
+    "52e30e27587a071b7732f3b50be10da86e62b810541fb3ad2df37026da46b458",
+    "6aefc106af7d1338d9a235605b17f869571201366414b7eed5f0598238da3bff",
+    "2eb1883aed8a9ec75af066d20b16f5470452a3942c47027370ff854ea65fefbd"
+  ],
+  "prompts": "34ac96291a852e75de125d66ca35ee73c35fdd2e30b0731a9121eb33219f68af",
+  "policy": "Preserve every depth v1 and legacy check. No domain or coverage losses. Require four additional correct native answers per form in at least one domain. No slower resident median."
+}
