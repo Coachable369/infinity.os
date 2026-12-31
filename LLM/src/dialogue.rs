@@ -15,6 +15,28 @@ pub enum Engine<'a> {
     Dense(Model<'a>),
     Sparse(Core<'a>),
 }
+
+impl Engine<'_> {
+    // ------------------------=
+    // FUNC: label_margin
+    // DESC: Score independent label choices in a fresh request, leaving no prompt in the cache.
+    // ------------------=
+    pub fn label_margin(
+        &self,
+        state: &mut State,
+        input: &[u8],
+        labels: [&[u8]; 2],
+    ) -> Result<f32, Error> {
+        let result = match self {
+            Engine::Dense(m) | Engine::Original(m) => {
+                m.label_margin(state, input, labels, |_, _| {})
+            }
+            Engine::Sparse(m) => m.label_margin(state, input, labels),
+        };
+        state.reset();
+        result
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Neural,

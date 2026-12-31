@@ -286,6 +286,38 @@ impl<'a> Model<'a> {
         self.step_with(s, |_, _| {})
     }
     // ------------------------=
+    // FUNC: label_margin
+    // DESC: Measure the first prediction for two known labels before greedy abstention.
+    // ------------------=
+    pub(crate) fn label_margin(
+        &self,
+        s: &mut State,
+        input: &[u8],
+        labels: [&[u8]; 2],
+        refine: impl FnOnce(&[f32; W], &mut [f32]),
+    ) -> Result<f32, Error> {
+        self.encode(s, input, false, true)?;
+        let mut ids = [0; 2];
+        for (id, label) in ids.iter_mut().zip(labels) {
+            *id = FIRST
+                + self.vocab[FIRST..self.count]
+                    .binary_search_by(|&offset| self.word(offset).cmp(label))
+                    .map_err(|_| Error::Unsupported)?;
+        }
+        while s.at + 1 < s.prefix {
+            self.step(s)?;
+        }
+        let mut value = None;
+        let result = self.step_with(s, |x, scores| {
+            refine(x, scores);
+            value = Some(scores[ids[0]] - scores[ids[1]]);
+        });
+        // A rejected free-form token still has a defined forced-choice logit.
+        value
+            .filter(|v| v.is_finite())
+            .ok_or_else(|| result.err().unwrap_or(Error::Model))
+    }
+    // ------------------------=
     // FUNC: project_text
     // DESC: Reuse the runtime output path for calibrated specialist logits.
     // ------------------=

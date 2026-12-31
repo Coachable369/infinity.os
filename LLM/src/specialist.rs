@@ -186,17 +186,39 @@ impl<'a> Core<'a> {
     fn decode(&self, s: &mut State, adaptive: bool) -> Result<(Progress, Option<usize>), Error> {
         let mut route = None;
         let progress = self.model.step_with(s, |x, scores| {
-            if adaptive && margin(scores).1 >= 1.5 {
-                return;
-            }
-            let mut h = *x;
-            route = Some(self.refine(&mut h));
-            let mut refined = [0.; crate::orbit::CAPACITY];
-            let candidate = &mut refined[..scores.len()];
-            self.model.project_text(&h, candidate);
-            combine(scores, candidate);
+            route = self.refine_scores(x, scores, adaptive);
         })?;
         Ok((progress, route))
+    }
+    // ------------------------=
+    // FUNC: refine_scores
+    // DESC: Share the exact native confidence gate between decoding and choice measurements.
+    // ------------------=
+    fn refine_scores(&self, x: &[f32; W], scores: &mut [f32], adaptive: bool) -> Option<usize> {
+        if adaptive && margin(scores).1 >= 1.5 {
+            return None;
+        }
+        let mut h = *x;
+        let route = self.refine(&mut h);
+        let mut refined = [0.; crate::orbit::CAPACITY];
+        let candidate = &mut refined[..scores.len()];
+        self.model.project_text(&h, candidate);
+        combine(scores, candidate);
+        Some(route)
+    }
+    // ------------------------=
+    // FUNC: label_margin
+    // DESC: Use the adaptive resident bank on the first prediction without any language tools.
+    // ------------------=
+    pub(crate) fn label_margin(
+        &self,
+        state: &mut State,
+        input: &[u8],
+        labels: [&[u8]; 2],
+    ) -> Result<f32, Error> {
+        self.model.label_margin(state, input, labels, |x, scores| {
+            self.refine_scores(x, scores, true);
+        })
     }
 }
 

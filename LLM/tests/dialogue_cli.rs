@@ -121,3 +121,53 @@ fn incompatible_general_bank() {
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
 }
+
+// ------------------------=
+// FUNC: isolated_label_decisions
+// DESC: Verify signed evidence, rejected input isolation and choice reversal on the actual int8 model.
+// ------------------=
+#[test]
+fn isolated_label_decisions() {
+    use infinity_orbit::{
+        dialogue::Engine,
+        orbit::{Error, Model, State},
+    };
+    let engine =
+        Engine::Dense(Model::load(include_bytes!("../artifacts/cognition/orbit.bin")).unwrap());
+    let mut state = State::new();
+    let q = b"Is red first in red blue green? A) Yes B) No. Answer A or B.";
+    let labels: [&[u8]; 2] = [b"A", b"B"];
+    let first = engine.label_margin(&mut state, q, labels).unwrap();
+    assert!(first > 0.);
+    assert!(state.text().is_empty());
+    assert_eq!(
+        engine.label_margin(&mut state, &[b'a'; 513], labels),
+        Err(Error::TooLong)
+    );
+    assert_eq!(
+        engine.label_margin(&mut state, q, [b"A", b"nonexistentlabel"]),
+        Err(Error::Unsupported)
+    );
+    assert_eq!(
+        engine.label_margin(&mut state, q, [b"B", b"A"]).unwrap(),
+        -first
+    );
+    let other = b"Is blue first in red blue green? A) Yes B) No. Answer A or B.";
+    assert!(engine.label_margin(&mut state, other, labels).unwrap() < 0.);
+    assert_eq!(engine.label_margin(&mut state, q, labels).unwrap(), first);
+}
+
+// ------------------------=
+// FUNC: reject_unpaired_cognition
+// DESC: Refuse a mismatched bank without emitting any partial responses.
+// ------------------=
+#[test]
+fn reject_unpaired_cognition() {
+    let output = Command::new(env!("CARGO_BIN_EXE_orbit"))
+        .env("ORBIT_COGNITIVE_BANK", env!("CARGO_BIN_EXE_orbit"))
+        .args(["--cognitive", "hello"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+}

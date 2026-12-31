@@ -39,13 +39,30 @@ fn bank_path(general: bool) -> PathBuf {
 // FUNC: bank
 // DESC: Fail closed on a missing, corrupt or mismatched explicit selection.
 // ------------------=
-fn bank(general: bool) -> Result<Vec<u8>, String> {
-    let path = bank_path(general);
+fn bank(general: bool, cognitive: bool) -> Result<Vec<u8>, String> {
+    let path = if cognitive {
+        std::env::var_os("ORBIT_COGNITIVE_BANK")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("runs")
+                    .join(include_str!("../../artifacts/cognition/bank.id").trim())
+                    .join("core.bin")
+            })
+    } else {
+        bank_path(general)
+    };
     let mut file = std::fs::File::open(&path).map_err(|e| {
         format!(
             "{}: {e}. Use {} without a specialist bank.",
             path.display(),
-            if general { "--general" } else { "--dense" }
+            if cognitive {
+                "--cognitive-dense"
+            } else if general {
+                "--general"
+            } else {
+                "--dense"
+            }
         )
     })?;
     if file.metadata().map_err(|e| e.to_string())?.len() != SIZE as u64 {
@@ -66,12 +83,14 @@ fn main() -> Result<(), String> {
     while let Some(option) = args.peek() {
         match option.as_str() {
             "--help" | "-h" => {
-                println!("orbit [--relations | --relations-core | --horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\n--relations adds local word relations, logic and integer tracing to Horizon. --horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
+                println!("orbit [--cognitive | --cognitive-dense | --relations | --relations-core | --horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\n--cognitive uses the continued 500M model without tools or session memory. --cognitive-dense omits the bank.\n--relations adds local word relations, logic and integer tracing to Horizon. --horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
                 return Ok(());
             }
             "--relations" | "--relations-core" | "--horizon" | "--horizon-core" | "--general"
             | "--general-core" | "--single" | "--single-core" | "--dense" | "--core" | "--raw"
-            | "--raw-core" | "--original" => mode = option[2..].to_string(),
+            | "--raw-core" | "--original" | "--cognitive" | "--cognitive-dense" => {
+                mode = option[2..].to_string()
+            }
             "--stats" => stats = true,
             "--frames" => {
                 frames = true;
@@ -100,6 +119,22 @@ fn main() -> Result<(), String> {
     if binary {
         mode = "relations-core".into();
     }
+    let ab = frames && matches!(mode.as_str(), "cognitive-ab" | "cognitive-dense-ab");
+    if ab && !prompt.is_empty() {
+        return Err("binary trials require stdin".into());
+    }
+    if ab {
+        mode.truncate(mode.len() - 3);
+    }
+    let cognitive = matches!(mode.as_str(), "cognitive" | "cognitive-dense");
+    if cognitive {
+        mode = if mode == "cognitive" {
+            "single-core"
+        } else {
+            "single"
+        }
+        .into();
+    }
     let general = matches!(
         mode.as_str(),
         "relations"
@@ -111,12 +146,18 @@ fn main() -> Result<(), String> {
             | "single"
             | "single-core"
     );
-    let base = if general { general::WEIGHTS } else { WEIGHTS };
+    let base: &[u8] = if cognitive {
+        include_bytes!("../../artifacts/cognition/orbit.bin")
+    } else if general {
+        general::WEIGHTS
+    } else {
+        WEIGHTS
+    };
     let data = if matches!(
         mode.as_str(),
         "core" | "raw-core" | "relations-core" | "horizon-core" | "general-core" | "single-core"
     ) {
-        bank(general)?
+        bank(general, cognitive)?
     } else {
         Vec::new()
     };
@@ -127,7 +168,11 @@ fn main() -> Result<(), String> {
         }
         "relations-core" | "horizon-core" | "general-core" | "single-core" | "core"
         | "raw-core" => {
-            let hash = if general {
+            let hash = if cognitive {
+                include_str!("../../artifacts/cognition/core.sha256")
+                    .trim()
+                    .to_owned()
+            } else if general {
                 std::env::var("ORBIT_GENERAL_SHA256").unwrap_or_else(|_| {
                     include_str!("../../artifacts/general/core.sha256")
                         .trim()
@@ -161,7 +206,14 @@ fn main() -> Result<(), String> {
     let mut conversation = Conversation::default();
     let terminal = io::stdin().is_terminal() && prompt.is_empty() && !frames;
     if terminal {
-        println!("Orbit · {mode} · CPU only\n/reset clears this conversation   /quit exits");
+        let name = if cognitive && mode == "single-core" {
+            "cognitive"
+        } else if cognitive {
+            "cognitive-dense"
+        } else {
+            &mode
+        };
+        println!("Orbit · {name} · CPU only\n/reset clears this conversation   /quit exits");
     }
     let mut input = io::stdin().lock();
     loop {
@@ -182,6 +234,20 @@ fn main() -> Result<(), String> {
             break;
         }
         let start = Instant::now();
+        if ab {
+            let value = match engine.label_margin(&mut state, q.as_bytes(), [b"A", b"B"]) {
+                Ok(v) => v,
+                Err(
+                    infinity_orbit::orbit::Error::Unsupported
+                    | infinity_orbit::orbit::Error::TooLong,
+                ) => 0.,
+                Err(_) => return Err("invalid binary trial".into()),
+            };
+            io::stdout()
+                .write_all(&value.to_le_bytes())
+                .map_err(|e| e.to_string())?;
+            continue;
+        }
         let reset = q == "/reset";
         let reply = if reset {
             session.reset(&mut state);
