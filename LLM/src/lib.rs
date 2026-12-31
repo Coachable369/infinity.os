@@ -8,6 +8,7 @@ mod meaning;
 mod induction;
 mod spatial_transfer;
 mod composition;
+mod concepts;
 mod solid;
 pub mod specialist;
 extern crate alloc;

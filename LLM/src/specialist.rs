@@ -217,6 +217,12 @@ impl<'a> Core<'a> {
                         input,
                         c.meaning.as_ref()?,
                         &self.transitions,
+                        c.concepts.map(|routes| {
+                            move |k: usize, x: &[f32; W]| {
+                                let z = self.message(routes[k], x);
+                                z[1] - z[0]
+                            }
+                        }),
                         |k, x| {
                             let z = self.message(routes[k], x);
                             z[1] - z[0]
@@ -227,7 +233,12 @@ impl<'a> Core<'a> {
                         margin
                     })
                 })
-                .or_else(|| c.meaning.as_ref().and_then(|m| m.compare(input, &c.model)))
+                .or_else(|| {
+                    let value = c.meaning.as_ref()?.compare(input, &c.model)?;
+                    natural = c.concepts.is_some()
+                        && input.iter().rev().find(|b| !b.is_ascii_whitespace()) == Some(&b'?');
+                    Some(value)
+                })
             {
                 s.reset();
                 s.prefix = 2;

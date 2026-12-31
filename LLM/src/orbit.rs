@@ -48,6 +48,7 @@ pub struct Model<'a> {
     position: Matrix<'a>,
     blocks: [Block<'a>; LAYERS],
     start_cache: Option<[[f32; 2 * W]; LAYERS]>,
+    kv_prefill: bool,
     text: Matrix<'a>,
     image: Matrix<'a>,
 }
@@ -174,6 +175,7 @@ impl<'a> Model<'a> {
             position: r.matrix(N, W)?,
             blocks: [r.block()?, r.block()?, r.block()?],
             start_cache: None,
+            kv_prefill: false,
             text: r.matrix(count, W)?,
             image: r.matrix(SIDE * SIDE + 3, W)?,
         };
@@ -451,6 +453,13 @@ impl<'a> Model<'a> {
         }
     }
     // ------------------------=
+    // FUNC: enable_kv_prefill
+    // DESC: Skip final block queries and residuals at input positions whose outputs are discarded.
+    // ------------------=
+    pub(crate) fn enable_kv_prefill(&mut self) {
+        self.kv_prefill = true;
+    }
+    // ------------------------=
     // FUNC: token_features
     // DESC: Advance one position without vocabulary projection or decoder side effects.
     // ------------------=
@@ -458,10 +467,27 @@ impl<'a> Model<'a> {
         if s.prefix == 0 || s.at >= N || s.tokens[s.at] >= self.count {
             return Err(Error::Incomplete);
         }
+        self.advance(s, false)
+    }
+    // ------------------------=
+    // FUNC: advance
+    // DESC: Retain the complete final hidden vector for scoring and only KV for discarded prefix states.
+    // ------------------=
+    fn advance(&self, s: &mut State, kv_only: bool) -> Result<[f32; W], Error> {
         let pos = s.at;
         let token = s.tokens[pos];
         let mut x = self.embedding(token, pos);
         for (i, b) in self.blocks.iter().enumerate() {
+            if kv_only && i + 1 == LAYERS {
+                Matrix {
+                    scales: &b.qkv.scales[W * 4..],
+                    weights: &b.qkv.weights[W * W..],
+                    cols: W,
+                }
+                .apply(&norm(&x), &mut s.cache[i][pos]);
+                s.at += 1;
+                return Ok(x);
+            }
             let mut qkv = [0.0; 3 * W];
             b.qkv.apply(&norm(&x), &mut qkv);
             s.cache[i][pos].copy_from_slice(&qkv[W..]);
@@ -598,6 +624,10 @@ impl<'a> Model<'a> {
                 s.at = 1;
                 return Ok(Progress::Working);
             }
+        }
+        if self.kv_prefill && s.at + 1 < s.prefix && s.at < N && s.tokens[s.at] < self.count {
+            self.advance(s, true)?;
+            return Ok(Progress::Working);
         }
         let x = self.token_features(s)?;
         if s.at < s.prefix {
@@ -765,6 +795,40 @@ impl State {
 #[cfg(test)]
 mod assessment_tests {
     use super::*;
+
+    // ------------------------=
+    // FUNC: prefix_matches_full_attention
+    // DESC: Check every cached key and value and the full answer state after optimized prefill.
+    // ------------------=
+    #[test]
+    fn prefix_matches_full_attention() {
+        let mut model = Model::load(MODEL).unwrap();
+        let mut state = State::new();
+        let mut expected = None;
+        for fast in [false, true] {
+            state.reset();
+            if fast {
+                model.enable_kv_prefill();
+            }
+            state.prefix = 9;
+            state.tokens[0] = START;
+            for i in 1..8 {
+                state.tokens[i] = 5 + i;
+            }
+            state.tokens[8] = ANSWER;
+            for _ in 0..8 {
+                model.step(&mut state).unwrap();
+            }
+            let features = model.token_features(&mut state).unwrap();
+            let rows: [[[f32; W * 2]; 9]; LAYERS] =
+                core::array::from_fn(|i| core::array::from_fn(|j| state.cache[i][j]));
+            if let Some(reference) = expected {
+                assert_eq!((features, rows), reference);
+            } else {
+                expected = Some((features, rows));
+            }
+        }
+    }
 
     // ------------------------=
     // FUNC: fixed_start_matches_full_attention

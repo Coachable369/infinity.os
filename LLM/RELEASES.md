@@ -8,6 +8,58 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
+## 0.8.0 — promoted from 0.7.0
+
+[Paired assessment](bench/results/releases/0.8.0/assessment.json) ·
+[Volunteer comparison](bench/results/releases/0.8.0/comparison.json) ·
+[Frozen protocol](bench/results/concept-v1.json) ·
+[Fresh Hermes CPU scores](bench/results/concept-hermes.json)
+
+| Measurement | 0.7.0 | New inference with old weights | 0.8.0 | Hermes 3 3B Q4 |
+|---|---:|---:|---:|---:|
+| Same set transformation /128 | 57 | 64 | 128 | 66 |
+| Closest meaning /96 | 0 | 91 | 95 | 53 |
+| Category from examples /96 | 13 | 43 | 73 | 52 |
+| Correct /320 | 70 | 198 | 296 | 171 |
+| Adapted verbal net /21 | 12 | — | 16 | 18 |
+| Adapted reasoning net /26 | 4 | — | 4 | 4 |
+| Visible recognition /26 | 26 | — | 26 | 10 |
+| Volunteer-reference index | 95.60 | — | 99.77 | 84.12 |
+| Index excluding recognition | 87.91 | — | 93.56 | 95.66 |
+
+**What improved.** The new code with the original expert weights accounts
+for 128 more correct answers. Training adds another 98, mostly on set rules
+and categories. On the four balanced 80-item forms the trained bank scored
+72, 73, 76 and 75 against 52, 49, 49 and 48 with the old weights. Native
+coverage rose from 152 to 310. Abstentions count as errors. Both assisted
+modes also scored 296. The pre-training lock is commit `f562ddb4`.
+
+**Training.** CPU AdamW updated three existing Q4 experts (336, 169, 92)
+in the 512-expert bank. The attention backbone stayed fixed. On 3,072
+procedural examples, 23,040 lexical triples and 24,576 noun quadruples,
+validation losses went from 0.695 to 0.0028, 0.688 to below 0.0001 and
+0.744 to 0.336 respectively. Each 1,536-example validation split was
+used for checkpoint selection. Optimizer and training rows are in the
+local state.pt under run `20261231T065155505136Z-3813`.
+
+**Limits.** Native inference includes an English parser, membership features,
+and pretrained lexical representations. The new optimizer rows exclude the
+96 tested synonym links and full test quadruples. Words, topics and rule
+families can recur. The 320 prompts use constrained binary answers and have
+no human norms. The separate, reused panel compares against 3,194 volunteers.
+Its verbal improvement came with 537,403 reciprocal links from
+[Moby Thesaurus II](https://www.gutenberg.org/ebooks/3202). The adapted
+index is sensitive to recognition format, cannot establish human IQ and
+falls short of 145. Broader reasoning and open conversation remain unproven.
+
+**Guardrails.** All four forms passed the score and coverage checks. Across
+three interleaved trials per model the median summed resident time on 342
+short prompts fell from 87.58 to 69.82 ms. Median peak RSS rose from 275.6
+to 279.8 MiB. Prefix processing skips discarded final-layer outputs. A
+separate test requires equal cache entries and final features. The ordinary
+subset measures completion only (15/22 for each). These timings exclude
+loading and do not measure sustained chat speed.
+
 ## 0.7.0 — promoted from 0.6.0
 
 [Paired results](bench/results/releases/0.7.0/assessment.json) and

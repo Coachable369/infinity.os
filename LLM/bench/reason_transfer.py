@@ -150,7 +150,7 @@ def reference():
 # FUNC: control
 # DESC: Use the same native implementation, routing and inputs while replacing only the expert weight bytes.
 # ------------------=
-def control(parent,candidate):
+def control(parent,candidate,suite=None):
     from standard import BIN, probe
     from cognitive_bank import OFFSET,STRIDE,EXPERTS
     from pathlib import Path
@@ -158,45 +158,62 @@ def control(parent,candidate):
     from depth import summarize
     before=read(parent/'core.json')
     after=read(candidate/'core.json')
+    suite=suite or sys.modules[__name__]
+    concepts=after.get('concepts')
+    offset=24 if not concepts else 24+8*concepts['reciprocal']
+    expected=concepts['routes'] if concepts else after['replay']['updated']+after['expert']['routes']
     first=bytearray((parent/'core.bin').read_bytes())
     last=(candidate/'core.bin').read_bytes()
     if (digest(parent/'core.bin')!=after['parent_sha256'] or digest(candidate/'core.bin')!=after['sha256']
-        or (candidate/'orbit.bin').read_bytes()[24:]!=(parent/'orbit.bin').read_bytes()):
+        or (candidate/'orbit.bin').read_bytes()[offset:]!=(parent/'orbit.bin').read_bytes()):
         raise ValueError('unmatched control')
     first[20:52]=last[20:52]
     changed=[j for j in range(EXPERTS) if first[OFFSET+j*STRIDE:OFFSET+(j+1)*STRIDE]!=last[OFFSET+j*STRIDE:OFFSET+(j+1)*STRIDE]]
     if (first[:OFFSET]!=last[:OFFSET] or first[-4:]!=last[-4:] or
-        changed!=sorted(after['replay']['updated']+after['expert']['routes'])):
+        changed!=sorted(expected)):
         raise ValueError('unverified modifications')
-    forms=locked_forms()
+    forms=suite.locked_forms()
     with tempfile.TemporaryDirectory(dir=ROOT/'runs') as temp:
         path=Path(temp)/'parent.bin'
-        path.write_bytes(first)
+        if sys.platform=='darwin':
+            import subprocess
+            subprocess.run(['cp','-c',parent/'core.bin',path],check=True)
+            with path.open('r+b') as f:
+                f.seek(20)
+                f.write(first[20:52])
+        else:
+            path.write_bytes(first)
         pin=digest(path)
+        import hashlib
+        if pin!=hashlib.sha256(first).hexdigest():
+            raise ValueError('control changed')
         values=probe([BIN/'assess',candidate/'orbit.bin',path,pin],'binary',[q for s in forms for _,q,_,_ in s],1)
-    n=sum(FORM.values())
+    n=sum(suite.FORM.values())
     return dict(parent=before['sha256'],control=pin,changed=changed,margins=values,
-                scores=[summarize(s,values[i*n:(i+1)*n],FORM) for i,s in enumerate(forms)])
+                scores=[summarize(s,values[i*n:(i+1)*n],suite.FORM) for i,s in enumerate(forms)])
 
 # ------------------------=
 # FUNC: validate_control
 # DESC: Require replicated improvement with both the original runtime and the matched weight swap.
 # ------------------=
-def validate_control(report,parent):
+def validate_control(report,parent,suite=None):
     from depth import summarize
     control=report['weight_control']
     bank=report['bank']
-    expected=sorted(bank['replay']['updated']+bank['expert']['routes'])
-    forms=locked_forms()
-    n=sum(FORM.values())
+    key='concepts' if suite else 'composition'
+    expected=sorted(bank['concepts']['routes'] if suite else bank['replay']['updated']+bank['expert']['routes'])
+    suite=suite or sys.modules[__name__]
+    forms=suite.locked_forms()
+    counts=suite.FORM
+    n=sum(counts.values())
     if (control['parent']!=parent['bank'] or control['changed']!=expected
         or len(set(expected))!=len(expected) or not expected
         or len(control['margins'])!=len(forms)*n):
         raise ValueError('invalid parent weight control')
-    for i,(rows,trial,scores) in enumerate(zip(forms,report['composition']['forms'],control['scores'],strict=True)):
+    for i,(rows,trial,scores) in enumerate(zip(forms,report[key]['forms'],control['scores'],strict=True)):
         before=trial['scores']['before_unassisted']
         after=trial['scores']['after_unassisted']
-        if (summarize(rows,control['margins'][i*n:(i+1)*n],FORM)!=scores
-            or max(after[k]['correct']-before[k]['correct'] for k in FORM)<4
-            or sum(after[k]['correct']-scores[k]['correct'] for k in FORM)<=0):
+        if (summarize(rows,control['margins'][i*n:(i+1)*n],counts)!=scores
+            or max(after[k]['correct']-before[k]['correct'] for k in counts)<4
+            or sum(after[k]['correct']-scores[k]['correct'] for k in counts)<=0):
             raise ValueError('insufficient replicated trained gain')

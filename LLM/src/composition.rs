@@ -157,6 +157,7 @@ pub(crate) fn infer(
     input: &[u8],
     text: &Meaning,
     tables: &Tables,
+    concepts: Option<impl Fn(usize, &[f32; 128]) -> f32>,
     score: impl FnOnce(usize, &[f32; 128]) -> f32,
 ) -> Option<(bool, f32)> {
     if input.len() > 512 || !input.is_ascii() {
@@ -177,6 +178,18 @@ pub(crate) fn infer(
     bytes.copy_from_slice(body.as_bytes());
     bytes.make_ascii_lowercase();
     let body = core::str::from_utf8(bytes).ok()?;
+    if let Some(f) = concepts {
+        if body.starts_with('{')
+            || body.contains(" than to ")
+            || body.contains(" category of ")
+            || body.contains("belong with ")
+            || body.contains("go with ")
+        {
+            if let Some(v) = crate::concepts::classify(body, text, f) {
+                return Some((plain, sign * v));
+            }
+        }
+    }
     if body.contains('.') {
         let (_, v) = propagate(body, tables)?;
         return Some((plain, sign * v));

@@ -99,7 +99,19 @@ def validate(data,version,entry,report):
         if 'composition' not in report or 'weight_control' not in report:
             raise ValueError('missing reasoning or weight control')
         from reason_transfer import validate_control, FORM
-        validate_control(report,parent)
+        if semver(version)>=(0,8,0):
+            if 'concepts' not in report or 'concepts' not in report['bank']:
+                raise ValueError('missing concept evidence')
+            bank=report['bank']
+            if (len(bank['concepts']['routes'])!=3 or bank['sha256']!=entry['bank']
+                or bank['backbone_sha256']!=entry['model'] or bank['optimizer_sha256']!=entry['optimizer']
+                or bank['parent_sha256']!=parent['bank'] or bank['device']!='cpu'):
+                raise ValueError('unmatched concept training')
+            import concept_transfer
+            validate_control(report,parent,concept_transfer)
+            eligible+=tuple(concept_transfer.FORM)
+        else:
+            validate_control(report,parent)
         eligible+=tuple(FORM)
     if semver(version)>=(0,6,0):
         if 'geometry' not in report:

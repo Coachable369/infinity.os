@@ -42,7 +42,7 @@ def operation(a,b,i):
 
 # ------------------------=
 # FUNC: sheets
-# DESC: Larger sets, unseen topic clusters, disjoint synonyms and balanced response orientations.
+# DESC: Larger sets, independently authored groups, held synonym pairs and balanced response orientations.
 # ------------------=
 def sheets():
     from meaning_train import graph
@@ -115,3 +115,28 @@ if __name__=='__main__':
         d.mkdir()
         print(d,flush=True)
         measure([q for s in items for _,q,_,_ in s],d)
+
+PROTOCOL_SHA='54793ee4350740c0e27cafd2e07b99e7738b02eb9392cef663d4a218dd09c2e8'
+HERMES='20261231T065027638465Z-3739'
+
+# ------------------------=
+# FUNC: locked_forms
+# DESC: Reconstruct and check every key and prompt against the preregistration.
+# ------------------=
+def locked_forms():
+    items=sheets()
+    if digest(LOCK)!=PROTOCOL_SHA or lock(items)!=read(LOCK):
+        raise ValueError('changed transfer forms')
+    return items
+
+# ------------------------=
+# FUNC: reference
+# DESC: Match the frozen local CPU run to the committed input order.
+# ------------------=
+def reference():
+    path=LOCK.with_name('concept-hermes.json')
+    result=read(path)
+    if (digest(path)!='3401d25c43cec6ffb10908dc41ccd091faea5632123afc935fecd15015588de2'
+        or result['sha256']!=read(LOCK)['prompts'] or result['build']!=HERMES or len(result['logits'])!=320):
+        raise ValueError('unpaired Hermes trial')
+    return [a-b for a,b in result['logits']]

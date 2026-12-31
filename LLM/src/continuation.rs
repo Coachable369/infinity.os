@@ -9,6 +9,7 @@ pub(crate) struct Continuation<'a> {
     pub meaning: Option<crate::meaning::Meaning<'a>>,
     pub expert: usize,
     pub reasoning: Option<[usize; 4]>,
+    pub concepts: Option<[usize; 3]>,
     weights: &'a [u8],
 }
 
@@ -26,6 +27,34 @@ impl<'a> Continuation<'a> {
     // DESC: Validate both embedded attention models and every routing row before enabling inference.
     // ------------------=
     pub fn split(raw: &'a [u8]) -> Result<(Model<'a>, Option<Self>), Error> {
+        if let Some(payload) = raw.strip_prefix(b"ORBR06\0\0") {
+            let count = index(payload.get(12..16).ok_or(Error::Model)?);
+            let end = count
+                .checked_mul(8)
+                .and_then(|v| v.checked_add(16))
+                .ok_or(Error::Model)?;
+            let inner = payload.get(end..).ok_or(Error::Model)?;
+            if !inner.starts_with(b"ORBR05\0\0") {
+                return Err(Error::Model);
+            }
+            let (mut model, parent) = Self::split(inner)?;
+            let mut c = parent.ok_or(Error::Model)?;
+            let prior = c.reasoning.ok_or(Error::Model)?;
+            let routes: [usize; 3] = core::array::from_fn(|i| index(&payload[4 * i..]));
+            for (i, &r) in routes.iter().enumerate() {
+                if r >= EXPERTS || prior.contains(&r) || r == c.expert || routes[..i].contains(&r) {
+                    return Err(Error::Model);
+                }
+            }
+            c.concepts = Some(routes);
+            c.meaning
+                .as_mut()
+                .ok_or(Error::Model)?
+                .attach(&payload[16..end])?;
+            model.enable_kv_prefill();
+            c.model.enable_kv_prefill();
+            return Ok((model, Some(c)));
+        }
         if let Some(bytes) = raw.strip_prefix(b"ORBR05\0\0") {
             let inner = bytes.get(16..).ok_or(Error::Model)?;
             if !inner.starts_with(b"ORBR04\0\0") {
@@ -101,6 +130,7 @@ impl<'a> Continuation<'a> {
                 meaning: None,
                 expert,
                 reasoning: None,
+                concepts: None,
                 weights,
             }),
         ))

@@ -8,6 +8,7 @@ pub(crate) struct Meaning<'a> {
     context: Option<[f32; 3]>,
     pub heads: Option<Heads<'a>>,
     senses: &'a [u8],
+    reciprocal: &'a [u8],
     effects: [f32; 2],
 }
 
@@ -105,6 +106,7 @@ impl<'a> Meaning<'a> {
             context,
             heads,
             senses,
+            reciprocal: &[],
             effects,
         })
     }
@@ -151,6 +153,48 @@ impl<'a> Meaning<'a> {
         0.
     }
     // ------------------------=
+    // FUNC: attach
+    // DESC: Check strict ordering and dictionary bounds before using reciprocal relations.
+    // ------------------=
+    pub(crate) fn attach(&mut self, raw: &'a [u8]) -> Result<(), Error> {
+        if raw.is_empty() || raw.len() % 8 != 0 {
+            return Err(Error::Model);
+        }
+        let mut previous = 0;
+        for row in raw.chunks_exact(8) {
+            let key = u64::from_le_bytes(row.try_into().unwrap());
+            if key <= previous
+                || key >> 32 >= key as u32 as u64
+                || key as u32 as usize >= self.data.len() / self.stride
+            {
+                return Err(Error::Model);
+            }
+            previous = key;
+        }
+        self.reciprocal = raw;
+        Ok(())
+    }
+    // ------------------------=
+    // FUNC: corroborates
+    // DESC: Resolve two-way lexical support without overriding a known antonym.
+    // ------------------=
+    fn corroborates(&self, a: usize, b: usize) -> bool {
+        let key = ((a.min(b) as u64) << 32) | a.max(b) as u64;
+        let mut lo = 0;
+        let mut hi = self.reciprocal.len() / 8;
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            let item =
+                u64::from_le_bytes(self.reciprocal[mid * 8..mid * 8 + 8].try_into().unwrap());
+            match item.cmp(&key) {
+                core::cmp::Ordering::Less => lo = mid + 1,
+                core::cmp::Ordering::Greater => hi = mid,
+                core::cmp::Ordering::Equal => return self.evidence(a, b) >= 0.,
+            }
+        }
+        false
+    }
+    // ------------------------=
     // FUNC: compare
     // DESC: Extract two terms from a positive similarity question and return a signed choice margin.
     // ------------------=
@@ -170,6 +214,9 @@ impl<'a> Meaning<'a> {
         }
         let prompt = core::str::from_utf8(raw).ok()?;
         let (body, choices) = prompt.split_once('?')?;
+        if choices.trim().is_empty() && !self.reciprocal.is_empty() {
+            return self.lexical(body, text);
+        }
         let options = choices.trim_start().as_bytes().get(..12)?;
         let sign = if options.eq_ignore_ascii_case(b"A) Yes B) No") {
             1.
@@ -193,6 +240,13 @@ impl<'a> Meaning<'a> {
                 return Some(v * sign);
             }
         }
+        self.lexical(body, text).map(|v| v * sign)
+    }
+    // ------------------------=
+    // FUNC: lexical
+    // DESC: Share semantic evidence and confidence between conversational and forced-choice prompts.
+    // ------------------=
+    fn lexical(&self, body: &str, text: &crate::orbit::Model) -> Option<f32> {
         let terms = Self::terms(body, false).or_else(|| {
             if self.senses.is_empty() {
                 None
@@ -200,7 +254,20 @@ impl<'a> Meaning<'a> {
                 Self::terms(body, true)
             }
         })?;
-        self.similarity(terms, text).map(|m| m * sign)
+        let margin = self.similarity(terms, text);
+        if !self.reciprocal.is_empty()
+            && body
+                .split_ascii_whitespace()
+                .any(|w| w.eq_ignore_ascii_case("same"))
+            && margin.unwrap_or(0.) <= 0.
+        {
+            let (a, _) = self.embedding(terms[0])?;
+            let (b, _) = self.embedding(terms[1])?;
+            if self.corroborates(a, b) {
+                return Some(1.5);
+            }
+        }
+        margin
     }
     // ------------------------=
     // FUNC: terms

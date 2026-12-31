@@ -255,6 +255,9 @@ def validate_depth(report):
     if 'composition' in report:
         import reason_transfer
         suites['composition']=reason_transfer
+    if 'concepts' in report:
+        import concept_transfer
+        suites['concepts']=concept_transfer
     panels=[]
     for name,suite in suites.items():
         depth=report[name]
