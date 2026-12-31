@@ -8,9 +8,93 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
-## 0.4.0 candidates from 0.3.0 — rejected
+## 0.4.0 — promoted from 0.3.0
 
-**0.3.0 remains promoted.** CPU training changed two specialist heads for
+The [four-form assessment](bench/results/releases/0.4.0/assessment.json)
+promoted rc.4. [Protocol v1](bench/results/depth-v1.json) was committed in
+`48094304` before the new training run. It retains every older domain,
+coverage, transfer, recall and timing check. The four-answer gain required
+on each form can now come from either new domain as well. Even excluding
+the geometry solver, verbal gains alone were +26, +19, +20 and +16.
+No tested domain or coverage count declined in any of the three Orbit
+modes. The new items do not contribute to the volunteer-reference index.
+
+| Matched CPU assessments | 0.3.0 | 0.4.0 | Hermes 3 3B Q4 |
+|---|---:|---:|---:|
+| Held-out verbal /192 | 36 | 117 | 145 |
+| Verbal answered /192 | 79 | 191 | 192 |
+| Similar pairs correct /96 | 14 | 80 | 57 |
+| Dissimilar pairs correct /96 | 22 | 37 | 88 |
+| Explicit voxel rotation /128 | 0 answered | 128 | 64 |
+| Shaded branched objects /64 | 35 | 37 | 32 |
+| Adapted verbal net /21 | -2 | 11 | 18 |
+| Adapted rotation net /26 | 0 | 3 | 4 |
+| Visible recognition /26 | 26 | 26 | 10 |
+| Volunteer-reference index | 73.81 | 93.28 | 84.12 |
+| Reference index excluding recognition | 54.06 | 84.86 | 95.66 |
+| Separate vocabulary net /44 | -0.05 | 17.05 | 23.30 |
+
+The first five rows use a [new Hermes CPU run](bench/results/depth-hermes.json)
+with the same 320 isolated prompts and counterbalanced answer positions.
+Ties and abstentions earn zero. The [older comparison](bench/results/releases/0.4.0/comparison.json)
+replays the pinned 768-prompt Hermes run and freshly scores both Orbit
+versions. The recognition task leaves the list visible. Without it Hermes
+leads. Assisted Orbit moved from 85.35 to 93.28. The 3,194-person volunteer
+reference uses the same adapted items and exclusions throughout, repeated
+on each form. These are not four independent IQ estimates. The result is
+not a clinical IQ and the target of 145 remains unmet.
+
+### Interpretation and scope
+
+* [SimLex-999](https://huggingface.co/datasets/tasksource/simlex/blob/main/SimLex-999.tsv)
+  supplied pairs with mean ratings at most 3 or at least 7. We excluded
+  direct lexical supervision, dictionary development links and known prior
+  verbal comparisons. The local training-input replay found no identical
+  tokenized prompts. Pretraining exposure for Hermes and GloVe is unknown.
+  Forms are distinct, but share task types and some words. The model often
+  mistakes related terms for synonyms, especially on negative examples.
+* The new 72,312-entry int8 table combines the earlier direct-edge head
+  with centered [GloVe 6B 50d vectors](https://huggingface.co/kcz358/glove/blob/main/glove.6B/glove.6B.50d.txt).
+  A single neighborhood update was inspired by [Faruqui et al.](https://aclanthology.org/N15-1184/).
+  Development pairs determined the cutoff. SimLex labels never enter fitting.
+  This is a pretrained lexical prior, not a from-scratch retrain of the Q4 bank.
+* A native geometry operator compares all 24 proper lattice rotations after
+  translation. A trained two-parameter head maps a binary mismatch to a
+  margin. The exact algorithm supplies the geometry skill. The legacy
+  `unassisted` label means no external Relations or augmented helper. It
+  includes this built-in operator. Hermes chose the negative answer on all
+  128 voxel items. Neither model received photographs. The older learned
+  projection head from rc.2 scored 152/256 against 149/256. Delayed recall
+  stayed at 642/672. No broad dialogue or general visual claim follows.
+* Median resident CPU time for 342 prompts fell from 106.19 to 98.28 ms
+  over three interleaved trials. Correct completions rose from 298 to 303
+  of 320. Both finished 15/22 ungraded ordinary prompts. Peak RSS increased
+  from 252.2 to 264.0 MiB and median load from 185.90 to 198.66 ms. The
+  speed gate applies to resident execution. Timing excludes new test items.
+
+### Replay
+
+With the pinned local model artifacts, restore the SimLex TSV to
+`build/orbit/simlex.tsv` and GloVe text to `build/orbit/glove50.txt` from the
+links above. The evaluator and trainer verify digests. Use the repository
+root and the same native toolchain.
+
+```sh
+./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bins
+./build-kit run python3 -u LLM/bench/test_depth.py
+./build-kit run python3 -u LLM/bench/test_versions.py
+./build-kit run python3 -u LLM/bench/test_standard.py
+```
+
+To independently remeasure Hermes with the existing local CPU runner and
+GGUF, run `./build-kit run python3 -u LLM/bench/depth.py hermes`. It writes
+an isolated result without overwriting the locked measurements. A future
+phase should add fresh negative pairs and unseen object representations
+before training. The current forms are now public regression data.
+
+## Earlier 0.4.0 candidates from 0.3.0 — rejected
+
+**0.3.0 stayed promoted through rc.3.** CPU training changed two specialist heads for
 structured comparisons. The text encoder, Q4 expert weights, delayed recall
 model and default chat are unchanged. This experiment does not establish a
 general chat improvement.
@@ -59,17 +143,16 @@ leaving rc.3 at 1/11 versus 10/11 for Hermes. Generalization remains weak.
 * [rc.3](bench/results/candidates/0.4.0-rc.3/assessment.json) stopped on the
   first form when assisted similarity dropped from 62 to 61.
 
-Promotion still requires four additional correct answers in one eligible
+The original protocol required four additional correct answers in one eligible
 unassisted domain on **each** form. The first form has at most three left
 in any domain (61/64 similarity, 63/64 concepts and otherwise saturated).
 The performance check now also runs on candidates that preserve all four
-forms but fall short of the gain requirement. No release criterion changed.
-A future promotion protocol needs a larger preregistered assessment with
-headroom, retaining the existing forms as regression checks.
+forms but fall short of the gain requirement. The extension above retains
+the existing forms as regression checks.
 
 ### Local replay with the existing CPU tools and parent artifacts
 
-Run from the repository root. Use the build IDs printed by the training and
+Historical procedure with 0.3.0 active. Use the build IDs printed by the training and
 packing steps. Omit `--indirect` for rc.2. The last command registers a new
 candidate and rejects it on any failed release condition.
 

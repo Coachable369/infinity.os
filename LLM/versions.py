@@ -94,11 +94,18 @@ def validate(data,version,entry,report):
     forms = report['forms']
     if len(forms)!=4 or len({v['form'] for v in forms})!=4:
         raise ValueError('missing independent trials')
+    eligible=('fluid','concept','similarity','digits','ordered','rotation')
+    if semver(version)>=(0,4,0):
+        if 'depth' not in report:
+            raise ValueError('missing expanded forms')
+        from depth import validate_depth
+        validate_depth(report)
+        eligible+=('verbal','solid')
     for row in forms:
         check = row['gate']
         gains = check['changes']['unassisted']
         if (not check['passed'] or check['regressions'] or not check['improved']
-            or min(gains.values())<0 or max(gains[k] for k in ('fluid','concept','similarity','digits','ordered','rotation'))<4):
+            or min(gains.values())<0 or max(gains[k] for k in eligible)<4):
             raise ValueError('no replicated cognitive gain')
     perf = report['generation']
     old,new = perf['elapsed_ms']

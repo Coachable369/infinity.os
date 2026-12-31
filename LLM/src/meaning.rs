@@ -1,7 +1,11 @@
 //! Quantized, normalized word embeddings. Inference needs only the candidate's resident weights.
 use crate::orbit::Error;
 const ROW: usize = 120;
-pub(crate) struct Meaning<'a>(&'a [u8]);
+pub(crate) struct Meaning<'a> {
+    data: &'a [u8],
+    stride: usize,
+    context: Option<[f32; 3]>,
+}
 
 impl<'a> Meaning<'a> {
     // ------------------------=
@@ -9,20 +13,49 @@ impl<'a> Meaning<'a> {
     // DESC: Validate row boundaries and strict token order for bounded resident lookup.
     // ------------------=
     pub fn load(raw: &'a [u8]) -> Result<Self, Error> {
-        let data = raw.strip_prefix(b"ORBL01\0\0").ok_or(Error::Model)?;
-        let rows = data.get(4..).ok_or(Error::Model)?;
+        let (data, stride, context) = if let Some(body) = raw.strip_prefix(b"ORBL02\0\0") {
+            let mut values = [0.; 3];
+            for (dst, chunk) in values
+                .iter_mut()
+                .zip(body.get(4..16).ok_or(Error::Model)?.chunks_exact(4))
+            {
+                *dst = f32::from_le_bytes(chunk.try_into().unwrap());
+            }
+            let [cut, weight, bias] = values;
+            if !values.iter().all(|v| v.is_finite())
+                || !(0.0..1.0).contains(&cut)
+                || bias <= 0.
+                || weight + bias >= 0.
+            {
+                return Err(Error::Model);
+            }
+            (body, ROW + 50, Some(values))
+        } else {
+            (
+                raw.strip_prefix(b"ORBL01\0\0").ok_or(Error::Model)?,
+                ROW,
+                None,
+            )
+        };
+        let rows = data
+            .get(if context.is_some() { 16.. } else { 4.. })
+            .ok_or(Error::Model)?;
         let count = u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
-        if count == 0 || rows.len() != count.checked_mul(ROW).ok_or(Error::Model)? {
+        if count == 0 || rows.len() != count.checked_mul(stride).ok_or(Error::Model)? {
             return Err(Error::Model);
         }
         let mut prev = &[][..];
-        for row in rows.chunks_exact(ROW) {
+        for row in rows.chunks_exact(stride) {
             if row[0] == 0 || &row[..24] <= prev || row[24..].iter().all(|v| *v == 0) {
                 return Err(Error::Model);
             }
             prev = &row[..24];
         }
-        Ok(Self(rows))
+        Ok(Self {
+            data: rows,
+            stride,
+            context,
+        })
     }
     // ------------------------=
     // FUNC: embedding
@@ -36,10 +69,10 @@ impl<'a> Meaning<'a> {
         for (v, b) in key.iter_mut().zip(token.bytes()) {
             *v = b.to_ascii_lowercase();
         }
-        let (mut lo, mut hi) = (0, self.0.len() / ROW);
+        let (mut lo, mut hi) = (0, self.data.len() / self.stride);
         while lo < hi {
             let mid = (lo + hi) / 2;
-            let row = &self.0[mid * ROW..(mid + 1) * ROW];
+            let row = &self.data[mid * self.stride..(mid + 1) * self.stride];
             match row[..24].cmp(&key) {
                 core::cmp::Ordering::Equal => return Some(&row[24..]),
                 core::cmp::Ordering::Less => lo = mid + 1,
@@ -53,6 +86,11 @@ impl<'a> Meaning<'a> {
     // DESC: Extract two terms from a positive similarity question and return a signed choice margin.
     // ------------------=
     pub fn compare(&self, raw: &[u8], text: &crate::orbit::Model) -> Option<f32> {
+        if let Some([_, weight, bias]) = self.context {
+            if raw.contains(&b';') {
+                return crate::solid::compare(raw, weight, bias);
+            }
+        }
         if raw.len() > 256 {
             return None;
         }
@@ -101,7 +139,7 @@ impl<'a> Meaning<'a> {
         }
         let a = self.embedding(terms[0])?;
         let b = self.embedding(terms[1])?;
-        let dot: i32 = a
+        let dot: i32 = a[..96]
             .iter()
             .zip(b)
             .map(|(&u, &v)| u as i8 as i32 * v as i8 as i32)
@@ -117,9 +155,21 @@ impl<'a> Meaning<'a> {
                 .binary_search_by(|&p| text.word(p).cmp(&key[..word.len()]))
                 .is_ok()
         });
+        let mut margin = (similarity - 0.32) * 12.;
+        if let Some([threshold, _, _]) = self.context {
+            let dot: i32 = a[96..]
+                .iter()
+                .zip(&b[96..])
+                .map(|(&x, &y)| x as i8 as i32 * y as i8 as i32)
+                .sum();
+            let distributional = dot as f32 / (127. * 127.);
+            if !familiar && similarity > -0.15 {
+                margin = margin.max((distributional - threshold) * 8.);
+            }
+        }
         if familiar && similarity < 0.4 {
             return None;
         }
-        Some(sign * (similarity - 0.32) * 12.)
+        Some(sign * margin)
     }
 }

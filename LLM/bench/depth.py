@@ -148,3 +148,113 @@ if __name__=='__main__':
         print(folder,flush=True)
         (folder/'lock.json').write_text(json.dumps(dict(model=digest(ROOT.parent/MODEL),protocol=seal(meta),device='cpu')))
         measure([q for rows in sheets for _,q,_,_ in rows],folder)
+
+HERMES='20261231T054149151089Z-96597'
+MODEL_SHA='91776fe0f6cd7483d9d5e06162fdd1f8f0262c15ced269791b4d96a655e8a5a2'
+PROTOCOL_SHA='e0c7e1d5fd4f7773e4eb19e25416d9ee461079f9ca70b41b911cb10c4ce730a5'
+MODES=('unassisted','assisted','augmented')
+
+# ------------------------=
+# FUNC: reference
+# DESC: Replay the exact pinned CPU Hermes observations even after a local runs cleanup.
+# ------------------=
+def reference():
+    path=LOCK.with_name('depth-hermes.json')
+    if digest(path)!='730a5cad5c3f25f0f16892f2d9c19d86012ec33a768e6ded8e020dc6a1544f9e':
+        raise ValueError('Hermes evidence drift')
+    raw=read(path)
+    if raw['build']!=HERMES or raw['sha256']!=read(LOCK)['prompts'] or len(raw['logits'])!=320:
+        raise ValueError('unpaired Hermes run')
+    return [a-b for a,b in raw['logits']]
+
+# ------------------------=
+# FUNC: summarize
+# DESC: Derive every score from ordered numeric margins, counting ties as skipped and incorrect.
+# ------------------=
+def summarize(rows,margins):
+    scores={k:dict(correct=0,answered=0,positive_correct=0,negative_correct=0,n=0) for k in FORM}
+    for (k,_,label,positive),margin in zip(rows,margins,strict=True):
+        choice=pick([margin,0.])
+        right=choice==1-label
+        scores[k]['correct']+=right
+        scores[k]['answered']+=choice!=-1
+        scores[k]['positive_correct' if positive else 'negative_correct']+=right
+        scores[k]['n']+=1
+    return scores
+
+# ------------------------=
+# FUNC: locked_forms
+# DESC: Require the preregistered inputs and keys, including order and source identity.
+# ------------------=
+def locked_forms():
+    result=forms()
+    if digest(LOCK)!=PROTOCOL_SHA or manifest(result)!=read(LOCK):
+        raise ValueError('changed depth panel')
+    return result
+
+# ------------------------=
+# FUNC: extend
+# DESC: Pair the same native, lexical, assisted and Hermes decisions with each legacy form.
+# ------------------=
+def extend(base,candidate):
+    from augmented import assist
+    sheets=locked_forms()
+    prompts=[q for sheet in sheets for _,q,_,_ in sheet]
+    arms={'Hermes':reference()}
+    support=lexical(prompts)
+    for name,bank in [('before',base),('after',candidate)]:
+        meta=read(bank/'core.json')
+        neural=probe([BIN/'assess',bank/'orbit.bin',bank/'core.bin',meta['sha256']],'binary',prompts,1)
+        assisted=[x or y for x,y in zip(support,neural,strict=True)]
+        values,_,_=assist(prompts,assisted,[])
+        for mode,v in zip(MODES,[neural,assisted,values]):
+            arms[name+'_'+mode]=v
+    trials=[]
+    for i,rows in enumerate(sheets):
+        margins={key:v[i*len(rows):(i+1)*len(rows)] for key,v in arms.items()}
+        trials.append(dict(form=seal(rows),margins=margins,scores={k:summarize(rows,v) for k,v in margins.items()}))
+    return dict(protocol=PROTOCOL_SHA,hermes=MODEL_SHA,reference=HERMES,forms=trials)
+
+# ------------------------=
+# FUNC: combined
+# DESC: Preserve each old and new domain separately and require a four-answer gain on every form.
+# ------------------=
+def combined(legacy,trial):
+    import copy
+    result=copy.deepcopy(legacy)
+    for mode in MODES:
+        before,after=[trial['scores'][k+'_'+mode] for k in ('before','after')]
+        for group in FORM:
+            result['changes'][mode][group]=after[group]['correct']-before[group]['correct']
+            for metric in ('correct','answered'):
+                a,b=before[group][metric],after[group][metric]
+                if b<a:
+                    result['regressions'].append([mode,group+'_'+metric,a,b])
+    result['passed']=not result['regressions'] and legacy['passed']
+    result['improved']=result['passed'] and any(v>=4 for k,v in result['changes']['unassisted'].items() if k!='coding')
+    return result
+
+# ------------------------=
+# FUNC: validate_depth
+# DESC: Reject substituted forms, invented counts, missing modes and masked legacy regressions.
+# ------------------=
+def validate_depth(report):
+    from reason_gate import paired, challenge, generate, OUT
+    from form import locked
+    import tempfile
+    depth=report['depth']
+    if (depth['protocol']!=PROTOCOL_SHA or depth['hermes']!=MODEL_SHA or depth['reference']!=HERMES
+            or [v for trial in depth['forms'] for v in trial['margins']['Hermes']]!=reference()):
+        raise ValueError('wrong extension')
+    with tempfile.TemporaryDirectory(dir=ROOT/'runs') as path:
+        d=Path(path)
+        legacy=[locked(d/'a'),generate(d,read(OUT/'replication.json')['seed']),
+                challenge(d,15800028201764375040),challenge(d,report['seed'])]
+        for rows,trial,old,row in zip(locked_forms(),depth['forms'],legacy,report['forms'],strict=True):
+            if trial['form']!=seal(rows) or row['form']!=seal(old):
+                raise ValueError('unpaired form')
+            for key in ['Hermes']+[arm+'_'+m for arm in ['before','after'] for m in MODES]:
+                if summarize(rows,trial['margins'][key])!=trial['scores'][key]:
+                    raise ValueError('changed decisions')
+            if combined(paired(old,row['before'],row['after']),trial)!=row['gate']:
+                raise ValueError('changed assessment')

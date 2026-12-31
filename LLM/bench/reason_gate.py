@@ -53,20 +53,21 @@ def run(candidate,base_bank,base_model):
     (directory/'lock.json').write_text(json.dumps(record)+'\n')
     sheets = [locked(directory/'images'),generate(directory,rep['seed']),challenge(directory,15800028201764375040),challenge(directory,seed)]
     print(directory,seed,flush=True)
+    from depth import extend,combined
+    record['depth']=extend(base_bank,candidate)
+    print([t['scores']['after_unassisted'] for t in record['depth']['forms']],flush=True)
     for i,sheet in enumerate(sheets):
         previous = [read(OUT/'augmented.json'),rep['after'],None,None][i]
         if not previous or previous['bank']!=frozen[1] or previous['weights']!=frozen[0]:
             previous = assess(sheet,base_model,base_bank,True)
         after = assess(sheet,candidate,candidate,True)
-        result = paired(sheet,previous,after)
+        result = combined(paired(sheet,previous,after),record['depth']['forms'][i])
         if after['operators']!=previous['operators']:
             raise ValueError('operator mismatch')
         hermes = score(sheet,[read(OUT/'hermes.json'),rep['hermes']][i]) if i<2 else None
         record['forms'].append(dict(form=seal(sheet),before=previous,after=after,gate=result,hermes=hermes))
         print(i,result,after['unassisted']['domains'],flush=True)
         (directory/'scores.json').write_text(json.dumps(record,allow_nan=False)+'\n')
-        if not result['passed']:
-            break
     if frozen!=[digest(p) for p in files]:
         raise ValueError('weights changed')
     if len(record["forms"])==4 and all(x["gate"]["passed"] for x in record["forms"]):
@@ -96,6 +97,12 @@ def release(candidate,version):
         raise ValueError('missing or stale optimizer state')
     name=reserve(version,candidate.name)
     try:
+        language=meta.get('language')
+        if language:
+            src=ROOT/'runs'/language['build']
+            if (digest(src/'meaning.pt')!=language['optimizer_sha256'] or digest(src/'meaning.bin')!=language['sha256']
+                    or language['device']!='cpu' or language.get('bridges',0)):
+                raise ValueError('missing or incompatible lexical evidence')
         transfer=None
         if 'spatial' in meta or 'spatial' in read(base/'core.json'):
             from test_spatial import check

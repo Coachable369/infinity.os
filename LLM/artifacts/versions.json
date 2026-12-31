@@ -1,5 +1,5 @@
 {
-  "promoted": "0.3.0",
+  "promoted": "0.4.0",
   "versions": {
     "0.1.0": {
       "build": "20261231T014452742543Z-85040",
@@ -29,6 +29,18 @@
       "assessment": "20261231T051450429001Z-94126",
       "candidate": "0.3.0-rc.1",
       "evidence_sha256": "958246c133625bec203a7769aa2abd582f4291a44ed659044264e94f49dcccce"
+    },
+    "0.4.0": {
+      "build": "20261231T054426491972Z-96701",
+      "model": "4a5b4be82f59a11a8173f7ae51dec6ac45ae31d7475ec621479c2bc01da102ad",
+      "bank": "3ec0474bf29c3f06a96606677e1d044da81303831f0974502d8dbd68c03ca0a1",
+      "optimizer": "c19b47d697aa207394cf95f64b214ec8ddef864b454f0e13d491fa62ed08b09c",
+      "encoder": "20261231T051002999633Z-93929",
+      "encoder_optimizer": "2b9df96625bd716b65f4c330538b03772acb5eda0b308b3ad71a78cc99d33d21",
+      "parent": "0.3.0",
+      "assessment": "20261231T054518175399Z-96810",
+      "candidate": "0.4.0-rc.4",
+      "evidence_sha256": "fc5529c1a89f9c515291cb00ef28d8580b6e52aedab6d19cd921f1f177602279"
     }
   },
   "rejected": {
@@ -64,6 +76,11 @@
     "0.3.0-rc.1": {
       "build": "20261231T051329666958Z-94037",
       "parent": "0.2.0",
+      "status": "promoted"
+    },
+    "0.4.0-rc.4": {
+      "build": "20261231T054426491972Z-96701",
+      "parent": "0.3.0",
       "status": "promoted"
     }
   }
