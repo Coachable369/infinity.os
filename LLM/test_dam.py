@@ -172,3 +172,24 @@ class Checks(unittest.TestCase):
         self.assertEqual(list(consolidate({m.key:m for m in [old,cold]},2048).values()),[old])
         with self.assertRaises(ValueError):
             observation('s:1','s:2','physical','procedural',('test',),True,'a',origin='model')
+
+    # ------------------------=
+    # FUNC: test_pretraining
+    # DESC: Reverse the externally checked outcome and ensure learned preferences change for the same cue.
+    # ------------------=
+    def test_pretraining(self):
+        import hashlib
+        from pathways import train,Prior,Problem,canonical,foundation,execute
+        outcomes = []
+        for path in [('add','double'),('reflect','reverse')]:
+            problem = Problem('math',('relate',),(((2,3),execute(path,(2,3))),),(7,8))
+            sample = problem,[('add','double'),('reflect','reverse')],execute(path,problem.query)
+            data = canonical(train([sample]*10))
+            pin = hashlib.sha256(data).hexdigest()
+            p = Prior(data,pin)
+            outcomes.append(p.weight(problem.cues,'start','add'))
+            with self.assertRaises(ValueError):
+                Prior(data+b' ',pin)
+        self.assertGreater(outcomes[0],0)
+        self.assertLess(outcomes[1],0)
+        self.assertGreater(len(foundation().weights),1000)
