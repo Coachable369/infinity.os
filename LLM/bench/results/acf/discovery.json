@@ -1,0 +1,43 @@
+{
+  "build": "20261231T100323413722Z-19163",
+  "seed": 20261231,
+  "n": 35,
+  "same_category": 31,
+  "dictionary": "cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59",
+  "records": "33101c7b81eace0e0cdba5051beb36dcdead9611d9ba1c1ac362a5a266a7d35a",
+  "panel": "6dcdac31a29beeda01b10aacfb59c28f43c894d65029f4ec284b30b1db0302a2",
+  "code": "81e4108b5c2f1ce02954742055e3bc75af1ab5d16b7bcc765a8bf14cb029f70c",
+  "runtime": "580c5f084fae1ad48f9cbc370018488fcccf066190773e0ae80163752395b80b",
+  "independent_of_legacy_training": false,
+  "promoted": false,
+  "correct": {
+    "static": 29,
+    "associative": 29,
+    "random": 29,
+    "goal": 28,
+    "full": 28,
+    "overlap": 10,
+    "direct": 10,
+    "random_direct": 1
+  },
+  "answered": {
+    "static": 35,
+    "associative": 35,
+    "random": 35,
+    "goal": 34,
+    "full": 34,
+    "overlap": 11,
+    "direct": 11,
+    "random_direct": 1
+  },
+  "primary": {
+    "wins": 0,
+    "losses": 1,
+    "p": 1.0
+  },
+  "descriptive": {
+    "wins": 10,
+    "losses": 1,
+    "p": 0.01171875
+  }
+}

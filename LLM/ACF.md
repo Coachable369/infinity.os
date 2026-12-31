@@ -237,3 +237,16 @@ overwrite a prior lock to accommodate changed code or missing binary hashes.
 The gate command checks research evidence only. Native release eligibility
 continues to be enforced separately in `versions.py`. A passed research
 replay never changes the promoted pointer.
+
+### Masked descriptions
+
+The [definition diagnostic](bench/results/acf/discovery.json) used all 35
+eligible single-word subjects with noun definitions, masking subject names
+and aliases. Of 35 foils, 31 came from the same WordNet category. Direct
+source associations recovered 10 answers on 11 attempts, matching term
+overlap. Shuffled links recovered one on one attempt. The full fabric scored
+28/35 against 29/35 for static embeddings, with one additional abstention
+and no wins. This fails the prespecified incremental benefit test. WordNet
+was used in earlier lexical work, and first senses can differ from the
+training sense. This is a diagnostic only. Reproduce with
+`./build-kit run python3 -Bu LLM/bench/acf_discovery.py`.
