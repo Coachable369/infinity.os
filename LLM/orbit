@@ -3,7 +3,7 @@
 set -eu
 start=$PWD
 cd "$(dirname "$0")/.."
-if [ "${1:-}" = --acf ] || [ "${1:-}" = --acf-actions ]; then
+if [ "${1:-}" = --adaptive ] || [ "${1:-}" = --acf ] || [ "${1:-}" = --acf-actions ]; then
     profile=$1
     shift
     worker=build/cargo/release/acf-probe
@@ -11,6 +11,9 @@ if [ "${1:-}" = --acf ] || [ "${1:-}" = --acf-actions ]; then
         ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin acf-probe --features acf-probe >&2
     fi
     cd LLM
+    if [ "$profile" = --adaptive ]; then
+        exec python3 -B -m adaptive "$@"
+    fi
     if [ "$profile" = --acf-actions ]; then
         exec python3 -B -m fabric_action_reader "$@"
     fi

@@ -193,3 +193,55 @@ class Checks(unittest.TestCase):
         self.assertGreater(outcomes[0],0)
         self.assertLess(outcomes[1],0)
         self.assertGreater(len(foundation().weights),1000)
+
+    # ------------------------=
+    # FUNC: test_integrated
+    # DESC: Trace changed branch order after verified learning, respecting budgets and independent examples.
+    # ------------------=
+    def test_integrated(self):
+        from adaptive import solve,proposed,inspect
+        from acf.graph import Budget
+        from pathways import Problem,foundation,execute
+        from dam_learning import Learner,attest
+        from dam_route import Index
+        prior = foundation()
+        path = ('double','add')
+        task = Problem('spatial',('direction','relative'),
+                       tuple((x,execute(path,x)) for x in ((3,2,1),(4,1,7))), (8,5,4),2)
+        budget = Budget(width=1,activations=64)
+        first = solve(task,None,prior,budget)
+        key = secrets.token_bytes(32)
+        learner = Learner(self.db,{'verified':key},lambda a,b:True)
+        events = sum((proposed(task,path,True,'r'+str(i)) for i in range(24)),[])
+        learner.learn(0,events,attest(key,'lab',0,events))
+        after = solve(task,Index(self.db),prior,budget)
+        self.assertNotEqual(first.trace[0][1],after.trace[0][1])
+        self.assertEqual(after.value,(17,11,9))
+        self.assertTrue(after.stats['memories'])
+        inspect(after)
+        limited = solve(task,None,prior,Budget(activations=2))
+        self.assertIsNone(limited.value)
+        self.assertLessEqual(limited.stats['activations'],2)
+
+    # ------------------------=
+    # FUNC: test_reader
+    # DESC: Confirm opt-in causal decisions and automatic memory reuse while preserving the released action route.
+    # ------------------=
+    def test_reader(self):
+        from adaptive import Adaptive
+        from dam_learning import observation,Learner,attest
+        from dam_route import Index
+        e = Adaptive(self.db)
+        self.addCleanup(e.close)
+        questions = ['It began raining. Which is the more likely effect? A) The pavement was wet. B) Water evaporated. Answer A or B.',
+                     'Dry the floor. Which is the more likely solution? A) Use a towel. B) Add water. Answer A or B.']
+        a = e.batch(questions)
+        key = secrets.token_bytes(32)
+        event = observation('r:compare','b:causal','effect','causal',e.last['context'],True,'verified1')
+        Learner(self.db,{'verified':key},lambda x,y:True).learn(0,[event],attest(key,'lab',0,[event]))
+        e.index = Index(self.db)
+        b = e.batch(questions)
+        self.assertNotEqual(a[0],b[0])
+        self.assertEqual(a[1],b[1])
+        self.assertEqual(e.routed,2)
+        self.assertEqual(e.last['memories'][0]['visits'],1)
