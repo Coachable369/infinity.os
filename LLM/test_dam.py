@@ -109,3 +109,66 @@ class Checks(unittest.TestCase):
         self.db.close()
         with self.assertRaises(PermissionError):
             i.query('physics',self.m.terms)
+
+    # ------------------------=
+    # FUNC: test_plasticity
+    # DESC: Check reinforcement, weakening, contradiction quarantine, rollback and independent verification.
+    # ------------------=
+    def test_plasticity(self):
+        from dam_learning import Learner,attest
+        key = secrets.token_bytes(32)
+        learner = Learner(self.db,{'verified':key},lambda old,new:len(new)<=2)
+        m = replace(self.m,last=0,kind='semantic')
+        for i,event in enumerate([m,replace(m,evidence='r2'),replace(m,evidence='r3',wins=0,losses=1),
+                                 replace(m,evidence='r4',decision='s:99')]):
+            proof = attest(key,'lab',i,[event])
+            with self.assertRaises(PermissionError):
+                learner.learn(i,[event],'0'*64)
+            learner.learn(i,[event],proof)
+            with self.assertRaises(ValueError):
+                learner.learn(i,[event],proof)
+        states = [self.db.snapshot(i)[2] for i in range(1,5)]
+        self.assertGreater(states[1][0].strength,states[0][0].strength)
+        self.assertLess(states[2][0].strength,states[1][0].strength)
+        self.assertTrue(all(r.contested for r in states[3]))
+        extra = replace(m,evidence='new',decision='s:98')
+        with self.assertRaises(ValueError):
+            learner.learn(4,[extra],attest(key,'lab',4,[extra]))
+        self.assertEqual(learner.rollback(4,2)['revision'],5)
+        self.assertEqual(self.db.snapshot()[2],states[1])
+        with self.assertRaises(ValueError):
+            self.db.snapshot(1)
+
+    # ------------------------=
+    # FUNC: test_exchange
+    # DESC: Enforce authorized selection, single import, recipient identity, privacy and no transitive sharing.
+    # ------------------=
+    def test_exchange(self):
+        from dam_learning import Learner
+        key = secrets.token_bytes(32)
+        factory = lambda db:Learner(db,{'verified':secrets.token_bytes(32)},lambda a,b:True)
+        a,b,c = map(factory,(self.db,self.open('b'),self.open('c')))
+        self.db._commit(0,1,[self.m,replace(self.m,kind='episodic',evidence='secret')])
+        with self.assertRaises(PermissionError):
+            a.export(['secret'],'b',0,key)
+        package = a.export(['trial'],'b',0,key)
+        with self.assertRaises(PermissionError):
+            c.receive(package,'lab',key)
+        b.receive(package,'lab',key)
+        self.assertEqual(b.store.snapshot()[2][0].source,'lab')
+        with self.assertRaises(PermissionError):
+            b.receive(package,'lab',key)
+        with self.assertRaises(PermissionError):
+            b.export(['trial'],'c',0,key)
+
+    # ------------------------=
+    # FUNC: test_consolidation
+    # DESC: Preserve supported routes through pressure and reject evidence from the model.
+    # ------------------=
+    def test_consolidation(self):
+        from dam_learning import consolidate,observation
+        old = replace(self.m,wins=4)
+        cold = replace(self.m,decision='s:11',wins=0,losses=1)
+        self.assertEqual(list(consolidate({m.key:m for m in [old,cold]},2048).values()),[old])
+        with self.assertRaises(ValueError):
+            observation('s:1','s:2','physical','procedural',('test',),True,'a',origin='model')
