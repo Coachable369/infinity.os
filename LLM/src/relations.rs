@@ -16,15 +16,15 @@ fn int(b: &[u8]) -> usize {
 
 // ------------------------=
 // FUNC: entry
-// DESC: Resolve a dictionary ID to its word and three packed lists of related IDs.
+// DESC: Resolve a dictionary ID to its word and four packed lists of related IDs.
 // ------------------=
-fn entry(i: usize) -> (&'static str, [&'static [u8]; 3]) {
+fn entry(i: usize) -> (&'static str, [&'static [u8]; 4]) {
     let start = 4 + 4 * int(&DATA[..4]) + int(&DATA[4 + 4 * i..8 + 4 * i]);
     let mut data = &DATA[start..];
     let n = data.iter().position(|&v| v == 0).unwrap();
     let word = core::str::from_utf8(&data[..n]).unwrap();
     data = &data[n + 1..];
-    let mut lists: [&[u8]; 3] = [&[]; 3];
+    let mut lists: [&[u8]; 4] = [&[]; 4];
     for list in &mut lists {
         let size = int(&data[..2]) * 3;
         *list = &data[2..2 + size];
@@ -79,7 +79,19 @@ pub(crate) fn similarity(a: &str, b: &str) -> Option<i32> {
     if x == y {
         return Some(100);
     }
-    (direct > 0 || common >= 2).then_some(direct * 32 + common.min(31))
+    if direct > 0 || common >= 2 {
+        return Some(direct * 32 + common.min(31));
+    }
+    // A shared derivation alone is insufficient. Require an independent lexical link.
+    let derives = entry(y).1[3];
+    let related = entry(x).1[3]
+        .chunks_exact(3)
+        .filter(|v| derives.chunks_exact(3).any(|w| w == *v))
+        .count();
+    if common > 0 && (related > 0 || connected(a, b, 3) || connected(b, a, 3)) {
+        return Some(1);
+    }
+    None
 }
 
 // ------------------------=
@@ -235,7 +247,21 @@ fn rank(q: &str, words: &[&str], opts: &[String]) -> Option<String> {
     if opts.is_empty() {
         return None;
     }
-    let kind = role(q)?;
+    // A request for a category shared by observations is distinct from asking for
+    // another member. Rank only categories supported by independent exemplars.
+    let kind = if words
+        .iter()
+        .any(|w| matches!(*w, "class" | "category" | "family"))
+        && !words.contains(&"as")
+        && !words.contains(&"different")
+        && opts
+            .iter()
+            .any(|o| words.iter().filter(|w| connected(w, o, 2)).take(2).count() == 2)
+    {
+        "class"
+    } else {
+        role(q)?
+    };
     let last = *words.last()?;
     let mut scores = Vec::new();
     for opt in opts {
@@ -354,7 +380,11 @@ pub fn solve(raw: &str) -> Option<String> {
         let (a, rest) = rest.split_once(" B) ")?;
         let (b, rest) = rest.split_once(" C) ")?;
         let (c, d) = rest.split_once(" D) ")?;
-        (q, alloc::vec![a, b, c, d])
+        if let Some((d, e)) = d.split_once(" E) ") {
+            (q, alloc::vec![a, b, c, d, e])
+        } else {
+            (q, alloc::vec![a, b, c, d])
+        }
     } else {
         (input, Vec::new())
     };

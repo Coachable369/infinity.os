@@ -1,0 +1,1421 @@
+{
+  "build": "20261231T000318749246Z-80520",
+  "sha256": "4983382d0dd8e1e9bffc349d6a571768ea8fa836863c9c10e76eeddb19a96d6d",
+  "hermes_build": "20261230T235935318718Z-79944",
+  "seed": 739145,
+  "hermes_seconds": 108.56941754207946,
+  "orbit_peak": 262422528,
+  "orbit_ms": 8.543873,
+  "human_iq": null,
+  "missing_diagrams": 2,
+  "answers": [
+    {
+      "group": "contest",
+      "orbit": 4,
+      "hermes": 1,
+      "key": 4
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 3,
+      "key": 0
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 3,
+      "key": 0
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 4
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 2
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 2,
+      "key": 1
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 2
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 3,
+      "key": 4
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 2
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 3,
+      "key": 3
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 3,
+      "key": 2
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 2,
+      "key": 0
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 1,
+      "key": 3
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 0,
+      "key": 4
+    },
+    {
+      "group": "contest",
+      "orbit": null,
+      "hermes": 2,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 3,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 3,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 2,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 3,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 1,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 2,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 2,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 2,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 2,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 2,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 2,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 2,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 2,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 1,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 3,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 2,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 2,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 2,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 2,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 2,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 2,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 2,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 2,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 2,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 3,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 2,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 2,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 3,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 3,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 2,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 2,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 1,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 1,
+      "hermes": 2,
+      "key": 1
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 2,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 1,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 2,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 2,
+      "hermes": 1,
+      "key": 2
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 2,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    },
+    {
+      "group": "delayed",
+      "orbit": 0,
+      "hermes": 0,
+      "key": 0
+    },
+    {
+      "group": "reorder",
+      "orbit": 3,
+      "hermes": 2,
+      "key": 3
+    },
+    {
+      "group": "reachability",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "spatial",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "delayed",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "reorder",
+      "orbit": 0,
+      "hermes": 1,
+      "key": 0
+    },
+    {
+      "group": "reachability",
+      "orbit": 1,
+      "hermes": 0,
+      "key": 1
+    },
+    {
+      "group": "spatial",
+      "orbit": 1,
+      "hermes": 1,
+      "key": 1
+    }
+  ],
+  "scores": {
+    "orbit": {
+      "contest": {
+        "correct": 1,
+        "total": 25,
+        "skipped": 24,
+        "earned": 5,
+        "cohort": {
+          "raw": 25.0,
+          "maximum": 150.0,
+          "n": 17047,
+          "below": 30,
+          "tied": 3,
+          "percentile": 0.1848,
+          "rank_band_percent": [
+            0.1233,
+            0.2717
+          ],
+          "norm_score": 56.45,
+          "outside_observed_range": false,
+          "point_reaches_target": false,
+          "lower_bound_reaches_target": false
+        }
+      },
+      "delayed": {
+        "correct": 48,
+        "total": 48,
+        "skipped": 0
+      },
+      "reachability": {
+        "correct": 48,
+        "total": 48,
+        "skipped": 0
+      },
+      "reorder": {
+        "correct": 48,
+        "total": 48,
+        "skipped": 0
+      },
+      "spatial": {
+        "correct": 48,
+        "total": 48,
+        "skipped": 0
+      }
+    },
+    "hermes": {
+      "contest": {
+        "correct": 5,
+        "total": 25,
+        "skipped": 0,
+        "earned": 32,
+        "cohort": {
+          "raw": 32.0,
+          "maximum": 150.0,
+          "n": 17047,
+          "below": 66,
+          "tied": 9,
+          "percentile": 0.4136,
+          "rank_band_percent": [
+            0.3045,
+            0.5511
+          ],
+          "norm_score": 60.39,
+          "outside_observed_range": false,
+          "point_reaches_target": false,
+          "lower_bound_reaches_target": false
+        }
+      },
+      "delayed": {
+        "correct": 25,
+        "total": 48,
+        "skipped": 0
+      },
+      "reachability": {
+        "correct": 28,
+        "total": 48,
+        "skipped": 0
+      },
+      "reorder": {
+        "correct": 14,
+        "total": 48,
+        "skipped": 0
+      },
+      "spatial": {
+        "correct": 25,
+        "total": 48,
+        "skipped": 0
+      }
+    }
+  },
+  "contest_ceiling": {
+    "raw": 150.0,
+    "maximum": 150.0,
+    "n": 17047,
+    "below": 17041,
+    "tied": 6,
+    "percentile": 99.9824,
+    "rank_band_percent": [
+      99.9232,
+      100.0
+    ],
+    "norm_score": 153.61,
+    "outside_observed_range": false,
+    "point_reaches_target": true,
+    "lower_bound_reaches_target": true
+  }
+}

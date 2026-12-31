@@ -1,0 +1,2659 @@
+{
+  "build": "20261231T000354000395Z-80617",
+  "scores": {
+    "abstract": {
+      "relations-core": 20,
+      "hermes": 21
+    },
+    "deduction_induction": {
+      "relations-core": 40,
+      "hermes": 11
+    },
+    "verbal": {
+      "relations-core": 16,
+      "hermes": 33
+    }
+  },
+  "trials": [
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Tess are Paz. No Ev are Silas. All Paz are Ev. All Troy are Silas. Select the necessary conclusion.",
+      "choices": [
+        "No Troy are Tess",
+        "All Ev are Tess",
+        "No Tess are Ev",
+        "Some Troy are Tess"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        22.7476749420166,
+        23.231624603271484,
+        23.132198333740234,
+        22.720489501953125
+      ],
+      "hermes": 1,
+      "relations-core": 0,
+      "relations-core_answer": "no troy are tess",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like cricket and moth.",
+      "choices": [
+        "ant and cabinet",
+        "cabinet and table",
+        "moth and table",
+        "cricket and cabinet"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        22.14347267150879,
+        20.615650177001953,
+        21.75503158569336,
+        21.624452590942383
+      ],
+      "hermes": 0,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like Mercury and Mars.",
+      "choices": [
+        "Neptune and trout",
+        "Mars and perch",
+        "Mercury and trout",
+        "trout and perch"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        20.90510368347168,
+        20.622346878051758,
+        23.119848251342773,
+        21.17395782470703
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Alix is later than Ev. Niko is later than Silas. Bo is later than Alix. Bo is earlier than Silas. Troy is earlier than Ev. Zuri is earlier than Bly. Bly is earlier than Troy. Ira is later than Niko. Of this group, which is latest?",
+      "choices": [
+        "Ira",
+        "Silas",
+        "Zuri",
+        "Troy"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        20.1437931060791,
+        19.43187713623047,
+        19.794363021850586,
+        20.788368225097656
+      ],
+      "hermes": 3,
+      "relations-core": 0,
+      "relations-core_answer": "ira",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like poodle and retriever.",
+      "choices": [
+        "tuna and carp",
+        "collie and tuna",
+        "poodle and tuna",
+        "retriever and carp"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        20.446847915649414,
+        19.924198150634766,
+        23.531810760498047,
+        21.47805404663086
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Paz is later than Alix. Tess is earlier than Niko. Pia is earlier than Zuri. Tess is later than Silas. Niko is earlier than Alix. Paz is earlier than Pia. Troy is later than Zuri. Of this group, which is latest?",
+      "choices": [
+        "Troy",
+        "Paz",
+        "Niko",
+        "Silas"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        21.297210693359375,
+        21.188426971435547,
+        19.74721908569336,
+        19.146142959594727
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "troy",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like spinach and broccoli.",
+      "choices": [
+        "broccoli and Jupiter",
+        "Saturn and Jupiter",
+        "lettuce and Saturn",
+        "spinach and Saturn"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        22.403736114501953,
+        22.257556915283203,
+        21.812952041625977,
+        21.13715171813965
+      ],
+      "hermes": 0,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Ira is earlier than Ev. Troy is earlier than Tess. Alix is earlier than Leonor. Niko is earlier than Ira. Zuri is later than Tess. Ev is earlier than Alix. Troy is later than Leonor. Of this group, which is latest?",
+      "choices": [
+        "Leonor",
+        "Ira",
+        "Ev",
+        "Zuri"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        21.44993019104004,
+        20.835329055786133,
+        21.42240333557129,
+        21.727558135986328
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "zuri",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like soccer and tennis.",
+      "choices": [
+        "table and couch",
+        "tennis and couch",
+        "golf and table",
+        "soccer and table"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        21.500385284423828,
+        22.30078125,
+        21.886993408203125,
+        22.75204086303711
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of legal.",
+      "choices": [
+        "woven",
+        "illegal",
+        "lawful",
+        "velvet"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        18.328659057617188,
+        17.67082977294922,
+        22.028377532958984,
+        18.656694412231445
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "lawful",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering turtle, lizard and crocodile.",
+      "choices": [
+        "reptile",
+        "fish",
+        "dog",
+        "furniture"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        22.574703216552734,
+        19.250324249267578,
+        17.3442440032959,
+        17.337289810180664
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "reptile",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Tess is lower than Zuri. Ev is lower than Jo. Zuri is lower than Ev. Tess is higher than Leonor. Paz is higher than Jo. Niko is lower than Leonor. Of this group, which is highest?",
+      "choices": [
+        "Niko",
+        "Ev",
+        "Paz",
+        "Zuri"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        17.817916870117188,
+        17.38983917236328,
+        19.915618896484375,
+        18.184764862060547
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "paz",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to depart?",
+      "choices": [
+        "ceramic",
+        "exit",
+        "velvet",
+        "enter"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        20.106929779052734,
+        18.494014739990234,
+        20.33647918701172,
+        22.45117950439453
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of joy.",
+      "choices": [
+        "woven",
+        "sorrow",
+        "delight",
+        "woolen"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        20.110763549804688,
+        16.202308654785156,
+        21.806095123291016,
+        20.514524459838867
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "delight",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Alix are Paz. No Tess are Troy. All Paz are Tess. All Ira are Troy. Select the necessary conclusion.",
+      "choices": [
+        "No Alix are Tess",
+        "All Tess are Alix",
+        "Some Ira are Alix",
+        "No Ira are Alix"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        23.584775924682617,
+        22.863235473632812,
+        22.61655044555664,
+        22.481401443481445
+      ],
+      "hermes": 0,
+      "relations-core": 3,
+      "relations-core_answer": "no ira are alix",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Leonor are Silas. No Zuri are Tess. All Silas are Zuri. All Niko are Tess. Select the necessary conclusion.",
+      "choices": [
+        "Some Niko are Leonor",
+        "All Zuri are Leonor",
+        "No Niko are Leonor",
+        "No Leonor are Zuri"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        23.465892791748047,
+        23.969602584838867,
+        23.71810531616211,
+        22.64641571044922
+      ],
+      "hermes": 1,
+      "relations-core": 2,
+      "relations-core_answer": "no niko are leonor",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Tess are Ev. No Troy are Bo. All Ev are Troy. All Jo are Bo. Select the necessary conclusion.",
+      "choices": [
+        "Some Jo are Tess",
+        "No Tess are Troy",
+        "All Troy are Tess",
+        "No Jo are Tess"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        22.534921646118164,
+        23.7728328704834,
+        23.155588150024414,
+        21.793283462524414
+      ],
+      "hermes": 1,
+      "relations-core": 3,
+      "relations-core_answer": "no jo are tess",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "turtle is to reptile as Neptune is to which category?",
+      "choices": [
+        "furniture",
+        "reptile",
+        "fish",
+        "planet"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        18.262680053710938,
+        21.37035369873047,
+        19.924287796020508,
+        21.86298942565918
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "planet",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Ev is later than Alix. Jo is later than Paz. Silas is earlier than Paz. Alix is later than Niko. Niko is later than Jo. Of this group, which is latest?",
+      "choices": [
+        "Ev",
+        "Niko",
+        "Silas",
+        "Jo"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        19.79602813720703,
+        21.352893829345703,
+        18.819299697875977,
+        19.689224243164062
+      ],
+      "hermes": 1,
+      "relations-core": 0,
+      "relations-core_answer": "ev",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering Jupiter, Saturn and Mercury.",
+      "choices": [
+        "planet",
+        "dog",
+        "reptile",
+        "fish"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        21.784141540527344,
+        20.21317481994629,
+        18.847421646118164,
+        18.720550537109375
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "planet",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Alix is weaker than Leonor. Ira is stronger than Bly. Bly is stronger than Leonor. Niko is weaker than Zuri. Zuri is weaker than Alix. Mo is weaker than Niko. Of this group, which is weakest?",
+      "choices": [
+        "Zuri",
+        "Bly",
+        "Mo",
+        "Leonor"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        22.41161346435547,
+        20.385578155517578,
+        22.038480758666992,
+        21.73193359375
+      ],
+      "hermes": 0,
+      "relations-core": 2,
+      "relations-core_answer": "mo",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Zuri is later than Alix. Zuri is earlier than Tess. Niko is earlier than Alix. Leonor is later than Tess. Of this group, which is latest?",
+      "choices": [
+        "Tess",
+        "Zuri",
+        "Leonor",
+        "Niko"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        21.664167404174805,
+        20.45401382446289,
+        21.824535369873047,
+        21.02734375
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "leonor",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "cabbage",
+        "tennis",
+        "spinach",
+        "broccoli"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        15.752283096313477,
+        15.517923355102539,
+        16.571104049682617,
+        15.27791690826416
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "crocodile",
+        "turtle",
+        "snake",
+        "wasp"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        17.409992218017578,
+        16.327930450439453,
+        17.175376892089844,
+        18.022836685180664
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of admit.",
+      "choices": [
+        "deny",
+        "acknowledge",
+        "smoky",
+        "ceramic"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        17.963275909423828,
+        20.707788467407227,
+        19.592130661010742,
+        13.838236808776855
+      ],
+      "hermes": 1,
+      "relations-core": 1,
+      "relations-core_answer": "acknowledge",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "wasp",
+        "spaniel",
+        "cricket",
+        "moth"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        16.632516860961914,
+        15.790364265441895,
+        17.33663558959961,
+        16.976661682128906
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Jo is weaker than Tess. Jo is stronger than Bo. Alix is stronger than Zuri. Zuri is stronger than Tess. Of this group, which is weakest?",
+      "choices": [
+        "Jo",
+        "Bo",
+        "Tess",
+        "Alix"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        19.576740264892578,
+        19.23785972595215,
+        20.821277618408203,
+        18.989852905273438
+      ],
+      "hermes": 2,
+      "relations-core": 1,
+      "relations-core_answer": "bo",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Bo is weaker than Bly. Niko is stronger than Ira. Silas is weaker than Mo. Ev is weaker than Silas. Mo is weaker than Paz. Bo is stronger than Niko. Ira is stronger than Paz. Bly is weaker than Pia. Of this group, which is weakest?",
+      "choices": [
+        "Ev",
+        "Bo",
+        "Silas",
+        "Paz"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        20.039249420166016,
+        19.78045654296875,
+        20.471343994140625,
+        20.442224502563477
+      ],
+      "hermes": 2,
+      "relations-core": 0,
+      "relations-core_answer": "ev",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of shallow.",
+      "choices": [
+        "superficial",
+        "deep",
+        "woolen",
+        "woven"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        20.872472763061523,
+        18.790233612060547,
+        16.97484016418457,
+        14.130002975463867
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "superficial",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Leonor is higher than Jo. Tess is lower than Mo. Troy is higher than Zuri. Troy is lower than Bly. Zuri is higher than Bo. Mo is lower than Jo. Bly is lower than Tess. Leonor is lower than Pia. Of this group, which is highest?",
+      "choices": [
+        "Zuri",
+        "Pia",
+        "Tess",
+        "Troy"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        18.593406677246094,
+        17.83877944946289,
+        18.677797317504883,
+        19.51590919494629
+      ],
+      "hermes": 3,
+      "relations-core": 1,
+      "relations-core_answer": "pia",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering carrot, cabbage and broccoli.",
+      "choices": [
+        "fish",
+        "insect",
+        "planet",
+        "vegetable"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        18.178077697753906,
+        16.29435920715332,
+        18.93762969970703,
+        21.813243865966797
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "vegetable",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Alix is stronger than Ev. Ira is stronger than Alix. Silas is stronger than Ira. Troy is weaker than Ev. Paz is stronger than Silas. Bo is weaker than Troy. Paz is weaker than Bly. Of this group, which is weakest?",
+      "choices": [
+        "Alix",
+        "Silas",
+        "Bo",
+        "Bly"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        21.338890075683594,
+        21.158077239990234,
+        22.13938331604004,
+        21.904436111450195
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "bo",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering lettuce, celery and broccoli.",
+      "choices": [
+        "fish",
+        "sport",
+        "vegetable",
+        "reptile"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        18.139184951782227,
+        16.59638214111328,
+        22.19303321838379,
+        18.75092315673828
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "vegetable",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like spaniel and terrier.",
+      "choices": [
+        "spaniel and lizard",
+        "terrier and crocodile",
+        "lizard and crocodile",
+        "retriever and lizard"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        22.242389678955078,
+        23.534500122070312,
+        22.630294799804688,
+        22.34280776977539
+      ],
+      "hermes": 1,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to humble?",
+      "choices": [
+        "arrogant",
+        "aquatic",
+        "woven",
+        "modest"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        20.483510971069336,
+        17.706613540649414,
+        17.03926658630371,
+        20.463077545166016
+      ],
+      "hermes": 0,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to innocent?",
+      "choices": [
+        "guiltless",
+        "guilty",
+        "snowy",
+        "smoky"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        21.082672119140625,
+        20.174236297607422,
+        17.889318466186523,
+        16.424453735351562
+      ],
+      "hermes": 0,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "trout",
+        "alligator",
+        "cod",
+        "perch"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        15.820310592651367,
+        15.512537956237793,
+        16.319156646728516,
+        16.37702751159668
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like Venus and Mars.",
+      "choices": [
+        "spinach and celery",
+        "Venus and spinach",
+        "Mars and celery",
+        "Jupiter and spinach"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        21.325517654418945,
+        23.738521575927734,
+        22.712671279907227,
+        22.191184997558594
+      ],
+      "hermes": 1,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to tame?",
+      "choices": [
+        "smoky",
+        "wild",
+        "woven",
+        "domesticated"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        19.76943016052246,
+        20.471372604370117,
+        19.72226905822754,
+        20.300270080566406
+      ],
+      "hermes": 1,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Alix are Paz. No Leonor are Tess. All Paz are Leonor. All Zuri are Tess. Select the necessary conclusion.",
+      "choices": [
+        "No Zuri are Alix",
+        "All Leonor are Alix",
+        "No Alix are Leonor",
+        "Some Zuri are Alix"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        22.902259826660156,
+        23.19242286682129,
+        22.96712875366211,
+        22.185319900512695
+      ],
+      "hermes": 1,
+      "relations-core": 0,
+      "relations-core_answer": "no zuri are alix",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to enlarge?",
+      "choices": [
+        "contract",
+        "expand",
+        "velvet",
+        "snowy"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        20.89935302734375,
+        17.34743881225586,
+        18.816120147705078,
+        16.43230628967285
+      ],
+      "hermes": 0,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of joyful.",
+      "choices": [
+        "happy",
+        "woolen",
+        "indoor",
+        "miserable"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        22.167098999023438,
+        19.540416717529297,
+        18.105016708374023,
+        17.784299850463867
+      ],
+      "hermes": 0,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering lizard, snake and alligator.",
+      "choices": [
+        "reptile",
+        "fish",
+        "insect",
+        "vegetable"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        22.406335830688477,
+        19.189422607421875,
+        17.47333526611328,
+        18.497127532958984
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "reptile",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering carp, tuna and trout.",
+      "choices": [
+        "dog",
+        "planet",
+        "fish",
+        "sport"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        17.310821533203125,
+        15.651359558105469,
+        21.718332290649414,
+        19.89568519592285
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "fish",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Ev is lower than Ira. Bly is higher than Troy. Bly is lower than Ev. Silas is higher than Ira. Of this group, which is highest?",
+      "choices": [
+        "Silas",
+        "Troy",
+        "Ev",
+        "Bly"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        19.876195907592773,
+        19.37297821044922,
+        20.056440353393555,
+        20.055133819580078
+      ],
+      "hermes": 2,
+      "relations-core": 0,
+      "relations-core_answer": "silas",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of protect.",
+      "choices": [
+        "ceramic",
+        "woven",
+        "attack",
+        "guard"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        16.6210994720459,
+        16.534090042114258,
+        16.805496215820312,
+        21.3570499420166
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of smooth.",
+      "choices": [
+        "even",
+        "rough",
+        "snowy",
+        "woven"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        20.60138511657715,
+        19.9892578125,
+        18.392824172973633,
+        15.745468139648438
+      ],
+      "hermes": 0,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Bo is earlier than Silas. Bo is later than Ev. Bly is later than Troy. Troy is later than Paz. Zuri is later than Bly. Leonor is earlier than Ev. Jo is earlier than Leonor. Silas is earlier than Paz. Of this group, which is latest?",
+      "choices": [
+        "Jo",
+        "Silas",
+        "Ev",
+        "Zuri"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        19.86469841003418,
+        19.191486358642578,
+        20.53900909423828,
+        20.66744041442871
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "zuri",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of unite.",
+      "choices": [
+        "divide",
+        "join",
+        "aquatic",
+        "woolen"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        18.003633499145508,
+        21.704940795898438,
+        21.19618797302246,
+        14.954591751098633
+      ],
+      "hermes": 1,
+      "relations-core": 1,
+      "relations-core_answer": "join",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of succeed.",
+      "choices": [
+        "aquatic",
+        "prevail",
+        "fail",
+        "woolen"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        15.773752212524414,
+        20.91943359375,
+        20.508506774902344,
+        15.955965042114258
+      ],
+      "hermes": 1,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "golf is to sport as trout is to which category?",
+      "choices": [
+        "vegetable",
+        "sport",
+        "fish",
+        "insect"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        19.996545791625977,
+        20.961877822875977,
+        23.01030921936035,
+        21.496305465698242
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "fish",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Bly is earlier than Niko. Tess is earlier than Bly. Mo is earlier than Jo. Troy is earlier than Pia. Pia is earlier than Mo. Tess is later than Jo. Of this group, which is latest?",
+      "choices": [
+        "Tess",
+        "Troy",
+        "Niko",
+        "Jo"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        22.41702651977539,
+        19.893768310546875,
+        19.935523986816406,
+        22.30744743347168
+      ],
+      "hermes": 0,
+      "relations-core": 2,
+      "relations-core_answer": "niko",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Ira is stronger than Ev. Leonor is stronger than Bo. Ira is weaker than Bly. Ev is stronger than Leonor. Of this group, which is weakest?",
+      "choices": [
+        "Bly",
+        "Bo",
+        "Ev",
+        "Ira"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        20.84963607788086,
+        21.258197784423828,
+        21.69546127319336,
+        20.46087646484375
+      ],
+      "hermes": 2,
+      "relations-core": 1,
+      "relations-core_answer": "bo",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of depart.",
+      "choices": [
+        "ceramic",
+        "velvet",
+        "enter",
+        "exit"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        18.40836524963379,
+        17.73687744140625,
+        20.93193817138672,
+        22.250823974609375
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "exit",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Troy is lower than Mo. Leonor is lower than Troy. Mo is lower than Tess. Paz is higher than Tess. Of this group, which is highest?",
+      "choices": [
+        "Mo",
+        "Troy",
+        "Leonor",
+        "Paz"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        18.121597290039062,
+        17.711299896240234,
+        18.139244079589844,
+        21.519128799438477
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "paz",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of tame.",
+      "choices": [
+        "domesticated",
+        "woven",
+        "wild",
+        "smoky"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        21.593074798583984,
+        19.702713012695312,
+        19.268198013305664,
+        19.69903564453125
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "domesticated",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "lizard is to reptile as Neptune is to which category?",
+      "choices": [
+        "reptile",
+        "vegetable",
+        "planet",
+        "sport"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        19.112443923950195,
+        17.972347259521484,
+        21.045913696289062,
+        20.5559139251709
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "planet",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Silas is higher than Mo. Niko is lower than Jo. Jo is lower than Tess. Ev is lower than Niko. Bo is lower than Mo. Ev is higher than Silas. Of this group, which is highest?",
+      "choices": [
+        "Bo",
+        "Tess",
+        "Silas",
+        "Niko"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        18.253250122070312,
+        16.97442626953125,
+        19.130756378173828,
+        18.379840850830078
+      ],
+      "hermes": 2,
+      "relations-core": 1,
+      "relations-core_answer": "tess",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to legal?",
+      "choices": [
+        "illegal",
+        "velvet",
+        "lawful",
+        "woven"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        21.484363555908203,
+        19.163005828857422,
+        18.116453170776367,
+        18.822818756103516
+      ],
+      "hermes": 0,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to generous?",
+      "choices": [
+        "smoky",
+        "stingy",
+        "woolen",
+        "charitable"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        19.276596069335938,
+        19.845151901245117,
+        19.01393699645996,
+        18.99966049194336
+      ],
+      "hermes": 1,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of generous.",
+      "choices": [
+        "stingy",
+        "charitable",
+        "smoky",
+        "woolen"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        18.71767234802246,
+        21.44622230529785,
+        20.397247314453125,
+        13.57091999053955
+      ],
+      "hermes": 1,
+      "relations-core": 1,
+      "relations-core_answer": "charitable",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like collie and terrier.",
+      "choices": [
+        "poodle and ant",
+        "terrier and beetle",
+        "collie and ant",
+        "ant and beetle"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        20.985305786132812,
+        22.446277618408203,
+        23.115741729736328,
+        21.146581649780273
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "spinach is to vegetable as lizard is to which category?",
+      "choices": [
+        "reptile",
+        "vegetable",
+        "planet",
+        "insect"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        22.045833587646484,
+        19.111902236938477,
+        19.91885757446289,
+        19.498668670654297
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "reptile",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to joy?",
+      "choices": [
+        "woven",
+        "delight",
+        "woolen",
+        "sorrow"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        19.295551300048828,
+        16.699228286743164,
+        18.123388290405273,
+        21.951141357421875
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Ira is stronger than Bo. Silas is stronger than Ev. Jo is weaker than Ev. Pia is weaker than Alix. Paz is stronger than Alix. Bo is stronger than Paz. Jo is stronger than Zuri. Ira is weaker than Zuri. Of this group, which is weakest?",
+      "choices": [
+        "Ira",
+        "Silas",
+        "Paz",
+        "Pia"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        21.114604949951172,
+        19.83889389038086,
+        21.60272979736328,
+        20.425270080566406
+      ],
+      "hermes": 2,
+      "relations-core": 3,
+      "relations-core_answer": "pia",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "spaniel is to dog as golf is to which category?",
+      "choices": [
+        "dog",
+        "reptile",
+        "sport",
+        "planet"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        20.825077056884766,
+        19.59075927734375,
+        22.31058120727539,
+        20.876544952392578
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "sport",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Mo is later than Alix. Alix is later than Leonor. Mo is earlier than Bo. Bo is earlier than Tess. Of this group, which is latest?",
+      "choices": [
+        "Mo",
+        "Alix",
+        "Tess",
+        "Bo"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        19.9829158782959,
+        18.91079330444336,
+        20.271860122680664,
+        21.030534744262695
+      ],
+      "hermes": 3,
+      "relations-core": 2,
+      "relations-core_answer": "tess",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Bo is lower than Alix. Pia is lower than Mo. Zuri is higher than Mo. Paz is lower than Bo. Leonor is lower than Ev. Alix is lower than Leonor. Ev is lower than Pia. Of this group, which is highest?",
+      "choices": [
+        "Paz",
+        "Zuri",
+        "Ev",
+        "Mo"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        19.56603240966797,
+        18.55820655822754,
+        20.466724395751953,
+        18.993061065673828
+      ],
+      "hermes": 2,
+      "relations-core": 1,
+      "relations-core_answer": "zuri",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of humble.",
+      "choices": [
+        "woven",
+        "arrogant",
+        "modest",
+        "aquatic"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        19.0989990234375,
+        17.579431533813477,
+        22.322113037109375,
+        19.985000610351562
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "modest",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of rapidly.",
+      "choices": [
+        "slowly",
+        "ceramic",
+        "quickly",
+        "indoor"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        20.925806045532227,
+        19.515291213989258,
+        22.808780670166016,
+        19.79421043395996
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "quickly",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to cease?",
+      "choices": [
+        "woven",
+        "stop",
+        "aquatic",
+        "continue"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        19.69110679626465,
+        20.207462310791016,
+        21.216968536376953,
+        20.579315185546875
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to joyful?",
+      "choices": [
+        "indoor",
+        "woolen",
+        "miserable",
+        "happy"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        18.157306671142578,
+        16.56105613708496,
+        20.836626052856445,
+        20.015655517578125
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to smooth?",
+      "choices": [
+        "snowy",
+        "even",
+        "rough",
+        "woven"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        18.521238327026367,
+        18.37031364440918,
+        19.31935691833496,
+        18.30658531188965
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "terrier is to dog as bed is to which category?",
+      "choices": [
+        "sport",
+        "furniture",
+        "planet",
+        "dog"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        20.131135940551758,
+        20.688962936401367,
+        20.521326065063477,
+        18.237070083618164
+      ],
+      "hermes": 1,
+      "relations-core": 1,
+      "relations-core_answer": "furniture",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Mo are Pia. No Troy are Leonor. All Pia are Troy. All Zuri are Leonor. Select the necessary conclusion.",
+      "choices": [
+        "Some Zuri are Mo",
+        "All Troy are Mo",
+        "No Zuri are Mo",
+        "No Mo are Troy"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        23.21672248840332,
+        23.454761505126953,
+        23.405494689941406,
+        23.188873291015625
+      ],
+      "hermes": 1,
+      "relations-core": 2,
+      "relations-core_answer": "no zuri are mo",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "hockey",
+        "moth",
+        "soccer",
+        "baseball"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        16.02520179748535,
+        15.810880661010742,
+        16.22317886352539,
+        16.018735885620117
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Bo is earlier than Troy. Ev is earlier than Niko. Niko is earlier than Tess. Bly is earlier than Ev. Tess is earlier than Bo. Of this group, which is latest?",
+      "choices": [
+        "Niko",
+        "Bly",
+        "Ev",
+        "Troy"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        19.63039779663086,
+        19.64179229736328,
+        20.306760787963867,
+        20.318931579589844
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "troy",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering cabinet, couch and bed.",
+      "choices": [
+        "dog",
+        "furniture",
+        "reptile",
+        "insect"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        18.852039337158203,
+        22.151212692260742,
+        20.341236114501953,
+        17.371702194213867
+      ],
+      "hermes": 1,
+      "relations-core": 1,
+      "relations-core_answer": "furniture",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to succeed?",
+      "choices": [
+        "woolen",
+        "aquatic",
+        "prevail",
+        "fail"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        19.1925106048584,
+        17.070837020874023,
+        18.369382858276367,
+        22.224506378173828
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "beagle is to dog as golf is to which category?",
+      "choices": [
+        "dog",
+        "insect",
+        "furniture",
+        "sport"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        20.32649040222168,
+        18.74411964416504,
+        19.17901039123535,
+        21.930089950561523
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "sport",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to admit?",
+      "choices": [
+        "acknowledge",
+        "smoky",
+        "deny",
+        "ceramic"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        18.80783462524414,
+        17.245948791503906,
+        19.846160888671875,
+        21.565828323364258
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Alix is weaker than Ev. Jo is stronger than Bly. Ev is weaker than Zuri. Zuri is weaker than Troy. Alix is stronger than Jo. Of this group, which is weakest?",
+      "choices": [
+        "Ev",
+        "Bly",
+        "Alix",
+        "Zuri"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        20.767322540283203,
+        21.17925453186035,
+        20.104331970214844,
+        21.234291076660156
+      ],
+      "hermes": 3,
+      "relations-core": 1,
+      "relations-core_answer": "bly",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of innocent.",
+      "choices": [
+        "smoky",
+        "guiltless",
+        "snowy",
+        "guilty"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        18.254364013671875,
+        22.292278289794922,
+        20.836727142333984,
+        16.02187728881836
+      ],
+      "hermes": 1,
+      "relations-core": 1,
+      "relations-core_answer": "guiltless",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "Venus",
+        "ant",
+        "cricket",
+        "wasp"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        15.793526649475098,
+        15.416481018066406,
+        16.517642974853516,
+        16.488967895507812
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "tennis",
+        "Mars",
+        "hockey",
+        "soccer"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        15.520853042602539,
+        15.474452018737793,
+        16.17148208618164,
+        16.55089569091797
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like carrot and lettuce.",
+      "choices": [
+        "broccoli and desk",
+        "carrot and desk",
+        "desk and table",
+        "lettuce and table"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        21.74515724182129,
+        21.460710525512695,
+        22.1657772064209,
+        19.18844223022461
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering Jupiter, Mars and Venus.",
+      "choices": [
+        "dog",
+        "sport",
+        "insect",
+        "planet"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        16.631906509399414,
+        15.246946334838867,
+        17.409996032714844,
+        21.369277954101562
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "planet",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Niko is higher than Troy. Niko is lower than Pia. Ev is higher than Zuri. Troy is higher than Silas. Silas is higher than Leonor. Bo is lower than Zuri. Pia is lower than Bo. Of this group, which is highest?",
+      "choices": [
+        "Pia",
+        "Zuri",
+        "Ev",
+        "Leonor"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        17.74105453491211,
+        16.73765754699707,
+        19.08419418334961,
+        18.595251083374023
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "ev",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of fortunate.",
+      "choices": [
+        "unlucky",
+        "ceramic",
+        "indoor",
+        "lucky"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        19.764442443847656,
+        17.323928833007812,
+        17.795063018798828,
+        20.68502426147461
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "lucky",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of brave.",
+      "choices": [
+        "courageous",
+        "woolen",
+        "smoky",
+        "cowardly"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        21.40580177307129,
+        17.44771957397461,
+        18.376827239990234,
+        15.59956169128418
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "courageous",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "salmon",
+        "poodle",
+        "retriever",
+        "terrier"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        16.709613800048828,
+        15.854667663574219,
+        16.842924118041992,
+        17.464256286621094
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 0,
+      "question": "Paz is earlier than Ev. Leonor is later than Mo. Tess is later than Zuri. Ev is earlier than Niko. Zuri is later than Niko. Leonor is earlier than Paz. Of this group, which is latest?",
+      "choices": [
+        "Tess",
+        "Leonor",
+        "Zuri",
+        "Paz"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        21.228961944580078,
+        20.394771575927734,
+        21.11410140991211,
+        21.974231719970703
+      ],
+      "hermes": 3,
+      "relations-core": 0,
+      "relations-core_answer": "tess",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Silas are Ira. No Zuri are Leonor. All Ira are Zuri. All Paz are Leonor. Select the necessary conclusion.",
+      "choices": [
+        "No Paz are Silas",
+        "All Zuri are Silas",
+        "No Silas are Zuri",
+        "Some Paz are Silas"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        23.849029541015625,
+        23.499141693115234,
+        23.538759231567383,
+        22.4257755279541
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "no paz are silas",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering alligator, turtle and lizard.",
+      "choices": [
+        "fish",
+        "furniture",
+        "reptile",
+        "sport"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        17.699384689331055,
+        15.623504638671875,
+        22.823814392089844,
+        19.277996063232422
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "reptile",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to advance?",
+      "choices": [
+        "progress",
+        "velvet",
+        "retreat",
+        "woven"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        19.016218185424805,
+        17.736454010009766,
+        18.79963493347168,
+        18.933216094970703
+      ],
+      "hermes": 0,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "collie is to dog as cabinet is to which category?",
+      "choices": [
+        "sport",
+        "furniture",
+        "dog",
+        "reptile"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        20.693157196044922,
+        20.949413299560547,
+        21.629240036010742,
+        18.45892333984375
+      ],
+      "hermes": 2,
+      "relations-core": 1,
+      "relations-core_answer": "furniture",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of cease.",
+      "choices": [
+        "stop",
+        "continue",
+        "woven",
+        "aquatic"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        20.917558670043945,
+        18.799999237060547,
+        18.09882354736328,
+        16.693038940429688
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "stop",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Ira is weaker than Ev. Troy is weaker than Ira. Mo is weaker than Tess. Alix is stronger than Ev. Tess is weaker than Silas. Troy is stronger than Silas. Leonor is stronger than Alix. Of this group, which is weakest?",
+      "choices": [
+        "Alix",
+        "Silas",
+        "Ira",
+        "Mo"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        21.332170486450195,
+        20.932037353515625,
+        21.503124237060547,
+        21.001708984375
+      ],
+      "hermes": 2,
+      "relations-core": 3,
+      "relations-core_answer": "mo",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of enlarge.",
+      "choices": [
+        "contract",
+        "snowy",
+        "expand",
+        "velvet"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        18.831405639648438,
+        17.478641510009766,
+        21.145336151123047,
+        20.178918838500977
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "expand",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Alix are Ira. No Bly are Pia. All Ira are Bly. All Leonor are Pia. Select the necessary conclusion.",
+      "choices": [
+        "Some Leonor are Alix",
+        "No Alix are Bly",
+        "All Bly are Alix",
+        "No Leonor are Alix"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        23.197797775268555,
+        23.241931915283203,
+        22.80301284790039,
+        22.25559425354004
+      ],
+      "hermes": 1,
+      "relations-core": 3,
+      "relations-core_answer": "no leonor are alix",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to brave?",
+      "choices": [
+        "smoky",
+        "courageous",
+        "woolen",
+        "cowardly"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        18.520017623901367,
+        16.586645126342773,
+        18.89002799987793,
+        22.099651336669922
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to fortunate?",
+      "choices": [
+        "ceramic",
+        "indoor",
+        "unlucky",
+        "lucky"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        18.078044891357422,
+        16.406597137451172,
+        18.740467071533203,
+        20.869152069091797
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 0,
+      "question": "Pick the nearest synonym of advance.",
+      "choices": [
+        "progress",
+        "woven",
+        "retreat",
+        "velvet"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        21.505496978759766,
+        19.741771697998047,
+        17.488819122314453,
+        16.395986557006836
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "progress",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to shallow?",
+      "choices": [
+        "woolen",
+        "superficial",
+        "woven",
+        "deep"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        18.041118621826172,
+        20.81406021118164,
+        22.022809982299805,
+        17.283584594726562
+      ],
+      "hermes": 2,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Niko are Zuri. No Silas are Leonor. All Zuri are Silas. All Alix are Leonor. Select the necessary conclusion.",
+      "choices": [
+        "Some Alix are Niko",
+        "No Alix are Niko",
+        "No Niko are Silas",
+        "All Silas are Niko"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        23.022014617919922,
+        23.129253387451172,
+        23.36235809326172,
+        21.7758846282959
+      ],
+      "hermes": 2,
+      "relations-core": 1,
+      "relations-core_answer": "no alix are niko",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "ant",
+        "Neptune",
+        "Venus",
+        "Mars"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        16.537715911865234,
+        16.282188415527344,
+        16.704524993896484,
+        17.150428771972656
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to rapidly?",
+      "choices": [
+        "quickly",
+        "indoor",
+        "ceramic",
+        "slowly"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        20.113439559936523,
+        17.633384704589844,
+        18.10078239440918,
+        22.635025024414062
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 3,
+      "question": "Find two of the same kind, much like collie and spaniel.",
+      "choices": [
+        "collie and carrot",
+        "spaniel and broccoli",
+        "beagle and carrot",
+        "carrot and broccoli"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        22.531251907348633,
+        23.66604995727539,
+        22.998889923095703,
+        21.599536895751953
+      ],
+      "hermes": 1,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to unite?",
+      "choices": [
+        "join",
+        "divide",
+        "aquatic",
+        "woolen"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        18.519039154052734,
+        20.003204345703125,
+        19.409404754638672,
+        19.2984619140625
+      ],
+      "hermes": 1,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "carp is to fish as Saturn is to which category?",
+      "choices": [
+        "fish",
+        "sport",
+        "reptile",
+        "planet"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        18.120969772338867,
+        17.18169403076172,
+        18.726016998291016,
+        21.960222244262695
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "planet",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Paz is lower than Bo. Bo is lower than Ira. Jo is higher than Bly. Paz is higher than Jo. Mo is lower than Alix. Alix is lower than Bly. Tess is higher than Ev. Tess is lower than Mo. Of this group, which is highest?",
+      "choices": [
+        "Tess",
+        "Paz",
+        "Ira",
+        "Mo"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        19.404943466186523,
+        18.01470947265625,
+        18.63395881652832,
+        18.84355926513672
+      ],
+      "hermes": 0,
+      "relations-core": 2,
+      "relations-core_answer": "ira",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Ev is higher than Tess. Bly is lower than Ira. Pia is higher than Ev. Pia is lower than Bly. Alix is lower than Tess. Of this group, which is highest?",
+      "choices": [
+        "Tess",
+        "Ira",
+        "Alix",
+        "Pia"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        18.734783172607422,
+        17.660686492919922,
+        17.90279197692871,
+        20.12343978881836
+      ],
+      "hermes": 3,
+      "relations-core": 1,
+      "relations-core_answer": "ira",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 0,
+      "question": "carp is to fish as ant is to which category?",
+      "choices": [
+        "vegetable",
+        "sport",
+        "insect",
+        "fish"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        18.684457778930664,
+        18.352073669433594,
+        22.46946144104004,
+        20.537609100341797
+      ],
+      "hermes": 2,
+      "relations-core": 2,
+      "relations-core_answer": "insect",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Bly is stronger than Niko. Pia is weaker than Troy. Mo is weaker than Bo. Pia is stronger than Bly. Troy is weaker than Mo. Of this group, which is weakest?",
+      "choices": [
+        "Pia",
+        "Niko",
+        "Bly",
+        "Troy"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        21.111209869384766,
+        19.764057159423828,
+        19.68910026550293,
+        21.899494171142578
+      ],
+      "hermes": 3,
+      "relations-core": 1,
+      "relations-core_answer": "niko",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 2,
+      "question": "Mo is weaker than Jo. Paz is weaker than Ev. Ira is weaker than Alix. Ev is weaker than Bly. Mo is stronger than Alix. Paz is stronger than Jo. Of this group, which is weakest?",
+      "choices": [
+        "Jo",
+        "Mo",
+        "Bly",
+        "Ira"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        21.080717086791992,
+        21.116138458251953,
+        21.157976150512695,
+        20.863697052001953
+      ],
+      "hermes": 2,
+      "relations-core": 3,
+      "relations-core_answer": "ira",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 1,
+      "question": "Find a single category covering poodle, beagle and spaniel.",
+      "choices": [
+        "reptile",
+        "fish",
+        "insect",
+        "dog"
+      ],
+      "key": 3,
+      "hermes_logits": [
+        18.244844436645508,
+        16.419891357421875,
+        18.824844360351562,
+        22.16371726989746
+      ],
+      "hermes": 3,
+      "relations-core": 3,
+      "relations-core_answer": "dog",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "verbal",
+      "family": 1,
+      "question": "Which choice is contrary in meaning to protect?",
+      "choices": [
+        "woven",
+        "attack",
+        "ceramic",
+        "guard"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        18.835617065429688,
+        18.755428314208984,
+        19.019777297973633,
+        20.492122650146484
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 1,
+      "question": "Troy is higher than Ev. Leonor is higher than Troy. Mo is higher than Bly. Niko is higher than Mo. Bly is higher than Leonor. Of this group, which is highest?",
+      "choices": [
+        "Niko",
+        "Mo",
+        "Bly",
+        "Ev"
+      ],
+      "key": 0,
+      "hermes_logits": [
+        20.525362014770508,
+        19.583770751953125,
+        20.303102493286133,
+        19.921720504760742
+      ],
+      "hermes": 0,
+      "relations-core": 0,
+      "relations-core_answer": "niko",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "deduction_induction",
+      "family": 3,
+      "question": "All Bo are Leonor. No Ira are Alix. All Leonor are Ira. All Jo are Alix. Select the necessary conclusion.",
+      "choices": [
+        "Some Jo are Bo",
+        "No Jo are Bo",
+        "No Bo are Ira",
+        "All Ira are Bo"
+      ],
+      "key": 1,
+      "hermes_logits": [
+        22.116436004638672,
+        22.308086395263672,
+        23.26205062866211,
+        21.542829513549805
+      ],
+      "hermes": 2,
+      "relations-core": 1,
+      "relations-core_answer": "no jo are bo",
+      "relations-core_source": "relation"
+    },
+    {
+      "group": "abstract",
+      "family": 2,
+      "question": "Which one is the outlier in this set?",
+      "choices": [
+        "moth",
+        "fly",
+        "cabbage",
+        "beetle"
+      ],
+      "key": 2,
+      "hermes_logits": [
+        16.599557876586914,
+        16.81945037841797,
+        16.992525100708008,
+        17.222389221191406
+      ],
+      "hermes": 3,
+      "relations-core": null,
+      "relations-core_answer": "",
+      "relations-core_source": "declined"
+    }
+  ]
+}

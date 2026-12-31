@@ -37,7 +37,7 @@ fn record(start: Instant, first: u64, tokens: usize, done: bool, bytes: &[u8]) {
 // ------------------=
 fn hermes(dialogue: bool) {
     let mode = std::env::args().nth(1).unwrap();
-    let choices = mode == "choices" || mode == "tokenize";
+    let choices = matches!(mode.as_str(), "choices" | "tokenize" | "turns");
     let weights = std::fs::read("model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf").unwrap();
     assert_eq!(
         Sha256::digest(&weights)
@@ -74,6 +74,23 @@ fn hermes(dialogue: bool) {
         let mut ids = history.clone();
         ids.push(begin);
         let mut buf = [0; 512];
+        // An assessment may include prior user turns with a fixed neutral acknowledgement.
+        let mut line = line.as_str();
+        if mode == "turns" {
+            while let Some((prior, tail)) = line.split_once('\t') {
+                for (text, control) in [
+                    (format!("user\n{prior}"), end),
+                    ("\n".into(), begin),
+                    ("assistant\nOK".into(), end),
+                    ("\n".into(), begin),
+                ] {
+                    let n = tok.encode(&text, &mut buf).unwrap();
+                    ids.extend_from_slice(&buf[..n]);
+                    ids.push(control);
+                }
+                line = tail;
+            }
+        }
         for (text, special) in [
             (format!("user\n{line}"), Some(end)),
             ("\n".into(), Some(begin)),
@@ -92,7 +109,10 @@ fn hermes(dialogue: bool) {
                 assert_eq!(tok.encode(label, &mut buf).unwrap(), 1);
                 labels[i] = buf[0];
             }
-            if mode == "tokenize" {
+            if mode == "turns" {
+                assert_eq!(tok.encode("E", &mut buf).unwrap(), 1);
+                println!("{:?}", [labels.to_vec(), vec![buf[0]], ids].concat());
+            } else if mode == "tokenize" {
                 println!("{:?}", [labels.to_vec(), ids].concat());
             } else {
                 for (i, id) in ids.iter().enumerate() {
@@ -216,7 +236,7 @@ fn small(use_core: bool, guided: bool, limit: usize) {
 // ------------------=
 fn main() {
     match std::env::args().nth(1).as_deref() {
-        Some("hermes" | "choices" | "tokenize") => hermes(false),
+        Some("hermes" | "choices" | "tokenize" | "turns") => hermes(false),
         Some("hermes-chat") => hermes(true),
         Some("small") => small(false, false, LIMIT),
         Some("core") => small(true, false, LIMIT),

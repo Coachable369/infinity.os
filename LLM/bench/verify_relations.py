@@ -19,22 +19,25 @@ def check(replay):
         for file,digest in files.items():
             assert hashlib.sha256((folder/file).read_bytes()).hexdigest()==digest
     recorded = json.loads((OUT/'trials.json').read_bytes())
-    report = json.loads((OUT/'metrics.json').read_bytes())
+    updated = OUT.parent/'transfer_cpu'
+    report = json.loads((updated/'metrics.json').read_bytes())
+    choices = json.loads((updated/'decisions.json').read_bytes())
     text = ''.join(prompt(row)+'\n' for row in recorded)
     assert hashlib.sha256(text.encode()).hexdigest()==report['questions_sha256']
     items = generate()
     validate(items,[r['hermes_logits'] for r in recorded],text)
     actual = json.loads((replay/'trials.json').read_bytes())
-    for example,ref,new in zip(items,recorded,actual,strict=True):
+    for example,ref,new,value in zip(items,recorded,actual,choices,strict=True):
         assert all(ref[k]==v for k,v in example.items())
-        for mode in ['relations-core','horizon-core','horizon-core-stem','hermes']:
+        assert new['relations-core']==value and value in (None,0,1,2,3)
+        for mode in ['horizon-core','horizon-core-stem','hermes']:
             assert new[mode]==ref[mode] and ref[mode] in (None,0,1,2,3)
     assert summarize(actual)==report['scores']
     control = json.loads((OUT/'qualification.json').read_bytes())
     assert len({recorded[r['id']]['group'] for r in control})==8
     assert control[0]==control[-1]
     assert all(r['native']==r['batched']==recorded[r['id']]['hermes'] for r in control)
-    transfer = json.loads((OUT/'novel.json').read_bytes())
+    transfer = json.loads((updated/'novel.json').read_bytes())
     assert len({prompt(r) for r in transfer['trials']})==120
     assert not {prompt(r) for r in recorded}.intersection(prompt(r) for r in transfer['trials'])
     for group,models in transfer['scores'].items():

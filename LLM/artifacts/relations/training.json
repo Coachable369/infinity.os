@@ -1,7 +1,7 @@
 {
-  "build": "20261230T230013599472Z-75720",
+  "build": "20261230T235833773734Z-79868",
   "device": "cpu",
-  "words": 48207,
+  "words": 77472,
   "training_examples": 780,
   "train_hits": 780,
   "wordnet": "cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59",
@@ -9,10 +9,10 @@
   "sha256": {
     "roles.txt": "2ced38215b809ccaaad20245c9b9044e9395cf6380ea84fd3eb2fa17aaf062a1",
     "roles.bin": "9d5c41f32671680e974847baeaeeb2c0730c1ee4f9c90accbdf977952d7558d7",
-    "words.bin": "e97077eaf39613804e0eee53c0dea52f56720a865e76b1bad548138c45b923ad"
+    "words.bin": "02c602badd46ecded152311133a1d390eab890f8b186bffab591e64ae4ebd68d"
   },
   "inputs": {
-    "relations.py": "2ea3adbdfbc0a6f1b1561c1cf817b536b7f41feb36771d88a747f6ea6394d032",
+    "relations.py": "d03e058096b3c9e583e16a734173ea02a367fefc2e3ead7a05d6b87a3a414161",
     "horizon.py": "a24d13e93587e82ade2aeb7c82d5b2ad151bbfb40eb71463ae2e53c9098568dd",
     "data/relations.tsv": "bc6bebdb8f8fc44c2f81648c9190ebfc34fede1bd77aa9ef0496ffd1eab05e43"
   }

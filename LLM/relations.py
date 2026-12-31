@@ -34,23 +34,23 @@ def lexicon():
             terms[key] = [s.split('(')[0].lower() for s in fields[4:end:2]]
             for j in range(end+1,end+1+4*int(fields[end]),4):
                 op,target,part,_ = fields[j:j+4]
-                if op in ('@','@i','!','&'):
+                if op in ('@','@i','!','&','^','+'):
                     edges[key].append((op,part+target))
         for raw in archive.read('wordnet/index.'+pos).decode('ascii').splitlines():
             if raw.startswith(' '):
                 continue
             f = raw.split()
-            if f[0].isalpha() and 2<=len(f[0])<=16:
-                ranks[f[0]].extend(tag+v for v in f[-int(f[2]):][:3])
+            if f[0].isalpha() and 2<=len(f[0])<=24:
+                ranks[f[0]].extend(tag+v for v in f[-int(f[2]):][:5])
     # General vocabulary. Keep words from ordinary English, including the lexicon's
     # less frequent senses. Multiword names are excluded from the compact index.
-    common = {w for w,ss in ranks.items() if len(ss)>1 or len(w)<=8}
+    common = set(ranks)
     names = sorted(common)
     ids = {w:i for i,w in enumerate(names)}
     encoded = bytearray()
     offsets = []
     for word in names:
-        rel = [set(),set(),set()]
+        rel = [set(),set(),set(),set()]
         for sid in ranks[word]:
             rel[0].update(terms[sid])
             if sid[0]=='n':
@@ -62,6 +62,8 @@ def lexicon():
                     for s in layer:
                         rel[2].update(terms[s])
             for op,s in edges[sid]:
+                if op in ('^','+'):
+                    rel[3].update(terms[s])
                 if op=='!':
                     rel[1].update(terms[s])
                 if op=='&':

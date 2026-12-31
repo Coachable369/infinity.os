@@ -2,9 +2,10 @@
 import json
 import os
 import random
+import sys
+from pathlib import Path
 from battery import prompt
 from expanded import CACHE, collect
-from hermes_matrix import forward
 
 PAIRS = """brave courageous cowardly|tame domesticated wild|smooth even rough|generous charitable stingy
 legal lawful illegal|joyful happy miserable|shallow superficial deep|fortunate lucky unlucky
@@ -85,7 +86,15 @@ def probes():
 def main():
     CACHE.mkdir(parents=True,exist_ok=True)
     items = probes()
-    references = forward([prompt(r) for r in items])
+    if '--recorded' in sys.argv:
+        source = Path(__file__).parent/'results/relations/novel.json'
+        prior = json.loads(source.read_bytes())['trials']
+        if [prompt(r) for r in prior] != [prompt(r) for r in items]:
+            raise ValueError('unmatched inputs')
+        references = [r['hermes_logits'] for r in prior]
+    else:
+        from hermes_matrix import forward
+        references = forward([prompt(r) for r in items])
     for r,logits in zip(items,references,strict=True):
         r['hermes_logits'] = logits
         r['hermes'] = max(range(4),key=logits.__getitem__)
@@ -95,7 +104,9 @@ def main():
         part = [r for r in items if r['group']==group]
         scores[group] = {mode:sum(r[mode]==r['key'] for r in part) for mode in ('relations-core','hermes')}
     print(scores)
-    (CACHE/'novel.json').write_text(json.dumps(dict(build=os.environ['INFINITY_BUILD_ID'],scores=scores,
+    folder = Path(__file__).resolve().parents[1]/'runs'/os.environ['INFINITY_BUILD_ID']
+    folder.mkdir(parents=True,exist_ok=True)
+    (folder/'novel.json').write_text(json.dumps(dict(build=os.environ['INFINITY_BUILD_ID'],scores=scores,
                                                       trials=items),indent=2)+'\n')
 
 

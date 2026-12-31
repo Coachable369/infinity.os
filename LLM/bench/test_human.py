@@ -7,6 +7,29 @@ from human_data import load_study, load_vocabulary, calibrate
 
 class Controls(unittest.TestCase):
     # ------------------------=
+    # FUNC: test_transfer
+    # DESC: Check the contest ceiling, independent trial boundaries and unseen query structure.
+    # ------------------=
+    def test_transfer(self):
+        from transfer_cpu import contest, trials, HERE
+        from human_hermes import fingerprint
+        rows,hist = contest(False)
+        self.assertEqual((len(rows),sum(hist.values()),hist[150]),(25,17047,6))
+        self.assertTrue(rank(hist,150,150)['lower_bound_reaches_target'])
+        self.assertFalse(rank(hist,144,150)['lower_bound_reaches_target'])
+        sample = trials()
+        self.assertEqual(len(sample),192)
+        for group,turns,options,key,_ in sample:
+            self.assertIn(key,range(len(options)))
+            self.assertEqual(len(turns),3 if group in ('delayed','reorder') else 1)
+        inputs = ['\t'.join(turns) for _,turns,*_ in rows+sample]
+        ref=json.loads((HERE/'results/transfer_cpu/hermes.json').read_bytes())
+        self.assertEqual(fingerprint(inputs),ref['sha256'])
+        self.assertEqual(len(set(inputs)),len(ref['logits']))
+        self.assertTrue(all(len(row)==5 for row in ref['logits']))
+
+
+    # ------------------------=
     # FUNC: test_midrank
     # DESC: Check ties, endpoint handling, near-threshold rounding and conservative acceptance.
     # ------------------=

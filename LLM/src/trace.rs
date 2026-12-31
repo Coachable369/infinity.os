@@ -159,6 +159,20 @@ pub fn evaluate(input: &str) -> Option<i64> {
 // ------------------=
 pub fn infer(question: &str) -> Option<String> {
     let q = question.to_lowercase();
+    if let Some(answer) = crate::geometry::solve(&q) {
+        return Some(answer);
+    }
+    if let Some(body) = q
+        .trim_end_matches('?')
+        .strip_prefix("what is the remainder when ")
+    {
+        let (a, b) = body.split_once(" is divided by ")?;
+        return a
+            .parse::<i64>()
+            .ok()?
+            .checked_rem_euclid(b.parse().ok()?)
+            .map(|x| x.to_string());
+    }
     if q.contains("python") || q.starts_with("print(") || q.starts_with("len(range(") {
         let expression = question
             .split_once([':', '?'])

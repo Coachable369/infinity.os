@@ -88,6 +88,7 @@ def run(mode,cases,quiet=False):
 # ------------------=
 def main():
     p=argparse.ArgumentParser()
+    p.add_argument('--reasoning',action='store_true',help='run delayed memory, geometry, paths and the Fermat comparison')
     p.add_argument('--human',action='store_true',help='compare against human reference samples, optionally with live --hermes')
     p.add_argument('--fetch',action='store_true',help='download missing checksum-pinned public study archives for --human')
     p.add_argument('--expanded',action='store_true',help='run 1,600 CPU trials with recorded Hermes scores or --hermes for live inference')
@@ -105,6 +106,11 @@ def main():
         p.error('positive round count required')
     if args.reference and (not (args.transfer or args.paired or args.horizon) or args.hermes or args.rounds!=1):
         p.error('--reference requires one transfer round without --hermes')
+    if args.reasoning:
+        if args.human or args.expanded or args.faculties or args.horizon or args.transfer or args.paired or args.rounds!=1 or args.quality or args.dense_only or args.reference:
+            p.error('use --reasoning with optional --fetch and --hermes')
+        from transfer_cpu import benchmark
+        return benchmark(args.fetch,args.hermes)
     if args.fetch and not args.human:
         p.error('--fetch requires --human')
     if args.human:

@@ -10,6 +10,9 @@ pub fn evidence(input: &str) -> Option<i32> {
         return None;
     }
     let lower = input.trim().trim_end_matches('?').to_ascii_lowercase();
+    if let Some(yes) = crate::transfer::judge(&lower) {
+        return Some(if yes { 1 } else { -1 });
+    }
     let words = lower.split_whitespace().collect::<Vec<_>>();
     match words.as_slice() {
         ["does", a, "mean", "the", "same", "as", b]

@@ -53,11 +53,12 @@ def rotate(x, phase):
 # DESC: Stream one layer at a time across independent, length-bucketed examples without GPU or KV reuse.
 # ------------------=
 @torch.inference_mode()
-def forward(lines):
+def forward(lines, *, turns=False):
     torch.set_num_threads(4)
     started = time.monotonic()
-    ids = native(lines,'tokenize')
-    assert len(ids)==len(lines) and all(row[:4]==ids[0][:4] for row in ids)
+    width = 5 if turns else 4
+    ids = native(lines,'turns' if turns else 'tokenize')
+    assert len(ids)==len(lines) and all(row[:width]==ids[0][:width] for row in ids)
     tensors = {t.name:t for t in gguf.GGUFReader(MODEL).tensors}
     emb = tensors['token_embd.weight']
     tokens = sorted({x for row in ids for x in row})
@@ -68,12 +69,12 @@ def forward(lines):
     freq = 500000.**(-torch.arange(64)/64.) / unpack(tensors['rope_freqs.weight'])
     for i in range(0,len(order),32):
         idx = order[i:i+32]
-        sizes = [len(ids[j])-4 for j in idx]
+        sizes = [len(ids[j])-width for j in idx]
         n = max(sizes)
-        words = [[lookup[v] for v in ids[j][4:]]+[0]*(n-size) for j,size in zip(idx,sizes)]
+        words = [[lookup[v] for v in ids[j][width:]]+[0]*(n-size) for j,size in zip(idx,sizes)]
         angles = torch.arange(n)[:,None,None]*freq
         groups.append((idx,torch.tensor(sizes)-1,torch.polar(torch.ones_like(angles),angles),table[torch.tensor(words)]))
-    print('prefill',len(ids),sum(len(row)-4 for row in ids),flush=True)
+    print('prefill',len(ids),sum(len(row)-width for row in ids),flush=True)
     for layer in range(28):
         w = {name:unpack(tensors[f'blk.{layer}.{name}.weight']) for name in
              ('attn_norm','attn_q','attn_k','attn_v','attn_output','ffn_norm','ffn_gate','ffn_up','ffn_down')}
@@ -88,10 +89,10 @@ def forward(lines):
             x.add_(F.linear(F.silu(F.linear(y,w['ffn_gate']))*F.linear(y,w['ffn_up']),w['ffn_down']))
         del w
         print('layer',layer+1,round(time.monotonic()-started,2),flush=True)
-    scores = torch.empty(len(ids),4)
+    scores = torch.empty(len(ids),width)
     for idx,last,phase,x in groups:
         y = F.rms_norm(x[torch.arange(len(idx)),last],(3072,),unpack(tensors['output_norm.weight']),1e-5)
-        scores[idx] = F.linear(y,table[[lookup[v] for v in ids[0][:4]]])
+        scores[idx] = F.linear(y,table[[lookup[v] for v in ids[0][:width]]])
     assert scores.isfinite().all()
     return scores.tolist()
 

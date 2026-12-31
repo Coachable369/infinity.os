@@ -24,6 +24,7 @@ const HISTORY: usize = 16;
 
 #[derive(Default)]
 pub struct Horizon {
+    working: crate::transfer::Working,
     turns: Vec<Turn>,
 }
 
@@ -269,6 +270,7 @@ impl Horizon {
     // ------------------=
     pub fn reset(&mut self, state: &mut State) {
         self.turns.clear();
+        self.working = Default::default();
         state.reset();
     }
 
@@ -290,7 +292,10 @@ impl Horizon {
         state: &mut State,
         raw: &str,
     ) -> Result<Reply, Error> {
-        let answer = crate::relations::solve(raw);
+        let answer = self
+            .working
+            .apply(raw)
+            .or_else(|| crate::relations::solve(raw));
         let prompt = raw
             .strip_prefix("Choose one letter. ")
             .and_then(|rest| rest.split_once(" A) "))
