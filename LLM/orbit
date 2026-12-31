@@ -12,7 +12,7 @@ if [ "${1:-}" = --adaptive ] || [ "${1:-}" = --acf ] || [ "${1:-}" = --acf-actio
     fi
     cd LLM
     if [ "$profile" = --adaptive ]; then
-        exec python3 -B -m adaptive "$@"
+        exec python3 -B -m adaptive_cli "$@"
     fi
     if [ "$profile" = --acf-actions ]; then
         exec python3 -B -m fabric_action_reader "$@"

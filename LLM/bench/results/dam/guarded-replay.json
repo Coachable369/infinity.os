@@ -1,0 +1,116 @@
+{
+  "build": "20261231T124136100162Z-22934",
+  "registry": "09d215d4aa1249585072e6d1f8d10c4817808e2078bd5d420c47179f828d744f",
+  "reader": "7d6d3b211d7e16de223d81da9bd5e502316e7d064cbd777d0aabf84589e39715",
+  "forms": [
+    {
+      "unassisted": 135.63,
+      "assisted": 135.63,
+      "augmented": 135.63
+    },
+    {
+      "unassisted": 135.63,
+      "assisted": 135.63,
+      "augmented": 135.63
+    },
+    {
+      "unassisted": 135.63,
+      "assisted": 135.63,
+      "augmented": 135.63
+    },
+    {
+      "unassisted": 135.63,
+      "assisted": 135.63,
+      "augmented": 135.63
+    }
+  ],
+  "passed_forms": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "transfer": {
+    "causal": {
+      "correct": 55,
+      "answered": 100
+    },
+    "ecare-validation": {
+      "correct": 128,
+      "answered": 191
+    },
+    "piqa": {
+      "correct": 118,
+      "answered": 188
+    },
+    "rte": {
+      "correct": 112,
+      "answered": 192
+    },
+    "snli-validation": {
+      "correct": 161,
+      "answered": 192
+    },
+    "replication": {
+      "correct": 117,
+      "answered": 190
+    },
+    "physical": {
+      "correct": 110,
+      "answered": 190
+    }
+  },
+  "declines": [],
+  "actions": {
+    "n": 768,
+    "correct": 472,
+    "answered": 763
+  },
+  "mixed": {
+    "analogy": {
+      "n": 24,
+      "correct": 20,
+      "answered": 24
+    },
+    "composition": {
+      "n": 24,
+      "correct": 24,
+      "answered": 24
+    },
+    "detour": {
+      "n": 24,
+      "correct": 24,
+      "answered": 24
+    },
+    "ecare-validation": {
+      "n": 96,
+      "correct": 62,
+      "answered": 96
+    },
+    "functional_transfer": {
+      "n": 24,
+      "correct": 21,
+      "answered": 24
+    },
+    "horizon": {
+      "n": 24,
+      "correct": 24,
+      "answered": 24
+    },
+    "piqa": {
+      "n": 96,
+      "correct": 52,
+      "answered": 94
+    },
+    "total": {
+      "n": 312,
+      "correct": 227,
+      "answered": 310
+    }
+  },
+  "prior": "0bf31519eaf328c4414cc53e28f8e39add9e835f672afe70e50996e244b35853",
+  "scores": "b263711e738de9de0b7e93b6121a0d8ca5740474232e65f36b535ef65433f57b",
+  "eligible": false,
+  "promoted": false,
+  "human_iq": null
+}

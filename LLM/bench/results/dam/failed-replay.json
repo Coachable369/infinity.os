@@ -1,0 +1,138 @@
+{
+  "build": "20261231T123537105883Z-22491",
+  "registry": "09d215d4aa1249585072e6d1f8d10c4817808e2078bd5d420c47179f828d744f",
+  "reader": "3be939bd1f7bc26dcbb7988c327eefaa1c3404dfe6fbd5c65d9778c6e558cb6d",
+  "forms": [
+    {
+      "unassisted": 135.63,
+      "assisted": 135.63,
+      "augmented": 135.63
+    },
+    {
+      "unassisted": 135.63,
+      "assisted": 135.63,
+      "augmented": 135.63
+    },
+    {
+      "unassisted": 135.63,
+      "assisted": 135.63,
+      "augmented": 135.63
+    },
+    {
+      "unassisted": 135.63,
+      "assisted": 135.63,
+      "augmented": 135.63
+    }
+  ],
+  "passed_forms": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "transfer": {
+    "causal": {
+      "correct": 58,
+      "answered": 100
+    },
+    "ecare-validation": {
+      "correct": 116,
+      "answered": 191
+    },
+    "piqa": {
+      "correct": 118,
+      "answered": 188
+    },
+    "rte": {
+      "correct": 112,
+      "answered": 192
+    },
+    "snli-validation": {
+      "correct": 161,
+      "answered": 192
+    },
+    "replication": {
+      "correct": 117,
+      "answered": 190
+    },
+    "physical": {
+      "correct": 110,
+      "answered": 190
+    }
+  },
+  "declines": [
+    [
+      "mixed",
+      "ecare-validation",
+      "correct",
+      53,
+      62
+    ],
+    [
+      "mixed",
+      "total",
+      "correct",
+      218,
+      227
+    ],
+    [
+      "transfer",
+      "ecare-validation",
+      "correct",
+      116,
+      128
+    ]
+  ],
+  "actions": {
+    "n": 768,
+    "correct": 472,
+    "answered": 763
+  },
+  "mixed": {
+    "analogy": {
+      "n": 24,
+      "correct": 20,
+      "answered": 24
+    },
+    "composition": {
+      "n": 24,
+      "correct": 24,
+      "answered": 24
+    },
+    "detour": {
+      "n": 24,
+      "correct": 24,
+      "answered": 24
+    },
+    "ecare-validation": {
+      "n": 96,
+      "correct": 53,
+      "answered": 96
+    },
+    "functional_transfer": {
+      "n": 24,
+      "correct": 21,
+      "answered": 24
+    },
+    "horizon": {
+      "n": 24,
+      "correct": 24,
+      "answered": 24
+    },
+    "piqa": {
+      "n": 96,
+      "correct": 52,
+      "answered": 94
+    },
+    "total": {
+      "n": 312,
+      "correct": 218,
+      "answered": 310
+    }
+  },
+  "prior": "0bf31519eaf328c4414cc53e28f8e39add9e835f672afe70e50996e244b35853",
+  "scores": "5cb822a4d223aa98cec4693bdf55f277f7d0f7f9b30acb08c7c9b199193169f0",
+  "eligible": false,
+  "promoted": false,
+  "human_iq": null
+}

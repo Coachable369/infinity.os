@@ -1,0 +1,11 @@
+{
+  "verified": true,
+  "promoted": false,
+  "registry": "09d215d4aa1249585072e6d1f8d10c4817808e2078bd5d420c47179f828d744f",
+  "reference": {
+    "wins": 28,
+    "losses": 43,
+    "p": 0.09592363141082376
+  },
+  "build": "20261231T124649733264Z-23296"
+}

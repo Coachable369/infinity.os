@@ -245,3 +245,80 @@ class Checks(unittest.TestCase):
         self.assertEqual(a[1],b[1])
         self.assertEqual(e.routed,2)
         self.assertEqual(e.last['memories'][0]['visits'],1)
+
+    # ------------------------=
+    # FUNC: test_fallback
+    # DESC: Preserve original answers and respect the aggregate limit on a recovered two-stage program.
+    # ------------------=
+    def test_fallback(self):
+        from acf.graph import Budget
+        from adaptive import solve,proposed
+        from dam_learning import Learner,attest
+        from dam_route import Index
+        from guarded import recover
+        from pathways import Problem,execute,foundation
+        prior = foundation()
+        examples = ((4,5,2),(9,2,5))
+        for path in [('double',),('double','subtract')]:
+            task = Problem('math',('scale','difference'),tuple((x,execute(path,x)) for x in examples),(10,9,8),2)
+            budget = Budget(width=1,activations=64,steps=4)
+            base = solve(task,None,None,budget)
+            if len(path)>1:
+                self.assertIsNone(base.value)
+                self.assertIsNone(recover(task,None,prior,budget).value)
+                key = secrets.token_bytes(32)
+                proof_tasks = [replace(task,query=(i+11,i+12,i+13)) for i in range(24)]
+                events = []
+                for i,t in enumerate(proof_tasks):
+                    verified = execute(path,t.query)==tuple(2*v-1 for v in t.query)
+                    events.extend(proposed(t,path,verified,'probe'+str(i)))
+                Learner(self.db,{'verified':key},lambda a,b:len(b)==2).learn(
+                    0,events,attest(key,'lab',0,events))
+            recovered = recover(task,Index(self.db),prior,budget)
+            self.assertEqual(recovered.value,execute(path,task.query))
+            self.assertEqual(recovered.stats.get('retry',False),base.value is None)
+            self.assertLessEqual(recovered.stats['activations'],budget.activations)
+            self.assertLessEqual(recovered.stats['reserved'],budget.memory)
+            if base.value is not None:
+                self.assertEqual(recovered.path,base.path)
+            limited = recover(task,None,prior,replace(budget,activations=1))
+            self.assertIsNone(limited.value)
+            self.assertEqual(limited.stats['activations'],1)
+
+    # ------------------------=
+    # FUNC: test_adaptive_dispatch
+    # DESC: Exercise the guarded CLI boundary and preserve ordinary ACF decisions and explicit graph proof.
+    # ------------------=
+    def test_adaptive_dispatch(self):
+        from adaptive_cli import analyze
+        from guarded import Guarded
+        from fabric_action_reader import ActionReader
+        engine = Guarded(self.db)
+        self.addCleanup(engine.close)
+        task = '{"domain":"math","cues":["scale","difference"],"examples":[[[2,4],[3,7]],[[5,6],[9,11]]],"query":[8,9]}'
+        self.assertEqual(analyze(engine,task,True)['value'],(15,17))
+        with self.assertRaises(ValueError):
+            analyze(engine,'x'*8193,True)
+        prompts = ['It rained. Which is the more likely effect? A) The road was wet. B) The road got drier. Answer A or B.',
+                   'Links: a42>b42, b42>c42. Avoid: z42. From a42 which is reachable? A) c42 B) d42 Answer A or B.']
+        base = ActionReader.batch(engine,prompts)
+        self.assertTrue(all(base))
+        self.assertEqual(engine.batch(prompts),base)
+
+    # ------------------------=
+    # FUNC: test_evolution
+    # DESC: Compare two authenticated generations and enforce identity and revocation on inspection.
+    # ------------------=
+    def test_evolution(self):
+        from adaptive_cli import evolution,inspect_evolution
+        self.db._commit(0,1,[self.m])
+        self.db._commit(1,2,[replace(self.m,last=2,wins=2)])
+        change, = evolution(self.db,self.m.junction,1)['changes']
+        self.assertGreater(change['after'],change['before'])
+        self.assertEqual(change['to'],self.m.decision)
+        inspect_evolution(self.db,self.m.junction,1)
+        with self.assertRaises(ValueError):
+            evolution(self.open('other'),self.m.junction,1)
+        self.db.close()
+        with self.assertRaises(PermissionError):
+            evolution(self.db,self.m.junction,1)
