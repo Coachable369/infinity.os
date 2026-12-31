@@ -76,17 +76,17 @@ def reroute(x,old):
 # FUNC: train_bank
 # DESC: Verify provenance, fit all branches, and choose one global gain on calibration data only.
 # ------------------=
-def train_bank(folder,first=False):
+def train_bank(folder,first=False,recall=False):
     start = time.monotonic()
     torch.set_num_threads(4)
     torch.set_num_interop_threads(1)
     torch.manual_seed(SEED)
     torch.use_deterministic_algorithms(True)
-    source = BASE if first else FIRST
+    source = ROOT/'artifacts/cognition' if recall else BASE if first else FIRST
     epochs = 2 if first else 1
     info = json.loads((source/'core.json').read_text())
     parent = ROOT/'runs'/info['build']/'core.bin'
-    parent = Path(os.environ.get('ORBIT_GENERAL_BANK' if first else 'ORBIT_FIRST_BANK',parent))
+    parent = Path(os.environ.get('ORBIT_COGNITIVE_BANK' if recall else 'ORBIT_GENERAL_BANK' if first else 'ORBIT_FIRST_BANK',parent))
     parent_hash = digest(parent)
     if parent_hash!=info['sha256']:
         raise ValueError('parent digest')
@@ -96,7 +96,11 @@ def train_bank(folder,first=False):
         raise ValueError('unpaired bank')
     out = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     out.mkdir(parents=True)
-    _,vocab,_,groups,_,cal = corpus(not first)
+    if recall:
+        from recall import continuation
+        _,vocab,_,groups,_,cal = continuation()
+    else:
+        _,vocab,_,groups,_,cal = corpus(not first)
     meta = json.loads((folder/'training.json').read_text())
     if fingerprint(groups)!=meta['train_sha256'] or meta['parent']!=digest(source/'orbit.bin'):
         raise ValueError('replay drift')
@@ -144,4 +148,6 @@ def train_bank(folder,first=False):
 if __name__=='__main__':
     folder = (ROOT/'runs'/sys.argv[1]).resolve()
     folder.relative_to(ROOT)
-    train_bank(folder,first="--first" in sys.argv)
+    if sys.argv[2:] not in ([],['--first'],['--recall']):
+        raise SystemExit('expected --first or --recall')
+    train_bank(folder,first="--first" in sys.argv,recall="--recall" in sys.argv)

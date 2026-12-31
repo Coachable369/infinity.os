@@ -208,20 +208,29 @@ def fingerprint(groups):
 # FUNC: train_model
 # DESC: Continue the quantized backbone with replay, masked generation and lexical alignment.
 # ------------------=
-def train_model(first=False):
+def train_model(first=False,recall=False):
     start = time.monotonic()
     torch.set_num_threads(4)
     torch.set_num_interop_threads(1)
     torch.use_deterministic_algorithms(True)
     torch.manual_seed(SEED)
     rng = random.Random(SEED)
-    original,vocab,mapping,train,replay,cal = corpus(not first)
-    parent = BASE if first else FIRST
-    initial = original if first else corpus(False)[1]
+    chains = CHAINS
+    if recall:
+        from recall import continuation, symbol_loss, EXTRA
+        initial,vocab,mapping,train,replay,cal = continuation()
+        parent = ROOT/'artifacts/cognition'
+        chains = CHAINS+EXTRA
+    else:
+        original,vocab,mapping,train,replay,cal = corpus(not first)
+        parent = BASE if first else FIRST
+        initial = original if first else corpus(False)[1]
     base = backbone(initial,parent/'orbit.bin')
-    if not first:
+    if not first and not recall:
         mapping = [vocab.index(piece) for piece in initial]
     steps,rate = (3200,.00085) if first else (STEPS,.00046)
+    if recall:
+        steps,rate = 2800,.00055
     net = Orbit(len(vocab)).cpu()
     with torch.no_grad():
         for p,q in zip(net.parameters(),base.parameters(),strict=True):
@@ -234,17 +243,21 @@ def train_model(first=False):
     counts = {k:len(v) for k,v in train.items()}
     print(out,len(vocab),counts)
     optimizer = torch.optim.AdamW(net.parameters(),lr=.0007,weight_decay=.015)
-    pairs = torch.tensor([(vocab.index(a),vocab.index(b)) for triple in CHAINS
+    pairs = torch.tensor([(vocab.index(a),vocab.index(b)) for triple in chains
                           for a,b in zip(triple,triple[1:])])
     tokens = 0
     losses = []
     for i in range(steps):
         r = rng.random()
-        if r < (.32 if first else .20):
+        if recall and r < .46:
+            g = 'symbols'
+        elif recall and r < .59:
+            g = 'language'
+        elif r < (.72 if recall else .32 if first else .20):
             g = rng.choice(replay)
-        elif not first and r < .30:
+        elif not first and r < (.76 if recall else .30):
             g = 'order'
-        elif not first and r < .78:
+        elif not first and r < (.90 if recall else .78):
             g = rng.choices(['compose','verify','search','endpoints','extract'],weights=[17,29,27,17,10])[0]
         else:
             g = rng.choices(
@@ -254,7 +267,9 @@ def train_model(first=False):
         tokens += sum(len(x)+len(y) for x,y,_ in rows)
         optimizer.param_groups[0]['lr'] = rate*(.10+.90*math.cos(i/steps*math.pi/2)**2)
         optimizer.zero_grad(set_to_none=True)
-        if g=='image':
+        if g=='symbols':
+            loss = symbol_loss(net,*batch(rows,False),rows)
+        elif g=='image':
             loss = objective(net,rows,True)
         else:
             x,y = batch(rows,False)
@@ -281,4 +296,6 @@ def train_model(first=False):
     print(report)
 
 if __name__=='__main__':
-    train_model(first="--first" in sys.argv)
+    if sys.argv[1:] not in ([],['--first'],['--recall']):
+        raise SystemExit('expected --first or --recall')
+    train_model(first="--first" in sys.argv,recall="--recall" in sys.argv)

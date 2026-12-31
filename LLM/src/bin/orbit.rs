@@ -39,14 +39,25 @@ fn bank_path(general: bool) -> PathBuf {
 // FUNC: bank
 // DESC: Fail closed on a missing, corrupt or mismatched explicit selection.
 // ------------------=
-fn bank(general: bool, cognitive: bool) -> Result<Vec<u8>, String> {
-    let path = if cognitive {
-        std::env::var_os("ORBIT_COGNITIVE_BANK")
+fn bank(general: bool, cognitive: bool, recall: bool) -> Result<Vec<u8>, String> {
+    let path = if cognitive || recall {
+        let (variable, id) = if recall {
+            (
+                "ORBIT_RECALL_BANK",
+                include_str!("../../artifacts/recall/bank.id"),
+            )
+        } else {
+            (
+                "ORBIT_COGNITIVE_BANK",
+                include_str!("../../artifacts/cognition/bank.id"),
+            )
+        };
+        std::env::var_os(variable)
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                     .join("runs")
-                    .join(include_str!("../../artifacts/cognition/bank.id").trim())
+                    .join(id.trim())
                     .join("core.bin")
             })
     } else {
@@ -56,7 +67,9 @@ fn bank(general: bool, cognitive: bool) -> Result<Vec<u8>, String> {
         format!(
             "{}: {e}. Use {} without a specialist bank.",
             path.display(),
-            if cognitive {
+            if recall {
+                "--recall-dense"
+            } else if cognitive {
                 "--cognitive-dense"
             } else if general {
                 "--general"
@@ -83,14 +96,13 @@ fn main() -> Result<(), String> {
     while let Some(option) = args.peek() {
         match option.as_str() {
             "--help" | "-h" => {
-                println!("orbit [--cognitive | --cognitive-dense | --relations | --relations-core | --horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\n--cognitive uses the continued 500M model without tools or session memory. --cognitive-dense omits the bank.\n--relations adds local word relations, logic and integer tracing to Horizon. --horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
+                println!("orbit [--recall | --recall-dense | --cognitive | --cognitive-dense | --relations | --relations-core | --horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\n--recall uses the latest sequence and vocabulary checkpoint. --cognitive uses the previous 500M model without tools or session memory. --cognitive-dense omits the bank.\n--relations adds local word relations, logic and integer tracing to Horizon. --horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
                 return Ok(());
             }
             "--relations" | "--relations-core" | "--horizon" | "--horizon-core" | "--general"
             | "--general-core" | "--single" | "--single-core" | "--dense" | "--core" | "--raw"
-            | "--raw-core" | "--original" | "--cognitive" | "--cognitive-dense" => {
-                mode = option[2..].to_string()
-            }
+            | "--raw-core" | "--original" | "--cognitive" | "--cognitive-dense" | "--recall"
+            | "--recall-dense" => mode = option[2..].to_string(),
             "--stats" => stats = true,
             "--frames" => {
                 frames = true;
@@ -115,11 +127,29 @@ fn main() -> Result<(), String> {
             "core".into()
         };
     }
+    if frames && mode == "relation-support" {
+        let mut output = io::stdout().lock();
+        for line in io::stdin().lock().lines() {
+            let line = line.map_err(|e| e.to_string())?;
+            let stem = line
+                .strip_suffix(" A) Yes B) No. Answer A or B.")
+                .unwrap_or(&line);
+            let support = infinity_orbit::evidence::evidence(stem).unwrap_or(0);
+            output
+                .write_all(&support.to_le_bytes())
+                .map_err(|e| e.to_string())?;
+        }
+        return Ok(());
+    }
     let binary = frames && mode == "evidence";
     if binary {
         mode = "relations-core".into();
     }
-    let ab = frames && matches!(mode.as_str(), "cognitive-ab" | "cognitive-dense-ab");
+    let ab = frames
+        && matches!(
+            mode.as_str(),
+            "cognitive-ab" | "cognitive-dense-ab" | "recall-ab" | "recall-dense-ab"
+        );
     if ab && !prompt.is_empty() {
         return Err("binary trials require stdin".into());
     }
@@ -127,8 +157,9 @@ fn main() -> Result<(), String> {
         mode.truncate(mode.len() - 3);
     }
     let cognitive = matches!(mode.as_str(), "cognitive" | "cognitive-dense");
-    if cognitive {
-        mode = if mode == "cognitive" {
+    let recall = matches!(mode.as_str(), "recall" | "recall-dense");
+    if cognitive || recall {
+        mode = if mode == "cognitive" || mode == "recall" {
             "single-core"
         } else {
             "single"
@@ -146,7 +177,9 @@ fn main() -> Result<(), String> {
             | "single"
             | "single-core"
     );
-    let base: &[u8] = if cognitive {
+    let base: &[u8] = if recall {
+        include_bytes!("../../artifacts/recall/orbit.bin")
+    } else if cognitive {
         include_bytes!("../../artifacts/cognition/orbit.bin")
     } else if general {
         general::WEIGHTS
@@ -157,7 +190,7 @@ fn main() -> Result<(), String> {
         mode.as_str(),
         "core" | "raw-core" | "relations-core" | "horizon-core" | "general-core" | "single-core"
     ) {
-        bank(general, cognitive)?
+        bank(general, cognitive, recall)?
     } else {
         Vec::new()
     };
@@ -168,7 +201,11 @@ fn main() -> Result<(), String> {
         }
         "relations-core" | "horizon-core" | "general-core" | "single-core" | "core"
         | "raw-core" => {
-            let hash = if cognitive {
+            let hash = if recall {
+                include_str!("../../artifacts/recall/core.sha256")
+                    .trim()
+                    .to_owned()
+            } else if cognitive {
                 include_str!("../../artifacts/cognition/core.sha256")
                     .trim()
                     .to_owned()
@@ -206,7 +243,11 @@ fn main() -> Result<(), String> {
     let mut conversation = Conversation::default();
     let terminal = io::stdin().is_terminal() && prompt.is_empty() && !frames;
     if terminal {
-        let name = if cognitive && mode == "single-core" {
+        let name = if recall && mode == "single-core" {
+            "recall"
+        } else if recall {
+            "recall-dense"
+        } else if cognitive && mode == "single-core" {
             "cognitive"
         } else if cognitive {
             "cognitive-dense"

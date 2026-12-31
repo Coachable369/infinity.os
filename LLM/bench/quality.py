@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def vocabulary(mode):
     path = ROOT / 'artifacts'
     if mode != 'original':
-        path /= ('cognition' if mode.startswith('cognitive') else
+        path /= ('recall' if mode.startswith('recall') else
+                 'cognition' if mode.startswith('cognitive') else
                  'general' if mode.startswith(('general','single','horizon')) else 'dialogue')
     data = (path / 'orbit.bin').read_bytes()
     ids = {}

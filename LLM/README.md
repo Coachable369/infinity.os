@@ -2,7 +2,10 @@
 
 Read [instructions, examples and permissions](INSTRUCTIONS.md) and the [assisted CPU reasoning comparison](TENFOLD.md).
 
-Try the [continued 500M model](COGNITION.md) with `./LLM/orbit --cognitive --stats`.
+See the [matched assisted, unassisted and Hermes comparison](MATCHED.md).
+Try the latest sequence checkpoint with `./LLM/orbit --recall --stats`.
+
+Try the [previous 500M model](COGNITION.md) with `./LLM/orbit --cognitive --stats`.
 Use `--cognitive-dense` for the compact checkpoint without its specialist bank.
 
 Run the [human reference benchmark](HUMAN.md) with `./LLM/orbit bench --human --fetch`.
