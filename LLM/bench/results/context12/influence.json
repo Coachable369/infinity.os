@@ -1,0 +1,83 @@
+{
+  "build": "20261231T092257069188Z-16347",
+  "activation": "5d4b3b78f955a7a599eeca8ea8f05bc8d2876e417cbfda9a1605e8d6df75257f",
+  "replay": "20261231T092141224538Z-16210",
+  "panels": {
+    "causal": {
+      "direct": {
+        "correct": 55,
+        "changed": 2,
+        "wins": 1,
+        "losses": 1
+      },
+      "one_hop": {
+        "correct": 54,
+        "changed": 1,
+        "wins": 1,
+        "losses": 0
+      },
+      "no_inhibition": {
+        "correct": 56,
+        "changed": 1,
+        "wins": 0,
+        "losses": 1
+      },
+      "no_reinforcement": {
+        "correct": 54,
+        "changed": 3,
+        "wins": 2,
+        "losses": 1
+      },
+      "candidate": {
+        "correct": 55,
+        "changed": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "neural": {
+        "correct": 53,
+        "changed": 6,
+        "wins": 4,
+        "losses": 2
+      }
+    },
+    "ecare-validation": {
+      "direct": {
+        "correct": 129,
+        "changed": 3,
+        "wins": 1,
+        "losses": 2
+      },
+      "one_hop": {
+        "correct": 128,
+        "changed": 2,
+        "wins": 1,
+        "losses": 1
+      },
+      "no_inhibition": {
+        "correct": 129,
+        "changed": 1,
+        "wins": 0,
+        "losses": 1
+      },
+      "no_reinforcement": {
+        "correct": 127,
+        "changed": 1,
+        "wins": 1,
+        "losses": 0
+      },
+      "candidate": {
+        "correct": 128,
+        "changed": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "neural": {
+        "correct": 128,
+        "changed": 6,
+        "wins": 3,
+        "losses": 3
+      }
+    }
+  }
+}

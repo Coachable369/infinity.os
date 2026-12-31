@@ -69,7 +69,7 @@ def probe(command,mode,lines,width):
 # FUNC: assess
 # DESC: Score one checkpoint with and without Relations, preserving identical nonverbal evidence.
 # ------------------=
-def assess(sheet,model,bank,operators=False):
+def assess(sheet,model,bank,operators=False,*,experimental=None):
     bankmeta = read(bank/'core.json')
     if digest(model/'orbit.bin')!=bankmeta['backbone_sha256']:
         raise ValueError('unpaired model')
@@ -81,7 +81,7 @@ def assess(sheet,model,bank,operators=False):
     prompts = trial+old+[q+SUFFIX for _,q,_ in transfer]
     manifest = bankmeta if 'extra' in bankmeta else read(model/'training.json')
     checked = audit(sheet,prompts,manifest)
-    neural = probe(command,'binary',prompts,1)
+    neural = probe(command,'binary',prompts,1) if experimental is None else experimental.batch(prompts)
     support = lexical(prompts)
     assisted = [s or v for s,v in zip(support,neural,strict=True)]
     lines = ['\t'.join((study,delay,q)) for study,delay,qs,_ in sheet['memory'] for q in qs]
@@ -90,6 +90,8 @@ def assess(sheet,model,bank,operators=False):
     recall = [[next(positions) for q in qs] for _,_,qs,_ in sheet['memory']]
     result = dict(form=seal(sheet),audit=checked,weights=bankmeta['backbone_sha256'],bank=bankmeta['sha256'],
                   helpers=sum(s!=0 for s in support[:len(trial)]))
+    if experimental is not None:
+        result['experimental'] = True
     modes = [('unassisted',neural,recall,command+['coding']),('assisted',assisted,recall,command+['coding'])]
     if operators:
         from augmented import assist,MODEL

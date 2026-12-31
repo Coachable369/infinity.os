@@ -186,6 +186,15 @@ impl<'a> Core<'a> {
         Ok(core)
     }
     // ------------------------=
+    // FUNC: enable_joint_views
+    // DESC: Enable experimental symmetric exchange of candidate solids between two independent views.
+    // ------------------=
+    pub fn enable_joint_views(&mut self) -> Result<(), Error> {
+        self.continued.as_mut().and_then(|c| c.structure.as_mut())
+            .filter(|s| s.walk.is_some()).ok_or(Error::Model)?.joint = true;
+        Ok(())
+    }
+    // ------------------------=
     // FUNC: enable_dependencies
     // DESC: Opt into experimental rule composition only on a checkpoint with a trained intersection route.
     // ------------------=

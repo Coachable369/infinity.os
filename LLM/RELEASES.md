@@ -8,6 +8,14 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
+## 0.12.0 research — promotion withheld
+
+The [CPU context and activation study](bench/results/context12/README.md)
+reached 135.63 on the repeated development index, up 11.63 from 0.11.0.
+The gains came from visual reconstruction and vocabulary. External specialists
+remain experimental and generalization to physical problems is weak.
+The registered checkpoint is still 0.11.0.
+
 ## 0.11.0 — graph reasoning and 3D reconstruction
 
 [Release decision](bench/results/releases/0.11.0/assessment.json) ·

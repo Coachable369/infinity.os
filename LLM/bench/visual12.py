@@ -13,12 +13,12 @@ from versions import paths
 # FUNC: resident
 # DESC: Exclude one warmup, then capture every decision and elapsed wall time on a resident worker.
 # ------------------=
-def resident(binary,entry,prompts):
+def resident(binary,entry,prompts,mode='binary'):
     bank,model = paths(entry)
     if digest(model/'orbit.bin')!=entry['model']:
         raise ValueError('model drift')
     values,times = [],[]
-    with subprocess.Popen([binary,model/'orbit.bin',bank/'core.bin',entry['bank'],'binary'],
+    with subprocess.Popen([binary,model/'orbit.bin',bank/'core.bin',entry['bank'],mode],
                           stdin=subprocess.PIPE,stdout=subprocess.PIPE) as p:
         for prompt in [prompts[0],*prompts]:
             t = time.monotonic_ns()

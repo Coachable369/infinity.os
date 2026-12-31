@@ -116,6 +116,8 @@ def validate(data,version,entry,report):
     if entry['parent']!=data['promoted'] or report['frozen']!=[parent['model'],parent['bank'],entry['model'],entry['bank']]:
         raise ValueError('stale or mismatched release')
     forms = report['forms']
+    if any(row[side].get('experimental') for row in forms for side in ('before','after')):
+        raise ValueError('experimental readers cannot promote native checkpoints')
     if len(forms)!=4 or len({v['form'] for v in forms})!=4:
         raise ValueError('missing independent trials')
     eligible=('fluid','concept','similarity','digits','ordered','rotation')

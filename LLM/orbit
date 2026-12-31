@@ -3,6 +3,10 @@
 set -eu
 start=$PWD
 cd "$(dirname "$0")/.."
+if [ "${1:-}" = --experimental-context ]; then
+    shift
+    exec python3 -B LLM/experimental12.py "$@"
+fi
 if [ "${1:-}" = --experimental-similarity ]; then
     shift
     exec python3 -B LLM/verbal.py "$@"

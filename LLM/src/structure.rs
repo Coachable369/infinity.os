@@ -3,8 +3,32 @@ use crate::orbit::Error;
 use crate::vision::raster;
 use alloc::vec::Vec;
 type Basis = [[f32; 3]; 2];
+
+// ------------------------=
+// FUNC: paired
+// DESC: Run two independent tasks with at most one extra host worker, retaining a freestanding serial path.
+// ------------------=
+fn paired<T: Send, U>(parallel: bool, a: impl Fn() -> T + Sync, b: impl FnOnce() -> U) -> (T, U) {
+    #[cfg(feature = "parallel-views")]
+    if parallel {
+        extern crate std;
+        return std::thread::scope(|scope| {
+            match std::thread::Builder::new().spawn_scoped(scope, &a) {
+                Ok(worker) => {
+                    let y = b();
+                    (worker.join().unwrap_or_else(|_| a()), y)
+                }
+                Err(_) => (a(), b()),
+            }
+        });
+    }
+    let _ = parallel;
+    (a(), b())
+}
+
 pub(crate) struct Structure<'a> {
     pub dependencies: bool,
+    pub joint: bool,
     pub route: usize,
     pub walk: Option<usize>,
     branches: &'a [u8],
@@ -181,6 +205,7 @@ impl<'a> Structure<'a> {
         }
         Ok(Self {
             dependencies: false,
+            joint: false,
             route,
             walk: None,
             branches: &[],
@@ -444,59 +469,100 @@ impl<'a> Structure<'a> {
                     continue;
                 }
                 seen[i] = true;
-                let pts = self.points(i);
-                let prior = crate::perspective::complexity(pts) / 0.65;
-                let mut starts = Vec::with_capacity(self.poses);
-                for row in self.cameras.chunks_exact(24) {
-                    let mut cam = [[0.; 3]; 2];
-                    for (d, b) in cam.as_flattened_mut().iter_mut().zip(row.chunks_exact(4)) {
-                        *d = f32::from_le_bytes(b.try_into().ok()?)
-                    }
-                    let loss = crate::perspective::fit(pts, cam, mask, 0.06);
-                    starts.push((loss, cam));
-                }
-                starts.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-                for &(_, mut cam) in starts.iter().take(6) {
-                    let mut f = 0.06f32;
-                    let mut best = crate::perspective::fit(pts, cam, mask, f);
-                    for step in [0.14, 0.08, 0.04, 0.02, 0.01] {
-                        for axis in 0..4 {
-                            let (start, z) = (cam, f);
-                            for delta in [step, -step] {
-                                let (next, d) = if axis == 3 {
-                                    (start, (z + delta * 0.4).clamp(0.01, 0.105))
-                                } else {
-                                    (rotate(start, axis, delta), z)
-                                };
-                                let score = crate::perspective::fit(pts, next, mask, d);
-                                if score < best {
-                                    best = score;
-                                    cam = next;
-                                    f = d
-                                }
-                            }
-                        }
-                    }
-                    best += prior + crate::perspective::shade(pts, cam, mask, f);
-                    cost[i] = cost[i].min(best);
-                    min = min.min(best);
-                }
+                cost[i] = cost[i].min(self.refit(i, mask));
+                min = min.min(cost[i]);
                 remaining -= 1;
                 if remaining == 0 {
                     break;
                 }
             }
         }
+        Some(cost)
+    }
+
+    // ------------------------=
+    // FUNC: refit
+    // DESC: Search a single shape from independent camera seeds, including proposals from another view.
+    // ------------------=
+    fn refit(&self, i: usize, mask: &[u8; 144]) -> f32 {
+        let mut result = 200f32;
+        let pts = self.points(i);
+        let prior = crate::perspective::complexity(pts) / 0.65;
+        let mut starts = Vec::with_capacity(self.poses);
+        for row in self.cameras.chunks_exact(24) {
+            let mut cam = [[0.; 3]; 2];
+            for (d, b) in cam.as_flattened_mut().iter_mut().zip(row.chunks_exact(4)) {
+                *d = f32::from_le_bytes(b.try_into().unwrap())
+            }
+            let loss = crate::perspective::fit(pts, cam, mask, 0.06);
+            starts.push((loss, cam));
+        }
+        starts.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        for &(_, mut cam) in starts.iter().take(6) {
+            let mut f = 0.06f32;
+            let mut best = crate::perspective::fit(pts, cam, mask, f);
+            for step in [0.14, 0.08, 0.04, 0.02, 0.01] {
+                for axis in 0..4 {
+                    let (start, z) = (cam, f);
+                    for delta in [step, -step] {
+                        let (next, d) = if axis == 3 {
+                            (start, (z + delta * 0.4).clamp(0.01, 0.105))
+                        } else {
+                            (rotate(start, axis, delta), z)
+                        };
+                        let score = crate::perspective::fit(pts, next, mask, d);
+                        if score < best {
+                            best = score;
+                            cam = next;
+                            f = d
+                        }
+                    }
+                }
+            }
+            best += prior + crate::perspective::shade(pts, cam, mask, f);
+            if self.joint && best < result + 2. {
+                for step in [0.024, 0.012] {
+                    for axis in 0..4 {
+                        let (start, z) = (cam, f);
+                        for delta in [step, -step] {
+                            let (next, d) = if axis == 3 {
+                                (start, (z + delta * 0.4).clamp(0.01, 0.105))
+                            } else {
+                                (rotate(start, axis, delta), z)
+                            };
+                            let score = prior
+                                + crate::perspective::fit(pts, next, mask, d)
+                                + crate::perspective::shade(pts, next, mask, d);
+                            if score < best {
+                                best = score;
+                                cam = next;
+                                f = d;
+                            }
+                        }
+                    }
+                }
+            }
+            result = result.min(best);
+        }
+        result
+    }
+
+    // ------------------------=
+    // FUNC: normalize
+    // DESC: Convert the complete cost vector to relative likelihoods after any cross-view refinements.
+    // ------------------=
+    fn normalize(&self, cost: &mut [f32]) {
+        let detailed = self.walk.is_some();
+        let min = cost.iter().copied().fold(200f32, f32::min);
         // Weak fits leave more pose uncertainty. Flatten the likelihood continuously when residuals rise.
         let precision = if detailed {
             0.65 / (1. + (min + 5.).max(0.) / 6.)
         } else {
             0.65
         };
-        for v in &mut cost {
+        for v in cost {
             *v = libm::expf(-precision * (*v - min));
         }
-        Some(cost)
     }
     // ------------------------=
     // FUNC: points
@@ -557,8 +623,41 @@ impl<'a> Structure<'a> {
             if views.next().is_some() {
                 return None;
             }
-            let x = self.posterior(a)?;
-            let y = self.posterior(b)?;
+            let (first, second) = paired(self.joint, || self.posterior(a), || self.posterior(b));
+            let (mut x, mut y) = (first?, second?);
+            if self.joint {
+                // A single view may obscure an entire limb. Exchange the strongest
+                // proposals simultaneously so input order cannot affect selection.
+                let winners = |cost: &[f32]| {
+                    let mut index = (0..cost.len()).collect::<Vec<_>>();
+                    index.sort_unstable_by(|&i, &j| cost[i].total_cmp(&cost[j]).then(i.cmp(&j)));
+                    index.truncate(3);
+                    index
+                };
+                let first = winners(&x);
+                let second = winners(&y);
+                if first.first() != second.first() {
+                    let refine = |cost: &mut [f32], mask: &[u8; 144], other: &[usize]| {
+                        for &i in other {
+                            cost[i] = cost[i].min(self.refit(i, mask));
+                        }
+                    };
+                    let left = a.as_flattened().try_into().ok()?;
+                    let right = b.as_flattened().try_into().ok()?;
+                    let (r, ()) = paired(
+                        true,
+                        || {
+                            let mut result = x.clone();
+                            refine(&mut result, left, &second);
+                            result
+                        },
+                        || refine(&mut y, right, &first),
+                    );
+                    x = r;
+                }
+            }
+            self.normalize(&mut x);
+            self.normalize(&mut y);
             // A competing reconstruction is a close variant of the most likely object.
             // Compare pooled evidence with the number of local edits (3 axes, 2 signs).
             if self.walk.is_some() {
@@ -580,9 +679,13 @@ impl<'a> Structure<'a> {
                         }
                     }
                 }
-                let effective = libm::sqrtf(
-                    x.iter().map(|a| a * a).sum::<f32>() * y.iter().map(|a| a * a).sum::<f32>(),
-                );
+                let effective = if self.joint {
+                    x.iter().sum::<f32>() * y.iter().sum::<f32>()
+                } else {
+                    libm::sqrtf(
+                        x.iter().map(|a| a * a).sum::<f32>() * y.iter().map(|a| a * a).sum::<f32>(),
+                    )
+                };
                 return Some((
                     plain,
                     sign * libm::logf((6. * overlap / effective).max(1e-25)),

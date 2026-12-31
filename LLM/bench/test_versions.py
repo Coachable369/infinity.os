@@ -56,6 +56,10 @@ class Releases(unittest.TestCase):
         data['promoted']='0.1.0'
         report=read(ROOT/'bench/results/releases/0.2.0/assessment.json')
         validate(data,'0.2.0',entry,report)
+        external=deepcopy(report)
+        external['forms'][0]['after']['experimental']=True
+        with self.assertRaises(ValueError):
+            validate(data,'0.2.0',entry,external)
         for key,value in [('passed',False),('improved',False),('regressions',[['assisted','logic',3,2]])]:
             trial=deepcopy(report)
             trial['forms'][1]['gate'][key]=value
