@@ -14,9 +14,14 @@ if [ "${1:-}" = --grounded ]; then
     exec python3 -B "$script" "$@"
 fi
 bin=build/cargo/release/orbit
-if [ ! -x "$bin" ] || [ -n "$(find LLM/src LLM/data LLM/artifacts LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$bin" -type f -print -quit)" ]; then
+if [ ! -x "$bin" ] || [ -n "$(find LLM/src LLM/data LLM/artifacts LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$bin" -type f ! -name versions.json -print -quit)" ]; then
     ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin orbit >&2
 fi
+case "${1:-}" in
+    --recall|--promoted) shift; exec python3 -B LLM/versions.py --promoted "$@" ;;
+    versions) exec python3 -B LLM/versions.py list ;;
+    --version) exec python3 -B LLM/versions.py "$@" ;;
+esac
 if [ "${1:-}" = bench ]; then
     shift
     if [ "${1:-}" = --standard ]; then

@@ -2,6 +2,7 @@
 #![no_std]
 pub mod anchors;
 pub mod orbit;
+mod continuation;
 pub mod specialist;
 extern crate alloc;
 mod decimal;

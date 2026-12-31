@@ -1,0 +1,152 @@
+"""Orbit Core release registry. Only the CPU evaluator can advance the active checkpoint."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parent
+REGISTRY = ROOT/'artifacts/versions.json'
+
+# ------------------------=
+# FUNC: read
+# DESC: Load a single consistent snapshot of the active release and immutable history.
+# ------------------=
+def read(path=None):
+    return json.loads((path or REGISTRY).read_bytes())
+
+# ------------------------=
+# FUNC: semver
+# DESC: Permit canonical stable SemVer triples without ambiguous leading zeros.
+# ------------------=
+def semver(value):
+    if not re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)',value):
+        raise ValueError('expected a stable major.minor.patch release')
+    return tuple(map(int,value.split('.')))
+
+# ------------------------=
+# FUNC: paths
+# DESC: Bind a local bank to its registered backbone, rejecting stale manifests or missing weights.
+# ------------------=
+def paths(entry):
+    bank = ROOT/'runs'/entry['build']
+    model = ROOT/'artifacts/recall' if entry.get('legacy') else bank
+    meta = read(bank/'core.json')
+    if (meta['sha256'],meta['backbone_sha256'])!=(entry['bank'],entry['model']):
+        raise ValueError('changed checkpoint')
+    return bank,model
+
+# ------------------------=
+# FUNC: current
+# DESC: Resolve the promoted model once so the CLI, evaluation and continuation agree on its identity.
+# ------------------=
+def current():
+    data = read()
+    return data['versions'][data['promoted']]
+
+# ------------------------=
+# FUNC: reserve
+# DESC: Give every evaluation an immutable prerelease number before its results are known.
+# ------------------=
+def reserve(version,build):
+    import fcntl
+    with (ROOT/'runs/.promotion.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        data=read()
+        if semver(version)<=semver(data['promoted']):
+            raise ValueError('release must advance')
+        pending=data.setdefault('candidates',{})
+        number=1
+        while (name:=f'{version}-rc.{number}') in pending or name in data['rejected']:
+            number+=1
+        pending[name]=dict(build=build,parent=data['promoted'],status='unverified')
+        tmp=REGISTRY.with_suffix('.tmp')
+        tmp.write_text(json.dumps(data,indent=2)+'\n')
+        os.replace(tmp,REGISTRY)
+        return name
+
+# ------------------------=
+# FUNC: reject
+# DESC: Quarantine failed candidates without changing the current release or its optimizer.
+# ------------------=
+def reject(name,reason):
+    import fcntl
+    with (ROOT/'runs/.promotion.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        data=read()
+        candidate=data['candidates'].pop(name)
+        data['rejected'][name]=dict(build=candidate['build'],parent=candidate['parent'],reason=reason)
+        tmp=REGISTRY.with_suffix('.tmp')
+        tmp.write_text(json.dumps(data,indent=2)+'\n')
+        os.replace(tmp,REGISTRY)
+
+# ------------------------=
+# FUNC: validate
+# DESC: A tie, a failed guard, reused version, stale parent, or incomplete assessment blocks replacement.
+# ------------------=
+def validate(data,version,entry,report):
+    parent = data['versions'][data['promoted']]
+    if version in data['versions'] or semver(version)<=semver(data['promoted']):
+        raise ValueError('release must advance')
+    if entry['parent']!=data['promoted'] or report['frozen']!=[parent['model'],parent['bank'],entry['model'],entry['bank']]:
+        raise ValueError('stale or mismatched release')
+    forms = report['forms']
+    if len(forms)!=4 or len({v['form'] for v in forms})!=4:
+        raise ValueError('missing independent trials')
+    for row in forms:
+        check = row['gate']
+        gains = check['changes']['unassisted']
+        if (not check['passed'] or check['regressions'] or not check['improved']
+            or min(gains.values())<0 or max(gains[k] for k in ('fluid','concept','similarity','digits','ordered','rotation'))<4):
+            raise ValueError('no replicated cognitive gain')
+    perf = report['generation']
+    old,new = perf['elapsed_ms']
+    if not perf['passed'] or perf['regressions'] or not 0<new<=old:
+        raise ValueError('native output or performance regression')
+
+# ------------------------=
+# FUNC: publish
+# DESC: Serialize promotion and change the active pointer atomically after a live paired assessment.
+# ------------------=
+def publish(version,entry,report):
+    import fcntl
+    with (ROOT/'runs/.promotion.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        data = read()
+        validate(data,version,entry,report)
+        reserved=data['candidates'][entry['candidate']]
+        if reserved['build']!=entry['build'] or reserved['parent']!=data['promoted']:
+            raise ValueError('stale assessment')
+        reserved['status']='promoted'
+        bank,model = paths(entry)
+        for file,key in [(bank/'core.bin','bank'),(model/'orbit.bin','model'),(bank/'state.pt','optimizer')]:
+            if hashlib.sha256(file.read_bytes()).hexdigest()!=entry[key]:
+                raise ValueError('modified artifact')
+        proof = ROOT/'bench/results/releases'/version
+        proof.mkdir(parents=True,exist_ok=False)
+        payload = json.dumps(report,sort_keys=True,allow_nan=False,separators=(',',':')).encode()+b'\n'
+        (proof/'assessment.json').write_bytes(payload)
+        entry['evidence_sha256']=hashlib.sha256(payload).hexdigest()
+        data['versions'][version]=entry
+        data['promoted']=version
+        tmp=REGISTRY.with_suffix('.tmp')
+        tmp.write_text(json.dumps(data,indent=2)+'\n')
+        os.replace(tmp,REGISTRY)
+
+if __name__=='__main__':
+    data = read()
+    if sys.argv[1:]==["list"]:
+        print(json.dumps(data,indent=2))
+    else:
+        version = data['promoted']
+        args = sys.argv[1:]
+        if args[:1]==["--promoted"]:
+            args=args[1:]
+        if args[:1]==['--version']:
+            version,args = args[1],args[2:]
+        record = data['versions'][version]
+        bank,model = paths(record)
+        os.environ.update(ORBIT_RECALL_MODEL=str(model/'orbit.bin'),ORBIT_RECALL_BANK=str(bank/'core.bin'),
+                          ORBIT_RECALL_SHA256=record['bank'])
+        os.execv(ROOT.parent/'build/cargo/release/orbit',['orbit','--recall',*args])

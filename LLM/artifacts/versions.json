@@ -1,0 +1,36 @@
+{
+  "promoted": "0.2.0",
+  "versions": {
+    "0.1.0": {
+      "build": "20261231T014452742543Z-85040",
+      "legacy": true,
+      "model": "93984633aabdc12cfeaa6f8f0be5c45a1b32fe546eb57b16b8d6d9713e39949f",
+      "bank": "65fc7390519675089ae11505eb10df48a3a30d66206a64c6edd9e84b0c84b297"
+    },
+    "0.2.0": {
+      "build": "20261231T050107907811Z-92928",
+      "model": "41617d149c24946940f5a8545c3d49bcec34596ceeda5692cf344d0545a5eddf",
+      "bank": "3fa0106d98cf06204323a0a4c2fec368c76685a655628fc64631f825b65d48fc",
+      "optimizer": "7e1804e2d3d87484253978ed123186be01172a7ffad5e322aefe75c3a3e82229",
+      "encoder": "20261231T045627877127Z-92556",
+      "encoder_optimizer": "743fdd2c256f8831d402ec18902f519f5831b1f334f17b7794fd51902d0d2ee6",
+      "parent": "0.1.0",
+      "assessment": "20261231T050320786858Z-93119",
+      "evidence_sha256": "f644ff94b693103874e7de2117e680ef9b9d91ff460ce783a3c7de0f265f213d"
+    }
+  },
+  "rejected": {
+    "0.2.0-rc.1": {
+      "build": "20261231T045320009182Z-92369",
+      "reason": "Expert validation loss rose to 4.69 after quantization"
+    },
+    "0.2.0-rc.2": {
+      "build": "20261231T045408292532Z-92406",
+      "reason": "Reworded synonyms fell from 48 to 39"
+    },
+    "0.2.0-rc.3": {
+      "build": "20261231T045658953968Z-92586",
+      "reason": "Ordinary completions fell from 15 to 14"
+    }
+  }
+}

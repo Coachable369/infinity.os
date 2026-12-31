@@ -114,7 +114,7 @@ def gate(before,after,sheet):
     if before['form']!=seal(sheet) or after['form']!=before['form']:
         raise ValueError('incomparable forms')
     for mode in ['unassisted','assisted']+(['augmented'] if 'operators' in after else []):
-        a,b = before['assisted' if mode=='augmented' else mode],after[mode]
+        a,b = before['assisted' if mode=='augmented' and mode not in before else mode],after[mode]
         for record in (a,b):
             if score(sheet,record['raw'])!=record['domains']:
                 raise ValueError('raw results disagree')

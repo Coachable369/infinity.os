@@ -177,15 +177,21 @@ fn main() -> Result<(), String> {
             | "single"
             | "single-core"
     );
-    let base: &[u8] = if recall {
-        include_bytes!("../../artifacts/recall/orbit.bin")
-    } else if cognitive {
-        include_bytes!("../../artifacts/cognition/orbit.bin")
-    } else if general {
-        general::WEIGHTS
-    } else {
-        WEIGHTS
-    };
+    let external;
+    let base: &[u8] =
+        if recall && mode == "single-core" && std::env::var_os("ORBIT_RECALL_MODEL").is_some() {
+            external = std::fs::read(std::env::var_os("ORBIT_RECALL_MODEL").unwrap())
+                .map_err(|e| e.to_string())?;
+            &external
+        } else if recall {
+            include_bytes!("../../artifacts/recall/orbit.bin")
+        } else if cognitive {
+            include_bytes!("../../artifacts/cognition/orbit.bin")
+        } else if general {
+            general::WEIGHTS
+        } else {
+            WEIGHTS
+        };
     let data = if matches!(
         mode.as_str(),
         "core" | "raw-core" | "relations-core" | "horizon-core" | "general-core" | "single-core"
@@ -202,9 +208,11 @@ fn main() -> Result<(), String> {
         "relations-core" | "horizon-core" | "general-core" | "single-core" | "core"
         | "raw-core" => {
             let hash = if recall {
-                include_str!("../../artifacts/recall/core.sha256")
-                    .trim()
-                    .to_owned()
+                std::env::var("ORBIT_RECALL_SHA256").unwrap_or_else(|_| {
+                    include_str!("../../artifacts/recall/core.sha256")
+                        .trim()
+                        .to_owned()
+                })
             } else if cognitive {
                 include_str!("../../artifacts/cognition/core.sha256")
                     .trim()

@@ -2,7 +2,7 @@
 pub const SIDE: usize = 48;
 pub const RGB: usize = SIDE * SIDE * 3;
 pub const MODEL: &[u8] = include_bytes!("../artifacts/orbit.bin");
-pub(crate) const CAPACITY: usize = 2048;
+pub(crate) const CAPACITY: usize = 2304;
 const W: usize = 128;
 const HEADS: usize = 4;
 const LAYERS: usize = 3;
@@ -41,9 +41,9 @@ struct Block<'a> {
     down: Matrix<'a>,
 }
 pub struct Model<'a> {
-    vocab: [u32; CAPACITY],
+    pub(crate) vocab: [u32; CAPACITY],
     dictionary: &'a [u8],
-    count: usize,
+    pub(crate) count: usize,
     token: Matrix<'a>,
     position: Matrix<'a>,
     blocks: [Block<'a>; LAYERS],
@@ -184,7 +184,7 @@ impl<'a> Model<'a> {
     // FUNC: word
     // DESC: Resolve an offset into the length-prefixed vocabulary validated at load time.
     // ------------------=
-    fn word(&self, offset: u32) -> &'a [u8] {
+    pub(crate) fn word(&self, offset: u32) -> &'a [u8] {
         let bytes = &self.dictionary[offset as usize..];
         &bytes[1..1 + bytes[0] as usize]
     }
@@ -500,9 +500,10 @@ impl<'a> Model<'a> {
             }
             let mut labels = [0; 2];
             for (i, label) in [b"A", b"B"].iter().enumerate() {
-                labels[i] = FIRST + self.vocab[FIRST..self.count]
-                    .binary_search_by(|&o| self.word(o).cmp(*label))
-                    .map_err(|_| Error::Model)?;
+                labels[i] = FIRST
+                    + self.vocab[FIRST..self.count]
+                        .binary_search_by(|&o| self.word(o).cmp(*label))
+                        .map_err(|_| Error::Model)?;
             }
             let mut skipped = 0;
             for (i, (candidate, margin)) in candidates.iter().zip(margins.iter_mut()).enumerate() {
@@ -511,9 +512,14 @@ impl<'a> Model<'a> {
                 s.tokens.fill(0);
                 self.encode_tokens(s, candidate, false, false)?;
                 s.at = if reuse {
-                    prior[..length].iter().zip(&s.tokens[..s.prefix - 1])
-                        .take_while(|(a, b)| a == b).count()
-                } else { 0 };
+                    prior[..length]
+                        .iter()
+                        .zip(&s.tokens[..s.prefix - 1])
+                        .take_while(|(a, b)| a == b)
+                        .count()
+                } else {
+                    0
+                };
                 skipped += s.at;
                 while s.at + 1 < s.prefix {
                     self.token_features(s)?;
@@ -522,10 +528,11 @@ impl<'a> Model<'a> {
                 let mut scores = [0.; 2];
                 for (v, id) in scores.iter_mut().zip(labels) {
                     Matrix {
-                        scales: &self.text.scales[id*4..id*4+4],
-                        weights: &self.text.weights[id*W..id*W+W],
+                        scales: &self.text.scales[id * 4..id * 4 + 4],
+                        weights: &self.text.weights[id * W..id * W + W],
                         cols: W,
-                    }.apply(&x, core::slice::from_mut(v));
+                    }
+                    .apply(&x, core::slice::from_mut(v));
                 }
                 *margin = scores[0] - scores[1];
                 if !margin.is_finite() {
@@ -577,6 +584,13 @@ impl<'a> Model<'a> {
         let mut scores = [0.; CAPACITY];
         self.project_text(&features, &mut scores[..self.count]);
         refine(&features, &mut scores[..self.count]);
+        self.emit(s, &scores[..self.count])
+    }
+    // ------------------------=
+    // FUNC: emit
+    // DESC: Apply the same confidence and output bounds to both sparse and transformer logits.
+    // ------------------=
+    pub(crate) fn emit(&self, s: &mut State, scores: &[f32]) -> Result<Progress, Error> {
         let mut best = END;
         for i in FIRST..self.count {
             if scores[i] > scores[best] {
@@ -628,10 +642,11 @@ fn sigmoid(x: f32) -> f32 {
 
 pub struct State {
     cache: [[[f32; W * 2]; N]; LAYERS],
-    tokens: [usize; N],
-    at: usize,
+    pub(crate) tokens: [usize; N],
+    pub(crate) branch: u8,
+    pub(crate) at: usize,
     first_key: usize,
-    prefix: usize,
+    pub(crate) prefix: usize,
     out: [u8; 1024],
     used: usize,
     rgb: [u8; RGB],
@@ -645,6 +660,7 @@ impl State {
         Self {
             cache: [[[0.; W * 2]; N]; LAYERS],
             tokens: [0; N],
+            branch: 0,
             at: 0,
             first_key: 0,
             prefix: 0,
@@ -659,6 +675,7 @@ impl State {
     // ------------------=
     pub fn reset(&mut self) {
         self.tokens.fill(0);
+        self.branch = 0;
         self.at = 0;
         self.first_key = 0;
         self.prefix = 0;
@@ -723,18 +740,26 @@ mod assessment_tests {
             b"what is red",
         ];
         let expected = inputs.map(|row| {
-            model.label_margin(&mut state, row, [b"A", b"B"], |_, _| {}).unwrap()
+            model
+                .label_margin(&mut state, row, [b"A", b"B"], |_, _| {})
+                .unwrap()
         });
         for reuse in [true, false] {
             let mut scores = [0.; 5];
-            let saved = model.rank_group(&mut state, &inputs, reuse, &mut scores).unwrap();
+            let saved = model
+                .rank_group(&mut state, &inputs, reuse, &mut scores)
+                .unwrap();
             assert_eq!(saved > 0, reuse);
             assert_eq!(scores, expected);
             assert_eq!(state.at, 0);
             assert!(state.cache.iter().flatten().flatten().all(|&v| v == 0.));
         }
-        assert!(model.rank_group(&mut state, &inputs, true, &mut [0.; 4]).is_err());
-        assert!(model.rank_group(&mut state, &[inputs[0], b"\x00"], true, &mut [0.; 2]).is_err());
+        assert!(model
+            .rank_group(&mut state, &inputs, true, &mut [0.; 4])
+            .is_err());
+        assert!(model
+            .rank_group(&mut state, &[inputs[0], b"\x00"], true, &mut [0.; 2])
+            .is_err());
         assert!(state.tokens.iter().all(|&id| id == 0));
         assert!(state.cache.iter().flatten().flatten().all(|&v| v == 0.));
     }
@@ -751,7 +776,11 @@ mod assessment_tests {
         model
             .probe(
                 &mut state,
-                &["Remember digits 5 8 2", "Wait. a b c d e", "Now which number at 2?"],
+                &[
+                    "Remember digits 5 8 2",
+                    "Wait. a b c d e",
+                    "Now which number at 2?",
+                ],
                 b"0123456789",
                 &mut out,
                 // Force an unambiguous final token so the decoder's abstention reset

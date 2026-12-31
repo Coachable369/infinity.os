@@ -1,4 +1,5 @@
 //! Orbit Core. Caller-owned resident Q4 weights. No dynamic allocation, thread, file or device I/O.
+use crate::continuation::Continuation;
 use crate::orbit::{Error, Model, Progress, State, MODEL};
 use sha2::{Digest, Sha256};
 
@@ -12,6 +13,7 @@ pub const SIZE: usize = OFFSET + EXPERTS * STRIDE + 4;
 
 pub struct Core<'a> {
     model: Model<'a>,
+    continued: Option<Continuation<'a>>,
     centers: &'a [u8],
     bank: &'a [u8],
     gain: f32,
@@ -92,8 +94,10 @@ impl<'a> Core<'a> {
                 }
             }
         }
+        let (model, continued) = Continuation::split(base)?;
         Ok(Self {
-            model: Model::load(base)?,
+            model,
+            continued,
             centers,
             bank,
             gain,
@@ -125,14 +129,44 @@ impl<'a> Core<'a> {
     // DESC: Preserve the original vocabulary, input bounds and per-request cache reset.
     // ------------------=
     pub fn start(&self, s: &mut State, input: &[u8]) -> Result<(), Error> {
-        self.model.start(s, input, false)
+        self.begin(s, input, false)
     }
     // ------------------------=
     // FUNC: start_dialogue
     // DESC: Use the conversation tokenizer for the paired dialogue bank.
     // ------------------=
     pub(crate) fn start_dialogue(&self, s: &mut State, input: &[u8]) -> Result<(), Error> {
-        self.model.encode(s, input, false, true)
+        self.begin(s, input, true)
+    }
+    // ------------------------=
+    // FUNC: begin
+    // DESC: Use one learned routing decision for both autoregressive and forced-choice decoding.
+    // ------------------=
+    fn begin(&self, s: &mut State, input: &[u8], dialogue: bool) -> Result<(), Error> {
+        if let Some(c) = &self.continued {
+            if c.model.encode(s, input, false, dialogue).is_ok() {
+                s.branch = c.select(s);
+                if s.branch != 0 {
+                    return Ok(());
+                }
+            }
+        }
+        self.model.encode(s, input, false, dialogue)
+    }
+    // ------------------------=
+    // FUNC: relational
+    // DESC: Score the unrestricted vocabulary from the compressed relative-position expert.
+    // ------------------=
+    fn relational(&self, c: &Continuation, x: &[f32; W], scores: &mut [f32]) {
+        let e = &self.bank[c.expert * STRIDE..(c.expert + 1) * STRIDE];
+        let mut h = [0.; H];
+        let mut z = [0.; W];
+        project(&e[..UP], x, &mut h);
+        for v in &mut h {
+            *v = v.max(0.);
+        }
+        project(&e[UP..], &h, &mut z);
+        c.model.project_text(&z, scores);
     }
     // ------------------------=
     // FUNC: refine
@@ -184,6 +218,27 @@ impl<'a> Core<'a> {
     // DESC: Share inference between full routing and the equivalent branch-on-uncertainty path.
     // ------------------=
     fn decode(&self, s: &mut State, adaptive: bool) -> Result<(Progress, Option<usize>), Error> {
+        if let Some(c) = self.continued.as_ref().filter(|_| s.branch != 0) {
+            // The continued heads predict exactly one token per query.
+            if !s.text().is_empty() {
+                // Class IDs are public. Keep the original token namespace for paired comparisons.
+                s.tokens[s.at] = self.model.vocab[6..self.model.count]
+                    .binary_search_by(|&p| self.model.word(p).cmp(s.text()))
+                    .map_or(1, |i| i + 6);
+                s.at += 1;
+                s.prefix = 0;
+                s.branch = 0;
+                return Ok((Progress::Text, None));
+            }
+            if s.branch == 2 {
+                let mut scores = [0.; crate::orbit::CAPACITY];
+                let scores = &mut scores[..c.model.count];
+                self.relational(c, &c.relative(s), scores);
+                s.at = s.prefix;
+                return Ok((c.model.emit(s, scores)?, Some(c.expert)));
+            }
+            return Ok((c.model.step(s)?, None));
+        }
         let mut route = None;
         let progress = self.model.step_with(s, |x, scores| {
             route = self.refine_scores(x, scores, adaptive);
@@ -217,6 +272,15 @@ impl<'a> Core<'a> {
         labels: &[u8],
         output: &mut [f32],
     ) -> Result<(), Error> {
+        if let (Some(c), Some(first)) = (&self.continued, parts.first()) {
+            // Decide from the study only. No retained input, router features or answer across the delay.
+            if c.model.encode(state, first.as_bytes(), false, true).is_ok() && c.select(state) == 1
+            {
+                let result = c.model.probe(state, parts, labels, output, |_, _| {});
+                state.reset();
+                return result;
+            }
+        }
         let result = self.model.probe(state, parts, labels, output, |x, scores| {
             self.refine_scores(x, scores, true);
         });
@@ -233,6 +297,17 @@ impl<'a> Core<'a> {
         input: &[u8],
         labels: [&[u8]; 2],
     ) -> Result<f32, Error> {
+        if let Some(c) = &self.continued {
+            self.begin(state, input, true)?;
+            if state.branch != 0 {
+                let features = (state.branch == 2).then(|| c.relative(state));
+                return c.model.label_margin(state, input, labels, |_, scores| {
+                    if let Some(x) = features {
+                        self.relational(c, &x, scores);
+                    }
+                });
+            }
+        }
         self.model.label_margin(state, input, labels, |x, scores| {
             self.refine_scores(x, scores, true);
         })
