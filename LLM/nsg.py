@@ -1,5 +1,6 @@
 """Local semantic discourse layer. Session state belongs to one caller and is never persisted."""
 from dataclasses import dataclass,field,replace
+import hashlib,json
 from pathlib import Path
 from copy import deepcopy
 import re
@@ -42,6 +43,10 @@ class Grounding:
     # ------------------=
     def __init__(self,pair,store=None,control=None):
         self.role,self.pred=pair
+        raw=(RUN/'20270101T094345749054Z-53370/vocabulary.json').read_bytes()
+        if hashlib.sha256(raw).hexdigest()!='06a7c93b07db0414abde4a1af7f6a9d33478ad15fae77bdee8d27594341883bd':
+            raise ValueError('Unknown development vocabulary')
+        self.support=set(json.loads(raw))
         import secrets
         self.scope=secrets.token_hex(16)
         self.control=control
@@ -58,6 +63,9 @@ class Grounding:
         forms=[words]
         if words and not words[0].endswith('s'):
             forms.append([words[0]+'s',*words[1:]])
+        # Closed-set confidence is meaningless with no predicate support.
+        if not any(w in self.support for f in forms for w in f):
+            return []
         posterior=self.pred.relation(self.pred.project(pack(forms))).softmax(-1)
         # Back off to inflection only when the original is uncertain.
         p=posterior[0]
