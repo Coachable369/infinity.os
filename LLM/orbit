@@ -17,6 +17,7 @@ orbit_kit_run() {
 }
 
 case "${1:-}" in
+    --experimental-nsg) shift; exec python3 -B LLM/nsg_reader.py "$@" ;;
     versions) exec python3 -B LLM/reader_dispatch.py versions ;;
     --adaptive) exec python3 -B LLM/reader_dispatch.py "$@" ;;
 esac
