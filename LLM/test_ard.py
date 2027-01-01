@@ -119,3 +119,28 @@ class ExperienceTest(unittest.TestCase):
             finally:
                 db.close()
                 other.close()
+
+
+class Alignment(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_learning
+    # DESC: Verify actual local fitting on the development curriculum, typed inference and corrupted artifact refusal.
+    # ------------------=
+    def test_learning(self):
+        import tempfile,sys
+        from pathlib import Path
+        from ard_reader import explore,Projection
+        from versions import ROOT
+        sys.path.insert(0,str(ROOT/'bench'))
+        from qa17_train import train,digest
+        with tempfile.TemporaryDirectory() as d:
+            train(Path(d))
+            path = Path(d)/'projection.bin'
+            model = Projection(path,digest(path))
+            result = explore('Maple precedes Pine. Pine precedes Ash. Is Maple before Ash?',model)
+            self.assertTrue(result['verdict']['value'])
+            self.assertEqual(len(result['verdict']['evidence']),2)
+            pin = digest(path)
+            path.write_bytes(b'')
+            with self.assertRaises(ValueError):
+                Projection(path,pin)
