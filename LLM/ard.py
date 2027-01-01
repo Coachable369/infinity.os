@@ -25,6 +25,7 @@ class Edge:
     provenance: str = field(compare=False,default='literal')
     requires: tuple = ()
     negative: bool = False
+    direct: bool = False
 
 
 @dataclass
@@ -100,7 +101,10 @@ def relation(a,span,b,rank,scene,conditions=(),negative=False,query=False):
     label,score = ranked[0]
     if label.startswith('-'):
         a,b = b,a
-    return Edge(a,label.lstrip('-'),b,float(score),'literal' if rank is literal else 'learned',conditions,negative)
+    kind = label.lstrip('-')
+    # A parent is an ancestor, but a multi-hop ancestry path cannot establish immediate parenthood.
+    direct = kind=='parent' and bool(re.search(r'\b(parent|child|father|mother|daughter|son)\b',span.lower()))
+    return Edge(a,kind,b,float(score),'literal' if rank is literal else 'learned',conditions,negative,direct)
 
 
 # ------------------------=
@@ -119,7 +123,14 @@ def quantities(s,scene,question):
     if len(set(keys))!=len(keys):
         scene.gaps.append('Specify distinct measured quantities')
     elif question:
-        if scene.variables and set(keys)==set(scene.variables[:-1]):
+        cols = scene.variables
+        if scene.probe:
+            scene.gaps.append('Multiple measurement objectives')
+        elif len(cols)==len(keys)+1 and set(keys)<set(cols):
+            # Select the dependent measurement by exclusion, preserving training row order.
+            order = sorted(range(len(cols)),key=lambda j:cols[j] not in keys)
+            scene.variables = tuple(cols[j] for j in order)
+            scene.samples = [tuple(row[j] for j in order) for row in scene.samples]
             scene.probe = tuple(values[keys.index(k)] for k in scene.variables[:-1])
         else:
             scene.gaps.append('Missing or incompatible input units')
@@ -132,6 +143,40 @@ def quantities(s,scene,question):
 
 
 # ------------------------=
+# FUNC: noun_pair
+# DESC: Resolve two determiner phrases using explicit subject boundaries and prior mention identities.
+# ------------------=
+def noun_pair(s,known):
+    parts = re.split(r'\b(?:the|an|a)\s+',s,flags=re.I)
+    if len(parts)!=3 or parts[0] or not re.fullmatch(r'[a-zA-Z]+(?: [a-zA-Z]+){0,3}',parts[2]):
+        return None
+    tokens = parts[1].lower().split()
+    split = next((i for i,w in enumerate(tokens) if w in ('is','was','are','were','has','does','did')),None)
+    if split is None:
+        split = next((i for i in range(min(4,len(tokens)-1),0,-1) if '_'.join(tokens[:i]) in known),1)
+    a,b = '_'.join(tokens[:split]),parts[2].lower().replace(' ','_')
+    if not 1<=split<=4 or split>=len(tokens) or not IDENT.fullmatch(a) or not IDENT.fullmatch(b):
+        return None
+    return a,' '.join(tokens[split:]),b
+
+
+# ------------------------=
+# FUNC: clauses
+# DESC: Expand explicit subject coordination and local relative clauses without guessing pronoun referents.
+# ------------------=
+def clauses(text):
+    for part in re.findall(r'[^.!?;]+[.!?;]?',text):
+        relative = re.fullmatch(r'(.+\b('+NAME+r')),\s+(?:who|which)\s+(.+)',part)
+        if relative and not part.endswith('?'):
+            yield relative[1]
+            yield relative[2]+' '+relative[3]
+        elif not part.endswith('?') and not re.search(r'\d',part):
+            yield from re.split(r'\s+and\s+(?='+NAME+r'\s+)',part)
+        else:
+            yield part
+
+
+# ------------------------=
 # FUNC: extract
 # DESC: Stream one clause at a time into bounded typed working memory. Record every unsupported clause.
 # ------------------=
@@ -140,10 +185,11 @@ def extract(text,rank=literal):
     if not isinstance(text,str) or not text.strip() or len(text)>8192:
         scene.gaps.append('Supply a description of at most 8192 characters')
         return scene
-    parts = re.findall(r'[^.!?;]+[.!?;]?',text)
+    parts = list(clauses(text))
     if len(parts)>48 or any(len(p)>480 for p in parts):
         scene.gaps.append('Split the description into shorter clauses')
         return scene
+    known = set()
     for part in parts:
         s = part.strip().rstrip('.?!;').strip()
         question = part.rstrip().endswith('?')
@@ -160,7 +206,11 @@ def extract(text,rank=literal):
             continue
         prop = re.fullmatch(f'({NAME}) (?:is|looks|appears) (?:a |an )?([a-z]+)',s)
         if prop:
-            scene.properties.setdefault(prop[1].lower(),[]).append(prop[2])
+            values = scene.properties.setdefault(prop[1].lower(),[])
+            if len(values)>=32:
+                scene.gaps.append('Property limit exceeded')
+                continue
+            values.append(prop[2])
             continue
         conditions = ()
         clause = re.search(r'\s+(?:only )?(?:if|when|provided that) ('+NAME+r') is (present|absent|enabled|disabled)$',s)
@@ -169,14 +219,22 @@ def extract(text,rank=literal):
             s = s[:clause.start()]
         # Avoid treating the first word of a sentence as a proper noun if it is syntax.
         s = re.sub(r'^(?:Is|Does|Did|Was|Can|Will|Are|Would|If|Switching|Turning|Increasing|Removing|Adding)\s+','',s)
+        pair = noun_pair(s,known)
         mentions = list(re.finditer(r'\b'+NAME+r'\b',s))
-        if len(mentions)!=2:
+        if pair:
+            a,span,b = pair
+        elif len(mentions)==2 and mentions[0][0].lower() not in ('a','an','the'):
+            first,last = mentions
+            a,span,b = first[0].lower(),s[first.end():last.start()].strip(),last[0].lower()
+            if a in ('she','he','it','they') or b in ('she','he','it','they'):
+                scene.gaps.append('Which object does the pronoun refer to?')
+                continue
+        else:
             scene.gaps.append('Identify both entities in: '+s)
             continue
-        a,b = mentions
-        span = s[a.end():b.start()].strip()
+        known.update((a,b))
         negative = bool(re.search(r'\b(?:not|no|never|cannot)\b',span.lower()))
-        e = relation(a[0].lower(),span,b[0].lower(),rank,scene,conditions,negative,question)
+        e = relation(a,span,b,rank,scene,conditions,negative,question)
         if not e:
             continue
         if question:

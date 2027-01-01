@@ -5,6 +5,35 @@ from ard import extract,Edge,encode
 
 class Discovery(unittest.TestCase):
     # ------------------------=
+    # FUNC: test_roles
+    # DESC: Ensure indirect ancestry cannot certify immediate descent, even with a learned edge.
+    # ------------------=
+    def test_roles(self):
+        from ard_reason import infer
+        s = extract('Roy is a parent of Sal. Sal is a parent of Kit. Is Roy a parent of Kit?')
+        self.assertIsNone(infer(s).value)
+        s.edges.append(Edge('roy','parent','kit',provenance='composition'))
+        self.assertIsNone(infer(s,False).value)
+        self.assertTrue(infer(extract('Roy is a parent of Sal. Is Roy a parent of Sal?')).value)
+        self.assertTrue(extract('They arrived before Eli.').gaps)
+        self.assertTrue(extract('Clay is red. '*33).gaps)
+
+    # ------------------------=
+    # FUNC: test_ordinary
+    # DESC: Bind ordinary noun mentions and quantity columns independently of the first surface order.
+    # ------------------=
+    def test_ordinary(self):
+        from ard_reason import infer
+        s = extract('The blue bowl is inside a locker. The locker is inside the barn. Is the blue bowl inside the barn?')
+        self.assertTrue(infer(s).value)
+        self.assertEqual(s.query.source,'blue_bowl')
+        self.assertEqual(len(extract('Mac is above Liv and Liv is above Zoe.').edges),2)
+        self.assertEqual(len(extract('Mac is above Liv, who is above Zoe.').edges),2)
+        s = extract('10 pages from 5 leaves. 8 pages from 4 leaves. How many for 6 leaves?')
+        self.assertEqual(s.samples,[(5,10),(4,8)])
+        self.assertEqual(infer(s).value,12)
+
+    # ------------------------=
     # FUNC: test_scope
     # DESC: Preserve late premises, properties, direction, negation and conditional polarity.
     # ------------------=

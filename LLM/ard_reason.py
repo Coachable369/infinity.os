@@ -80,6 +80,8 @@ def infer(scene,verify=True):
     stats = dict(links=len(links),depth=max((len(v) for v in links.values()),default=0))
     if verify and (key in links and key in denied or key in links and reverse in links and q.kind in ORDERED):
         return Verdict(state='conflict',request='Resolve the opposing statements.',stats=stats)
+    if q.direct and key in links and not (len(links[key])==1 and links[key][0].direct):
+        return Verdict(state='missing',request='Is the relationship immediate or indirect?',stats=stats)
     if key in links:
         return Verdict(not q.negative,'supported',links[key],stats=stats)
     if key in denied or (reverse in links and q.kind in ORDERED):
