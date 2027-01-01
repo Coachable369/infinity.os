@@ -100,3 +100,25 @@ class ContextTests(unittest.TestCase):
                     ('Zoe is active. If Zoe is active, Lea feeds Neil. Does Lea feed Neil?',True)]:
             with self.subTest(q=q):
                 self.assertIs(r.verdict(q).value,y)
+
+class DispatchTests(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_dispatch
+    # DESC: Check decisions and telemetry through the same interface as the CLI.
+    # ------------------=
+    def test_dispatch(self):
+        from ali_reader import Runtime,open_reader,models
+        from reader_dispatch import check_workers
+        check_workers()
+        r=Runtime(open_reader(),models())
+        self.addCleanup(r.close)
+        self.assertTrue(r.respond('/compare quick fast')['shared'])
+        self.assertFalse(r.respond('/sense limbine means faster')['meaning']['verified'])
+        r.respond('Al is faster than Jon.')
+        v=r.respond('Is Jon faster than Al?')
+        self.assertIs(v['value'],False)
+        self.assertTrue(v['specialists'])
+        r.respond('/reset')
+        self.assertNotIn('value',r.respond('Is Jon faster than Al?'))
+        self.assertFalse(r.decide('42')[2]['called'])
+        self.assertFalse(r.decide('w '*5000)[2]['called'])

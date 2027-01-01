@@ -58,7 +58,7 @@ if [ ! -x "$bin" ] || [ -n "$(find LLM/src LLM/data LLM/artifacts LLM/build.rs L
 fi
 case "${1:-}" in
     --recall) shift; exec python3 -B LLM/versions.py --promoted "$@" ;;
-    --promoted|--version) exec python3 -B LLM/reader_dispatch.py "$@" ;;
+    --promoted|--version|--ali) exec python3 -B LLM/reader_dispatch.py "$@" ;;
 esac
 if [ "${1:-}" = bench ]; then
     shift

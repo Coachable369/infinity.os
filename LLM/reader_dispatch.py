@@ -23,6 +23,20 @@ def request(args):
 
 
 # ------------------------=
+# FUNC: check_workers
+# DESC: Enforce the same pinned native pair for all experimental routes.
+# ------------------=
+def check_workers():
+    # The two CPU workers were evaluated as a pair. Rebuilding with different
+    # features invalidates the reader's replay even when the source is identical.
+    lock = ROOT/'bench/results/acf/recheck.json'
+    if digest(lock)!='580c5f084fae1ad48f9cbc370018488fcccf066190773e0ae80163752395b80b':
+        raise ValueError('reader worker lock mismatch')
+    for name,pin in read(lock)['files_sha'].items():
+        if name.startswith('build/cargo/release/') and digest(ROOT.parent/name)!=pin:
+            raise ValueError('reader worker mismatch: '+name)
+
+# ------------------------=
 # FUNC: run
 # DESC: Verify the active reader and resolve decisions with no access to a user's own memory.
 # ------------------=
@@ -37,14 +51,7 @@ def run(args,version=None,structured=False):
     options = parser.parse_args(args)
     start = time.perf_counter()
     folder,release = resolve(version)
-    # The two CPU workers were evaluated as a pair. Rebuilding with different
-    # features invalidates the reader's replay even when the source is identical.
-    lock = ROOT/'bench/results/acf/recheck.json'
-    if digest(lock)!='580c5f084fae1ad48f9cbc370018488fcccf066190773e0ae80163752395b80b':
-        raise ValueError('reader worker lock mismatch')
-    for name,pin in read(lock)['files_sha'].items():
-        if name.startswith('build/cargo/release/') and digest(ROOT.parent/name)!=pin:
-            raise ValueError('reader worker mismatch: '+name)
+    check_workers()
     engine = load(folder/'training.json',release['profile'])
     try:
         from adaptive_cli import analyze,inspect
@@ -71,6 +78,10 @@ def run(args,version=None,structured=False):
 # DESC: Preserve pinned core versions, interactive generation, raw protocols and old registry semantics.
 # ------------------=
 def main(args):
+    if args[:1]==['--ali'] or args[:2] in (['--promoted','--ali'],['--adaptive','--ali']):
+        check_workers()
+        from ali_reader import cli
+        return cli(args[1:] if args[0]=='--ali' else args[2:])
     if args==['versions']:
         print(json.dumps(dict(read(),readers=read(REGISTRY)),indent=2))
         return
