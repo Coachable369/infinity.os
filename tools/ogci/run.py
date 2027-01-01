@@ -50,8 +50,14 @@ def orbit(samples,out,mode,stats):
         r=None
         try:
             parent=reader(db,base).parent
-            r=Reconsider(parent,models(),db,interpreter=mode)
             stats.update(parameters_core=500058496,storage_data=377213097,reviewed=0,activations=0,cycles=0)
+            if mode in ('semantic','semantic-literal'):
+                from semantic_reader import SemanticReader
+                r=SemanticReader(parent,models(),db,literal_roles=mode=='semantic-literal')
+                stats['storage_data']+=(ROOT/'LLM/semantics.json').stat().st_size
+                stats['semantic']={'decisions':{},'proofs':{},'learned_proofs':0}
+            else:
+                r=Reconsider(parent,models(),db,interpreter=mode)
             for group in grouped(samples,16384):
                 t=time.monotonic()
                 if group[0][1]:
@@ -61,6 +67,15 @@ def orbit(samples,out,mode,stats):
                 else:
                     answers=list(map(float,r.batch([q for q,n in group])))
                     for trace in r.traces:
+                        if 'semantic' in stats:
+                            detail=trace['semantic']
+                            counts=stats['semantic']
+                            reason=detail['reason']
+                            counts['decisions'][reason]=counts['decisions'].get(reason,0)+1
+                            if reason=='proved':
+                                kind=detail['kind']
+                                counts['proofs'][kind]=counts['proofs'].get(kind,0)+1
+                                counts['learned_proofs']+=int(any(src=='learned' for _,_,src in detail['evidence']))
                         a=trace['amhr']
                         stats['activations']+=len(a.get('specialists',()))
                         stats['reviewed']+=int(bool(a.get('specialists')))
@@ -154,7 +169,7 @@ if __name__=='__main__':
     p.add_argument('name')
     choice=p.add_mutually_exclusive_group(required=True)
     choice.add_argument('--gguf',type=Path)
-    choice.add_argument('--orbit',choices=['learned','fixed','overlap','literal'])
+    choice.add_argument('--orbit',choices=['learned','fixed','overlap','literal','semantic','semantic-literal'])
     p.add_argument('--threads',type=int,default=4)
     p.add_argument('--width',type=int,default=16)
     p.add_argument('--cpu',type=Path,default=ROOT/'build/orbit/ogci/cpu')

@@ -17,6 +17,7 @@ orbit_kit_run() {
 }
 
 case "${1:-}" in
+    --semantic) shift; exec python3 -B LLM/semantic_reader.py "$@" ;;
     --experimental-nsg) shift; exec python3 -B LLM/nsg_reader.py "$@" ;;
     versions) exec python3 -B LLM/reader_dispatch.py versions ;;
     --amhr|--amhr-v1|--aca|--adaptive) exec python3 -B LLM/reader_dispatch.py "$@" ;;
