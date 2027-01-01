@@ -81,6 +81,11 @@ def main(args):
     if args[:1]==['--amhr']:
         check_workers()
         from ali_reader import cli
+        from amhr_prose import Reconsider
+        return cli(args[1:],Reconsider)
+    if args[:1]==['--amhr-v1']:
+        check_workers()
+        from ali_reader import cli
         from amhr_reader import Reflection
         return cli(args[1:],Reflection)
     if args[:1]==['--aca'] or args[:2] in (['--promoted','--aca'],['--adaptive','--aca']):
