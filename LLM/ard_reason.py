@@ -57,7 +57,7 @@ def induction(scene):
 # FUNC: infer
 # DESC: Verify consequences against the complete graph and never infer a mechanism solely from co-occurrence.
 # ------------------=
-def infer(scene,verify=True):
+def infer(scene,verify=True,extra_ordered=()):
     if scene.gaps:
         return Verdict(request=scene.gaps[0])
     if scene.samples:
@@ -74,17 +74,17 @@ def infer(scene,verify=True):
     q = scene.query
     key,reverse = (q.source,q.kind,q.target),(q.target,q.kind,q.source)
     try:
-        links,denied,missing = paths(scene,compose=verify)
+        links,denied,missing = paths(scene,compose=verify,extra_ordered=extra_ordered)
     except ValueError:
         return Verdict(request='Separate the connected components.')
     stats = dict(links=len(links),depth=max((len(v) for v in links.values()),default=0))
-    if verify and (key in links and key in denied or key in links and reverse in links and q.kind in ORDERED):
+    if verify and (key in links and key in denied or key in links and reverse in links and (q.kind in ORDERED or q.kind in extra_ordered)):
         return Verdict(state='conflict',request='Resolve the opposing statements.',stats=stats)
     if q.direct and key in links and not (len(links[key])==1 and links[key][0].direct):
         return Verdict(state='missing',request='Is the relationship immediate or indirect?',stats=stats)
     if key in links:
         return Verdict(not q.negative,'supported',links[key],stats=stats)
-    if key in denied or (reverse in links and q.kind in ORDERED):
+    if key in denied or (reverse in links and (q.kind in ORDERED or q.kind in extra_ordered)):
         return Verdict(q.negative,'refuted',links.get(reverse,()),stats=stats)
     if key in missing:
         return Verdict(state='missing',request='Is the required condition satisfied?',stats=stats)

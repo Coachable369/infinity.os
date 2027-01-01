@@ -48,7 +48,7 @@ class SemanticReader:
         used=getattr(rank,'used',0)
         d=self.lang.parse(stem,state if self.memory else None)
         sc=d.scene
-        v=infer(sc,not self.alone)
+        v=infer(sc,not self.alone,getattr(self.lang,"ordered",()))
         v.stats.update(experience=getattr(rank,'used',0)-used)
         if not self.alone and self.parent and not sc.gaps:
             engine=self.parent.base

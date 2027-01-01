@@ -28,7 +28,7 @@ def frames(scene):
 # FUNC: paths
 # DESC: Find directed consequences while preserving missing premises, cycles and unsupported causal chains.
 # ------------------=
-def paths(scene,compose=True):
+def paths(scene,compose=True,extra_ordered=()):
     links,denied,missing = {},set(),set()
     for e in scene.edges:
         key = (e.source,e.kind,e.target)
@@ -45,7 +45,7 @@ def paths(scene,compose=True):
     for _ in range(7 if compose else 0):
         additions = {}
         for a,r,b in frontier:
-            if r not in COMPOSE:
+            if r not in COMPOSE and r not in extra_ordered:
                 continue
             for e in scene.edges:
                 if r==e.kind and b==e.source and (e.source,r,e.target) in links and not e.negative:

@@ -44,3 +44,21 @@ class VocabularyTests(unittest.TestCase):
         self.assertIn('spin',variants('spinning'))
         self.assertEqual(nouns()['teacher'],1)
         self.assertEqual(nouns()['hammer'],2)
+
+class BindingTests(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_axes
+    # DESC: Preserve dimension, role reversal, passives, polarity and missing links.
+    # ------------------=
+    def test_axes(self):
+        from ali_language import Language
+        from nsg import models
+        engine=Language(models())
+        for q,y in [('Dan is faster than Joe. Joe is faster than Liv. Is Liv faster than Dan?',False),
+                    ('Dan is slower than Joe. Is Joe faster than Dan?',True),
+                    ('Dan is slower than Joe. Is Joe above Dan?',None),
+                    ('Dan is powered by Joe. Does Joe power Dan?',True),
+                    ('Dan is not above Joe. Is Dan above Joe?',False),
+                    ('Dan is above Joe. Joe is faster than Liv. Is Dan faster than Liv?',None)]:
+            with self.subTest(q=q):
+                self.assertIs(engine.verdict(q).value,y)
