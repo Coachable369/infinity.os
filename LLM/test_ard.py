@@ -27,3 +27,27 @@ class Discovery(unittest.TestCase):
         self.assertEqual(s.samples,[(3,2,6),(5,3,15)])
         self.assertEqual(s.probe,(9,4))
         self.assertTrue(extract('3 taps made 6 gallons. 2 tanks made 8 gallons.').gaps)
+
+    # ------------------------=
+    # FUNC: test_graph
+    # DESC: Generalize over entity names and transitive order without extending correlation to causation.
+    # ------------------=
+    def test_graph(self):
+        from ard_structure import paths,signature,frames
+        a = extract('Elm is before Hill. Lake is after Hill.')
+        b = extract('Sand is before Glass. Glass is before Jar.')
+        self.assertEqual(signature(a),signature(b))
+        self.assertEqual(len(paths(a)[0]['elm','before','lake']),2)
+        self.assertEqual(len(frames(b)),2)
+        self.assertNotIn(('flame','causes','mist'),paths(extract('Flame causes Ash. Ash causes Mist.'))[0])
+
+    # ------------------------=
+    # FUNC: test_induction
+    # DESC: Require multiple predictions from sparse evidence and reject a contradictory duplicate observation.
+    # ------------------=
+    def test_induction(self):
+        from ard_structure import hypotheses,library
+        self.assertLessEqual(len(library(2)),8192)
+        self.assertTrue(hypotheses([(2,3,6),(3,4,12),(6,1,6)]))
+        self.assertFalse(hypotheses([(2,3,6),(2,3,7)]))
+        self.assertGreater(len({l.predict((6,5)) for l in hypotheses([(2,2,4)])}),1)
