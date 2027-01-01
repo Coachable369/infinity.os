@@ -282,6 +282,8 @@ def cli(args,reader=Runtime):
                 result['choice']=int(result['final']<0) if result['final'] else None
             else:
                 result=r.respond(q)
+            if opts.inspect and hasattr(r,"inspection"):
+                print(r.inspection(result),file=sys.stderr)
             print(json.dumps(result) if opts.json or opts.inspect or 'reply' not in result else result['reply'],flush=True)
     finally:
         if r:

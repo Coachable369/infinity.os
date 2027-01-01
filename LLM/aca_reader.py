@@ -104,3 +104,21 @@ class Arbitration(Runtime):
             self.lang.lex.index.check()
         self.traces=traces
         return [t['final'] for t in traces]
+
+    # ------------------------=
+    # FUNC: inspection
+    # DESC: Display evidence quality and the winning binding without printing private memory terms.
+    # ------------------=
+    @staticmethod
+    def inspection(t):
+        rows=[f"{t['route']}  {t['reason']}  |  {t.get('arbitration','no graph comparison')}"]
+        for b in t.get('branches',[]):
+            mark='◆' if b['reason']=='selected' else '·'
+            q=b['query']
+            edge='unbound'
+            if q:
+                edge=f"{q['source']} → {'¬' if q['negative'] else ''}{q['kind']} → {q['target']}"
+            rows.append(f"{mark} {b['source']:10}  p={b['probability']:.3f}  memory={b['credit']:+.3f}  "
+                        f"proof={len(b['proof'])}  {b['reason']:17}  {edge}")
+        rows.append(f"Specialists {t.get('specialists',[])}  |  cycles {t.get('cycles',0)}")
+        return '\n'.join(rows)
