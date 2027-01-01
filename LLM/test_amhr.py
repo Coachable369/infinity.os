@@ -103,6 +103,18 @@ import tempfile,secrets
 
 class Experience(unittest.TestCase):
     # ------------------------=
+    # FUNC: test_proof_floor
+    # DESC: Prevent adverse pooled evidence from denying necessary verification to a new example.
+    # ------------------=
+    def test_proof_floor(self):
+        p=compile_plan('Tin before Wind. Wind before Fern. What is the order?')
+        for credit in (-1.,0.,1.):
+            f,t=refine(p,lambda k:(.9,.01,.9),credit=credit)
+            self.assertEqual(f.value,('tin','wind','fern'))
+            self.assertTrue(t['verified'])
+        self.assertIsNone(compile_plan('A device never maps x to x plus 1. Apply it twice to 3. What is the result?'))
+
+    # ------------------------=
     # FUNC: test_revision_scope
     # DESC: Check denial, reinforcement, contradiction, isolation and rollback through real DAM.
     # ------------------=
@@ -167,6 +179,10 @@ class Runtime(unittest.TestCase):
         self.assertEqual([t['amhr']['parent'] for t in r.traces],prior)
         self.assertEqual(r.traces[0]['amhr']['proof'],r.traces[1]['amhr']['proof'])
         self.assertTrue(r.traces[0]['amhr']['specialists'])
+        self.assertTrue(r.traces[1]['amhr']['review_reused'])
+        self.assertEqual(r.traces[1]['amhr']['cycles'],0)
+        self.assertEqual(r.batch(q[:1]),values[:1])
+        self.assertFalse(r.traces[0]['amhr']['review_reused'])
         self.assertEqual(r.respond(stem)['value'],('rain','clay','sand'))
         r.respond('Delta before Echo.')
         r.respond('Echo before Sierra.')

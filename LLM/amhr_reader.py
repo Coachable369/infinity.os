@@ -26,7 +26,7 @@ class Reflection(Arbitration):
     # FUNC: review_order
     # DESC: Invoke one bounded native review of competing endpoints without sending any answers.
     # ------------------=
-    def review_order(self,plan,trace):
+    def review_order(self,plan,trace,reviews=None):
         nodes=sorted({x for a,k,b in plan.facts for x in (a,b)})
         if len(nodes)<2:
             return
@@ -35,17 +35,24 @@ class Reflection(Arbitration):
         frame=Frame(ids[nodes[0]],relations=relations,confidence=1.)
         goal=Goal('Determine '+plan.kind+' '+plan.goal[0]+' from constraints',tuple(ids.values()),
                   'analogy','relations',examples=tuple((a,b) for a,k,b in relations[:8]))
-        r=self.parent.base.activate(goal,frame=frame,budget=Budget(steps=3,experts=2,activations=24))
-        trace.update(advisory=r.index,specialists=r.stats['specialists'],bridges=r.stats['bridges_used'],
-                     cycles=r.stats['cycles'])
-        if r.index is not None and plan.goal[0] in ('min','max') and nodes[r.index]!=trace['result']:
+        key=(goal.intent,goal.options,relations)
+        if reviews is not None and key in reviews:
+            trace.update(advisory=reviews[key],review_reused=True)
+        else:
+            r=self.parent.base.activate(goal,frame=frame,budget=Budget(steps=3,experts=2,activations=24))
+            trace.update(advisory=r.index,specialists=r.stats['specialists'],bridges=r.stats['bridges_used'],
+                         cycles=r.stats['cycles'],review_reused=False)
+            if reviews is not None and len(reviews)<128:
+                reviews[key]=r.index
+        choice=trace['advisory']
+        if choice is not None and plan.goal[0] in ('min','max') and nodes[choice]!=trace['result']:
             trace['issues'].append('expert_disagreement')
 
     # ------------------------=
     # FUNC: derive
     # DESC: Keep all candidate construction, retry decisions and proofs blind to options and parent margins.
     # ------------------=
-    def derive(self,stem):
+    def derive(self,stem,reviews=None):
         start=perf_counter_ns()
         admission=admit(stem,self.words)
         plan=compile_plan(stem) if admission.active else None
@@ -58,7 +65,7 @@ class Reflection(Arbitration):
         t.update(symbols=admission.symbols,spans=admission.spans,unknown=len(admission.symbols),
                  specialists=[],cycles=0,bridges=[],reason='proved' if t['verified'] else finding.gap)
         if plan.op=='order' and t['verified'] and t['reconsidered'] and self.strategy not in ('rule','detection'):
-            self.review_order(plan,t)
+            self.review_order(plan,t,reviews)
         t.update(ns=perf_counter_ns()-start)
         return plan,finding,t
 
@@ -72,12 +79,18 @@ class Reflection(Arbitration):
         if self.routing.index:
             self.routing.index.check()
         plans={}
+        reviews={}
         for i,q in enumerate(prompts):
-            if '?' not in q or ' A) ' not in q or not CUES.search(q):
+            cut=q.find(' A) ')
+            if cut<0 or '?' not in q[:cut]:
+                continue
+            # All supported plans require a premise separator and exactly one query.
+            stem=q[:cut]
+            if ('.' not in stem and ';' not in stem) or stem.count('?')!=1:
                 continue
             stem,options=separate(q)
             if len(options)==2:
-                plans[i]=(*self.derive(stem),options)
+                plans[i]=(*self.derive(stem,reviews),options)
         answers=super().batch(prompts)
         for i,t in enumerate(self.traces):
             if i not in plans:

@@ -98,10 +98,7 @@ def classify(parts,ask):
         elif m:=re.fullmatch(rf'only {ARTICLE}({ID}) can be {ARTICLE}({ID})',part):
             implications.append((m[2],m[1]))
         elif m:=re.fullmatch(rf'({ID}) implies ({ID})',part):
-            a,b=m.groups()
-            if part.startswith('all ') and all(len(w)>3 and w.endswith('s') and not w.endswith(('ss','us','is')) for w in (a,b)):
-                a,b=a[:-1],b[:-1]
-            implications.append((a,b))
+            implications.append(m.groups())
         elif m:=re.fullmatch(rf'((?:item |object |entity )?{ID}) is (not )?{ARTICLE}({ID})',part):
             observations.append((m[1],m[3],not m[2]))
         else:
@@ -224,6 +221,8 @@ def compile_plan(stem):
             'a','an','the','it','in','is','what','which','all','every','only','and','then'):
             return
     *facts,ask=[part.lower() for part in parts]
+    if any(re.search(r'\b(?:never|maybe|possibly|perhaps|if|unless|sometimes)\b|\bnot\b.*\b(?:maps|starts|begins|is)\b',part) for part in facts):
+        return
     for parser in (plane,transitions,affine,networks,classify,relations):
         plan=parser(facts,ask)
         if plan:

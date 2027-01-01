@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 
 TOKEN=re.compile(r"[a-zA-Z][a-zA-Z0-9_]*|[0-9]+|[^\s]")
-CUES=re.compile(r'\b(?:before|after|earliest|latest|precede[sd]?|follow[sed]*|order|first|last|every|all|implies|only|maps?|function|feeds?|connects?|links?|sends?|toggle|flip|switch|reflect|mirror|rotate|turn|precedes)\b',re.I)
+CUES=re.compile(r'\b(?:before|after|earliest|latest|precede[sd]?|follow[sed]*|order|first|last|every|each|all|implies|only|maps?|function|feeds?|connects?|links?|sends?|points|supplies|toggle|flip|switch|reflect|mirror|rotate|turn|above|below|left|right|faster|slower|heavier|lighter|earlier|later)\b',re.I)
 
 @dataclass(frozen=True)
 class Admission:

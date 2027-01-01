@@ -93,7 +93,11 @@ def verify(plan,result):
             return (a,plan.kind,b) in links and (b,plan.kind,a) not in links
         return not any(e[2 if plan.goal[0]=='min' else 0]==result.value for e in edges)
     if plan.op=='transition':
-        return initial(plan).value==result.value if not plan.facts[1] else len(result.evidence)<=len(plan.facts[2])-1
+        state,equal,bits=plan.facts
+        parity=(bits[0]!=bits[-1]) ^ (equal and (len(bits)-1)%2==1)
+        outcome='on' if state^parity else 'off'
+        expected=plan.goal[0].endswith(' '+outcome) if plan.goal[0].startswith('is it') else outcome
+        return result.value==expected
     return bool(result.evidence)
 
 # ------------------------=
@@ -132,7 +136,8 @@ def refine(plan,policy,mode='adaptive',credit=0.):
         investigate=True
     elif mode=='detection':
         investigate=False
-    elif credit<-.5 and utility+.5*credit<.55:
+    # Shared procedural credit may prune discretionary work, never a missing proof.
+    elif not first.gap and credit<-.5 and utility+.5*credit<.55:
         investigate=False
     trace=dict(context=key,initial=first.value,initial_gap=first.gap,issues=flags,
          confidence_before=pre,expected_benefit=utility,credit=credit,reconsidered=investigate,
