@@ -14,3 +14,24 @@ hypothesis, controls and acceptance criteria. Append changes, failures,
 run IDs, input and weight identities, benchmark outcomes, implementation
 milestones and limitations. Preserve negative results and distinguish
 exploratory results from promotion. Recheck exclusion and permissions on exit.
+
+## Standing milestone review
+
+Evaluate every Orbit milestone against all six objectives below. Open with a
+frozen baseline and close with measured evidence for each objective. Mark each
+as improved, unchanged, regressed or untested. Explain omissions and distinguish
+an unchanged component from a verified outcome.
+
+| Objective | Evidence to record |
+| --- | --- |
+| Persistent associative memory | Verify retention after restart and show how retrieving prior evidence changes reasoning or concepts compared with memory disabled. |
+| Adaptive cognitive pathways | Trace autonomous creation, reinforcement, weakening and refinement of connections between specialists. Compare against fixed routing. |
+| Hardware independence | Require CPU and RAM only for training and inference. Record hardware, device settings and observed execution. |
+| Computational efficiency | Compare quality, artifact bytes, peak RAM, CPU time, latency and correct answers per CPU-second on matched workloads. Seek gains without proportional growth. |
+| Continuous experiential learning | Show transfer to held-out problems after verified experiences, check retention and rollback, and verify unchanged foundational weights. |
+| Scientific validation | Freeze independent assessments, record inputs, versions, seeds and commands, run matched ablations and comprehensive regressions, and retain negative results. |
+
+Target **145** on the existing experimental human-reference index. Report raw
+points, cohort, uncertainty, change from baseline and the current pass gate
+separately. Keep scoring fixed. Report independent generalization and regression
+results alongside the index. A score increase alone never authorizes promotion.
