@@ -62,3 +62,41 @@ class BindingTests(unittest.TestCase):
                     ('Dan is above Joe. Joe is faster than Liv. Is Dan faster than Liv?',None)]:
             with self.subTest(q=q):
                 self.assertIs(engine.verdict(q).value,y)
+
+class ContextTests(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_topic
+    # DESC: Revisit a topic after an unrelated claim and explicitly reject a competing antecedent.
+    # ------------------=
+    def test_topic(self):
+        from ali_language import Language,Session
+        from nsg_reader import SemanticReader,models
+        pair=models()
+        r=SemanticReader(None,pair)
+        r.lang=Language(pair)
+        session=Session(r)
+        session.turn('Ada is a surgeon. Ben is a bicycle.')
+        d,v,_=session.turn('She opened Dan. Did Ada open Dan?')
+        self.assertEqual(d.refs,[('she','ada')])
+        session.select('transport')
+        session.turn('Ruth is faster than Nick.')
+        session.select('default')
+        self.assertIs(session.turn('Is Ruth faster than Nick?')[1].value,None)
+        self.assertTrue(session.turn('Did Ada open Dan?')[1].value)
+        self.assertTrue(session.turn('Jo is a lawyer. She opened Dan.')[0].unresolved)
+
+    # ------------------------=
+    # FUNC: test_context
+    # DESC: Validate coordination, nested clauses, contradiction and precondition handling.
+    # ------------------=
+    def test_context(self):
+        from ali_language import Language
+        from nsg import models
+        r=Language(models())
+        for q,y in [('Tina and Greg are above Liu. Is Greg above Liu?',True),
+                    ('Ron, who feeds Asa, is faster than Leo. Is Leo faster than Ron?',False),
+                    ('Ron is above Leo. Ron is below Leo. Is Leo above Ron?',None),
+                    ('If Zoe is active, Lea feeds Neil. Does Lea feed Neil?',None),
+                    ('Zoe is active. If Zoe is active, Lea feeds Neil. Does Lea feed Neil?',True)]:
+            with self.subTest(q=q):
+                self.assertIs(r.verdict(q).value,y)
