@@ -78,6 +78,11 @@ def run(args,version=None,structured=False):
 # DESC: Preserve pinned core versions, interactive generation, raw protocols and old registry semantics.
 # ------------------=
 def main(args):
+    if args[:1]==['--aca'] or args[:2] in (['--promoted','--aca'],['--adaptive','--aca']):
+        check_workers()
+        from ali_reader import cli
+        from aca_reader import Arbitration
+        return cli(args[1:] if args[0]=='--aca' else args[2:],Arbitration)
     if args[:1]==['--ali'] or args[:2] in (['--promoted','--ali'],['--adaptive','--ali']):
         check_workers()
         from ali_reader import cli

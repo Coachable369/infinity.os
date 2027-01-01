@@ -229,7 +229,7 @@ class Runtime(SemanticReader):
 # FUNC: cli
 # DESC: Serve ordinary, conversation, choice and typed requests through one selected profile.
 # ------------------=
-def cli(args):
+def cli(args,reader=Runtime):
     import argparse,json,sys
     from adaptive_cli import analyze
     p=argparse.ArgumentParser()
@@ -259,7 +259,7 @@ def cli(args):
             db=Store(*opts.profile,key,rights=('read',))
             if db.snapshot()[0]==0:
                 p.error('no authenticated revision')
-        r=Runtime(open_reader(),models(),db,domain=opts.domain)
+        r=reader(open_reader(),models(),db,domain=opts.domain)
         for line in ([' '.join(opts.input)] if opts.input else sys.stdin):
             q=line.strip()
             if q=='/quit':

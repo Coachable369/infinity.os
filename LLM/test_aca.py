@@ -63,3 +63,31 @@ class VerifiedChecks(unittest.TestCase):
             self.assertLess(Expertise(a).credit(c),0.)
             src.rollback(2,1)
             self.assertGreater(Expertise(a).credit(c),0.)
+
+class IntegratedChecks(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_runtime
+    # DESC: Assert conversation, controlled activation and replay at the standard reader boundary.
+    # ------------------=
+    def test_runtime(self):
+        from aca_reader import Arbitration
+        from nsg_reader import open_reader
+        r=Arbitration(open_reader(),models())
+        self.addCleanup(r.close)
+        r.respond('Ira is above Pam.')
+        r.respond('Pam is above Sal.')
+        v=r.respond('Is Sal above Ira?')
+        self.assertIs(v['value'],False)
+        self.assertTrue(v['specialists'] and v['branches'])
+        self.assertLessEqual(len(v['specialists']),4)
+        r.respond('/reset')
+        self.assertNotIn('value',r.respond('Is Sal above Ira?'))
+        q='Ian is faster than Tom. Is Tom faster than Ian? A) No B) Yes Answer A or B.'
+        margins=r.batch([q,q])
+        self.assertGreater(margins[0],0.)
+        self.assertEqual(margins[0],margins[1])
+        self.assertEqual(margins,r.parent.batch([q,q]))
+        self.assertTrue(all(t['called'] for t in r.traces))
+        t=r.respond('Ali is above Kal. Kal is above Ali. Is Ali above Kal?')
+        self.assertNotIn('value',t)
+        self.assertIsNone(t['selected'])

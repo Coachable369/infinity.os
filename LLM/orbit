@@ -19,7 +19,7 @@ orbit_kit_run() {
 case "${1:-}" in
     --experimental-nsg) shift; exec python3 -B LLM/nsg_reader.py "$@" ;;
     versions) exec python3 -B LLM/reader_dispatch.py versions ;;
-    --adaptive) exec python3 -B LLM/reader_dispatch.py "$@" ;;
+    --aca|--adaptive) exec python3 -B LLM/reader_dispatch.py "$@" ;;
 esac
 if [ "${1:-}" = --acf ] || [ "${1:-}" = --acf-actions ]; then
     profile=$1
