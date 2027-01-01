@@ -53,10 +53,31 @@ trusted host, use the following interfaces for a separate personal profile.
   only by a separately authorized private channel. Packages are authenticated,
   unencrypted, limited to 64 selected records and 128 KiB. Only local verified
   successes qualify. Episodes, conflicts, stale imports and transitive exports
-  are excluded. Imports start with one discounted vote.
+  are excluded. Imports start with one discounted vote. Exchange v2 requires
+  both hosts to trust the same independent verification authority. Only that
+  authority may hold the verified evidence secret. Pair credentials alone
+  cannot authorize an outcome. Both tags cover identities, revision, model
+  pair and all transferred fields. Older packages must be re-verified.
+  Imported votes cannot override a local decision on the same pathway.
+
+External evidence and user corrections remain separate, inspectable records
+with no routing credit until independently verified under a fresh evidence ID.
+Journal v2 binds a set of consumed evidence IDs to each generation. Replaying
+an ID after consolidation, restart or rollback fails. At 65,536 receipts the
+profile refuses further learning or imports. A rollback keeps all receipts.
+Older authenticated journals can be inspected, but cannot supply active
+routing votes, be extended or be shared without independent re-verification.
+Keep an archive and enroll a new profile for verified outcomes.
+
+For semantic records only, retrieval uses the existing local lexical dictionary.
+Exact same-domain bindings take precedence. A single direct substitution must
+preserve word order and adjacent context, with explicit opposite and negation
+checks. This is lexical evidence only. It does not establish causal equivalence.
+The search is limited to 256 term lookups per request. Other memory types
+continue to use the existing sketch search.
 
 SQLite holds up to four authenticated generations per profile, 2,048 rows and
-3 MiB per generation, with a shared 32,768-page ceiling. Files use mode 0600.
+3 MiB of records plus up to 1 MiB of receipts per generation, with a shared 32,768-page ceiling. Files use mode 0600.
 The trusted host owns authorization and confidentiality. An administrator who
 can read the database can see plaintext data. Deleting or restoring an entire
 database cannot be detected without an external version counter. The host

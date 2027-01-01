@@ -15,7 +15,7 @@ from acf.graph import canonical
 from acf.native import MODEL
 from dam import PAIR
 from guarded import Guarded
-from dam_study import DEST
+from dam_study import DEST,runtime_panel
 
 
 # ------------------------=
@@ -72,7 +72,7 @@ def identities():
             ROOT.parent/'model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf':read(DEST/'panel.json')['hermes']}
     for file,pin in read(ROOT/'bench/results/acf/recheck.json')['files_sha'].items():
         pins[ROOT.parent/file] = pin
-    for file,pin in read(DEST/'panel.json')['files_sha'].items():
+    for file,pin in runtime_panel(read(DEST/'panel.json'))['files_sha'].items():
         pins[ROOT/file] = pin
     for file,pin in pins.items():
         if digest(file)!=pin:

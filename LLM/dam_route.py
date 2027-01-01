@@ -18,6 +18,56 @@ def unpack(encoded):
     return v/np.linalg.norm(v)
 
 
+# ------------------------=
+# FUNC: relations
+# DESC: Resolve a bounded set of direct lexical links and explicit opposites in Orbit's pinned dictionary.
+# ------------------=
+def relations(term):
+    from retrieval import LEX, entry, senses
+    ids = senses(term)
+    if not ids:
+        return None,frozenset(),frozenset()
+    _,at = entry(ids[0])
+    links = []
+    for _ in range(2):
+        size = int.from_bytes(LEX[at:at+2],'little')
+        at += 2
+        links.append(frozenset(int.from_bytes(LEX[i:i+3],'little')
+                               for i in range(at,at+3*min(size,256),3)))
+        at += size*3
+    return ids[0],links[0],links[1]
+
+
+# ------------------------=
+# FUNC: semantic_match
+# DESC: Require contextual agreement for all stored terms and veto opposite senses or changed polarity.
+# ------------------=
+def semantic_match(stored,query,lookup):
+    polarity = ('no','not','never')
+    if any((t in stored)!=(t in query) for t in polarity):
+        return 0.
+    if stored==query:
+        return 1.
+    if len(stored)>len(query):
+        return 0.
+    # Keep order and adjacency. Only one substitution is supported by this lexical fallback.
+    best = 0.
+    for start in range(len(query)-len(stored)+1):
+        differences = [(a,b) for a,b in zip(stored,query[start:]) if a!=b]
+        if not differences:
+            return .95
+        if len(differences)!=1:
+            continue
+        a,b = differences[0]
+        i,x,anti = lookup(a)
+        j,y,opposite = lookup(b)
+        if i is None or j is None or j in anti or i in opposite:
+            continue
+        if j in x or i in y:
+            best = max(best,.85 if j in x and i in y else .7)
+    return best
+
+
 class Index:
     # ------------------------=
     # FUNC: __init__
@@ -30,6 +80,8 @@ class Index:
         for item in items:
             if not item.contested:
                 grouped[item.junction].append(item)
+        self.semantic = {j:tuple(i for i,m in enumerate(row) if m.kind=='semantic')
+                         for j,row in grouped.items() if any(m.kind=='semantic' for m in row)}
         self.rows = {j:(tuple(row),np.stack([unpack(m.embedding) for m in row])) for j,row in grouped.items()}
 
     # ------------------------=
@@ -51,7 +103,9 @@ class Index:
         self.check()
         if not TOKEN.fullmatch(domain) or not 1<=cap<=512:
             raise ValueError('bad query')
-        return Junctions(self,domain,unpack(sketch(terms)),cap)
+        if not isinstance(terms,(tuple,list)) or not 1<=len(terms)<=32:
+            raise ValueError('invalid context')
+        return Junctions(self,domain,tuple(terms),cap)
 
 
 class Junctions:
@@ -60,10 +114,23 @@ class Junctions:
     # DESC: Keep a request-local cache with no persistent updates on activation.
     # ------------------=
     def __init__(self,index,domain,query,cap):
-        self.index,self.domain,self.query,self.cap = index,domain,query,cap
+        self.index,self.domain,self.query,self.cap = index,domain,unpack(sketch(query)),cap
+        self.terms = query
+        self.lexical = {}
         self.cache = {}
         self.trace = []
         self.rows = {}
+
+    # ------------------------=
+    # FUNC: lexical_lookup
+    # DESC: Keep user vocabulary request-local and bound lookup work independently of journal size.
+    # ------------------=
+    def lexical_lookup(self,term):
+        if term not in self.lexical:
+            if len(self.lexical)>=256:
+                return None,frozenset(),frozenset()
+            self.lexical[term] = relations(term)
+        return self.lexical[term]
 
     # ------------------------=
     # FUNC: biases
@@ -80,6 +147,16 @@ class Junctions:
         if key in self.index.rows:
             row,matrix = self.index.rows[key]
             sims = np.einsum('ij,j->i',matrix,self.query)
+            semantic = self.index.semantic.get(key,())
+            if semantic:
+                # A less precise association must never outweigh a verified exact binding.
+                exact = any(row[i].domain==self.domain and row[i].terms==self.terms for i in semantic)
+                for i in semantic:
+                    m = row[i]
+                    if exact or m.domain!=self.domain:
+                        sims[i] = float(m.domain==self.domain and m.terms==self.terms)
+                    else:
+                        sims[i] = semantic_match(m.terms,self.terms,self.lexical_lookup)
             active = np.flatnonzero(sims>=.38)
             accepted = 0
             for i in active[np.argsort(-sims[active],kind="stable")]:

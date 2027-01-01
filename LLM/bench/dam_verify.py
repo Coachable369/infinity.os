@@ -3,7 +3,8 @@ import json
 import os
 from pathlib import Path
 
-from dam_study import ARMS,COUNTS,DEST,ROOT,REF,causal,structured,read,digest,lock,paired
+from dam_study import ARMS,COUNTS,DEST,ROOT,REF,causal,structured,read,digest,lock,paired,runtime_panel
+from reader_release import security_pins
 from dam_retention import designs
 from dam_guard import digest_rows
 from versions import REGISTRY,paths
@@ -45,7 +46,7 @@ def validate(row,arm,groups):
 def verify():
     spec = read(DEST/'panel.json')
     seed = spec['seed']
-    require(lock(seed)==spec and read(REF/'panel.json')==spec)
+    require(lock(seed)==runtime_panel(spec) and read(REF/'panel.json')==spec)
     bank,model = paths(MODEL)
     require(digest(model/'orbit.bin')==spec['parent'] and digest(bank/'core.bin')==spec['bank'])
     study = read(DEST/'study.json')
@@ -53,7 +54,9 @@ def verify():
     follow = read(DEST/'guard.json')
     sealed = read(DEST/'guard-lock.json')
     for record,script in [(study,'dam_study'),(retention,'dam_retention'),(follow,'dam_guard')]:
-        require(record['code']==digest(Path(__file__).with_name(script+'.py')) and not record['promoted'])
+        path = Path(__file__).with_name(script+'.py')
+        name = str(path.relative_to(ROOT))
+        require(security_pins({name:record['code']})[name]==digest(path) and not record['promoted'])
     require(study['pair_unchanged'] and study['lock']==digest(DEST/'panel.json')==follow['original'])
     require(retention['study']==digest(DEST/'study.json') and study['reference']==REF.name)
     require(retention['lock']==digest(ROOT/'runs'/retention['build']/'lock.json'))

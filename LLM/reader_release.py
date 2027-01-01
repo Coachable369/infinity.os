@@ -4,8 +4,31 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+PATCH_PIN = '4a2e9234641656689bb22db91e930f26949d350d3b3af6e31aee5bb848b456a9'
 REGISTRY = ROOT/'artifacts/readers.json'
 RELEASES = ROOT/'artifacts/readers'
+
+
+# ------------------------=
+# FUNC: security_pins
+# DESC: Reconcile exact pre/post source identities without editing a release, model or assessment.
+# ------------------=
+def security_pins(original):
+    changes = json.loads((ROOT/'dam-security-v2.json').read_bytes())
+    if set(changes)!={'dam.py','dam_route.py','dam_learning.py','reader_release.py','bench/dam_study.py','bench/dam_guard.py'}:
+        raise ValueError('unknown security update')
+    # The loader is the trust root. Exclude only its own new digest to avoid a cycle.
+    sealed = dict(changes)
+    sealed['reader_release.py'] = sealed['reader_release.py'][:1]
+    if hashlib.sha256(json.dumps(sealed,sort_keys=True).encode()).hexdigest()!=PATCH_PIN:
+        raise ValueError('security update manifest mismatch')
+    pins = original.copy()
+    for name,(before,after) in changes.items():
+        if name in pins:
+            if pins[name]!=before:
+                raise ValueError('security update base mismatch')
+            pins[name] = after
+    return pins
 
 
 # ------------------------=
@@ -48,7 +71,8 @@ def resolve(version=None):
     release = read(folder/'release.json')
     native = read()
     entry = native['versions'][release['base']]
-    if (release['version']!=version or release['assets']!=assets()
+    expected = security_pins(release['assets']) if version=='0.12.0' else release['assets']
+    if (release['version']!=version or expected!=assets()
             or release['pair']!=[entry['model'],entry['bank']]
             or release['base']!=native['promoted'] or not release['passed']):
         raise ValueError('incompatible reasoning layer')

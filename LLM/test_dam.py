@@ -77,7 +77,7 @@ class Checks(unittest.TestCase):
         f = Fabric(native)
         terms = ('newkey42',)
         m = replace(self.m,junction='c:newkey42',decision='c:newresult49',terms=terms,embedding=sketch(terms))
-        self.db._commit(0,1,[m,self.m])
+        self.db._commit(0,1,[replace(m,evidence='newlink'),self.m])
         index = Index(self.db)
         goal = Goal(terms[0],('newresult49','foil47'),'choice','physics')
         prior = f.decide(goal)
@@ -93,8 +93,8 @@ class Checks(unittest.TestCase):
     # ------------------=
     def test_lookup(self):
         from dam_route import Index
-        self.db._commit(0,1,[self.m,replace(self.m,decision='s:3',wins=0,losses=1),
-                             replace(self.m,decision='p:check',kind='episodic')])
+        self.db._commit(0,1,[self.m,replace(self.m,decision='s:3',wins=0,losses=1,evidence='negative'),
+                             replace(self.m,decision='p:check',kind='episodic',evidence='episode')])
         i = Index(self.db)
         same = i.query('physics',self.m.terms).biases('s:14')
         other = i.query('geometry',self.m.terms).biases('s:14')
@@ -146,7 +146,8 @@ class Checks(unittest.TestCase):
     def test_exchange(self):
         from dam_learning import Learner
         key = secrets.token_bytes(32)
-        factory = lambda db:Learner(db,{'verified':secrets.token_bytes(32)},lambda a,b:True)
+        verifier = secrets.token_bytes(32)
+        factory = lambda db:Learner(db,{'verified':verifier},lambda a,b:True)
         a,b,c = map(factory,(self.db,self.open('b'),self.open('c')))
         self.db._commit(0,1,[self.m,replace(self.m,kind='episodic',evidence='secret')])
         with self.assertRaises(PermissionError):
@@ -312,7 +313,7 @@ class Checks(unittest.TestCase):
     def test_evolution(self):
         from adaptive_cli import evolution,inspect_evolution
         self.db._commit(0,1,[self.m])
-        self.db._commit(1,2,[replace(self.m,last=2,wins=2)])
+        self.db._commit(1,2,[replace(self.m,last=2,wins=2,evidence='trial2')])
         change, = evolution(self.db,self.m.junction,1)['changes']
         self.assertGreater(change['after'],change['before'])
         self.assertEqual(change['to'],self.m.decision)

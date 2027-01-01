@@ -10,6 +10,7 @@ from dam import FORMAT, PAIR, Memory, LIMIT, sketch
 
 BATCH = 256
 PACKAGE = 131072
+EXCHANGE = 'orbit-expertise/2'
 
 
 # ------------------------=
@@ -59,15 +60,21 @@ def consolidate(state,tick):
 
 # ------------------------=
 # FUNC: conflicts
-# DESC: Quarantine mutually exclusive positive semantic bindings, including a single binding with net failure.
+# DESC: Keep lower-trust evidence out of routing and defer imported votes to local verification.
 # ------------------=
 def conflicts(items):
+    local = {m.pathway for m in items if m.origin=='verified' and not m.source}
+    blocked = {m.key for m in items if m.origin!='verified' or (m.source and m.pathway in local)}
     groups = defaultdict(set)
     for m in items:
-        if m.kind=='semantic' and m.wins>m.losses:
+        if m.kind=='semantic' and m.key not in blocked and m.wins>m.losses:
             groups[m.junction,m.domain,m.terms].add(m.decision)
-    return tuple(replace(m,contested=(len(groups[m.junction,m.domain,m.terms])>1 or m.wins<=m.losses))
-                 if m.kind=='semantic' else m for m in items)
+    result = []
+    for m in items:
+        disputed = m.kind=='semantic' and (len(groups[m.junction,m.domain,m.terms])>1 or m.wins<=m.losses)
+        quarantine = m.key in blocked or disputed
+        result.append(replace(m,contested=quarantine) if m.contested!=quarantine else m)
+    return tuple(result)
 
 
 class Learner:
@@ -86,10 +93,11 @@ class Learner:
     # FUNC: _save
     # DESC: Evaluate proposed state before atomic compare-and-swap. No checkpoint weights are mutable here.
     # ------------------=
-    def _save(self,serial,tick,old,new,grant,count):
+    def _save(self,serial,tick,old,new,grant,events):
         if self.guard(old,new) is not True:
             raise ValueError('regression')
-        revision = self.store._commit(serial,tick,new,grant)
+        revision = self.store._commit(serial,tick,new,grant,events)
+        count = len(events)
         return dict(revision=revision,observations=count,memory_updates=len(set(old)^set(new)),
                     association_updates=count,neural_updates=0,retained=len(new),tick=tick)
 
@@ -120,7 +128,7 @@ class Learner:
             state[m.key] = replace(m,last=tick)
             if tick%256==0 or len(state)>LIMIT:
                 state = consolidate(state,tick)
-        return self._save(rev,tick,old,conflicts(tuple(state.values())),'learn',len(events))
+        return self._save(rev,tick,old,conflicts(tuple(state.values())),'learn',events)
 
     # ------------------------=
     # FUNC: rollback
@@ -130,7 +138,7 @@ class Learner:
         serial,tick,old = self.store.snapshot()
         if serial!=rev or not 0<prior<rev:
             raise ValueError('invalid rollback')
-        return self._save(serial,tick,old,self.store.snapshot(prior)[2],'rollback',0)
+        return self._save(serial,tick,old,self.store.snapshot(prior)[2],'rollback',())
 
     # ------------------------=
     # FUNC: export
@@ -138,15 +146,20 @@ class Learner:
     # ------------------=
     def export(self,refs,target,revision,key):
         s = self.store
-        if ('share' not in s.rights or not TOKEN.fullmatch(target) or target==s.user
+        if ('verified' not in self.keys or 'share' not in s.rights or not TOKEN.fullmatch(target) or target==s.user
+                or type(revision)!=int or not 0<=revision<2**53
                 or not 0<len(refs)<=64 or key in self.keys.values() or key==s._key):
             raise PermissionError('invalid sharing grant')
-        chosen = [m for m in s.snapshot()[2] if m.evidence in refs and not m.source and m.kind!='episodic'
-                  and m.origin=='verified' and not m.contested and m.wins>m.losses]
-        if len(chosen)!=len(refs):
+        # Only the selected evidence crosses the boundary, never aggregate credit.
+        chosen = [replace(m,wins=1,last=0) for m in s.shareable()
+                  if m.evidence in refs and not m.source and m.kind!='episodic'
+                  and m.origin=='verified' and not m.contested and m.wins and not m.losses]
+        if len(chosen)!=len(refs) or {m.evidence for m in chosen}!=set(refs):
             raise PermissionError('unshareable memory')
-        data = [FORMAT,list(PAIR),s.user,target,revision,[vars(m) for m in chosen]]
-        package = canonical([data,sign(key,'expertise',data)])
+        data = [EXCHANGE,list(PAIR),s.user,target,revision,[vars(m) for m in chosen]]
+        # The transport key alone must never confer outcome authority.
+        proof = sign(self.keys['verified'],'verified-expertise',data)
+        package = canonical([data,proof,sign(key,'expertise',[data,proof])])
         if len(package)>PACKAGE:
             raise OverflowError('package quota')
         return package
@@ -157,23 +170,39 @@ class Learner:
     # ------------------=
     def receive(self,blob,sender,key):
         s = self.store
-        if ('import' not in s.rights or len(blob)>PACKAGE or key==s._key or key in self.keys.values()
+        if ('verified' not in self.keys or 'import' not in s.rights or type(blob)!=bytes or len(blob)>PACKAGE or key==s._key or key in self.keys.values()
                 or sender==s.user or not TOKEN.fullmatch(sender)):
             raise PermissionError('invalid import')
-        data,tag = json.loads(blob)
+        try:
+            data,proof,tag = json.loads(blob)
+            if (type(data)!=list or len(data)!=6 or any(type(v)!=str or not v.isascii() for v in (proof,tag))
+                    or canonical([data,proof,tag])!=blob):
+                raise ValueError('malformed package')
+        except (TypeError,RecursionError,OverflowError) as error:
+            raise ValueError('malformed package') from error
         rev,tick,old = s.snapshot()
-        if (not hmac.compare_digest(sign(key,'expertise',data),tag)
-                or data[:-1]!=[FORMAT,list(PAIR),sender,s.user,rev] or not 1<=len(data[-1])<=64):
+        if (not hmac.compare_digest(sign(key,'expertise',[data,proof]),tag)
+                or not hmac.compare_digest(sign(self.keys['verified'],'verified-expertise',data),proof)
+                or type(data[4])!=int or data[:-1]!=[EXCHANGE,list(PAIR),sender,s.user,rev]
+                or type(data[-1])!=list or not 1<=len(data[-1])<=64):
             raise PermissionError('untrusted or stale package')
         new = list(old)
+        occupied = {m.pathway for m in old}
         for row in data[-1]:
-            m = Memory(**dict(row,terms=tuple(row['terms'])))
-            m.validate()
-            if m.source or m.kind=='episodic' or m.origin!='verified' or m.contested or m.wins<=m.losses:
+            try:
+                if type(row)!=dict or type(row.get('terms'))!=list:
+                    raise ValueError('malformed record')
+                m = Memory(**dict(row,terms=tuple(row['terms'])))
+                m.validate()
+            except (TypeError,KeyError) as error:
+                raise ValueError('malformed record') from error
+            if (m.source or m.kind=='episodic' or m.origin!='verified' or m.contested
+                    or m.wins!=1 or m.losses or m.last or m.pathway in occupied):
                 raise ValueError('untrusted evidence')
+            occupied.add(m.pathway)
             tick += 1
-            new.append(replace(m,last=tick,source=sender,wins=1,losses=0,confidence=min(.75,m.confidence)))
+            new.append(replace(m,last=tick,source=sender,confidence=min(.75,m.confidence)))
         merged = conflicts(new)
         if any(m.contested for m in merged[len(old):]):
             raise ValueError('conflicting import')
-        return self._save(rev,tick,old,merged,'import',len(new)-len(old))
+        return self._save(rev,tick,old,merged,'import',new[len(old):])

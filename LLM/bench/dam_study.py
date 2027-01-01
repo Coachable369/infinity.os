@@ -26,10 +26,19 @@ from dam_learning import Learner,attest,observation
 from dam_route import Index
 from dam_causal import CHANNELS,evidence,cues,calibration,Causal
 from pathways import execute,foundation
+from reader_release import security_pins
 
 REF = ROOT/'runs/20261231T123234793815Z-22249'
 BUDGET = Budget(activations=256,width=5)
 ARMS = ('ACF','DAM','CPP','combined')
+
+
+# ------------------------=
+# FUNC: runtime_panel
+# DESC: Bind only the journal implementation to its security patch while preserving every data and scoring pin.
+# ------------------=
+def runtime_panel(spec):
+    return dict(spec,files_sha=security_pins(spec['files_sha']))
 
 
 # ------------------------=
@@ -171,7 +180,7 @@ def study():
         raise OSError('insufficient headroom')
     spec = read(DEST/'panel.json')
     seed = spec['seed']
-    if lock(seed)!=spec or digest(DEST/'panel.json')!=digest(REF/'panel.json'):
+    if lock(seed)!=runtime_panel(spec) or digest(DEST/'panel.json')!=digest(REF/'panel.json'):
         raise ValueError('panel drift')
     reference = read(REF/'hermes.json')
     parent = read(REF/'orbit.json')
@@ -186,7 +195,7 @@ def study():
     if any(digest(p)!=v for p,v in pinned.items()):
         raise ValueError('changed baseline')
     record = dict(build=out.name,lock=digest(DEST/'panel.json'),code=digest(Path(__file__)),budget=asdict(BUDGET),
-                  reference=REF.name,energy_j=None,promoted=False,curves={},human_iq=None)
+                  runtime=runtime_panel(spec)['files_sha'],reference=REF.name,energy_j=None,promoted=False,curves={},human_iq=None)
     (out/'lock.json').write_bytes(canonical(record))
     engine = Adaptive()
     try:

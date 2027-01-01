@@ -7,7 +7,7 @@ import secrets
 import tempfile
 
 from dam_study import (ROOT,DEST,Index,Learner,Store,RIGHTS,guard,stream,advance,language,
-                       paired,measure,lock,causal,structured,read,digest,COUNTS)
+                       paired,measure,lock,causal,structured,read,digest,COUNTS,runtime_panel)
 from dam_retention import designs
 from acf.graph import canonical
 from guarded import Guarded,recover,LIMITS
@@ -66,7 +66,7 @@ def run():
     out.mkdir()
     panel = read(DEST/'panel.json')
     seed = panel['seed']
-    if panel!=lock(seed):
+    if runtime_panel(panel)!=lock(seed):
         raise ValueError('panel mismatch')
     original = designs(seed+991)
     known = [next(original) for _ in range(64)]
@@ -87,7 +87,7 @@ def run():
         raise ValueError('incomplete reserve')
     report = dict(build=out.name,code=digest(Path(__file__)),policy=digest(ROOT/'guarded.py'),
                   budget=asdict(LIMITS),original=digest(DEST/'panel.json'),promoted=False,
-                  reserve=digest_rows(new),replayed=digest_rows(known))
+                  runtime=runtime_panel(panel)['files_sha'],reserve=digest_rows(new),replayed=digest_rows(known))
     (out/'lock.json').write_bytes(canonical(report))
     key = secrets.token_bytes(32)
     with tempfile.TemporaryDirectory(dir=out) as temp:
