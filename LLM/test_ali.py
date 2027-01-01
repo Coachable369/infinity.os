@@ -1,0 +1,46 @@
+"""Behavioral checks on the experimental language path."""
+import unittest,tempfile,secrets
+from dam import Store,RIGHTS
+from dam_learning import Learner,attest
+from ali_vocab import Vocabulary,proposal,variants,nouns
+
+class VocabularyTests(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_lifetime
+    # DESC: Verify proofs, inflections, namespaces, revocation and stale journal rejection.
+    # ------------------=
+    def test_lifetime(self):
+        with tempfile.TemporaryDirectory() as root:
+            secret,key=secrets.token_bytes(32),secrets.token_bytes(32)
+            db=Store(root,'test',secret,RIGHTS)
+            self.addCleanup(db.close)
+            learner=Learner(db,{'verified':key},lambda a,b:len(b)<5)
+            v=Vocabulary(db)
+            self.assertFalse(v.inspect('tarnin','feeds').verified)
+            events=[proposal('tarnin','feeds','first'),proposal('tarnin','above','other','motion')]
+            with self.assertRaises(PermissionError):
+                learner.learn(0,events,'invalid')
+            learner.learn(0,events,attest(key,'test',0,events))
+            with self.assertRaises(ValueError):
+                v.resolve('tarnin')
+            self.assertEqual(Vocabulary(db,'motion').resolve('tarnin').concept,'above')
+            db.close()
+            db=Store(root,'test',secret,RIGHTS)
+            self.addCleanup(db.close)
+            self.assertEqual(Vocabulary(db).resolve('tarnins').concept,'feeds')
+            neg=[proposal('tarnin','feeds','invalidated',success=False)]
+            learner=Learner(db,{'verified':key},lambda a,b:True)
+            learner.learn(1,neg,attest(key,'test',1,neg))
+            self.assertFalse(Vocabulary(db).resolve('tarnin').verified)
+            learner.rollback(2,1)
+            self.assertTrue(Vocabulary(db).resolve('tarnin').verified)
+
+    # ------------------------=
+    # FUNC: test_morphology
+    # DESC: Check changes in inflection and independent lexical noun classes.
+    # ------------------=
+    def test_morphology(self):
+        self.assertIn('carry',variants('carries'))
+        self.assertIn('spin',variants('spinning'))
+        self.assertEqual(nouns()['teacher'],1)
+        self.assertEqual(nouns()['hammer'],2)
