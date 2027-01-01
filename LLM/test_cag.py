@@ -37,3 +37,46 @@ class Representation(unittest.TestCase):
     def test_direction(self):
         a = Frame('storm',properties=('wet',),ancestors=('event',),relations=(('rain','causes','flood'),))
         self.assertFalse(np.array_equal(a.encode(),replace(a,relations=(('flood','causes','rain'),)).encode()))
+
+
+class Grounding(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_conditions
+    # DESC: Reject contradictory observations, changed units and missing evidence regardless of affinity.
+    # ------------------=
+    def test_conditions(self):
+        from cag_ground import match,status
+        a = Frame('plate',requires=('solid',),excludes=('wet',),quantities=(('weight',4,'kg'),))
+        self.assertEqual(status(a,('solid',)),'unknown')
+        self.assertEqual(status(a,('wet','solid')),'inapplicable')
+        self.assertEqual(status(a,('solid',),('solid',)),'conflict')
+        self.assertEqual(match(None,a,replace(a,quantities=(('weight',4,'g'),)),('solid',),('wet',))[1],0)
+
+    # ------------------------=
+    # FUNC: test_validity
+    # DESC: Distinguish correlation, unresolved conditions and explicit denials from established claims.
+    # ------------------=
+    def test_validity(self):
+        from cag_ground import causal,isomorphic,decide
+        self.assertEqual(causal('wind correlates with rain.'),'unknown')
+        self.assertEqual(causal('pressure causes flow if open. open is absent.'),'unknown')
+        self.assertEqual(causal('heat causes growth. heat does not cause growth.'),'conflict')
+        self.assertTrue(isomorphic([(1,2),(3,2)],[(4,5),(6,5)]))
+        self.assertFalse(isomorphic([(1,2),(3,2)],[(4,5),(5,6)]))
+        self.assertEqual(decide('Which is larger? A) 73 B) 33'),0)
+
+    # ------------------------=
+    # FUNC: test_evidence
+    # DESC: Check executable inspection, ambiguity, opposition and the readout integrity boundary.
+    # ------------------=
+    def test_evidence(self):
+        from cag_ground import inspect_concept,load
+        from cag_model import Model,ROOT
+        with self.assertRaises(ValueError):
+            Model(ROOT/'cag16.json','wrong')
+        model = load()
+        result = inspect_concept(model,'play')
+        self.assertTrue(result['clarify'])
+        self.assertEqual(len(result['channels']),128)
+        self.assertEqual(model.compare('increase','decrease'),0)
+        self.assertGreater(model.compare('automobile','car'),.5)
