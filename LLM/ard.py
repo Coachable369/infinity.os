@@ -111,7 +111,7 @@ def quantities(s,scene,question):
     hits = re.findall(r'(?<![.\w+-])(-?\d{1,6})\s+([a-zA-Z]+)\b',s)
     if not hits:
         return False
-    if len(hits)!=len(re.findall(r'[-+]?\d+(?:\.\d+)?',s)) or len(hits) not in (2,3):
+    if len(hits)!=len(re.findall(r'[-+]?\d+(?:\.\d+)?',s)) or len(hits) not in ((1,2) if question else (2,3)):
         scene.gaps.append('Unsupported quantity expression')
         return True
     keys = tuple(k.lower() for v,k in hits)

@@ -79,3 +79,43 @@ class Discovery(unittest.TestCase):
         self.assertTrue(simulate(s,{'water':True}).value)
         self.assertFalse(s.facts['water'])
         self.assertEqual(infer(extract('Heat causes Steam. Heat never causes Steam. Does Heat cause Steam?')).state,'conflict')
+
+
+class ExperienceTest(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_signed
+    # DESC: Verify cross-object reuse, refusal of forged feedback, profile isolation, counterexamples and rollback.
+    # ------------------=
+    def test_signed(self):
+        import secrets,tempfile
+        from ard import literal
+        from ard_memory import Experience,propose
+        from dam import Store,RIGHTS
+        from dam_learning import Learner,attest
+        with tempfile.TemporaryDirectory() as root:
+            key,material = secrets.token_bytes(32),secrets.token_bytes(32)
+            db = Store(root,'dev',material,RIGHTS)
+            other = Store(root,'other',material,RIGHTS)
+            try:
+                learner = Learner(db,{'verified':key},lambda a,b:len(b)<10)
+                row = [propose('precedes','before',True,'fixture')]
+                with self.assertRaises(PermissionError):
+                    learner.learn(0,row,'0'*64)
+                learner.learn(0,row,attest(key,'dev',0,row))
+                self.assertFalse(Experience(other,literal)('precedes'))
+                db.close()
+                db = Store(root,'dev',material,RIGHTS)
+                learner = Learner(db,{'verified':key},lambda a,b:len(b)<10)
+                rank = Experience(db,literal)
+                self.assertEqual(extract('Mars precedes Pluto.',rank).edges[0].kind,'before')
+                self.assertFalse(Experience(db,literal,'alternative')('precedes'))
+                event = [propose('precedes','before',False,'revision')]
+                learner.learn(1,event,attest(key,'dev',1,event))
+                with self.assertRaises(ValueError):
+                    rank('precedes')
+                self.assertFalse(Experience(db,literal)('precedes'))
+                learner.rollback(2,1)
+                self.assertEqual(Experience(db,literal)('precedes')[0][0],'before')
+            finally:
+                db.close()
+                other.close()
