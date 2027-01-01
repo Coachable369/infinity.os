@@ -67,3 +67,112 @@ class Graph(unittest.TestCase):
         self.assertEqual(f.value,('rose','mint'))
         self.assertEqual([bind(plan,f,opts) for opts in [('rose mint','mint rose'),('mint rose','rose mint'),
                                                   ('sun','star'),('rose mint','rose mint')]],[1,-1,0,0])
+
+from amhr_refine import refine
+class Revision(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_revision
+    # DESC: Verify that repeated application repairs a one-step hypothesis and cannot loop.
+    # ------------------=
+    def test_revision(self):
+        p=compile_plan('A sorter maps b to b plus 4. Apply it four times to 1. What remains?')
+        f,t=refine(p,lambda k:(.2,.75,.75))
+        self.assertEqual((t['initial'],f.value),(5,17))
+        self.assertTrue(t['backtracked'] and t['verified'])
+        self.assertLessEqual(t['steps'],3)
+        self.assertIsNone(refine(p,lambda k:(.2,.75,.75),'detection')[0].value)
+        self.assertEqual(refine(p,lambda k:(.2,.75,.75),'forced')[0].value,17)
+
+    # ------------------------=
+    # FUNC: test_invalid
+    # DESC: No utility, confidence or history can override contradictory constraints.
+    # ------------------=
+    def test_invalid(self):
+        p=compile_plan('Sam before Kay. Kay before Sam. Who comes first?')
+        for m in ('rule','forced','adaptive','no_memory'):
+            self.assertIsNone(refine(p,lambda k:(1.,1.,1.),m,1.)[0].value)
+        with self.assertRaises(ValueError):
+            refine(p,lambda k:(2.,0.,0.))
+
+from amhr_memory import Routing,proposal,load_table
+from amhr_refine import context,initial
+from dam_learning import Learner,attest
+from dam import Store,RIGHTS
+from pathlib import Path
+import tempfile,secrets
+
+class Experience(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_revision_scope
+    # DESC: Check denial, reinforcement, contradiction, isolation and rollback through real DAM.
+    # ------------------=
+    def test_revision_scope(self):
+        p=compile_plan('Ira before Kai. Kai before Mel. What is the order?')
+        key=context(p,initial(p))
+        with tempfile.TemporaryDirectory() as d:
+            a,b,secret=[secrets.token_bytes(32) for _ in range(3)]
+            db=Store(d,'test',a,RIGHTS)
+            other=Store(d,'guest',b,RIGHTS)
+            try:
+                empty=Routing(db)
+                f,t=refine(p,empty.estimate)
+                trainer=Learner(db,{'verified':secret},lambda a,b:True)
+                changes=[proposal(t,True,'verified'+str(i)) for i in range(10)]
+                proof=attest(secret,'test',0,changes)
+                with self.assertRaises(PermissionError):
+                    trainer.learn(0,changes[:-1],proof)
+                trainer.learn(0,changes,proof)
+                with self.assertRaises(ValueError):
+                    empty.credit(key)
+                self.assertEqual(Routing(other).credit(key),0)
+                self.assertEqual(Routing(db,'travel').credit(key),0)
+                good=Routing(db).credit(key)
+                self.assertGreater(good,0.)
+                self.assertGreater(refine(p,empty.estimate,credit=good)[1]['steps'],t['steps'])
+                bad=[proposal(t,False,'counter'+str(i)) for i in range(40)]
+                trainer.learn(1,bad,attest(secret,'test',1,bad))
+                self.assertLess(Routing(db).credit(key),0)
+                trainer.rollback(2,1)
+                self.assertEqual(Routing(db).credit(key),good)
+            finally:
+                db.close()
+                other.close()
+            again=Store(d,'test',a,RIGHTS)
+            try:
+                self.assertEqual(Routing(again).credit(key),good)
+            finally:
+                again.close()
+            f=Path(d)/'wrong.json'
+            f.write_bytes(b'{}')
+            with self.assertRaises(ValueError):
+                load_table(f)
+
+class Runtime(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_integrated
+    # DESC: Exercise the public reader path, choice reversal, state reset and a separate legacy reader.
+    # ------------------=
+    def test_integrated(self):
+        from amhr_reader import Reflection
+        from nsg_reader import open_reader,models
+        from aca_reader import Arbitration
+        r=Reflection(open_reader(),models())
+        self.addCleanup(r.close)
+        stem='Sand follows Clay. Clay follows Rain. What is the order?'
+        q=[stem+' A) '+a+' B) '+b+' Answer A or B.' for a,b in
+           [('Rain Clay Sand','Clay Sand Rain'),('Clay Sand Rain','Rain Clay Sand')]]
+        prior=Arbitration(r.parent,models()).batch(q)
+        values=r.batch(q)
+        self.assertTrue(values[0]>0>values[1])
+        self.assertEqual([t['amhr']['parent'] for t in r.traces],prior)
+        self.assertEqual(r.traces[0]['amhr']['proof'],r.traces[1]['amhr']['proof'])
+        self.assertTrue(r.traces[0]['amhr']['specialists'])
+        self.assertEqual(r.respond(stem)['value'],('rain','clay','sand'))
+        r.respond('Delta before Echo.')
+        r.respond('Echo before Sierra.')
+        self.assertEqual(r.respond('Who comes last?')['value'],'sierra')
+        r.respond('/reset')
+        self.assertFalse(r.pending)
+        self.assertIsNone(r.respond('Nila before Ori. Ori before Nila. Who comes last?').get('value'))
+        with self.assertRaises(ValueError):
+            r.batch(['a'*8193])
