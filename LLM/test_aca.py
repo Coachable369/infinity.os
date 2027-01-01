@@ -87,7 +87,35 @@ class IntegratedChecks(unittest.TestCase):
         self.assertGreater(margins[0],0.)
         self.assertEqual(margins[0],margins[1])
         self.assertEqual(margins,r.parent.batch([q,q]))
-        self.assertTrue(all(t['called'] for t in r.traces))
+        self.assertTrue(all(not t['called'] and not t['changed'] for t in r.traces))
+        self.assertTrue(r.decide(q)[2]['called'])
         t=r.respond('Ali is above Kal. Kal is above Ali. Is Ali above Kal?')
         self.assertNotIn('value',t)
         self.assertIsNone(t['selected'])
+
+    # ------------------------=
+    # FUNC: test_dispatch_revision
+    # DESC: Even a bypassed batch must reject a revoked profile.
+    # ------------------=
+    def test_dispatch_revision(self):
+        from aca_reader import Arbitration
+        from nsg_reader import open_reader
+        from dam import Store,RIGHTS
+        from dam_learning import Learner,attest
+        from ali_vocab import proposal
+        import tempfile,secrets
+        with tempfile.TemporaryDirectory() as root:
+            key=secrets.token_bytes(32)
+            db=Store(root,'host',secrets.token_bytes(32),RIGHTS)
+            self.addCleanup(db.close)
+            r=Arbitration(open_reader(),models(),db)
+            self.addCleanup(r.close)
+            q='Which one? A) cat B) dog Answer A or B.'
+            self.assertEqual(r.batch([q]),r.parent.batch([q]))
+            self.assertFalse(r.traces[0]['called'])
+            events=[proposal('glide','above','confirmed')]
+            Learner(db,{'verified':key},lambda x,y:len(y)<3).learn(0,events,attest(key,'host',0,events))
+            with self.assertRaises(ValueError):
+                r.batch([q])
+            with self.assertRaises(ValueError):
+                r.batch(['z'*8193])

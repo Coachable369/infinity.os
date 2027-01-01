@@ -70,3 +70,37 @@ class Arbitration(Runtime):
                      changed_from_first=t['final']!=float(prior or self.audit['first_vote']))
         t['changed']=t['prior']!=t['final']
         return d,v,t
+
+    # ------------------------=
+    # FUNC: batch
+    # DESC: Route answerable forms before expensive encoding, with no cross-request semantic cache.
+    # ------------------=
+    def batch(self,prompts):
+        if len(prompts)>16384 or any(not isinstance(q,str) or len(q)>8192 for q in prompts):
+            raise ValueError('batch quota')
+        if self.lang.lex.index:
+            self.lang.lex.index.check()
+        priors=self.parent.batch(prompts)
+        traces=[]
+        for q,y in zip(prompts,priors,strict=True):
+            start=time.perf_counter_ns()
+            stem,opts=separate(q)
+            binary=any(s in ('yes','no') for s in opts)
+            numeric=any(re.fullmatch(r'-?[0-9]+(?:\.[0-9]+)?',s) for s in opts)
+            reason=None
+            if not opts:
+                reason='no_choice_contract'
+            elif not (numeric or binary):
+                reason='unsupported_answer_type'
+            elif y:
+                reason='committed_parent'
+            if reason:
+                traces.append(dict(called=False,route='bypass',reason=reason,prior=float(y),final=float(y),
+                    candidate=0,changed=False,lookups=0,retrieved=0,unknown=0,lexical=0,cycles=0,
+                    specialists=[],bridges=[],ns=time.perf_counter_ns()-start))
+            else:
+                traces.append(self.decide(q,y)[2])
+        if self.lang.lex.index:
+            self.lang.lex.index.check()
+        self.traces=traces
+        return [t['final'] for t in traces]
