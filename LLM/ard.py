@@ -13,7 +13,7 @@ KINDS = ('above','before','inside','left','feeds','causes','parent','heavier','a
 # Literal baseline and vocabulary of the symbolic relation algebra.
 LITERAL = {k:k for k in KINDS[:-1]}
 LITERAL.update({'after':'-before','below':'-above','right':'-left','contains':'-inside',
-                'lighter':'-heavier','child':'-parent','correlates':'association'})
+                'lighter':'-heavier','child':'-parent','cause':'causes','correlates':'association'})
 
 
 @dataclass(frozen=True)

@@ -51,3 +51,31 @@ class Discovery(unittest.TestCase):
         self.assertTrue(hypotheses([(2,3,6),(3,4,12),(6,1,6)]))
         self.assertFalse(hypotheses([(2,3,6),(2,3,7)]))
         self.assertGreater(len({l.predict((6,5)) for l in hypotheses([(2,2,4)])}),1)
+
+    # ------------------------=
+    # FUNC: test_simulation
+    # DESC: Test rival predictions, a discriminating input and a resolved observation.
+    # ------------------=
+    def test_simulation(self):
+        from ard_reason import infer,simulate,choose
+        s = extract('2 taps and 2 pipes gave 4 litres. What about 5 taps and 3 pipes?')
+        v = infer(s)
+        self.assertIsNone(v.value)
+        self.assertTrue(v.stats['probe'])
+        s.samples.extend([(3,4,12),(5,6,30)])
+        self.assertEqual(infer(s).value,15)
+        self.assertEqual(simulate(s,inputs=(3,3)).value,9)
+        self.assertEqual(s.probe,(5,3))
+        self.assertEqual(choose('',('7','9'),v),0)
+
+    # ------------------------=
+    # FUNC: test_revise
+    # DESC: A counterfactual can enable a blocked edge. Conflicting claims must never establish causation.
+    # ------------------=
+    def test_revise(self):
+        from ard_reason import infer,simulate
+        s = extract('Heat causes Steam if Water is present. Water is absent. Does Heat cause Steam?')
+        self.assertIsNone(infer(s).value)
+        self.assertTrue(simulate(s,{'water':True}).value)
+        self.assertFalse(s.facts['water'])
+        self.assertEqual(infer(extract('Heat causes Steam. Heat never causes Steam. Does Heat cause Steam?')).state,'conflict')
