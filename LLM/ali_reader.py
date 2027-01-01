@@ -3,11 +3,9 @@ from dataclasses import asdict
 import os,re,struct,subprocess,time
 from functools import lru_cache
 from versions import ROOT,read,paths
-from nsg_reader import SemanticReader,open_reader,models,separate,choose
+from nsg_reader import SemanticReader,open_reader,models,separate
 from ali_language import Language,Session
 from ali_vocab import variants,lexical_relation
-from ard_reason import infer
-from nsg_model import tokens
 
 @lru_cache(maxsize=1)
 # ------------------------=
@@ -69,6 +67,7 @@ class Runtime(SemanticReader):
             item=self.lang.lex.resolve(w)
             cues.append(item.concept if item and item.verified and item.concept in
                         ('double','sort','reverse','difference','add','subtract','scale') else w)
+        self.procedure=dict(mapped=sum(a!=b for a,b in zip(cues,task.cues)),count=len(cues))
         answer=self.parent.base.reason(replace(task,cues=tuple(cues)))
         if answer.value is not None and any(execute(answer.path,x)!=y for x,y in task.examples):
             raise ValueError('inconsistent procedure')
@@ -173,13 +172,18 @@ class Runtime(SemanticReader):
     # DESC: Return a grounded response, targeted clarification or a local language reply.
     # ------------------=
     def respond(self,text):
+        if not isinstance(text,str) or len(text)>8192:
+            return dict(route='rejected',reason='input_budget',called=False,reply='Please send a shorter description.')
         if text=='/reset':
             self.session=Session(self)
             if self.worker:
                 self.native('/reset')
             return dict(route='reset',reason='user_reset',called=False)
         if text.startswith('/topic '):
-            self.session.select(text[7:])
+            try:
+                self.session.select(text[7:])
+            except (ValueError,OverflowError):
+                return dict(route='rejected',reason='topic_budget',called=False,reply='Choose a short topic name or reset the session.')
             return dict(route='topic',reason='explicit_topic',called=False)
         pair=re.fullmatch(r"/compare ([a-z]+) ([a-z]+)",text)
         if pair:
@@ -233,30 +237,54 @@ def cli(args):
     for key in ('conversation','choice','problem','legacy','inspect'):
         mode.add_argument('--'+key,action='store_true')
     p.add_argument('--json',action='store_true')
+    p.add_argument('--profile',nargs=2,metavar=('PRIVATE_DIRECTORY','USER'))
+    p.add_argument('--key-fd',type=int)
+    p.add_argument('--domain',default='language')
     p.add_argument('input',nargs='*')
     opts=p.parse_args(args)
-    r=Runtime(open_reader(),models())
+    from dam import Store
+    from acf.graph import TOKEN
+    if bool(opts.profile)!=(opts.key_fd is not None) or not TOKEN.fullmatch(opts.domain):
+        p.error('expected a domain and both profile and key descriptor, or neither')
+    db=None
+    r=None
     try:
+        if opts.profile:
+            if opts.key_fd<3 or opts.legacy:
+                p.error('private descriptor and adaptive mode required')
+            with os.fdopen(opts.key_fd,'rb') as channel:
+                key=channel.read(32)
+            if len(key)!=32:
+                p.error('missing profile grant')
+            db=Store(*opts.profile,key,rights=('read',))
+            if db.snapshot()[0]==0:
+                p.error('no authenticated revision')
+        r=Runtime(open_reader(),models(),db,domain=opts.domain)
         for line in ([' '.join(opts.input)] if opts.input else sys.stdin):
             q=line.strip()
             if q=='/quit':
                 break
             if not q:
                 continue
-            if opts.problem:
+            if len(q)>8192:
+                result=dict(route='rejected',reason='input_budget',called=False)
+            elif opts.problem:
                 result=analyze(r,q,True)
-                result.update(route='procedure',reason='verified_examples')
+                result.update(route='procedure',reason='verified_examples',called=True,**r.procedure)
             elif opts.choice or opts.legacy or separate(q)[1]:
-                prior=r.parent.batch([q])[0]
                 if opts.legacy:
                     head=SemanticReader(r.parent,models())
                     value=head.batch([q])[0]
                     result=dict(route='legacy',reason='explicit_legacy',final=value)
                 else:
-                    result=r.decide(q,prior)[2]
+                    r.batch([q])
+                    result=r.traces[0]
                 result['choice']=int(result['final']<0) if result['final'] else None
             else:
                 result=r.respond(q)
             print(json.dumps(result) if opts.json or opts.inspect or 'reply' not in result else result['reply'],flush=True)
     finally:
-        r.close()
+        if r:
+            r.close()
+        if db:
+            db.close()
