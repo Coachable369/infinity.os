@@ -80,3 +80,33 @@ class Grounding(unittest.TestCase):
         self.assertEqual(len(result['channels']),128)
         self.assertEqual(model.compare('increase','decrease'),0)
         self.assertGreater(model.compare('automobile','car'),.5)
+
+
+class Retrieval(unittest.TestCase):
+    # ------------------------=
+    # FUNC: test_ambiguous
+    # DESC: Veto ambiguous cues, respect disambiguating context, preserve exact and default-off routes.
+    # ------------------=
+    def test_ambiguous(self):
+        from cag_model import load
+        from cag_route import GroundedIndex
+        from dam import Store,RIGHTS
+        from dam_learning import Learner,attest,observation
+        import tempfile,secrets
+        model = load()
+        with tempfile.TemporaryDirectory() as root:
+            store = Store(root,'test',secrets.token_bytes(32),RIGHTS)
+            try:
+                k = secrets.token_bytes(32)
+                events = [observation('r:branch','s:'+str(i),'test','semantic',terms,True,'test'+str(i))
+                          for i,terms in enumerate([('automobile',),('railcar',),('train','railcar')])]
+                Learner(store,{'verified':k},lambda x,y:True).learn(0,events,attest(k,'test',0,events))
+                idx = GroundedIndex(store,model)
+                q = idx.query('test',('car',))
+                self.assertFalse(q.biases('r:branch'))
+                self.assertIsNotNone(q.clarify('r:branch'))
+                self.assertEqual(set(idx.query('test',('train','railcar')).biases('r:branch')),{'s:2'})
+                self.assertFalse(idx.query('test',('not','automobile')).biases('r:branch'))
+                self.assertFalse(idx.query('other',('automobile',)).biases('r:branch'))
+            finally:
+                store.close()

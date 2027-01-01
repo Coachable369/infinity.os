@@ -1,9 +1,8 @@
 """Opt-in research adapter. Existing reader, graph, signed journal and CPP bank stay immutable."""
 from dataclasses import replace
-from functools import lru_cache
 import re
 from cag_ground import decide,status
-from dam_route import Index,Junctions,activated
+from dam_route import Index,Junctions,activated,semantic_match
 from dam import point
 from guarded import recover,LIMITS
 
@@ -15,11 +14,14 @@ class GroundedIndex(Index):
     # ------------------=
     def __init__(self,store,model,mode='full'):
         super().__init__(store)
+        if mode not in ('full','ranked','dictionary','strict'):
+            raise ValueError('invalid lexical mode')
         self.model,self.mode = model,mode
         rev,_,records = store.snapshot()
         if rev!=self.rev:
             raise ValueError('refresh profile')
-        self.blocked = {(r.junction,r.domain,r.terms) for r in records if r.contested and r.kind=='semantic'}
+        self.blocked = {(r.junction,r.domain,r.terms) for r in records
+                        if r.contested and r.kind=='semantic' and r.origin=='verified' and not r.source}
 
     # ------------------------=
     # FUNC: query
@@ -66,6 +68,14 @@ class GroundedQuery(Junctions):
         return best
 
     # ------------------------=
+    # FUNC: clarify
+    # DESC: Expose ambiguity to the calling assistant without disclosing private alternatives.
+    # ------------------=
+    def clarify(self,key):
+        self.biases(key)
+        return 'Which meaning do you intend?' if key in getattr(self,'ambiguity',()) else None
+
+    # ------------------------=
     # FUNC: biases
     # DESC: Preserve nonsemantic evidence, negative credits and exact bindings. Limit lexical expansion per decision.
     # ------------------=
@@ -75,7 +85,8 @@ class GroundedQuery(Junctions):
         if key in self.cache or key not in self.index.semantic or len(self.cache)>=self.cap:
             return super().biases(key)
         row,_ = self.index.rows[key]
-        if (key,self.domain,self.terms) in self.index.blocked:
+        if (key,self.domain,self.terms) in self.index.blocked and not any(
+                m.kind=='semantic' and m.terms==self.terms and m.domain==self.domain and not m.source for m in row):
             self.cache[key] = {}
             return {}
         if any(m.kind=='semantic' and m.terms==self.terms and m.domain==self.domain for m in row):
@@ -100,7 +111,24 @@ class GroundedQuery(Junctions):
             q = Junctions(filtered,self.domain,self.terms,1)
             base = q.biases(key)
             self.trace.extend(q.trace)
-        if order and (len(order)==1 or order[0][0]>order[1][0]+1e-6):
+        # Unresolved competing meanings require a new contextual cue, not a forced ranking.
+        self.ambiguity = getattr(self,'ambiguity',set())
+        # Respect a mutual primary sense only when competitors are below half the rank support.
+        if len(order)>1 and self.index.mode in ('full','strict') and order[0][0]>.98 and order[1][0]<.92:
+            order = order[:1]
+        if self.index.mode=='full' and order:
+            best,records = order[0]
+            support = semantic_match(records[0].terms,self.terms,self.lexical_lookup)
+            if len(order)>1 and best>order[1][0]+1e-6 and support>=.7 and order[1][0]<.94:
+                order = order[:1]
+            elif len(order)==1 and not support and best<.88:
+                order = []
+                self.ambiguity.add(key)
+        if len(order)>1 and self.index.mode=='ranked' and order[0][0]>order[1][0]+1e-6:
+            order = order[:1]
+        if len(order)>1:
+            self.ambiguity.add(key)
+        if len(order)==1:
             score,memories = order[0]
             for m in memories[:8-(len(self.trace)-start)]:
                 value = m.strength*score**2
@@ -182,7 +210,8 @@ class Reader:
             if self.structure!='off':
                 vote = decide(q,None if self.structure=='symbolic' else self.model,self.structure)
                 if vote:
-                    values[i] = float(vote)
+                    if vote*values[i]<=0:
+                        values[i] = float(vote)
                     self.counts['structure'] += 1
                     continue
             if self.semantic:
@@ -191,6 +220,8 @@ class Reader:
                     a,b = pair[1],pair[2]
                     x = self.model.features(a,b)
                     if x[2] or self.model.compare(a,b)>.95:
-                        values[i] = 1. if (pair[3]=='yes')==(not x[2]) else -1.
+                        direction = 1. if (pair[3]=='yes')==(not x[2]) else -1.
+                        if direction*values[i]<=0:
+                            values[i] = direction
                         self.counts['semantic'] += 1
         return values
