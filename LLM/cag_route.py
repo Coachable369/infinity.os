@@ -24,6 +24,18 @@ class GroundedIndex(Index):
                         if r.contested and r.kind=='semantic' and r.origin=='verified' and not r.source}
 
     # ------------------------=
+    # FUNC: check
+    # DESC: Delegate the signed frozen reader's lifetime check. Private journals retain native revision checks.
+    # ------------------=
+    def check(self):
+        if isinstance(self.store,Index):
+            self.store.check()
+            if self.store.rev!=self.rev:
+                raise ValueError('refresh frozen profile')
+            return
+        super().check()
+
+    # ------------------------=
     # FUNC: query
     # DESC: Preserve base validation and activation limits on experimental queries.
     # ------------------=

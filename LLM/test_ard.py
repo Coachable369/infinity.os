@@ -144,3 +144,25 @@ class Alignment(unittest.TestCase):
             path.write_bytes(b'')
             with self.assertRaises(ValueError):
                 Projection(path,pin)
+
+    # ------------------------=
+    # FUNC: test_frozen
+    # DESC: Exercise an actual signed startup profile and ensure detach invalidates an already bound query.
+    # ------------------=
+    def test_frozen(self):
+        from reader_release import resolve,load
+        from cag_model import load as concepts
+        from cag_route import Reader
+        from acf.engine import Goal
+        folder,entry = resolve()
+        base = load(folder/'training.json',entry['profile'])
+        try:
+            reader = Reader(base,concepts(),semantic=True)
+            a = reader.activate(Goal('finish before start',('start','finish'),'analogy','relations'))
+            self.assertLessEqual(a.stats['cycles'],8)
+            bound = reader.index.query('tools',('sample',))
+            base.index.store = None
+            with self.assertRaises(PermissionError):
+                bound.biases('c:sample')
+        finally:
+            base.close()
