@@ -1,4 +1,4 @@
-"""CPU-only low-rank adaptation of Orbit for evidence selection. Uses train and validation only."""
+"""CPU-only low-rank adaptation of Aries for evidence selection. Uses train and validation only."""
 import hashlib
 import json
 import os
@@ -16,13 +16,13 @@ from train import export
 from retrieval import Index,ROOT,prompt,tokens,TEMPLATES
 from wikiqa import load,HASHES
 
-PARENT = ROOT/'artifacts/recall/orbit.bin'
+PARENT = ROOT/'artifacts/recall/aries.bin'
 TEACH = ROOT/'bench/results/grounding/train.json'
 SEED = 66781
 
 # ------------------------=
 # FUNC: vocabulary
-# DESC: Preserve every existing token ID in the frozen Orbit checkpoint.
+# DESC: Preserve every existing token ID in the frozen Aries checkpoint.
 # ------------------=
 def vocabulary():
     data = PARENT.read_bytes()
@@ -200,7 +200,7 @@ def run():
                     setattr(block,key,delta.base)
         out = folder/variant
         out.mkdir()
-        path = out/'orbit.bin'
+        path = out/'aries.bin'
         path.write_bytes(export(model,vocab))
         (out/'training.json').write_text(json.dumps(dict(sha256=digest(path)))+'\n')
         values = predict(backbone(vocab,path),dx,labels).tolist()

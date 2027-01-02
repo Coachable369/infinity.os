@@ -1,7 +1,7 @@
 //! Research-only typed status transport. No question templates, gold labels or score changes.
-use infinity_orbit::{
+use infinity_aries::{
     dialogue::Engine,
-    orbit::{Error, State},
+    aries::{Error, State},
     relations,
     specialist::Core,
 };

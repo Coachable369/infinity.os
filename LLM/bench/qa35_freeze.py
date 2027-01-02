@@ -1,4 +1,4 @@
-"""Independent operator-composition probes. This generator imports no Orbit inference code."""
+"""Independent operator-composition probes. This generator imports no Aries inference code."""
 import random
 from qa14_base import output,save,digest,require
 

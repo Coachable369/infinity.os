@@ -1,11 +1,11 @@
-# Orbit experimental language reader
+# Aries experimental language reader
 
-Use this CPU-only research profile from the repository root with the existing local Orbit assets and pinned CPU workers. The promoted profile and its weights stay separate.
+Use this CPU-only research profile from the repository root with the existing local Aries assets and pinned CPU workers. The promoted profile and its weights stay separate.
 
 ```sh
-./build-kit run LLM/orbit --ali --conversation --json
-./build-kit run LLM/orbit --ali --choice 'Fia is faster than Tom. Is Tom faster than Fia? A) Yes B) No Answer A or B.'
-./build-kit run LLM/orbit --ali --legacy 'Fia is faster than Tom. Is Tom faster than Fia? A) Yes B) No Answer A or B.'
+./build-kit run LLM/aries --ali --conversation --json
+./build-kit run LLM/aries --ali --choice 'Fia is faster than Tom. Is Tom faster than Fia? A) Yes B) No Answer A or B.'
+./build-kit run LLM/aries --ali --legacy 'Fia is faster than Tom. Is Tom faster than Fia? A) Yes B) No Answer A or B.'
 ```
 
 Enter one turn per line. Use `/topic travel` to switch or restore a named context, `/reset` to discard session state, and `/quit` to exit. Use `/sense glaven means faster` to inspect a provisional interpretation or `/compare fast quick` to inspect lexical evidence. An ordinary statement never authorizes a persistent update. Treat inspector results and diagnostic traces as user data.

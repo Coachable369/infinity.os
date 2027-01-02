@@ -1,4 +1,5 @@
 """CPU-only continuation of the promoted Q4 bank. The trainer has no assessment dependency."""
+from bench.archive_paths import run_file
 import json
 import os
 import struct
@@ -149,7 +150,7 @@ def train(replay):
     src=ROOT/'runs'/meta['language']['build']/'meaning.pt'
     if history['parent']!=active['bank'] or history['sha256']!=digest(replay/'core.bin'):
         raise ValueError('invalid replay')
-    for f,h in [(src,meta['language']['optimizer_sha256']),(model/'orbit.bin',active['model']),
+    for f,h in [(src,meta['language']['optimizer_sha256']),(run_file(model),active['model']),
                 (base/'state.pt',active['optimizer']),(base/'core.bin',active['bank'])]:
         if digest(f)!=h:
             raise ValueError('invalid parent')
@@ -160,13 +161,13 @@ def train(replay):
     state=torch.load(base/'state.pt',weights_only=True,map_location='cpu')
     state['reasoning']={}
     raw=bytearray((replay/'core.bin').read_bytes())
-    bundle=(model/'orbit.bin').read_bytes()
+    bundle=(run_file(model)).read_bytes()
     if bundle[:8]!=b'ORBR04\0\0':
         raise ValueError('unexpected parent')
     routes=history['reserved']
     # Exactly four u32 route indices before the unmodified nested ORBR04 payload.
-    (out/'orbit.bin').write_bytes(struct.pack('<8s4I',b'ORBR05\0\0',*routes)+bundle)
-    backbone=digest(out/'orbit.bin')
+    (out/'aries.bin').write_bytes(struct.pack('<8s4I',b'ORBR05\0\0',*routes)+bundle)
+    backbone=digest(out/'aries.bin')
     raw[20:52]=bytes.fromhex(backbone)
     logs=[]
     for kind,j in enumerate(routes):

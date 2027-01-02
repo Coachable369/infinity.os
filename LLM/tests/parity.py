@@ -13,7 +13,7 @@ class Parity(unittest.TestCase):
     # DESC: Mutate one weight independently in each kernel fixture and require rejection.
     # ------------------=
     def test_both_payloads(self):
-        weights = (ROOT/'artifacts/orbit.bin').read_bytes()
+        weights = (ROOT/'artifacts/aries.bin').read_bytes()
         with tempfile.TemporaryDirectory(dir=ROOT.parent/'build/tmp') as folder:
             kernels = [Path(folder)/name for name in ['live','installed']]
             good = b'prefix'+weights+b'suffix'

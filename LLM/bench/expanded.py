@@ -11,7 +11,7 @@ from battery import FACULTIES, generate, prompt
 from chat import ROOT, run
 from faculties import evaluate
 
-CACHE = ROOT.parent/'build/orbit'
+CACHE = ROOT.parent/'build/aries'
 OUT = ROOT/'bench/results/relations'
 
 
@@ -40,7 +40,7 @@ def summarize(rows):
 
 # ------------------------=
 # FUNC: collect
-# DESC: Run Orbit from clean state, then map the returned answer to a candidate without guessing.
+# DESC: Run Aries from clean state, then map the returned answer to a candidate without guessing.
 # ------------------=
 def collect(items,mode,stem=False):
     inputs = [[[r['question'] if stem else prompt(r)]] for r in items]
@@ -112,8 +112,8 @@ def main(argv=None):
         scores=json.loads((CACHE/'hermes.json').read_text())
     validate(items,scores,text)
     report=dict(build=folder.name,questions_sha256=hashlib.sha256(text.encode()).hexdigest(),chance=25,
-                orbit={mode:collect(items,mode) for mode in ['horizon-core','relations-core']})
-    report['orbit']['horizon-core-stem']=collect(items,'horizon-core',True)
+                aries={mode:collect(items,mode) for mode in ['horizon-core','relations-core']})
+    report['aries']['horizon-core-stem']=collect(items,'horizon-core',True)
     report['scores']=summarize(items)
     for group,engines in report['scores'].items():
         print(group,[s['correct'] for s in engines.values()],flush=True)

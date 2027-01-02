@@ -1,4 +1,5 @@
 """Supplemental historical protocols, blinded cue intervention and bridge necessity probes."""
+from archive_paths import run_file
 from collections import Counter
 from unittest.mock import patch
 from dataclasses import asdict,replace
@@ -44,9 +45,9 @@ def latency(folder,e):
         if name=='0.11.0':
             entry = read()['versions'][name]
             bank,model = paths(entry)
-            cmd = [BIN/'assess',model/'orbit.bin',bank/'core.bin',entry['bank'],'binary']
+            cmd = [BIN/'assess',run_file(model),bank/'core.bin',entry['bank'],'binary']
         elif name=='Hermes':
-            cmd = [BIN/'orbit-compare','choices']
+            cmd = [BIN/'aries-compare','choices']
         if name in ('0.11.0','Hermes'):
             proc = subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
         times,guesses = [],[]
@@ -104,7 +105,7 @@ def reference(folder,e):
     arms = {'Hermes':[scores[q] for q in all_q],'release':e.batch(all_q)}
     for name,entry in read()['versions'].items():
         bank,model = paths(entry)
-        arms[name] = probe([BIN/'assess',model/'orbit.bin',bank/'core.bin',entry['bank']],'binary',all_q,1)
+        arms[name] = probe([BIN/'assess',run_file(model),bank/'core.bin',entry['bank']],'binary',all_q,1)
     for name,v in arms.items():
         assisted = [a or b for a,b in zip(support,v,strict=True)]
         by_q = dict(zip(all_q,v,strict=True))
@@ -199,7 +200,7 @@ def earlier(folder):
     saved = {}
     for name,entry in read()['versions'].items():
         bank,model = paths(entry)
-        data = (model/'orbit.bin').read_bytes()
+        data = (run_file(model)).read_bytes()
         # Later ORBR layers wrap the primary ORBIT01 model and auxiliary vocabularies.
         base = data.index(b'ORBIT01\0')
         require(base==0 or data[base-20:base-12]==b'ORBR02\0\0')
@@ -209,8 +210,8 @@ def earlier(folder):
             pos += 1
             ids[data[pos:pos+n].decode('ascii')] = i
             pos += n
-        cfg = dict(ORBIT_RECALL_MODEL=str(model/'orbit.bin'),ORBIT_RECALL_BANK=str(bank/'core.bin'),
-                   ORBIT_RECALL_SHA256=entry['bank'])
+        cfg = dict(ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),
+                   ARIES_RECALL_SHA256=entry['bank'])
         with patch.dict(os.environ,**cfg):
             rows = iter(run('recall-chat',cases,quiet=True)['rows'])
             values = {}
@@ -242,7 +243,7 @@ def run_cli(folder):
     observations = {}
     for option,payload in [('--problem',problem),('--choice',question)]:
         t = time.monotonic()
-        result = json.loads(subprocess.check_output([ROOT/'orbit','--adaptive',option,payload]))
+        result = json.loads(subprocess.check_output([ROOT/'aries','--adaptive',option,payload]))
         observations[option] = dict(result=result,seconds=time.monotonic()-t)
     save(folder,'cli',observations)
 

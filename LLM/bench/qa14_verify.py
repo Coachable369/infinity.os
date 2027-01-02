@@ -1,4 +1,5 @@
 """Compare two separate DAM runs and archived outcomes without altering either experiment."""
+from archive_paths import run_file
 import subprocess
 import sys
 import json
@@ -71,12 +72,12 @@ def finish(ids):
     problem = dict(domain='math',cues=['scale','difference'],examples=[[[2,4],[3,7]],[[5,6],[9,11]]],query=[8,9])
     cli = {}
     for mode,option,payload in [('--promoted','--choice',question),('--adaptive','--problem',json.dumps(problem))]:
-        cli[mode] = json.loads(subprocess.check_output([ROOT/'orbit',mode,option,payload],timeout=90))
+        cli[mode] = json.loads(subprocess.check_output([ROOT/'aries',mode,option,payload],timeout=90))
     pins = identities()
     checks = {}
     for version,entry in read()['versions'].items():
         bank,model = paths(entry)
-        checks[version] = [digest(bank/'core.bin')==entry['bank'],digest(model/'orbit.bin')==entry['model']]
+        checks[version] = [digest(bank/'core.bin')==entry['bank'],digest(run_file(model))==entry['model']]
     stable = pins==run_data(initial,'architecture')['identities']==run_data(timing,'final')['pins']
     result = dict(pins=pins,stable=stable,registered=checks,reader=digest(READER),cli=cli)
     save(out,'verified',result)

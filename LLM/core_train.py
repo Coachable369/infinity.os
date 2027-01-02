@@ -1,4 +1,5 @@
-"""CPU-only sparse residual training from the project's own from-scratch Orbit."""
+"""CPU-only sparse residual training from the project's own from-scratch Aries."""
+from bench.archive_paths import run_file
 import argparse
 import hashlib
 import json
@@ -12,10 +13,10 @@ import time
 import numpy as np
 import torch
 from torch.nn import functional as F
-from train import ROOT, Orbit, dataset, batch, WIDTH, HEADS, DEPTH, LIMIT, SIDE
+from train import ROOT, Aries, dataset, batch, WIDTH, HEADS, DEPTH, LIMIT, SIDE
 
 EXPERTS, HIDDEN = 512, 3808
-BASE = ROOT/'artifacts/orbit.bin'
+BASE = ROOT/'artifacts/aries.bin'
 MAGIC = b'ORBC01\0\0'
 GAINS = (0., .25, .5, 1., 1.5)
 SEED = 27319
@@ -42,7 +43,7 @@ def backbone(vocab,base=BASE):
         size = raw[at]
         assert raw[at+1:at+1+size] == piece.encode('ascii')
         at += size+1
-    model = Orbit(len(vocab)).cpu().requires_grad_(False).eval()
+    model = Aries(len(vocab)).cpu().requires_grad_(False).eval()
     for p in model.parameters():
         scale = np.frombuffer(raw,'<f4',p.shape[0],at)
         at += scale.nbytes
@@ -190,7 +191,7 @@ def main():
         metadata=json.loads((args.dialogue/'training.json').read_text())
         general=metadata.get('general',False)
         vocab,data=expanded(general,metadata.get('contrast',False))
-        base=args.dialogue.resolve()/'orbit.bin'
+        base=run_file(args.dialogue.resolve())
         base.relative_to(ROOT)
     else:
         vocab,data = dataset()

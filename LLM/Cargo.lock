@@ -55,7 +55,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "infinity-orbit"
+name = "infinity-aries"
 version = "0.1.0"
 dependencies = [
  "libm",

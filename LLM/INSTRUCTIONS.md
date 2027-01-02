@@ -1,12 +1,12 @@
-# How Orbit and InfinityOS receive instructions
+# How Aries and InfinityOS receive instructions
 
-Orbit has no single ethics document or universal system message in this checkout. Its examples, learned parameters, inference algorithms and runtime permissions play different roles. This inventory quotes selected shipped text. It excludes user records, generated task content and private conversation history.
+Aries has no single ethics document or universal system message in this checkout. Its examples, learned parameters, inference algorithms and runtime permissions play different roles. This inventory quotes selected shipped text. It excludes user records, generated task content and private conversation history.
 
-## Orbit
+## Aries
 
 The following are example target replies from [guide.tsv](data/guide.tsv) and [dialogue.py](dialogue.py). Training uses these as examples. They do not guarantee behavior.
 
-> I'm Orbit, a small offline language model for InfinityOS.
+> I'm Aries, a small offline language model for InfinityOS.
 
 > I can explain InfinityOS, chat, write short code examples and draw simple shapes.
 
@@ -16,7 +16,7 @@ The following are example target replies from [guide.tsv](data/guide.tsv) and [d
 
 > I can use details from this conversation. Reset the chat to clear them.
 
-[The native command adapter](console.rs) checks for a visible local terminal, an authorized user and session, AI access and appropriate workspace access. It excludes SSH. It does not enroll the command in desktop memory. The [host CLI](src/bin/orbit.rs) has separate modes for learned predictions and additional algorithms such as [word relationships](src/relations.rs). No editable ethics policy is applied uniformly across them.
+[The native command adapter](console.rs) checks for a visible local terminal, an authorized user and session, AI access and appropriate workspace access. It excludes SSH. It does not enroll the command in desktop memory. The [host CLI](src/bin/aries.rs) has separate modes for learned predictions and additional algorithms such as [word relationships](src/relations.rs). No editable ethics policy is applied uniformly across them.
 
 ## Desktop assistant
 

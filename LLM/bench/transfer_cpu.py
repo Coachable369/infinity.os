@@ -25,7 +25,7 @@ SUFFIX = ' A) Yes B) No. Answer A or B.'
 # ------------------=
 def contest(fetch):
     from lxml import html
-    path = ROOT.parent/'build/orbit/transfer'/CONTEST
+    path = ROOT.parent/'build/aries/transfer'/CONTEST
     if fetch and not path.exists():
         path.parent.mkdir(parents=True,exist_ok=True)
         with urllib.request.urlopen(URL,timeout=30) as response:
@@ -140,22 +140,22 @@ def benchmark(fetch=False,live=False):
     observed = run('relations-core',[[[s] for s in turns] for _,turns,*_ in rows],quiet=True)
     last = {r['case']:r for r in observed['rows']}
     report = dict(build=folder.name,sha256=digest,hermes_build=ref['build'],seed=SEED,
-                  hermes_seconds=ref['seconds'],orbit_peak=observed['peak_bytes'],
-                  orbit_ms=sum(r['ms'] for r in observed['rows']),human_iq=None,
+                  hermes_seconds=ref['seconds'],aries_peak=observed['peak_bytes'],
+                  aries_ms=sum(r['ms'] for r in observed['rows']),human_iq=None,
                   missing_diagrams=sum(row[-1] for row in rows),answers=[],scores={})
     for i,((group,turns,opts,key,_),scores) in enumerate(zip(rows,ref['logits'],strict=True)):
         if len(scores)!=5 or not all(map(math.isfinite,scores)) or last[i]['turn']!=len(turns):
             raise ValueError('incomplete decision')
         reply = last[i]['reply'].strip()
-        orbit = None
+        aries = None
         if last[i]['complete']:
             if reply in opts:
-                orbit = opts.index(reply)
+                aries = opts.index(reply)
             elif len(reply)==1 and reply in 'ABCDE'[:len(opts)]:
-                orbit = 'ABCDE'.index(reply)
+                aries = 'ABCDE'.index(reply)
         hermes = max(range(len(opts)),key=scores.__getitem__)
-        report['answers'].append(dict(group=group,orbit=orbit,hermes=hermes,key=key))
-    for engine in ('orbit','hermes'):
+        report['answers'].append(dict(group=group,aries=aries,hermes=hermes,key=key))
+    for engine in ('aries','hermes'):
         summary = {}
         for group in sorted({r[0] for r in rows}):
             samples = [r for r in report['answers'] if r['group']==group]

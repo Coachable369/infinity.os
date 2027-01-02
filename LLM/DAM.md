@@ -1,7 +1,7 @@
-# Orbit • Distributed Associative Memory and Cognitive Pathway Pretraining
+# Aries • Distributed Associative Memory and Cognitive Pathway Pretraining
 
 **Release status, 31 December 2026.** The [guarded local reader 0.12.0](RELEASES.md)
-is promoted for supported structured requests above native Orbit Core 0.11.0.
+is promoted for supported structured requests above native Aries Core 0.11.0.
 The unrestricted router failed the historical replay. Neither experiment
 qualified as a native checkpoint replacement. The reader does not enroll
 users, run in the background or change InfinityOS chat, audio or installation media.
@@ -11,8 +11,8 @@ users, run in the background or change InfinityOS chat, audio or installation me
 From the repository root with the existing ACF weights and local CPU worker:
 
 ```sh
-./LLM/orbit --adaptive --inspect --problem '{"domain":"math","cues":["scale","difference"],"examples":[[[2,4],[3,7]],[[5,6],[9,11]]],"query":[8,9]}'
-./LLM/orbit --adaptive --inspect 'It rained. Which is the more likely effect? A) The road was wet. B) The road got drier. Answer A or B.'
+./LLM/aries --adaptive --inspect --problem '{"domain":"math","cues":["scale","difference"],"examples":[[[2,4],[3,7]],[[5,6],[9,11]]],"query":[8,9]}'
+./LLM/aries --adaptive --inspect 'It rained. Which is the more likely effect? A) The road was wet. B) The road got drier. Answer A or B.'
 ```
 
 The first example returns [15, 17] from double followed by subtract. The

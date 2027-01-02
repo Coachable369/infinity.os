@@ -1,4 +1,5 @@
 """Verify the frozen candidate without mutating registry state or executing any candidate code."""
+from archive_paths import run_file
 import os
 import json
 import math
@@ -24,7 +25,7 @@ def verify():
     base,model=paths(parent)
     candidate=ROOT/'runs'/meta['build']
     assert data['rejected']['0.4.0-rc.2']['build']==candidate.name
-    assert scores['frozen']==[parent['model'],parent['bank'],digest(candidate/'orbit.bin'),digest(candidate/'core.bin')]
+    assert scores['frozen']==[parent['model'],parent['bank'],digest(run_file(candidate)),digest(candidate/'core.bin')]
     assert digest(ROOT/'runs'/meta['language']['build']/'meaning.pt')==meta['language']['optimizer_sha256']
     tasks,norms=panel()
     suite=list(challenges())

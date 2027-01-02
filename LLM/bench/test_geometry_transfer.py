@@ -1,4 +1,5 @@
 """Independent native release replay and exhaustive cube-net coverage."""
+from archive_paths import run_file
 import random
 import tempfile
 import unittest
@@ -28,7 +29,7 @@ class GeometryTransfer(unittest.TestCase):
             raise ValueError('evidence digest mismatch')
         cls.report=read(path)
         cls.bank,model=paths(cls.entry)
-        cls.cmd=[BIN/'assess',model/'orbit.bin',cls.bank/'core.bin',cls.entry['bank']]
+        cls.cmd=[BIN/'assess',run_file(model),cls.bank/'core.bin',cls.entry['bank']]
         cls.sheets=geometry.locked_forms()
 
     # ------------------------=

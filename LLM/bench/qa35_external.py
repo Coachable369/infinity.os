@@ -19,7 +19,7 @@ def freeze(out,replicate=False):
     rng=random.Random(350817)
     rows=[]
     for name,pin in PINS.items():
-        path=ROOT.parent/'build/orbit/r35'/(name+'.json')
+        path=ROOT.parent/'build/aries/r35'/(name+'.json')
         require(digest(path)==pin)
         data=read(path)['examples']
         answers=sorted({row['target'] for row in data})

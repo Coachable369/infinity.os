@@ -1,4 +1,5 @@
-"""Private failure ledger. Post-score only, isolated from every Orbit execution path."""
+"""Private failure ledger. Post-score only, isolated from every Aries execution path."""
+from archive_paths import run_file
 from collections import Counter
 from qa21_freeze import folder,read,save,output,require,seal,identities,digest,ROOT
 from qa21_text import frozen_rows,LOCK
@@ -130,7 +131,7 @@ def assemble(out):
     pairs={}
     for name,entry in read()['versions'].items():
         bank,model=paths(entry)
-        pair=[digest(bank/'core.bin'),digest(model/'orbit.bin')]
+        pair=[digest(bank/'core.bin'),digest(run_file(model))]
         require(pair==[entry['bank'],entry['model']])
         pairs[name]=pair
     require(len(pairs)==11 and frozen_rows()==rows)

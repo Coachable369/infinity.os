@@ -1,4 +1,5 @@
-"""Experimental CPU routing over the installed local Orbit checkpoint. No checkpoint writes."""
+"""Experimental CPU routing over the installed local Aries checkpoint. No checkpoint writes."""
+from bench.archive_paths import run_file
 import json
 import math
 from pathlib import Path
@@ -41,7 +42,7 @@ def choose(policy,request):
 # ------------------=
 def worker(entry):
     bank,model=paths(entry)
-    return subprocess.Popen([ROOT.parent/'build/cargo/release/assess',model/'orbit.bin',bank/'core.bin',
+    return subprocess.Popen([ROOT.parent/'build/cargo/release/assess',run_file(model),bank/'core.bin',
                              entry['bank'],'binary'],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
 
 # ------------------------=

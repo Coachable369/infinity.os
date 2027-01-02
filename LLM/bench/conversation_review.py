@@ -1,4 +1,5 @@
 """Blinded dialogue review packets. Never treat completion or verbal fluency as proof of personhood."""
+from archive_paths import run_file
 import json
 import os
 from pathlib import Path
@@ -29,11 +30,11 @@ def review():
     print(out,flush=True)
     entry=read(ROOT/'artifacts/versions.json')['versions']['0.11.0']
     bank,model=paths(entry)
-    if digest(model/'orbit.bin')!=entry['model'] or digest(ROOT.parent/'model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf')!=MODEL_SHA:
+    if digest(run_file(model))!=entry['model'] or digest(ROOT.parent/'model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf')!=MODEL_SHA:
         raise ValueError('model drift')
     cases=[[[q] for q in turns] for turns in CASES]
     arms={}
-    with patch.dict(os.environ,ORBIT_RECALL_MODEL=str(model/'orbit.bin'),ORBIT_RECALL_BANK=str(bank/'core.bin'),ORBIT_RECALL_SHA256=entry['bank']):
+    with patch.dict(os.environ,ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),ARIES_RECALL_SHA256=entry['bank']):
         for mode in ['recall','recall-chat','hermes']:
             arms[mode]=run(mode,cases,quiet=True)['rows']
             print(mode,sum(r['complete'] for r in arms[mode]),len(arms[mode]),flush=True)

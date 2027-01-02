@@ -1,4 +1,5 @@
 """Post-lock diagnostics. Never substitute these results for the sealed independent panel."""
+from archive_paths import run_file
 import re
 import sys
 import json
@@ -63,7 +64,7 @@ def regression(out,candidate,curve,experience,replay,functional,security):
     registry = read()
     for v in registry['versions'].values():
         bank,model = paths(v)
-        require(digest(bank/'core.bin')==v['bank'] and digest(model/'orbit.bin')==v['model'])
+        require(digest(bank/'core.bin')==v['bank'] and digest(run_file(model))==v['model'])
     new = read(folder(candidate)/'CAG.json')
     old = read(folder(45573)/'release.json')
     require(all(new[k]==old[k] for k in ('hits','scores','human','margins')))
@@ -86,7 +87,7 @@ def regression(out,candidate,curve,experience,replay,functional,security):
         require(all(tests.values()) and len(tests)==(28 if k=='functional' else 20))
     q = 'Links: a42>b42, b42>c42. Avoid: z42. From a42 which is reachable? A) c42 B) d42 Answer A or B.'
     p = dict(domain='math',cues=['scale','difference'],examples=[[[2,4],[3,7]],[[5,6],[9,11]]],query=[8,9])
-    calls = [json.loads(subprocess.check_output([ROOT/'orbit',mode,option,data],timeout=90))
+    calls = [json.loads(subprocess.check_output([ROOT/'aries',mode,option,data],timeout=90))
              for mode,option,data in [('--promoted','--choice',q),('--adaptive','--problem',json.dumps(p))]]
     require(calls[0]['choice']==0 and calls[1]['value']==[15,17])
     save(out,'verified',dict(pins=pins,checks=checks,cli=calls,versions=list(registry['versions']),inputs=sys.argv[1:]))

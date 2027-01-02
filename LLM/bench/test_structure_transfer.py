@@ -1,4 +1,5 @@
 """Validate the exact CPU model, cohort, optimizer lineage, and non-visible recall separately."""
+from archive_paths import run_file
 from copy import deepcopy
 import random
 import unittest
@@ -27,7 +28,7 @@ class StructureTransfer(unittest.TestCase):
         if digest(path)!=cls.entry['evidence_sha256']:
             raise ValueError('unverified assessment')
         cls.report=read(path)
-        cls.cmd=[BIN/'assess',cls.bank/'orbit.bin',cls.bank/'core.bin',cls.entry['bank']]
+        cls.cmd=[BIN/'assess',run_file(cls.bank),cls.bank/'core.bin',cls.entry['bank']]
 
     # ------------------------=
     # FUNC: test_gate
@@ -68,7 +69,7 @@ class StructureTransfer(unittest.TestCase):
     def test_projection_layout(self):
         info=self.report['bank']['structure']
         n,m=info['shapes'],info['poses']
-        frames=np.memmap(self.bank/'orbit.bin',offset=24+18*n*m+33*n,mode='r',dtype='<f4',shape=(m,2,3))
+        frames=np.memmap(run_file(self.bank),offset=24+18*n*m+33*n,mode='r',dtype='<f4',shape=(m,2,3))
         np.testing.assert_array_equal(frames,cameras().transpose(0,2,1))
         np.testing.assert_allclose(frames@frames.transpose(0,2,1),np.tile(np.eye(2),(m,1,1)),atol=1e-6)
 

@@ -22,7 +22,7 @@ def main():
     folder.mkdir(parents=True)
     subprocess.run(['cargo','build','--offline','--release','--manifest-path','LLM/bench/Cargo.toml'],check=True)
     rows=[(g,q,y) for split,g,q,y in examples() if split=='val' and g!='image']
-    report=dict(build=folder.name,sha256=os.environ['ORBIT_SHA256'])
+    report=dict(build=folder.name,sha256=os.environ['ARIES_SHA256'])
     for engine in ('small','core','guided-base','guided'):
         stats=Counter()
         records=run('check-'+engine,[r[1] for r in rows],folder,0)['rows']

@@ -1,4 +1,5 @@
 """CPU trial of a separately trained readout and opt-in learned dependency composition."""
+from archive_paths import run_file
 import json
 import os
 import sys
@@ -15,7 +16,7 @@ from verbal_study import summarize
 # ------------------=
 def evaluate(lex,head,prompts):
     bank,model = paths(PARENT)
-    scores = probe([BIN/'assess',model/'orbit.bin',bank/'core.bin',PARENT['bank']],'dependencies',prompts,1)
+    scores = probe([BIN/'assess',run_file(model),bank/'core.bin',PARENT['bank']],'dependencies',prompts,1)
     for i,q in enumerate(prompts):
         features = causal_features(lex,q)
         if features is not None:
@@ -37,7 +38,7 @@ def experiment(ref,src):
     if digest(src/'head.json')!='ec3f07c04eec829383560156e0e005997ab0c01879e70c8bf80dbf2b7bea7a11':
         raise ValueError('changed semantic readout')
     head = read(src/'head.json')
-    lex = Lexicon(paths(PARENT)[1]/'orbit.bin',head['model'])
+    lex = Lexicon(run_file(paths(PARENT)[1]),head['model'])
     training = causal(True)
     x = np.stack([causal_features(lex,q) for _,q,_ in training])
     y = np.array([label for _,_,label in training])
@@ -48,7 +49,7 @@ def experiment(ref,src):
     rows = sheet(lock['seed'])
     if protocol(rows,lock['seed'])!=lock or {q for _,q,_ in rows}&{q for _,q,_ in training}:
         raise ValueError('changed lock or split overlap')
-    a,b = read(ref/'orbit.json'),read(ref/'hermes.json')
+    a,b = read(run_file(ref, 'json')),read(ref/'hermes.json')
     if a['sha256']!=lock['prompts'] or b['sha256']!=a['sha256'] or b['build']!=ref.name:
         raise ValueError('wrong comparison')
     prompts = [q for _,q,_ in rows]

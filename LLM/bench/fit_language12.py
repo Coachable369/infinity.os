@@ -1,4 +1,5 @@
 """Train two compact heads. No evaluation labels, reference logits or study norms are inputs."""
+from archive_paths import run_file
 import hashlib
 import json
 import os
@@ -59,7 +60,7 @@ def train():
     for name in ('ecare-validation','snli-validation','piqa','rte','copa'):
         field = 'goal' if name=='piqa' else 'premise'
         blocked.update(map(normalized,table(name)[field].to_pylist()))
-    enc = Encoder(Lexicon(paths(PARENT)[1]/'orbit.bin',PARENT['model']))
+    enc = Encoder(Lexicon(run_file(paths(PARENT)[1]),PARENT['model']))
     blob = dict(parent=PARENT['model'],format=1)
     record = dict(build=folder.name,device='cpu',seed=SEED,files=FILES,parent=PARENT['model'],
                   exclusion=seal(sorted(blocked)),encoder=digest(ROOT/'contextual.py'))

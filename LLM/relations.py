@@ -11,7 +11,7 @@ import torch.nn.functional as F
 from horizon import features
 
 ROOT = Path(__file__).resolve().parent
-ARCHIVE = Path('build/orbit/wordnet.zip')
+ARCHIVE = Path('build/aries/wordnet.zip')
 SHA = 'cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59'
 
 

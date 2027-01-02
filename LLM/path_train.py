@@ -1,4 +1,5 @@
 """Train only single-step neural set intersection. Compose recurrently at inference."""
+from bench.archive_paths import run_file
 import os
 import random
 import json
@@ -45,11 +46,11 @@ def train():
     entry=current()
     base,model=paths(entry)
     meta=read(base/'core.json')
-    for file,pin in [(model/'orbit.bin',entry['model']),(base/'core.bin',entry['bank']),
+    for file,pin in [(run_file(model),entry['model']),(base/'core.bin',entry['bank']),
                      (base/'state.pt',entry['optimizer'])]:
         if digest(file)!=pin:
             raise ValueError('parent drift')
-    parent=(model/'orbit.bin').read_bytes()
+    parent=(run_file(model)).read_bytes()
     if read()['promoted']!='0.10.0' or not parent.startswith(b'ORBR08\0\0'):
         raise ValueError('expected promoted 0.10.0')
     out=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
@@ -71,8 +72,8 @@ def train():
         torch.save(state,out/'state.pt')
         from branches import pack
         header,branches=pack(route)
-        (out/'orbit.bin').write_bytes(header+parent)
-        backbone=digest(out/'orbit.bin')
+        (out/'aries.bin').write_bytes(header+parent)
+        backbone=digest(out/'aries.bin')
         f.seek(20)
         f.write(bytes.fromhex(backbone))
     meta.update(build=out.name,parent_sha256=entry['bank'],backbone_sha256=backbone,updated=1,

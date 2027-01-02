@@ -1,4 +1,5 @@
 """Offline promotion guard for the two frozen research forms, independent of CLI defaults."""
+from archive_paths import run_file
 import json
 import os
 from confirm import generate
@@ -18,7 +19,7 @@ def verify(folder):
     secondary = generate(folder,check['seed'])
     meta = read(OUT/'core.json')
     bank = ROOT/'runs'/meta['build']/'core.bin'
-    paths = [bank,PARENT/'orbit.bin',ROOT/'artifacts/operators/operators.pt',
+    paths = [bank,run_file(PARENT),ROOT/'artifacts/operators/operators.pt',
              ROOT/'structured.py',ROOT/'facility.py',ROOT/'bench/form.py',ROOT/'artifacts/relations/words.bin']
     if {p.name:digest(p) for p in paths}!=check['frozen']:
         raise ValueError('replication inputs changed')

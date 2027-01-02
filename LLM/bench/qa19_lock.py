@@ -1,4 +1,5 @@
 """Prospective R0019 confirmation material. Runtime and training never import the evaluator."""
+from archive_paths import run_file
 import random
 from qa18_base import *
 
@@ -81,7 +82,7 @@ def freeze(out,primary,history,shadow):
     for n in ('history','supplement'):
         require(read(folder(shadow)/'attribution.json')['shadow'][n]['outcomes']==read(folder(55136)/'attribution.json')['shadow'][n]['outcomes'])
     _,m=paths(read()['versions']['0.11.0'])
-    cfg=inspect_model((m/'orbit.bin').read_bytes(),[q for _,q,_ in hard()])
+    cfg=inspect_model((run_file(m)).read_bytes(),[q for _,q,_ in hard()])
     require(cfg==read(folder(52930)/'architecture.json')['hard'])
     tests=panels()
     save(out,'panel',tests)

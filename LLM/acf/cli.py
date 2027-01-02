@@ -12,7 +12,7 @@ from .graph import Budget
 # ------------------=
 def view(result,selected=0):
     rows = result.trace
-    lines = ['Orbit   /   Cognitive Fabric      '+result.stats['strategy'],
+    lines = ['Aries   /   Cognitive Fabric      '+result.stats['strategy'],
              '  signal    pathway                                  source']
     for i,row in enumerate(rows):
         lead = '›' if i==selected else ' '

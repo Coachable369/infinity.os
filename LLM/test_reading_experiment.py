@@ -90,6 +90,6 @@ class ReadingTests(TestCase):
     # DESC: Verify an independently supplied lexical relation and absence of invented negatives.
     # ------------------=
     def test_taxonomy(self):
-        taxonomy=Taxonomy(Path(__file__).resolve().parents[1]/'build/orbit/wordnet.zip')
+        taxonomy=Taxonomy(Path(__file__).resolve().parents[1]/'build/aries/wordnet.zip')
         self.assertEqual(taxonomy.query('Is an otter a mammal?').value,'yes')
         self.assertIsNone(taxonomy.query('Is a violin a mammal?'))

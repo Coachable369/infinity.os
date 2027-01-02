@@ -1,4 +1,6 @@
-"""Explicit, local Orbit 0.12 research configuration. No registration or promotion."""
+"""Explicit, local Aries 0.12 research configuration. No registration or promotion."""
+from bench.archive_paths import run_file
+from release_compat import current_pins
 import hashlib
 import json
 import subprocess
@@ -45,14 +47,14 @@ def lexical_margin(lex,weights,q,prior):
 class Research:
     # ------------------------=
     # FUNC: __init__
-    # DESC: Bind the CPU-only specialists to the recorded Orbit checkpoint and matching manifests.
+    # DESC: Bind the CPU-only specialists to the recorded Aries checkpoint and matching manifests.
     # ------------------=
     def __init__(self):
         torch.set_num_threads(1)
         entry = read()['versions']['0.11.0']
         bank,model = paths(entry)
-        self.command = [BIN,model/'orbit.bin',bank/'core.bin',entry['bank'],'joint']
-        self.lex = Lexicon(model/'orbit.bin',entry['model'])
+        self.command = [BIN,run_file(model),bank/'core.bin',entry['bank'],'joint']
+        self.lex = Lexicon(run_file(model),entry['model'])
         self.words = read(checked(ROOT/'bench/results/candidate12/head.json',
             'ec3f07c04eec829383560156e0e005997ab0c01879e70c8bf80dbf2b7bea7a11'))['weights']
         self.solution = read(checked(RESULT.parent/'candidate12/fit.json',
@@ -63,7 +65,8 @@ class Research:
             raise ValueError('mismatched experimental components')
         checked(RESULT/'story.json',act['story'])
         for name,pin in [('contextual',fit['encoder']),('narrative',story['code']),('activation',act['code'])]:
-            checked(ROOT/(name+'.py'),pin)
+            file = name+'.py'
+            checked(ROOT/file,current_pins({file:pin})[file])
         self.net = Specialist(self.lex,checked(ROOT/'runs'/fit['build']/'context.pt',fit['weights']),entry['model'])
         self.events = Events(checked(ROOT/'runs'/story['build']/'events.npz',story['events']))
         with np.load(checked(ROOT/'runs'/act['build']/'credit.npz',act['credit']),allow_pickle=False) as data:
@@ -107,7 +110,7 @@ class Research:
 
 if __name__=='__main__':
     import argparse
-    parser = argparse.ArgumentParser(description='Orbit experimental sentence comparison (CPU only)')
+    parser = argparse.ArgumentParser(description='Aries experimental sentence comparison (CPU only)')
     parser.add_argument('relation',choices=['cause','effect','solution','entails'])
     parser.add_argument('premise')
     parser.add_argument('first')

@@ -1,4 +1,5 @@
 """Independent native tests for a paired spatial checkpoint. No study items or respondents."""
+from archive_paths import run_file
 import json
 import os
 import random
@@ -25,7 +26,7 @@ def check(bank,model,previous,previous_model):
     view=ROOT/'runs'/spec['build']
     if digest(view/'state.pt')!=spec['optimizer_sha256'] or digest(view/'vision.bin')!=spec['sha256']:
         raise ValueError('changed visual model')
-    cmd=[BIN/'assess',model/'orbit.bin',bank/'core.bin',meta['sha256']]
+    cmd=[BIN/'assess',run_file(model),bank/'core.bin',meta['sha256']]
     torch.set_num_threads(2)
     seed=40841175
     rng=np.random.default_rng(seed)
@@ -78,7 +79,7 @@ def check(bank,model,previous,previous_model):
     report.update(projections=len(raw),max_error=gap)
     truth=np.arange(len(raw))%2==0
     baseline=read(previous/'core.json')
-    prior=probe([BIN/'assess',previous_model/'orbit.bin',previous/'core.bin',baseline['sha256']],'binary',inputs,1)
+    prior=probe([BIN/'assess',run_file(previous_model),previous/'core.bin',baseline['sha256']],'binary',inputs,1)
     report['prior_projection_correct']=sum(pick([v,0.])==1-int(y) for v,y in zip(prior,truth,strict=True))
     report['projection_correct']=sum(pick([v,0.])==1-int(y) for v,y in zip(raw,truth,strict=True))
     if report['projection_correct']<report['prior_projection_correct']:
@@ -94,7 +95,7 @@ def check(bank,model,previous,previous_model):
                 answers.append(int(target))
     report['delayed']={}
     for name,old,base in [('before',previous,previous_model),('after',bank,model)]:
-        logits=probe([BIN/'assess',base/'orbit.bin',old/'core.bin',read(old/'core.json')['sha256']],'memory',prompts,10)
+        logits=probe([BIN/'assess',run_file(base),old/'core.bin',read(old/'core.json')['sha256']],'memory',prompts,10)
         predictions=[pick(logits[i:i+10]) for i in range(0,len(logits),10)]
         report['delayed'][name]=dict(build=old.name,n=len(answers),answered=sum(v>=0 for v in predictions),
                                     correct=sum(v==y for v,y in zip(predictions,answers,strict=True)))

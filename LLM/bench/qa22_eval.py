@@ -1,4 +1,5 @@
 """Score frozen paired predictions, with all diagnostic oracles confined to this evaluator."""
+from archive_paths import run_file
 from qa21_freeze import *
 from qa19_learn import teach
 from qa14_statistics import wilson,delta,holm
@@ -108,7 +109,7 @@ def execute(out):
     spec=read()['versions']['0.11.0']
     bank,m=paths(spec)
     start=metrics()
-    native_vals=probe([BIN/'assess',m/'orbit.bin',bank/'core.bin',spec['bank']],'binary',lines,1)
+    native_vals=probe([BIN/'assess',run_file(m),bank/'core.bin',spec['bank']],'binary',lines,1)
     save(out,'native',dict(values=native_vals,cpu=metrics()[1]-start[1]))
     results['native']=measure(native_vals,rows)
     with tempfile.TemporaryDirectory(dir=out) as d:

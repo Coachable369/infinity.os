@@ -1,4 +1,5 @@
 """R0019 family-paired comparisons. Pass --hermes to run the local CPU reference separately."""
+from archive_paths import run_file
 from qa19_learn import *
 from qa18_eval import evaluate,words,profile,delta,holm,wilson,np,SemanticReader
 from qa19_train import CURRICULUM
@@ -45,7 +46,7 @@ def run19(out,base,db,reference):
     scores={'Hermes':read(folder(reference)/'Hermes.json')}
     require(scores['Hermes']['items']==seal(rows))
     start=metrics()
-    score(out,'native',rows,probe([BIN/'assess',m/'orbit.bin',bank/'core.bin',spec['bank']],'binary',lines,1),start)
+    score(out,'native',rows,probe([BIN/'assess',run_file(m),bank/'core.bin',spec['bank']],'binary',lines,1),start)
     scores['native']=read(out/'native.json')
     profile(db)
     legacy=SemanticReader(parent,pair,db)

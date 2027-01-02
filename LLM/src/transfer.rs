@@ -261,7 +261,7 @@ mod tests {
             dialogue::Engine,
             general::WEIGHTS,
             horizon::Horizon,
-            orbit::{Model, State},
+            aries::{Model, State},
         };
         let engine = Engine::Dense(Model::load(WEIGHTS).unwrap());
         let mut h = Horizon::default();

@@ -12,7 +12,7 @@ from standard import seal
 from language12 import protocol
 from acf.tasks import parse_task
 
-TRAIN = ROOT.parent/'build/orbit/piqa-train.parquet'
+TRAIN = ROOT.parent/'build/aries/piqa-train.parquet'
 PIN = '6778ad6705f3c6f365e92821c14291081831d4fb5578f4856956867c1715759f'
 
 # ------------------------=

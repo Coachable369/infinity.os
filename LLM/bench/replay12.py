@@ -1,4 +1,5 @@
 """Replay historical protocols with an explicitly external, non-promotable experimental reader."""
+from archive_paths import run_file
 import json
 import os
 import numpy as np
@@ -24,7 +25,7 @@ def transfer(engine):
     result = {}
     for ref,rows in [(REFERENCE,trials()),(REPLICA,sample()),('20261231T084747668686Z-13678',physical())]:
         src = ROOT/'runs'/ref
-        h,p = read(src/'hermes.json'),read(src/'orbit.json')
+        h,p = read(src/'hermes.json'),read(run_file(src, 'json'))
         qs = [q for _,q,_ in rows]
         if (h['build']!=ref or h['sha256']!=p['sha256'] or h['sha256']!=fingerprint(qs)
                 or (ref==REFERENCE and protocol(rows)!=read(src/'lock.json'))

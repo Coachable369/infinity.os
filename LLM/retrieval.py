@@ -1,4 +1,4 @@
-"""Local document search, bounded features and prompt construction for a CPU Orbit reranker."""
+"""Local document search, bounded features and prompt construction for a CPU Aries reranker."""
 from collections import Counter,defaultdict
 from functools import lru_cache
 import hashlib

@@ -8,7 +8,7 @@ import torch
 import torch.nn.functional as F
 from meaning_train import graph, ROOT, digest, SEED
 
-GLOVE=Path('build/orbit/glove50.txt')
+GLOVE=Path('build/aries/glove50.txt')
 SHA='d8f717f8dd4b545cb7f418ef9f3d0c3e6e68a6f48b97d32f8b7aae40cb31f96f'
 LEX='20261231T052608721716Z-95220'
 

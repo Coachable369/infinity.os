@@ -1,4 +1,5 @@
 """Lock native, M2, unassisted and local CPU reference decisions before fitting an ARD module."""
+from archive_paths import run_file
 from qa14_base import ROOT,read,output,save,require,instance,paths,digest,DEST,sys
 from qa16_eval import folder,seal,load,Reader,metrics
 from standard import probe,BIN
@@ -45,9 +46,9 @@ if __name__=='__main__':
     else:
         v = read()['versions']['0.11.0']
         bank,model = paths(v)
-        require(digest(bank/'core.bin')==v['bank'] and digest(model/'orbit.bin')==v['model'])
+        require(digest(bank/'core.bin')==v['bank'] and digest(run_file(model))==v['model'])
         start = metrics()
-        values = probe([BIN/'assess',model/'orbit.bin',bank/'core.bin',v['bank']],'binary',lines,1)
+        values = probe([BIN/'assess',run_file(model),bank/'core.bin',v['bank']],'binary',lines,1)
         score(out,'native',items,values,start)
         base = instance()
         try:

@@ -1,9 +1,10 @@
 """Bind the promoted host reader to the reviewed CPU build and its immutable parent."""
+from release_compat import current_pins
 from reader_release import ROOT, digest, resolve
 
 VERSION = '0.13.0'
 PARENT = '0.12.0'
-BINARY = ROOT.parent/'build/orbit/pose-review/release/orbit-pose-review'
+BINARY = ROOT.parent/'build/aries/pose-review/release/aries-pose-review'
 
 
 # ------------------------=
@@ -16,7 +17,7 @@ def sources():
     for prefix in ('semantic_', 'aca_', 'ali_', 'ard_', 'cag_', 'amhr_', 'nsg_'):
         paths.extend(ROOT.glob(prefix+'*.py'))
     paths.extend(p for p in (ROOT/'pose_review').iterdir() if p.suffix in ('.rs','.toml','.lock'))
-    paths.extend(ROOT/'src'/name for name in ('structure.rs','perspective.rs','vision.rs','walk.rs','spatial_transfer.rs','orbit.rs'))
+    paths.extend(ROOT/'src'/name for name in ('structure.rs','perspective.rs','vision.rs','walk.rs','spatial_transfer.rs','aries.rs'))
     return {str(p.relative_to(ROOT)):digest(p) for p in sorted(set(paths))}
 
 
@@ -27,7 +28,7 @@ def sources():
 def open_verified(release):
     _,base = resolve(PARENT)
     if (release['version']!=VERSION or release['parent']!=PARENT or release['profile']!=base['profile']
-            or release['sources']!=sources() or release['worker']!=digest(BINARY)):
+            or current_pins(release['sources'])!=sources() or release['worker']!=digest(BINARY)):
         raise ValueError('unverified pose reader, assets or CPU build')
     from nsg_reader import open_reader, models
     from pose_reader import PoseReader

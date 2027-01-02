@@ -1,4 +1,5 @@
 """Replay production inference and isolate the new specialist from all other checkpoint bytes."""
+from archive_paths import run_file
 from copy import deepcopy
 import unittest
 import torch
@@ -22,7 +23,7 @@ class Transfer(unittest.TestCase):
         if digest(path)!=cls.entry['evidence_sha256']:
             raise ValueError('unverified assessment')
         cls.report=read(path)
-        cls.cmd=[BIN/'assess',cls.bank/'orbit.bin',cls.bank/'core.bin',cls.entry['bank']]
+        cls.cmd=[BIN/'assess',run_file(cls.bank),cls.bank/'core.bin',cls.entry['bank']]
 
     # ------------------------=
     # FUNC: test_index_gate

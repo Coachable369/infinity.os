@@ -1,4 +1,5 @@
 """Opt-in integrated linguistic profile. All decision points are independent of assessment labels."""
+from bench.archive_paths import run_file
 from dataclasses import asdict
 import os,re,struct,subprocess,time
 from functools import lru_cache
@@ -15,7 +16,7 @@ from ali_vocab import variants,lexical_relation
 def native_words():
     from reader_release import digest
     rec=read()['versions']['0.11.0']
-    path=paths(rec)[1]/'orbit.bin'
+    path=run_file(paths(rec)[1])
     if digest(path)!=rec['model']:
         raise ValueError('unexpected model')
     raw=path.read_bytes()
@@ -153,8 +154,8 @@ class Runtime(SemanticReader):
         if self.worker is None:
             rec=read()['versions']['0.11.0']
             bank,model=paths(rec)
-            env=dict(os.environ,ORBIT_RECALL_MODEL=str(model/'orbit.bin'),ORBIT_RECALL_BANK=str(bank/'core.bin'),ORBIT_RECALL_SHA256=rec['bank'])
-            self.worker=subprocess.Popen([ROOT.parent/'build/cargo/release/orbit','--frames','recall-chat'],env=env,
+            env=dict(os.environ,ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),ARIES_RECALL_SHA256=rec['bank'])
+            self.worker=subprocess.Popen([ROOT.parent/'build/cargo/release/aries','--frames','recall-chat'],env=env,
                                          stdin=subprocess.PIPE,stdout=subprocess.PIPE)
         p=self.worker
         p.stdin.write((text+'\n').encode())

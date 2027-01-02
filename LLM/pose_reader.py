@@ -8,7 +8,7 @@ from time import perf_counter_ns
 from semantic_reader import SemanticReader
 from versions import ROOT
 
-WORKER = ROOT.parent/'build/orbit/pose-review/release/orbit-pose-review'
+WORKER = ROOT.parent/'build/aries/pose-review/release/aries-pose-review'
 GRID = re.compile(r'[.xyz]{12}(?:/[.xyz]{12}){11}')
 LEVEL = bytes.maketrans(b'.xyz', bytes(range(4)))
 FRAME = struct.Struct('<5f')

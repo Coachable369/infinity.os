@@ -1,6 +1,7 @@
 """Paired semantic transfer on SimVerb-3500 (Gerz et al., 2016, CC BY 4.0).
 Source https://www.repository.cam.ac.uk/items/8a568201-0fa4-4e54-81b1-f920102492ea
 """
+from archive_paths import run_file
 import csv
 import json
 import os
@@ -75,13 +76,13 @@ def trial():
 def baseline(prompts,folder):
     from hermes_matrix import MODEL
     bank,model = paths(PARENT)
-    if (digest(model/'orbit.bin')!=PARENT['model'] or digest(bank/'core.bin')!=PARENT['bank']
+    if (digest(run_file(model))!=PARENT['model'] or digest(bank/'core.bin')!=PARENT['bank']
             or digest(ROOT.parent/MODEL)!=MODEL_SHA):
         raise ValueError('checkpoint mismatch')
     start = time.monotonic()
-    margins = probe([BIN/'assess',model/'orbit.bin',bank/'core.bin',PARENT['bank']],'binary',prompts,1)
+    margins = probe([BIN/'assess',run_file(model),bank/'core.bin',PARENT['bank']],'binary',prompts,1)
     data = dict(sha256=fingerprint(prompts),seconds=time.monotonic()-start,margins=margins)
-    (folder/'orbit.json').write_text(json.dumps(data,allow_nan=False)+'\n')
+    (folder/'aries.json').write_text(json.dumps(data,allow_nan=False)+'\n')
     measure(prompts,folder)
 
 if __name__=='__main__':

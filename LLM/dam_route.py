@@ -20,7 +20,7 @@ def unpack(encoded):
 
 # ------------------------=
 # FUNC: relations
-# DESC: Resolve a bounded set of direct lexical links and explicit opposites in Orbit's pinned dictionary.
+# DESC: Resolve a bounded set of direct lexical links and explicit opposites in Aries's pinned dictionary.
 # ------------------=
 def relations(term):
     from retrieval import LEX, entry, senses

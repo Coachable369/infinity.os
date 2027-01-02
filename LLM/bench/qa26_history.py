@@ -1,6 +1,7 @@
 """Check the opt-in semantic adapter against frozen historical and transfer panels."""
 from qa23_eval import *
 from semantic_reader import SemanticReader
+from release_compat import current_pins
 
 # ------------------------=
 # FUNC: audit26
@@ -11,9 +12,9 @@ def audit26():
     pins=audit22()
     require(pins==lock['pins'] and lock['specialists']==512)
     require(len(lock['files'])==424)
-    files={f:digest(ROOT.parent/f) for f in lock['files']}
+    files={f:digest(ROOT.parent/f) for f in current_pins(lock['files'],'LLM/')}
     if files!=lock['files']:
-        # Only the exact, atomic 0.12 -> 0.13 release transition is admissible.
+        # Verify both the registered reader transition and the exact Aries source update.
         # Keep the frozen source record and reject any other combination.
         from pose_audit import verify_transition
         verify_transition(lock['files'],files)

@@ -1,5 +1,5 @@
 //! Shared relation features, lexical support and inverse rendering for CPU checkpoints.
-use crate::orbit::Error;
+use crate::aries::Error;
 use crate::vision::raster;
 use alloc::vec::Vec;
 type Basis = [[f32; 3]; 2];

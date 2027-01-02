@@ -1,7 +1,7 @@
 //! The same decoder is used in the kernel and by the validation binary.
 pub const SIDE: usize = 48;
 pub const RGB: usize = SIDE * SIDE * 3;
-pub const MODEL: &[u8] = include_bytes!("../artifacts/orbit.bin");
+pub const MODEL: &[u8] = include_bytes!("../artifacts/aries.bin");
 pub(crate) const CAPACITY: usize = 2304;
 const W: usize = 128;
 const HEADS: usize = 4;
@@ -283,6 +283,13 @@ impl<'a> Model<'a> {
             let word = &mut buf[..at - start];
             word.copy_from_slice(&input[start..at]);
             word.make_ascii_lowercase();
+            // Keep the original token IDs on frozen checkpoints. Prefer the
+            // native token when a newly trained vocabulary already has it.
+            if word == b"aries" && self.vocab[FIRST..self.count]
+                .binary_search_by(|&offset| self.word(offset).cmp(word)).is_err()
+            {
+                word.copy_from_slice(b"orbit");
+            }
             s.tokens[len] = match self.vocab[FIRST..self.count]
                 .binary_search_by(|&offset| self.word(offset).cmp(word))
             {
@@ -725,6 +732,9 @@ impl<'a> Model<'a> {
             };
         }
         let piece = self.word(self.vocab[best]);
+        // Only the proper-name token changes. Preserve astronomical terms,
+        // generated IDs, and literal values recalled from a user's memory.
+        let piece = if piece == b"Orbit" { b"Aries" } else { piece };
         if s.at >= N || s.used + piece.len() > s.out.len() {
             return Err(Error::Incomplete);
         }
@@ -901,7 +911,7 @@ mod assessment_tests {
     // ------------------=
     #[test]
     fn rank_isolation() {
-        let model = Model::load(include_bytes!("../artifacts/grounding/orbit.bin")).unwrap();
+        let model = Model::load(include_bytes!("../artifacts/grounding/aries.bin")).unwrap();
         let mut state = State::new();
         let inputs: [&[u8]; 5] = [
             b"question what is blue text blue",
@@ -941,7 +951,7 @@ mod assessment_tests {
     // ------------------=
     #[test]
     fn study_erasure() {
-        let model = Model::load(include_bytes!("../artifacts/recall/orbit.bin")).unwrap();
+        let model = Model::load(include_bytes!("../artifacts/recall/aries.bin")).unwrap();
         let mut state = State::new();
         let mut out = [0.; 10];
         model

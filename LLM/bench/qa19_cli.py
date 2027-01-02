@@ -16,7 +16,7 @@ def client(options,questions,grant=None):
         fds=(fd,)
         options=[*options,'--profile',root,'speaker','--key-fd',str(fd)]
     try:
-        data=subprocess.run([ROOT/'orbit','--ali','--json',*options],text=True,pass_fds=fds,check=True,
+        data=subprocess.run([ROOT/'aries','--ali','--json',*options],text=True,pass_fds=fds,check=True,
                    input='\n'.join(questions)+'\n',capture_output=True,timeout=75)
         return [json.loads(line) for line in data.stdout.splitlines()]
     finally:

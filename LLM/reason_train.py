@@ -1,4 +1,5 @@
 """CPU continuation with delayed causal attention, permutation supervision and concept alignment."""
+from bench.archive_paths import run_file
 import hashlib
 import json
 import math
@@ -10,7 +11,7 @@ import time
 from pathlib import Path
 import torch
 from torch.nn import functional as F
-from train import ROOT, Orbit, SPECIAL, export, WIDTH, HEADS
+from train import ROOT, Aries, SPECIAL, export, WIDTH, HEADS
 from corpus import words
 from cognition import CHAINS, BINARY, LETTERS, fingerprint
 from recall import continuation, EXTRA
@@ -143,9 +144,9 @@ def prepare(groups,old):
     vocab = SPECIAL+sorted(set(old[len(SPECIAL):])|terms)
     if len(vocab)>2304:
         raise ValueError(len(vocab))
-    model = Orbit(len(vocab)).cpu()
+    model = Aries(len(vocab)).cpu()
     ids = {w:i for i,w in enumerate(vocab)}
-    parent = backbone(old,SOURCE/'orbit.bin')
+    parent = backbone(old,run_file(SOURCE))
     with torch.no_grad():
         for p,t in zip(model.parameters(),parent.parameters(),strict=True):
             if p.shape==t.shape:
@@ -261,7 +262,7 @@ def run():
             print(i+1,record,round(time.monotonic()-start,2),flush=True)
     torch.save(dict(model=model.state_dict(),optimizer=optimizer.state_dict(),rng=rng.getstate(),
                     torch_rng=torch.get_rng_state(),step=steps,vocab=vocab),folder/'state.pt')
-    path = folder/'orbit.bin'
+    path = folder/'aries.bin'
     path.write_bytes(export(model,vocab))
     training.update(steps=steps,optimizer='AdamW',optimizer_sha256=digest(folder/'state.pt'),sha256=digest(path),
                     examples=examples,unique=len(used),tokens=tokens,clipped=clips,max_norm=max(norms),

@@ -17,7 +17,7 @@ def vocabulary(mode):
         path /= ('recall' if mode.startswith('recall') else
                  'cognition' if mode.startswith('cognitive') else
                  'general' if mode.startswith(('general','single','horizon')) else 'dialogue')
-    data = (path / 'orbit.bin').read_bytes()
+    data = (path / 'aries.bin').read_bytes()
     ids = {}
     pos = 32
     for i in range(struct.unpack_from('<I', data, 8)[0]):
@@ -25,6 +25,8 @@ def vocabulary(mode):
         pos += 1
         ids[data[pos:pos+n].decode('ascii')] = i
         pos += n
+    if 'Orbit' in ids:
+        ids.setdefault('Aries', ids['Orbit'])
     return ids
 
 

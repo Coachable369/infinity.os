@@ -1,4 +1,5 @@
 """Focused behavioral checks for the two continued CPU checkpoints and their evaluation."""
+from archive_paths import run_file
 import json
 import unittest
 
@@ -41,9 +42,9 @@ class Cognitive(unittest.TestCase):
             model = json.loads((folder/'training.json').read_bytes())
             core = json.loads((folder/'core.json').read_bytes())
             before = json.loads((prev/'core.json').read_bytes())
-            self.assertEqual(model['parent'],digest(prev/'orbit.bin'))
+            self.assertEqual(model['parent'],digest(run_file(prev)))
             self.assertEqual(core['parent_sha256'],before['sha256'])
-            self.assertEqual(core['backbone_sha256'],digest(folder/'orbit.bin'))
+            self.assertEqual(core['backbone_sha256'],digest(run_file(folder)))
             self.assertEqual(model['train_sha256'],fingerprint(corpus(folder!=FIRST)[3]))
             self.assertEqual(core['updated'],EXPERTS)
             self.assertEqual(core['expert_parameters'],2*EXPERTS*WIDTH*HIDDEN)

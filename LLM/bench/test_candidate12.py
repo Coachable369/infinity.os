@@ -1,4 +1,5 @@
 """Exercise the candidate on frozen numeric decisions and independent dialogue sessions."""
+from archive_paths import run_file
 import json
 import os
 import unittest
@@ -23,7 +24,7 @@ class Candidate(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.bank,cls.model = paths(PARENT)
-        cls.lex = Lexicon(cls.model/'orbit.bin',PARENT['model'])
+        cls.lex = Lexicon(run_file(cls.model),PARENT['model'])
         if digest(STUDY/'candidate.json')!=read(STUDY/'transfer.json')['head']:
             raise ValueError('changed candidate weights')
         cls.head = read(STUDY/'candidate.json')
@@ -91,8 +92,8 @@ class Candidate(unittest.TestCase):
              'Back to my project, make it Quartz.', 'What did I change my project to?'],
             ['What is my project?', 'Explain a queue.', 'Explain a stack.',
              'Return to the previous topic.', 'Give me an example.']]
-        with patch.dict(os.environ,ORBIT_RECALL_MODEL=str(self.model/'orbit.bin'),
-                        ORBIT_RECALL_BANK=str(self.bank/'core.bin'),ORBIT_RECALL_SHA256=PARENT['bank']):
+        with patch.dict(os.environ,ARIES_RECALL_MODEL=str(run_file(self.model)),
+                        ARIES_RECALL_BANK=str(self.bank/'core.bin'),ARIES_RECALL_SHA256=PARENT['bank']):
             records = run('recall-chat',[[[q] for q in row] for row in scenarios],quiet=True)['rows']
         (self.out/'chat.json').write_text(json.dumps(records,indent=2)+'\n')
         old = read(ROOT/'bench/results/releases/0.11.0/conversation.json')['recall-chat']

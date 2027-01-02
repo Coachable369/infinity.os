@@ -1,4 +1,4 @@
-"""Check new pathway decisions against historical Orbit panels without replacing the earlier reader."""
+"""Check new pathway decisions against historical Aries panels without replacing the earlier reader."""
 import json
 import os
 from acf_replica import ROOT,OUT,read,digest,panel,identity
@@ -12,6 +12,8 @@ from fabric_action_reader import ActionReader,PATH,PIN,PACK
 from replay12 import run
 import numpy as np
 
+from release_compat import current_panel, current_pins
+
 # ------------------------=
 # FUNC: check
 # DESC: Require matched predictions, intact inputs and no lost accuracy or coverage on any prior domain.
@@ -19,14 +21,14 @@ import numpy as np
 def check(reader):
     lock = read(RECHECK)
     rows = panel(lock['seed'])
-    if identity(lock['seed'],rows)!=lock:
+    if identity(lock['seed'],rows)!=current_panel(lock):
         raise ValueError('previous reader changed')
     report = read(OUT/'action-fit.json')
     ref = OUT/'action-lock.json'
     frozen = read(ref)
     if digest(ref)!=report['split'] or report['model']!=PIN or digest(PATH)!=PACK:
         raise ValueError('changed action checkpoint')
-    if any(digest(ROOT/k)!=v for k,v in report['files'].items()) or digest(ROOT/'bench/acf_actions.py')!=frozen['code']:
+    if any(digest(ROOT/k)!=v for k,v in current_pins(report['files']).items()) or digest(ROOT/'bench/acf_actions.py')!=current_pins({'bench/acf_actions.py':frozen['code']})['bench/acf_actions.py']:
         raise ValueError('changed experiment')
     if digest(OUT/'action-fit.json')!='6aebeb93aa12d03ae959aed5f8ce5e88744ad485ae61b9e2bd72f2f75bf9a0f2':
         raise ValueError('untrusted control predictions')

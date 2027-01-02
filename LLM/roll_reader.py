@@ -7,7 +7,7 @@ from pose_reader import FRAME,parse_views
 from reader_release import ROOT,digest
 from semantic_reader import SemanticReader
 
-BINARY=ROOT.parent/'build/orbit/roll-review/release/orbit-roll-review'
+BINARY=ROOT.parent/'build/aries/roll-review/release/aries-roll-review'
 
 
 # ------------------------=

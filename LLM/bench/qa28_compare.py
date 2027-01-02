@@ -21,7 +21,7 @@ PRIOR='8e80d2ad798a32cd5eb17c653fde538087ca82ca057998a3d64e2f99791e1dfa'
 # DESC: Remove train and earlier exact stems, sample per family and shuffle both orders.
 # ------------------=
 def prepare(out,prior):
-    corpus=ROOT.parent/'build/orbit/r26/corpus.tar.gz'
+    corpus=ROOT.parent/'build/aries/r26/corpus.tar.gz'
     require(digest(corpus)==SOURCE and digest(prior)==PRIOR)
     rng=random.Random(482315)
     seen={q.split(' A) ')[0].strip() for q,n in read(prior)}

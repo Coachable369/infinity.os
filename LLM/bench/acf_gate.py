@@ -10,6 +10,8 @@ from versions import index_gain
 from replay12 import check_transfer
 from depth import validate_depth
 
+from release_compat import current_panel
+
 # ------------------------=
 # FUNC: verify
 # DESC: Validate independent evidence layers, count ties as misses and reject per-domain losses.
@@ -17,7 +19,7 @@ from depth import validate_depth
 def verify():
     lock = read(RECHECK)
     rows = panel(lock['seed'])
-    if identity(lock['seed'],rows)!=lock:
+    if identity(lock['seed'],rows)!=current_panel(lock):
         raise ValueError('unverified inference surface')
     report = read(OUT/'replicated.json')
     if (report['lock']!=digest(LOCK) or read(LOCK)['keys']!=lock['keys'] or

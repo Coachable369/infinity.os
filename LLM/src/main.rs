@@ -1,5 +1,5 @@
 //! Development driver for the exact allocation-free decoder embedded by InfinityOS.
-use infinity_orbit::orbit::{Model, Progress, State, MODEL, SIDE};
+use infinity_aries::aries::{Model, Progress, State, MODEL, SIDE};
 use std::io::{self, BufRead, Write};
 
 #[path = "../../kernel/runtime/ai/image_service.rs"]
@@ -40,10 +40,10 @@ fn generate(model: &Model, state: &mut State, draw: bool, input: &[u8]) -> Resul
 // DESC: Load one resident Core bank for independent, opt-in command-line requests.
 // ------------------=
 fn run_core(args: &[String]) -> Result<(), String> {
-    use infinity_orbit::specialist::{Core, SIZE};
-    let path = std::env::var_os("ORBIT_CORE").ok_or("set ORBIT_CORE to core.bin")?;
-    let hash = std::env::var("ORBIT_SHA256")
-        .map_err(|_| "set ORBIT_SHA256 to the trusted training digest")?;
+    use infinity_aries::specialist::{Core, SIZE};
+    let path = std::env::var_os("ARIES_CORE").ok_or("set ARIES_CORE to core.bin")?;
+    let hash = std::env::var("ARIES_SHA256")
+        .map_err(|_| "set ARIES_SHA256 to the trusted training digest")?;
     let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     if file.metadata().map_err(|e| e.to_string())?.len() != SIZE as u64 {
         return Err("wrong Core bank size".into());
@@ -79,7 +79,7 @@ fn run_core(args: &[String]) -> Result<(), String> {
     for line in io::stdin().lock().lines() {
         let input = line.map_err(|e| e.to_string())?;
         if let Err(e) = answer(&input) {
-            eprintln!("Orbit Core declined this request ({e}).");
+            eprintln!("Aries Core declined this request ({e}).");
         }
     }
     Ok(())
@@ -122,7 +122,7 @@ fn main() -> Result<(), String> {
     }
     let draw = args.first().is_some_and(|s| s == "--draw");
     if args.len() <= if draw { 2 } else { 0 } {
-        return Err("usage: infinity-orbit [--draw NEW.png] PROMPT".into());
+        return Err("usage: infinity-aries [--draw NEW.png] PROMPT".into());
     }
     let prompt = args[if draw { 2 } else { 0 }..].join(" ");
     let bytes = generate(&model, &mut state, draw, prompt.as_bytes())?;
@@ -138,7 +138,7 @@ fn main() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use infinity_orbit::orbit::Error;
+    use infinity_aries::aries::Error;
     #[test]
     // ------------------------=
     // FUNC: malformed

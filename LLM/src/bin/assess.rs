@@ -1,7 +1,7 @@
 //! Host probe transport. Only the evaluator sees labels, scoring rules or reference populations.
-use infinity_orbit::{
+use infinity_aries::{
     dialogue::Engine,
-    orbit::{Error, State},
+    aries::{Error, State},
     specialist::Core,
 };
 use std::io::{self, BufRead, Write};

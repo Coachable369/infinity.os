@@ -1,7 +1,7 @@
-# Orbit Core 500M
+# Aries Core 500M
 
 Experimental CPU research model for InfinityOS. The development driver runs locally.
-The installed command still uses the original Orbit. Hermes remains independent.
+The installed command still uses the original Aries. Hermes remains independent.
 No training prompt comes from user history, Hermes, the network or a private account.
 
 ## Design
@@ -20,7 +20,7 @@ The specialists cannot teach the attention cache to retain more information.
 [Switch Transformers](https://arxiv.org/abs/2101.03961) motivates single-expert routing,
 [Sparse Upcycling](https://arxiv.org/abs/2212.05055) motivates preserving a trained
 backbone, and [Memory Layers at Scale](https://arxiv.org/abs/2412.09764) motivates
-separating capacity from active compute. Orbit's experiment places the correction
+separating capacity from active compute. Aries's experiment places the correction
 after attention and outside the KV cache. A greedy confidence guard keeps a
 confident original decision intact and caps each logit change at 1.5. The adaptive
 decoder therefore skips the entire router and expert on confident predictions.
@@ -46,14 +46,14 @@ is pinned in bench/main.rs. The standalone Core driver does not load Hermes.
 Set RUN to the new LLM/runs/<build-id> directory printed by the trainer.
 Use the reported digest from that trusted run. Build and exercise the bank.
 
-    export ORBIT_CORE="$PWD/$RUN/core.bin"
-    export ORBIT_SHA256="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["sha256"])' "$RUN/training.json")"
+    export ARIES_CORE="$PWD/$RUN/core.bin"
+    export ARIES_SHA256="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["sha256"])' "$RUN/training.json")"
     ./build-kit run cargo test --offline --release --manifest-path LLM/Cargo.toml -- --include-ignored
     ./build-kit run python3 -u LLM/bench/validate.py "$RUN"
     ./build-kit run python3 -u LLM/bench/compare.py --core "$RUN" --rounds 3
     ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml
-    ./build-kit run build/cargo/release/infinity-orbit --core 'stop an image job'
-    printf '%s\n' 'explain infinityos' '7 * 8' | ./build-kit run build/cargo/release/infinity-orbit --core
+    ./build-kit run build/cargo/release/infinity-aries --core 'stop an image job'
+    printf '%s\n' 'explain infinityos' '7 * 8' | ./build-kit run build/cargo/release/infinity-aries --core
 
 Large generated banks remain local under ignored LLM/runs. Training writes
 a temporary bank and publishes it only after writing its manifest. The
@@ -111,8 +111,8 @@ The summary's first_ms also counts partial predictions subsequently discarded.
 The table excludes those. Timing is internal inference time. The standalone
 command buffers until completion. Six of eight Hermes replies hit the cap each
 round. Hermes offered answers for the conversational and word-problem probes
-Orbit declined, but assumed other operating systems for file and memory questions.
-Both Orbit variants also declined the file paraphrase. The separate adaptive +
+Aries declined, but assumed other operating systems for file and memory questions.
+Both Aries variants also declined the file paraphrase. The separate adaptive +
 guide pass returned the same five responses per round with a 0.93 ms median
 generation time on returned replies, compared with 4.84 ms for always routing.
 Its timing was collected separately. No installed, voice or general parity claim

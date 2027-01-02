@@ -12,7 +12,7 @@ sys.path.insert(0, os.environ.get('GGUF_PY', 'builds/.studio-work/bonsai-fast/re
 import gguf
 
 MODEL = 'model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf'
-NATIVE = 'build/cargo/release/orbit-compare'
+NATIVE = 'build/cargo/release/aries-compare'
 
 
 # ------------------------=

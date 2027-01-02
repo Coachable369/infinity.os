@@ -1,4 +1,5 @@
 """Locked learning curves. No labels reach inference, no test predictions feed the journals."""
+from archive_paths import run_file
 from collections import Counter
 from dataclasses import asdict
 import json
@@ -27,6 +28,7 @@ from dam_route import Index
 from dam_causal import CHANNELS,evidence,cues,calibration,Causal
 from pathways import execute,foundation
 from reader_release import security_pins
+from release_compat import current_pins
 
 REF = ROOT/'runs/20261231T123234793815Z-22249'
 BUDGET = Budget(activations=256,width=5)
@@ -38,7 +40,7 @@ ARMS = ('ACF','DAM','CPP','combined')
 # DESC: Bind only the journal implementation to its security patch while preserving every data and scoring pin.
 # ------------------=
 def runtime_panel(spec):
-    return dict(spec,files_sha=security_pins(spec['files_sha']))
+    return dict(spec,files_sha=current_pins(security_pins(spec['files_sha'])))
 
 
 # ------------------------=
@@ -183,7 +185,7 @@ def study():
     if lock(seed)!=runtime_panel(spec) or digest(DEST/'panel.json')!=digest(REF/'panel.json'):
         raise ValueError('panel drift')
     reference = read(REF/'hermes.json')
-    parent = read(REF/'orbit.json')
+    parent = read(run_file(REF, 'json'))
     if not reference['sha256']==spec['prompts']==parent['sha256'] or reference['build']!=REF.name:
         raise ValueError('reference drift')
     prompts = causal(seed)
@@ -191,7 +193,7 @@ def study():
     from versions import paths
     from acf.native import MODEL
     bank,model = paths(MODEL)
-    pinned = {bank/'core.bin':MODEL['bank'],model/'orbit.bin':MODEL['model']}
+    pinned = {bank/'core.bin':MODEL['bank'],run_file(model):MODEL['model']}
     if any(digest(p)!=v for p,v in pinned.items()):
         raise ValueError('changed baseline')
     record = dict(build=out.name,lock=digest(DEST/'panel.json'),code=digest(Path(__file__)),budget=asdict(BUDGET),

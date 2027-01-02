@@ -1,4 +1,4 @@
-# Orbit Core 500M · cognitive assessment
+# Aries Core 500M · cognitive assessment
 
 **No measured human IQ is available.** A score of 145 is the research target
 (about the 99.865th percentile under a normal 100/15 scale). There is no
@@ -13,7 +13,7 @@ Each cell shows points on the [locked form](bench/results/standard/augmented.jso
 followed by points on the [post-training form](bench/results/standard/replication.json).
 All unanswered trials count as misses. Values are raw counts.
 
-| Measure | Maximum per form | Orbit alone | Orbit + Relations | Orbit + Relations + operators | Hermes 3B |
+| Measure | Maximum per form | Aries alone | Aries + Relations | Aries + Relations + operators | Hermes 3B |
 |---|---:|---:|---:|---:|---:|
 | Similar meanings | 64 | 46 / 43 | 51 / 45 | 60 / 47 | 58 / 55 |
 | Concept categories | 64 | 25 / 4 | 25 / 4 | 29 / 6 | 34 / 36 |
@@ -57,7 +57,7 @@ All unanswered trials count as misses. Values are raw counts.
 The [form generator](bench/form.py) is independent of the trainers. All
 models receive the same item order and content with native tokenization and
 no scoring keys. The evaluator checks 1,520 unique prompts and nine unique
-speed mappings per form against the replayed Orbit training and calibration
+speed mappings per form against the replayed Aries training and calibration
 corpus after normalization. The speed test intentionally repeats lookups.
 Vocabulary and semantic facts can overlap with training. No claim of
 decontamination is possible for Hermes pretraining. The first form is now
@@ -86,7 +86,7 @@ examiner or externally blinded validation.
 4. All timed workers receive three practice prompts then a 120-second,
    133-item limit. One question is outstanding at a time, including IPC,
    tokenization and inference. A random nine-letter table stays fixed
-   within each form. Hermes attempted 22 and 22 trials. Orbit attempted
+   within each form. Hermes attempted 22 and 22 trials. Aries attempted
    all 133 on both forms. This measures execution and accuracy together on
    this host. Different worker implementations and hardware matter.
 
@@ -128,11 +128,11 @@ to the build kit. The live Hermes command writes a separate record rather
 than replacing the pinned reference.
 
 ```sh
-./LLM/orbit bench --standard --fetch
-./LLM/orbit bench --standard --hermes
+./LLM/aries bench --standard --fetch
+./LLM/aries bench --standard --hermes
 ./build-kit run python3 -u LLM/cognitive_bank.py ../artifacts/recall --consolidate
 ./build-kit run python3 -u LLM/facility.py train
-./LLM/orbit bench --standard --bank 20261231T035820984579Z-88426 --operators
+./LLM/aries bench --standard --bank 20261231T035820984579Z-88426 --operators
 ./build-kit run python3 -u LLM/bench/confirm.py 1201666040792225698
 ./build-kit run python3 LLM/bench/test_standard.py
 ./build-kit run python3 LLM/bench/release_gate.py

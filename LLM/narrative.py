@@ -1,4 +1,4 @@
-"""Sparse directed transition likelihoods for the experimental Orbit sentence specialist."""
+"""Sparse directed transition likelihoods for the experimental Aries sentence specialist."""
 import re
 from collections import Counter
 

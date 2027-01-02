@@ -1,4 +1,5 @@
 """Train three Q4 experts on procedural examples and WordNet neighborhoods. No evaluation inputs."""
+from bench.archive_paths import run_file
 import os
 import json
 import random
@@ -150,11 +151,11 @@ def train():
     base,model=paths(entry)
     meta=read(base/'core.json')
     src=ROOT/'runs'/meta['language']['build']/'meaning.pt'
-    for file,pin in [(model/'orbit.bin',entry['model']),(base/'core.bin',entry['bank']),
+    for file,pin in [(run_file(model),entry['model']),(base/'core.bin',entry['bank']),
                      (base/'state.pt',entry['optimizer']),(src,meta['language']['optimizer_sha256'])]:
         if digest(file)!=pin:
             raise ValueError('parent drift')
-    parent=(model/'orbit.bin').read_bytes()
+    parent=(run_file(model)).read_bytes()
     if not parent.startswith(b'ORBR05\0\0'):
         raise ValueError('expected 0.7 parent')
     out=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
@@ -178,8 +179,8 @@ def train():
         print(route,log['curve'][0],log['curve'][log['selected']//20],flush=True)
     state['concepts']=saved
     torch.save(state,out/'state.pt')
-    (out/'orbit.bin').write_bytes(struct.pack('<8s3I',b'ORBR06\0\0',*routes)+parent)
-    backbone=digest(out/'orbit.bin')
+    (out/'aries.bin').write_bytes(struct.pack('<8s3I',b'ORBR06\0\0',*routes)+parent)
+    backbone=digest(out/'aries.bin')
     raw[20:52]=bytes.fromhex(backbone)
     (out/'core.bin').write_bytes(raw)
     meta.update(build=out.name,parent_sha256=entry['bank'],backbone_sha256=backbone,updated=len(routes),

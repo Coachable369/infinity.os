@@ -1,4 +1,4 @@
-//! Local, explicit Orbit commands. A request finishes inside one bounded command,
+//! Local, explicit Aries commands. A request finishes inside one bounded command,
 //! without enrolling in desktop chat, recording personal memory or starting workers.
 use super::ConsoleRuntime;
 use crate::runtime::{
@@ -7,18 +7,18 @@ use crate::runtime::{
     identity::{SessionOrigin, MAX_SESSIONS, SESSION_AI_USE},
 };
 use core::sync::atomic::{AtomicBool, Ordering};
-#[path = "src/orbit.rs"]
-mod orbit;
+#[path = "src/aries.rs"]
+mod aries;
 
 static BUSY: AtomicBool = AtomicBool::new(false);
-static mut WORKSPACE: orbit::State = orbit::State::new();
+static mut WORKSPACE: aries::State = aries::State::new();
 
 impl ConsoleRuntime {
     // ------------------------=
-    // FUNC: orbit_authorized
+    // FUNC: aries_authorized
     // DESC: Require the active local operator, their AI grant and appropriate personal-space rights.
     // ------------------=
-    fn orbit_authorized(&self, draw: bool) -> bool {
+    fn aries_authorized(&self, draw: bool) -> bool {
         self.command_terminal_visible()
             && !self.ssh_terminal.active
             && self.workplace_authorized(draw)
@@ -39,14 +39,14 @@ impl ConsoleRuntime {
     }
 
     // ------------------------=
-    // FUNC: orbit_command
-    // DESC: Reserve the fixed CPU scratch area only for opt-in local Orbit requests.
+    // FUNC: aries_command
+    // DESC: Reserve the fixed CPU scratch area only for opt-in local Aries requests.
     // ------------------=
-    pub(super) fn orbit_command(&mut self, input: &[u8]) -> bool {
+    pub(super) fn aries_command(&mut self, input: &[u8]) -> bool {
         let input = input.trim_ascii();
         let Some(tail) = input
-            .strip_prefix(b"ai orbit")
-            .or_else(|| input.strip_prefix(b"llm orbit"))
+            .strip_prefix(b"ai aries")
+            .or_else(|| input.strip_prefix(b"llm aries"))
         else {
             return false;
         };
@@ -57,14 +57,14 @@ impl ConsoleRuntime {
         let drawing = tail.strip_prefix(b"draw ");
         if tail.is_empty() || tail == b"help" || tail == b"draw" {
             self.output.write_line(
-                b"Orbit is an experimental CPU model for short examples. Check its answers.",
+                b"Aries is an experimental CPU model for short examples. Check its answers.",
             );
             self.output.write_line(
-                b"ai orbit how do I open the terminal? | ai orbit draw a purple circle",
+                b"ai aries how do I open the terminal? | ai aries draw a purple circle",
             );
             return true;
         }
-        if !self.orbit_authorized(drawing.is_some()) {
+        if !self.aries_authorized(drawing.is_some()) {
             self.output.fail(Diagnostic::Denied);
             return true;
         }
@@ -78,10 +78,10 @@ impl ConsoleRuntime {
         // SAFETY: Only the successful BUSY claimant can access WORKSPACE.
         // No reference or generated data escapes the critical section.
         let state = unsafe { &mut *(&raw mut WORKSPACE) };
-        if let Err(error) = self.run_orbit(state, drawing.unwrap_or(tail), drawing.is_some()) {
+        if let Err(error) = self.run_aries(state, drawing.unwrap_or(tail), drawing.is_some()) {
             self.output.fail(error);
             self.output
-                .write_line(b"Orbit could not complete this request. Try a short English example.");
+                .write_line(b"Aries could not complete this request. Try a short English example.");
         }
         state.reset();
         BUSY.store(false, Ordering::Release);
@@ -89,38 +89,38 @@ impl ConsoleRuntime {
     }
 
     // ------------------------=
-    // FUNC: run_orbit
+    // FUNC: run_aries
     // DESC: Bound work to one context, display complete text as data or save a generated PNG through native storage.
     // ------------------=
-    fn run_orbit(
+    fn run_aries(
         &mut self,
-        state: &mut orbit::State,
+        state: &mut aries::State,
         input: &[u8],
         draw: bool,
     ) -> Result<(), Diagnostic> {
-        let model = orbit::Model::load(orbit::MODEL).map_err(|_| Diagnostic::Unavailable)?;
+        let model = aries::Model::load(aries::MODEL).map_err(|_| Diagnostic::Unavailable)?;
         model
             .start(state, input, draw)
             .map_err(|_| Diagnostic::Syntax)?;
         loop {
             match model.step(state).map_err(|_| Diagnostic::Unavailable)? {
-                orbit::Progress::Working => continue,
-                orbit::Progress::Text => {
+                aries::Progress::Working => continue,
+                aries::Progress::Text => {
                     for line in state.text().split(|&c| c == b'\n') {
                         self.output.write_line(line);
                     }
                 }
-                orbit::Progress::Image => {
+                aries::Progress::Image => {
                     let actor = service::Actor {
                         owner: self.current_user.0,
                         session: self.current_session.0,
                     };
                     let image = service::Image {
-                        width: orbit::SIDE as u32,
-                        height: orbit::SIDE as u32,
+                        width: aries::SIDE as u32,
+                        height: aries::SIDE as u32,
                         bytes: state.pixels(),
                     };
-                    let mut png = [0; 63 + orbit::SIDE * (3 * orbit::SIDE + 6)];
+                    let mut png = [0; 63 + aries::SIDE * (3 * aries::SIDE + 6)];
                     let saved = service::save_rgb(actor, 0, service::Format::Png, image, &mut png)
                         .map_err(|e| {
                             if e == service::Error::Denied {

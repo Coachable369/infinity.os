@@ -1,4 +1,5 @@
 """Evaluate frozen sentence heads against a locked, matched CPU run. Never promote."""
+from archive_paths import run_file
 import json
 import os
 import sys
@@ -50,7 +51,7 @@ def load(folder):
         or spec['weights']!=digest(folder/'context.pt') or spec['files']!=FILES or spec['seed']!=SEED
         or spec['encoder']!=digest(ROOT/'contextual.py')):
         raise ValueError('incompatible weights')
-    lex = Lexicon(paths(PARENT)[1]/'orbit.bin',PARENT['model'])
+    lex = Lexicon(run_file(paths(PARENT)[1]),PARENT['model'])
     return Specialist(lex,folder/'context.pt',PARENT['model'])
 
 # ------------------------=
@@ -71,7 +72,7 @@ def run(folder):
                   promoted=False,results={})
     for src,batch in [(ref,rows),(ROOT/'runs'/'20261231T084747668686Z-13678',physical())]:
         from human_hermes import fingerprint
-        h,p = read(src/'hermes.json'),read(src/'orbit.json')
+        h,p = read(src/'hermes.json'),read(run_file(src, 'json'))
         if (h['build']!=src.name or h['sha256']!=p['sha256']
             or h['sha256']!=fingerprint([q for _,q,_ in batch])
             or len(h['logits'])!=len(batch) or len(p['margins'])!=len(batch)):

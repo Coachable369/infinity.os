@@ -1,9 +1,9 @@
 [package]
-name = "infinity-orbit"
+name = "infinity-aries"
 edition = "2021"
 version = "0.1.0"
 publish = false
-default-run = "infinity-orbit"
+default-run = "infinity-aries"
 
 [dependencies]
 libm = { version = "0.2", default-features = false }

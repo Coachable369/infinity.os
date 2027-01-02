@@ -14,6 +14,8 @@ from acf_actions import split
 from replay12 import run
 from versions import REGISTRY
 
+from release_compat import current_panel
+
 # ------------------------=
 # FUNC: replay
 # DESC: Compare every historical control in a disposable profile and record any decline without promotion.
@@ -21,7 +23,7 @@ from versions import REGISTRY
 def replay(guarded=False):
     spec = read(RECHECK)
     rows = panel(spec['seed'])
-    if identity(spec['seed'],rows)!=spec:
+    if identity(spec['seed'],rows)!=current_panel(spec):
         raise ValueError('ACF control changed')
     old = read(OUT/'action-gate.json')
     from guarded import Guarded

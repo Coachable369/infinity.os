@@ -37,11 +37,11 @@ def language():
             yield 'train', 'illustrate', start+name+' then '+follow, example
         yield 'val', 'illustrate', 'describe '+name+' then give an example', example
     for questions, answer in material('inquiry'):
-        for prefix, q in product(('', 'please ', 'hey ', 'orbit ', 'so ', 'well '), questions.split('|')):
+        for prefix, q in product(('', 'please ', 'hey ', 'aries ', 'so ', 'well '), questions.split('|')):
             yield 'train', 'inquiry', prefix+q, answer
     for first, a, second, b, third, c in material('exchanges'):
         for q in first.split('|'):
-            for prefix in ('', 'well ', 'hey ', 'honestly ', 'orbit ', 'so '):
+            for prefix in ('', 'well ', 'hey ', 'honestly ', 'aries ', 'so '):
                 yield 'train', 'conversation', prefix+q, a
             for r in second.split('|'):
                 yield 'train', 'conversation', q+' then '+r, b

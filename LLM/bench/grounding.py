@@ -1,4 +1,5 @@
 """Frozen development selection and held-out native CPU retrieval comparisons."""
+from archive_paths import run_file
 import json
 import os
 import sys
@@ -62,7 +63,7 @@ def benchmark(src,out):
     meta = json.loads((src/'training.json').read_bytes())
     fmt = meta['template']
     paths = {'base':(PARENT,meta['base'])}
-    paths.update({k:(src/k/'orbit.bin',v['sha256']) for k,v in meta['variants'].items()})
+    paths.update({k:(run_file(src/k),v['sha256']) for k,v in meta['variants'].items()})
     dev = {k:g for k,g in load('validation').items() if any(y for _,_,y in g)}
     policies = [(s,m,a) for s in (0,.3,.7,1.4) for m in (0,.4,1.) for a in (.15,.35,.7,1.2,2.)]
     candidates = []

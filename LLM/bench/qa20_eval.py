@@ -1,4 +1,5 @@
 """Matched R0020 interventions. All answer selection oracles remain here, outside runtime."""
+from archive_paths import run_file
 from qa20_base import *
 from qa20_fit import development
 from aca_reader import Arbitration
@@ -78,7 +79,7 @@ def study(out,base,db,href,dbroot):
     spec=read()['versions']['0.11.0']
     bank,m=paths(spec)
     start=metrics()
-    score(out,'native',rows,probe([BIN/'assess',m/'orbit.bin',bank/'core.bin',spec['bank']],'binary',lines,1),start)
+    score(out,'native',rows,probe([BIN/'assess',run_file(m),bank/'core.bin',spec['bank']],'binary',lines,1),start)
     start=metrics()
     score(out,'oracle',rows,[oracle20(row) for row in rows],start)
     for name in ('native','oracle'):

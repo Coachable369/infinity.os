@@ -6,9 +6,11 @@ from acf_verify import RECHECK as LOCK
 from acf.reader import Reader
 from replay12 import run
 
+from release_compat import current_panel
+
 if __name__=='__main__':
     lock = read(LOCK)
-    if identity(lock['seed'],panel(lock['seed']))!=lock:
+    if identity(lock['seed'],panel(lock['seed']))!=current_panel(lock):
         raise ValueError('unlocked reader')
     engine = Reader()
     out = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']

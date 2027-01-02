@@ -96,7 +96,7 @@ pub(crate) mod adapter {
             route: usize,
             n: usize,
             poses: usize,
-        ) -> Result<Self, crate::orbit::Error> {
+        ) -> Result<Self, crate::aries::Error> {
             super::Structure::load(data, route, n, poses).map(Self)
         }
 

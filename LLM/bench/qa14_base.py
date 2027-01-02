@@ -1,4 +1,5 @@
 """Read-only audit infrastructure. Outputs belong only to new private run directories."""
+from archive_paths import run_file
 import os
 import sys
 import time
@@ -10,12 +11,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from reader_release import resolve,load,digest
+from release_compat import current_pins
 from versions import REGISTRY,paths,read
 from acf.graph import canonical
 from acf.native import MODEL
 from dam import PAIR
 from guarded import Guarded
-from dam_study import DEST,runtime_panel
+from dam_study import DEST
+from reader_release import security_pins
 
 
 # ------------------------=
@@ -67,17 +70,18 @@ def identities():
     bank,model = paths(MODEL)
     folder,release = resolve('0.12.0')
     require(base['promoted']=='0.11.0' and release['version']=='0.12.0')
-    pins = {bank/'core.bin':PAIR[1],model/'orbit.bin':PAIR[0],bank/'state.pt':MODEL['optimizer'],
+    pins = {bank/'core.bin':PAIR[1],run_file(model):PAIR[0],bank/'state.pt':MODEL['optimizer'],
             folder/'training.json':release['profile'],REGISTRY:release['native_registry'],
             ROOT.parent/'model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf':read(DEST/'panel.json')['hermes']}
     for file,pin in read(ROOT/'bench/results/acf/recheck.json')['files_sha'].items():
         pins[ROOT.parent/file] = pin
-    for file,pin in runtime_panel(read(DEST/'panel.json'))['files_sha'].items():
+    for file,pin in security_pins(read(DEST/'panel.json')['files_sha']).items():
         pins[ROOT/file] = pin
-    for file,pin in pins.items():
-        if digest(file)!=pin:
-            raise ValueError(file)
-    return {str(file.relative_to(ROOT.parent)):pin for file,pin in pins.items()}
+    original = {str(file.relative_to(ROOT.parent)):pin for file,pin in pins.items()}
+    for name,pin in current_pins(original,'LLM/').items():
+        if digest(ROOT.parent/name)!=pin:
+            raise ValueError(name)
+    return original
 
 
 if __name__=='__main__':
@@ -112,7 +116,7 @@ if __name__=='__main__':
         for v,e in entry.items():
             try:
                 b,m = paths(e)
-                available[v] = (b/'core.bin').is_file() and (m/'orbit.bin').is_file()
+                available[v] = (b/'core.bin').is_file() and (run_file(m)).is_file()
             except (OSError,ValueError):
                 available[v] = False
         observation = dict(identities=ids,stages=results,device=str(torch.empty(1).device),available=available,

@@ -1,4 +1,5 @@
 """Post-freeze diagnostic on unseen branched solids with and without high-frequency surface noise."""
+from archive_paths import run_file
 import json
 import os
 import random
@@ -43,7 +44,7 @@ def compare():
     out=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     out.mkdir()
     models=read(ROOT/'artifacts/versions.json')['versions']
-    version=os.environ.get('ORBIT_BLIND_VERSION','0.10.0')
+    version=os.environ.get('ARIES_BLIND_VERSION','0.10.0')
     frozen={k:models[k]['bank'] for k in (models[version]['parent'],version)}
     seed=int(sys.argv[1]) if len(sys.argv)>1 else secrets.randbits(64)
     result=dict(build=out.name,seed=seed,banks=frozen,panels={})
@@ -52,9 +53,9 @@ def compare():
         panel=dict(key=seal(sheet),n=len(sheet))
         for version,pin in frozen.items():
             bank,model=paths(models[version])
-            if digest(model/'orbit.bin')!=models[version]['model']:
+            if digest(run_file(model))!=models[version]['model']:
                 raise ValueError('changed model')
-            values=probe([BIN/'assess',model/'orbit.bin',bank/'core.bin',pin],'binary',[q for q,_ in sheet],1)
+            values=probe([BIN/'assess',run_file(model),bank/'core.bin',pin],'binary',[q for q,_ in sheet],1)
             panel[version]=dict(correct=sum(pick([v,0])==1-int(y) for v,(_,y) in zip(values,sheet,strict=True)),margins=values)
             print(k,version,panel[version]['correct'],len(sheet))
         result['panels'][k]=panel

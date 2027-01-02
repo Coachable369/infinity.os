@@ -1,6 +1,7 @@
 """Exact paired release pins for the registered reader transition. No score or asset exceptions."""
 from qa14_base import require
 from reader_release import resolve
+from release_compat import current_pins
 from pose_release import sources, BINARY
 from reader_release import digest
 
@@ -19,10 +20,13 @@ TRANSITION = {
 # DESC: Check the whole transition, including old and new version identities, and all remaining assets.
 # ------------------=
 def verify_transition(before,after):
-    require(before.keys()==after.keys())
-    require({p:(h,after[p]) for p,h in before.items() if h!=after[p]}==TRANSITION)
+    expected = before.copy()
+    for name,(old,new) in TRANSITION.items():
+        require(expected[name]==old)
+        expected[name]=new
+    require(current_pins(expected,'LLM/')==after)
     _,active=resolve()
     _,previous=resolve('0.12.0')
     require(active['version']=='0.13.0' and active['parent']==previous['version'])
-    require(active['profile']==previous['profile'] and active['sources']==sources())
+    require(active['profile']==previous['profile'] and current_pins(active['sources'])==sources())
     require(active['worker']==digest(BINARY))

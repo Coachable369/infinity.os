@@ -1,4 +1,5 @@
 """Compare native runtimes under identical weights, with exact per-prompt float equality."""
+from archive_paths import run_file
 import json
 import os
 import statistics
@@ -15,10 +16,10 @@ from versions import paths
 # ------------------=
 def resident(binary,entry,prompts,mode='binary'):
     bank,model = paths(entry)
-    if digest(model/'orbit.bin')!=entry['model']:
+    if digest(run_file(model))!=entry['model']:
         raise ValueError('model drift')
     values,times = [],[]
-    with subprocess.Popen([binary,model/'orbit.bin',bank/'core.bin',entry['bank'],mode],
+    with subprocess.Popen([binary,run_file(model),bank/'core.bin',entry['bank'],mode],
                           stdin=subprocess.PIPE,stdout=subprocess.PIPE) as p:
         for prompt in [prompts[0],*prompts]:
             t = time.monotonic_ns()
@@ -43,7 +44,7 @@ if __name__=='__main__':
     folder.mkdir()
     print(folder,flush=True)
     results = dict(prompts=prior['prompts'],build=folder.name,trials={})
-    for name,version,binary in [('0.10.0','0.10.0',BIN/'assess'),('0.11.0','0.11.0',ROOT.parent/'build/orbit/assess-011'),
+    for name,version,binary in [('0.10.0','0.10.0',BIN/'assess'),('0.11.0','0.11.0',ROOT.parent/'build/aries/assess-011'),
                                 ('optimized','0.11.0',BIN/'assess')]:
         row = resident(binary,entries[version],prompts)
         results['trials'][name]=row

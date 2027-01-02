@@ -2,7 +2,7 @@
 #[path = "../../kernel/runtime/ai/qwen/mod.rs"]
 #[allow(dead_code, unused_imports, unused_variables)]
 mod qwen;
-use infinity_orbit::{orbit, specialist::Core};
+use infinity_aries::{aries, specialist::Core};
 use qwen::{gguf, tokenizer, transformer as tr};
 use sha2::{Digest, Sha256};
 use std::{
@@ -195,26 +195,26 @@ fn hermes(dialogue: bool) {
 
 // ------------------------=
 // FUNC: small
-// DESC: Measure both Orbit models with the same token limit, without executing any generated text.
+// DESC: Measure both Aries models with the same token limit, without executing any generated text.
 // ------------------=
 fn small(use_core: bool, guided: bool, limit: usize) {
     let weights = use_core.then(|| {
-        std::fs::read(std::env::var("ORBIT_CORE").expect("set ORBIT_CORE to core.bin")).unwrap()
+        std::fs::read(std::env::var("ARIES_CORE").expect("set ARIES_CORE to core.bin")).unwrap()
     });
     let core = weights.as_ref().map(|w| {
         let encoded =
-            std::env::var("ORBIT_SHA256").expect("set ORBIT_SHA256 to the training digest");
+            std::env::var("ARIES_SHA256").expect("set ARIES_SHA256 to the training digest");
         Core::from_hex(w, &encoded).expect("incompatible or damaged Core bank")
     });
-    let m = orbit::Model::load(orbit::MODEL).unwrap();
-    let mut state = orbit::State::new();
+    let m = aries::Model::load(aries::MODEL).unwrap();
+    let mut state = aries::State::new();
     for line in io::stdin().lock().lines() {
         let line = line.unwrap();
         let start = Instant::now();
         let (mut first, mut count, mut done) = (0, 0, false);
         let original = line.as_bytes();
         let prompt = if guided {
-            infinity_orbit::anchors::anchor(original).unwrap_or(original)
+            infinity_aries::anchors::anchor(original).unwrap_or(original)
         } else {
             original
         };
@@ -231,7 +231,7 @@ fn small(use_core: bool, guided: bool, limit: usize) {
                     None => m.step(&mut state),
                 };
                 match result {
-                    Ok(orbit::Progress::Working) => {
+                    Ok(aries::Progress::Working) => {
                         if state.text().len() > before {
                             count += 1;
                             if first == 0 {
@@ -239,7 +239,7 @@ fn small(use_core: bool, guided: bool, limit: usize) {
                             }
                         }
                     }
-                    Ok(orbit::Progress::Text) => {
+                    Ok(aries::Progress::Text) => {
                         done = true;
                         break;
                     }

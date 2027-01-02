@@ -13,7 +13,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = ROOT.parent / 'build/orbit/human'
+CACHE = ROOT.parent / 'build/aries/human'
 URL = 'https://openpsychometrics.org/_rawdata/'
 DIGESTS = {
     'FSIQ_0.1_data.zip': '6ac2deb7aa6913dc7f5c8141a48d6cc3035403eb07d5db411827505c46696135',

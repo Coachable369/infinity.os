@@ -1,4 +1,5 @@
 """Out-of-domain physical commonsense transfer, with training-only model selection."""
+from archive_paths import run_file
 import json
 import os
 import random
@@ -65,7 +66,7 @@ def run(ref):
     out = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     out.mkdir()
     print(out,flush=True)
-    lex = Lexicon(paths(PARENT)[1]/'orbit.bin',PARENT['model'])
+    lex = Lexicon(run_file(paths(PARENT)[1]),PARENT['model'])
     evidence = choose(lex)
     print(evidence['selected'],flush=True)
     (out/'fit.json').write_text(json.dumps(evidence,indent=2,allow_nan=False)+'\n')
@@ -82,7 +83,7 @@ def run(ref):
     if lock!=protocol(previous,lock['seed']):
         raise ValueError('changed causal prompts')
     for name,rows,folder in [('physical',items,out),('causal',previous,ref)]:
-        orig,hermes = read(folder/'orbit.json'),read(folder/'hermes.json')
+        orig,hermes = read(run_file(folder, 'json')),read(folder/'hermes.json')
         if fingerprint([q for _,q,_ in rows])!=orig['sha256'] or orig['sha256']!=hermes['sha256']:
             raise ValueError('unmatched prompts')
         keep = [i for i,(g,_,_) in enumerate(rows) if g==name]

@@ -8,6 +8,8 @@ from acf_eval import run
 
 RECHECK = OUT/'recheck.json'
 
+from release_compat import current_panel
+
 # ------------------------=
 # FUNC: revised
 # DESC: Preserve the prompt lock and ensure only specified implementation artifacts changed in the follow-up.
@@ -18,7 +20,7 @@ def revised():
     expected = dict(first,files_sha=dict(first['files_sha']))
     for f in ('LLM/acf/search.py',):
         expected['files_sha'][f] = digest(ROOT.parent/f)
-    if actual!=expected:
+    if actual!=current_panel(expected):
         raise ValueError('unplanned protocol drift')
     return actual
 

@@ -1,4 +1,5 @@
 """Additional historical cohorts, unmodified four-choice and open conversation protocols."""
+from archive_paths import run_file
 from collections import defaultdict
 from unittest.mock import patch
 from qa14_base import ROOT,read,require,save,output,instance,paths,os,sys,digest
@@ -163,10 +164,10 @@ def main(out,mode):
         return
     for name,entry in read()['versions'].items():
         bank,model = paths(entry)
-        cmd = [BIN/'assess',model/'orbit.bin',bank/'core.bin',entry['bank']]
+        cmd = [BIN/'assess',run_file(model),bank/'core.bin',entry['bank']]
         evaluate(out,name,rows,probe(cmd,'binary',binary,1))
-        cfg = dict(ORBIT_RECALL_MODEL=str(model/'orbit.bin'),ORBIT_RECALL_BANK=str(bank/'core.bin'),
-                   ORBIT_RECALL_SHA256=entry['bank'])
+        cfg = dict(ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),
+                   ARIES_RECALL_SHA256=entry['bank'])
         with patch.dict(os.environ,**cfg):
             for group,tests in suite.items():
                 raw = run('recall-chat',tests,quiet=True)

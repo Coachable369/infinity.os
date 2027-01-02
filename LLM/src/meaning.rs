@@ -1,6 +1,6 @@
 //! Quantized, normalized word embeddings. Inference needs only the candidate's resident weights.
 use crate::induction::{Heads, BYTES};
-use crate::orbit::Error;
+use crate::aries::Error;
 const ROW: usize = 120;
 pub(crate) struct Meaning<'a> {
     data: &'a [u8],
@@ -198,7 +198,7 @@ impl<'a> Meaning<'a> {
     // FUNC: compare
     // DESC: Extract two terms from a positive similarity question and return a signed choice margin.
     // ------------------=
-    pub fn compare(&self, raw: &[u8], text: &crate::orbit::Model) -> Option<f32> {
+    pub fn compare(&self, raw: &[u8], text: &crate::aries::Model) -> Option<f32> {
         if raw.len() >= 220 && raw.contains(&b'/') {
             if let Some(score) = self.heads.as_ref().and_then(|h| h.picture(raw)) {
                 return Some(score);
@@ -246,7 +246,7 @@ impl<'a> Meaning<'a> {
     // FUNC: lexical
     // DESC: Share semantic evidence and confidence between conversational and forced-choice prompts.
     // ------------------=
-    fn lexical(&self, body: &str, text: &crate::orbit::Model) -> Option<f32> {
+    fn lexical(&self, body: &str, text: &crate::aries::Model) -> Option<f32> {
         let terms = Self::terms(body, false).or_else(|| {
             if self.senses.is_empty() {
                 None
@@ -349,7 +349,7 @@ impl<'a> Meaning<'a> {
     // FUNC: similarity
     // DESC: Combine learned word representations with direct evidence when both terms resolve.
     // ------------------=
-    fn similarity(&self, terms: [&str; 2], text: &crate::orbit::Model) -> Option<f32> {
+    fn similarity(&self, terms: [&str; 2], text: &crate::aries::Model) -> Option<f32> {
         let (ia, a) = self.embedding(terms[0])?;
         let (ib, b) = self.embedding(terms[1])?;
         let dot: i32 = a[..96]

@@ -18,6 +18,8 @@ from acf.native import WORKER
 OUT = ROOT/'bench/results/acf'
 LOCK = OUT/'lock.json'
 
+from release_compat import current_panel
+
 # ------------------------=
 # FUNC: panel
 # DESC: Generate new symbol networks and select unseen normalized validation premises across two datasets.
@@ -103,7 +105,7 @@ if __name__=='__main__':
     elif sys.argv[1:]==['reference']:
         frozen = read(LOCK)
         rows = panel(frozen['seed'])
-        if identity(frozen['seed'],rows)!=frozen:
+        if identity(frozen['seed'],rows)!=current_panel(frozen):
             raise ValueError('changed panel')
         out = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
         out.mkdir()

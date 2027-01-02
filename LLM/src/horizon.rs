@@ -2,7 +2,7 @@
 use crate::{
     decimal,
     dialogue::{infer, Engine, Reply, Source},
-    orbit::{Error, State},
+    aries::{Error, State},
 };
 use alloc::{
     format,
@@ -555,7 +555,7 @@ impl Horizon {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{general::WEIGHTS, orbit::Model};
+    use crate::{general::WEIGHTS, aries::Model};
 
     // ------------------------=
     // FUNC: reset_and_expiration

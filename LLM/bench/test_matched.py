@@ -1,4 +1,5 @@
 """Behavioral checks for native CPU inference, model identity and matched scoring."""
+from archive_paths import run_file
 import json
 import unittest
 
@@ -18,9 +19,9 @@ class Matched(unittest.TestCase):
         child = ROOT/'artifacts/recall'
         params = json.loads((child/'training.json').read_bytes())
         bank = json.loads((child/'core.json').read_bytes())
-        self.assertEqual(params['parent'],digest(parent/'orbit.bin'))
+        self.assertEqual(params['parent'],digest(run_file(parent)))
         self.assertEqual(params['train_sha256'],corpus_digest(continuation()[3]))
-        self.assertEqual(params['sha256'],digest(child/'orbit.bin'))
+        self.assertEqual(params['sha256'],digest(run_file(child)))
         self.assertEqual(params['sha256'],bank['backbone_sha256'])
         self.assertEqual(bank['parent_sha256'],(parent/'core.sha256').read_text().strip())
         self.assertEqual(bank['sha256'],(child/'core.sha256').read_text().strip())

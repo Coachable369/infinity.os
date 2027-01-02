@@ -10,7 +10,7 @@ from review import score
 
 # ------------------------=
 # FUNC: check
-# DESC: Recompute all tallies, validate source identities and compare a fresh Orbit replay by choice ID.
+# DESC: Recompute all tallies, validate source identities and compare a fresh Aries replay by choice ID.
 # ------------------=
 def check(replay):
     assets = ROOT/'artifacts/relations'

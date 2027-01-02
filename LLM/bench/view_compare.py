@@ -1,4 +1,5 @@
 """Paired CPU transfer, including independent cameras and novel verbal phrasings."""
+from archive_paths import run_file
 import json
 import os
 import sys
@@ -97,7 +98,7 @@ vivid brilliant
 
 # ------------------------=
 # FUNC: run
-# DESC: Freeze identical anonymous inputs for the local Hermes runner and both native Orbit versions.
+# DESC: Freeze identical anonymous inputs for the local Hermes runner and both native Aries versions.
 # ------------------=
 def run():
     folder=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
@@ -125,9 +126,9 @@ def run():
     for name,path in [('Hermes',None),(parent_id,parent),('candidate',candidate)]:
         if path:
             meta=read(path/'core.json')
-            if digest(path/'orbit.bin')!=meta['backbone_sha256'] or digest(path/'core.bin')!=meta['sha256']:
+            if digest(run_file(path))!=meta['backbone_sha256'] or digest(path/'core.bin')!=meta['sha256']:
                 raise ValueError('unverified model')
-            values=probe([BIN/'assess',path/'orbit.bin',path/'core.bin',meta['sha256']],'binary',questions,1)
+            values=probe([BIN/'assess',run_file(path),path/'core.bin',meta['sha256']],'binary',questions,1)
         else:
             values=[a-b for a,b in hermes['logits']]
         result=dict(build=path.name if path else ref.name,human=evaluate(tasks,norms,values[len(suite):]),margins=values)

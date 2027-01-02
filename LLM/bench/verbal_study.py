@@ -1,4 +1,5 @@
-"""Train first, then evaluate a frozen readout against matched Orbit and Hermes observations."""
+"""Train first, then evaluate a frozen readout against matched Aries and Hermes observations."""
+from archive_paths import run_file
 import json
 import math
 import os
@@ -86,7 +87,7 @@ def run(ref):
     out.mkdir()
     print(out,flush=True)
     bank,model = paths(PARENT)
-    lex = Lexicon(model/'orbit.bin',PARENT['model'])
+    lex = Lexicon(run_file(model),PARENT['model'])
     dev = filtered_dev()
     seen = {word for a,b,_ in dev for word in (a,b)}
     x = np.stack([lex.features(a,b) for a,b,_ in dev])
@@ -97,7 +98,7 @@ def run(ref):
     rows,spec = trial()
     if read(LOCK)!=spec:
         raise ValueError('invalid trial')
-    orig = read(ref/'orbit.json')
+    orig = read(run_file(ref, 'json'))
     hermes = read(ref/'hermes.json')
     if orig['sha256']!=spec['prompts'] or hermes['sha256']!=spec['prompts'] or hermes['build']!=ref.name:
         raise ValueError('unmatched inputs')
@@ -109,7 +110,7 @@ def run(ref):
         for form in suite.locked_forms():
             batch = [(q,y,m) for (g,q,y,_),m in zip(form,[next(gold) for _ in form],strict=True) if g==domain]
             prompts = [q for q,_,_ in batch]
-            old = probe([BIN/'assess',model/'orbit.bin',bank/'core.bin',PARENT['bank']],'binary',prompts,1)
+            old = probe([BIN/'assess',run_file(model),bank/'core.bin',PARENT['bank']],'binary',prompts,1)
             report[domain].append(score(lex,[(q,y) for q,y,_ in batch],old,[m for _,_,m in batch],w,control,seen))
     (out/'study.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     print({k:v for k,v in report['simverb'].items() if k!='margins'})

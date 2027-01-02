@@ -10,7 +10,7 @@ import sys
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent
-CACHE = ROOT.parent/'build/orbit/wikiqa'
+CACHE = ROOT.parent/'build/aries/wikiqa'
 REV = '3f104672b5de699878fe7907afc486f0de325eb5'
 HASHES = dict(train='55e3c86de5f7922f68320e8a7f527a854e6add14f9e5f72b9cca97efcdc915ea',
               validation='7b774df06cb641feab1e7e3d01aa80eada5443b6a6c2807233d7837c2c50bc4e',

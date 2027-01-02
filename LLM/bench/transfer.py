@@ -1,4 +1,5 @@
 """Compare actual CPU generations, optionally replaying completed external baselines."""
+from archive_paths import run_file
 from pathlib import Path
 import hashlib
 import json
@@ -38,19 +39,19 @@ def transfer(args):
     folder.mkdir(parents=True)
     previous=ROOT/'runs'/json.loads((ROOT/'artifacts/dialogue/core.json').read_text())['build']/'core.bin'
     current=ROOT/'artifacts/general'
-    bank=Path(os.getenv('ORBIT_GENERAL_BANK',ROOT/'runs'/(current/'bank.id').read_text().strip()/'core.bin'))
+    bank=Path(os.getenv('ARIES_GENERAL_BANK',ROOT/'runs'/(current/'bank.id').read_text().strip()/'core.bin'))
     modes=['raw','single','general']
     if not args.dense_only:
-        if previous.exists() or 'ORBIT_BANK' in os.environ:
+        if previous.exists() or 'ARIES_BANK' in os.environ:
             modes.append('raw-core')
-        if bank.is_file() or 'ORBIT_GENERAL_BANK' in os.environ:
+        if bank.is_file() or 'ARIES_GENERAL_BANK' in os.environ:
             modes.extend(['single-core','general-core'])
     if args.hermes or args.reference:
         modes.append('hermes')
     digest=hashlib.sha256(source_cases.read_bytes()).hexdigest()
     report=dict(build=folder.name,suite=source_cases.name,scenarios=digest,rounds=args.rounds,
-                backbone=hashlib.sha256((current/'orbit.bin').read_bytes()).hexdigest(),
-                bank=os.getenv('ORBIT_GENERAL_SHA256',(current/'core.sha256').read_text().strip()) if 'single-core' in modes else None,
+                backbone=hashlib.sha256((run_file(current)).read_bytes()).hexdigest(),
+                bank=os.getenv('ARIES_GENERAL_SHA256',(current/'core.sha256').read_text().strip()) if 'single-core' in modes else None,
                 engines={m:[] for m in modes})
     if 'hermes' in modes:
         report['hermes'] = dict(model='Hermes 3 Llama 3.2 3B Q4_K_M', max_new_tokens=40,

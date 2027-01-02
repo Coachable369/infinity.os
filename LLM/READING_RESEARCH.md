@@ -34,19 +34,19 @@ requires only the runtime assets and output projections, with no benchmark
 questions or keys. Use one question per line.
 
 Inputs include the original English bAbI archive at
-`build/orbit/r26/corpus.tar.gz`, WordNet at `build/orbit/wordnet.zip`,
+`build/aries/r26/corpus.tar.gz`, WordNet at `build/aries/wordnet.zip`,
 the pinned Parquet files in `bench/language12.py` and the
 [Stanford NLI test split](https://huggingface.co/datasets/stanfordnlp/snli/tree/cdb5c3d5eed6ead6e5a341c8e56e669bb666725b/plain_text)
-at `build/orbit/snli-test.parquet`. Put the MGKT, FSIQ 0.1 and VIQT zip
+at `build/aries/snli-test.parquet`. Put the MGKT, FSIQ 0.1 and VIQT zip
 archives from [OpenPsychometrics](https://openpsychometrics.org/_rawdata/)
-in `build/orbit/human/`. Checksums are enforced before use. No model or
+in `build/aries/human/`. Checksums are enforced before use. No model or
 dataset is fetched at inference time.
 
 ```sh
 umask 077
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ./build-kit run python3 -Bu LLM/bench/qa29_freeze.py
-./build-kit run python3 -Bu tools/ogci/run.py "$FORM/inputs.json" "$FORM/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu tools/ogci/run.py "$FORM/inputs.json" "$FORM/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/aries/ogci/cpu-f32 --width 32 --threads 4
 ./build-kit run python3 -Bu LLM/bench/qa29_train.py
 PIN=$(shasum -a 256 "$FIT/language.bin" | cut -d' ' -f1)
 ./build-kit run python3 -Bu LLM/bench/qa29_run.py compare "$FORM" "$FIT/language.bin" "$PIN"
@@ -98,7 +98,7 @@ two to five positive integers, then checks for a unique matching answer.
 It does not handle general algebra, fractions, or implicit units. A ranking
 margin measures preference, not proof. No request updates persistent memory.
 
-Store these public source files in `build/orbit/r30/` with their original
+Store these public source files in `build/aries/r30/` with their original
 names, except for the last file. The scripts check their SHA-256 values.
 
 - [SQuAD v1.1 train](https://rajpurkar.github.io/SQuAD-explorer/dataset/train-v1.1.json)
@@ -122,7 +122,7 @@ COMPARE below still refer to the previous language and projection runs.
 
 ```sh
 ./build-kit run python3 -Bu LLM/bench/qa30_freeze.py
-./build-kit run python3 -Bu tools/ogci/run.py "$FORM30/inputs.json" "$FORM30/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu tools/ogci/run.py "$FORM30/inputs.json" "$FORM30/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/aries/ogci/cpu-f32 --width 32 --threads 4
 ./build-kit run python3 -Bu LLM/bench/qa30_train.py
 PIN30=66df8d3facba6a2f4625254691800db5db283bf9e5eae8d78b4d47292a5c5b8d
 ./build-kit run python3 -Bu -m unittest discover -s LLM/bench -p test_evidence_reader.py
@@ -167,7 +167,7 @@ status separately. A failed gate bars promotion.
 
 ```sh
 ./build-kit run python3 -Bu LLM/bench/qa31_freeze.py
-./build-kit run python3 -Bu tools/ogci/run.py "$FORM31/inputs.json" "$FORM31/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu tools/ogci/run.py "$FORM31/inputs.json" "$FORM31/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/aries/ogci/cpu-f32 --width 32 --threads 4
 ./build-kit run python3 -Bu LLM/bench/qa31_train.py
 ./build-kit run python3 -Bu -m unittest discover -s LLM/bench -p test_quantity_reader.py
 failed=0
@@ -224,7 +224,7 @@ from the scoring keys. Set CLOSED32 to the directory of the closed replay.
 ./build-kit run python3 -Bu LLM/bench/qa32_replication.py
 for form in "$FORM32" "$LANG32" "$REPL32"
 do
-  ./build-kit run python3 -Bu tools/ogci/run.py "$form/inputs.json" "$form/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4 || exit 1
+  ./build-kit run python3 -Bu tools/ogci/run.py "$form/inputs.json" "$form/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/aries/ogci/cpu-f32 --width 32 --threads 4 || exit 1
 done
 ./build-kit run python3 -Bu -m unittest discover -s LLM/bench -p test_verified_reader.py
 for mode in closed history wide compare
@@ -256,8 +256,8 @@ before running with that pin. A new toolchain or CPU may produce a different
 digest. Omitting the flag preserves the existing reader.
 
 ```sh
-./build-kit run cargo rustc --locked --offline --release --manifest-path LLM/roll_review/Cargo.toml --target-dir build/orbit/roll-review -- -C target-cpu=native -C codegen-units=1
-shasum -a 256 build/orbit/roll-review/release/orbit-roll-review
+./build-kit run cargo rustc --locked --offline --release --manifest-path LLM/roll_review/Cargo.toml --target-dir build/aries/roll-review -- -C target-cpu=native -C codegen-units=1
+shasum -a 256 build/aries/roll-review/release/aries-roll-review
 ./build-kit run python3 -Bu LLM/reading_cli.py "$FIT/language.bin" "$COMPARE/projections.json" --evidence "$FIT30/evidence.bin" --quantities "$FIT31/quantity.bin" --verify --roll-sha256 "$PIN"
 ./build-kit run python3 -Bu LLM/bench/qa33_freeze.py
 ./build-kit run python3 -Bu LLM/bench/qa33_geometry.py 330287
@@ -302,7 +302,7 @@ inputs. The comparator uses anonymous prompts with both answer orders.
 ```sh
 for form in "$FORM34" "$REPL34"
 do
-  ./build-kit run python3 -Bu tools/ogci/run.py "$form/inputs.json" "$form/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4 || exit 1
+  ./build-kit run python3 -Bu tools/ogci/run.py "$form/inputs.json" "$form/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/aries/ogci/cpu-f32 --width 32 --threads 4 || exit 1
   ./build-kit run python3 -Bu LLM/bench/qa34_eval.py fresh "$form" || exit 1
 done
 for mode in wide closed history rotation
@@ -351,7 +351,7 @@ yield incorrect decisions, particularly under lexical or unit ambiguity.
 
 For reproducibility, use the pinned local CPU research environment. Fetch
 the four [BIG-Bench Hard](https://github.com/suzgunmirac/BIG-Bench-Hard/tree/main/bbh)
-files listed in `bench/qa35_external.py` into `build/orbit/r35/`. The generator
+files listed in `bench/qa35_external.py` into `build/aries/r35/`. The generator
 checks their SHA-256 identities. Preserve the original frozen research
 directories. Each freeze below produces a separate directory. Run the CPU
 Hermes command from the preceding section once per new directory, and pass
@@ -418,18 +418,18 @@ The inspection trace retains the parent margin and proof supporting a change.
 
 On the original research host, use the existing locked data directories.
 The public source revision for the twelve new JSON files in
-`build/orbit/r37/` is
+`build/aries/r37/` is
 [BIG-Bench Hard 9ee07bd](https://github.com/suzgunmirac/BIG-Bench-Hard/tree/9ee07bd481feebf959a6b59d61ea57bdcf30964d/bbh).
 Use the filenames in `qa37_freeze.FAMILIES` and retain the preceding four
-files in `build/orbit/r35/`. The freeze command checks a precommitted digest
+files in `build/aries/r35/`. The freeze command checks a precommitted digest
 for the normalized form, original corpus hashes and release identity.
 
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ./build-kit run python3 -Bu LLM/bench/qa37_freeze.py
 # Set FORM to the output directory from the previous command.
-./build-kit run python3 -Bu tools/ogci/run.py "$FORM/inputs.json" "$FORM/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4
-./build-kit run python3 -Bu tools/ogci/run.py "$FORM/inputs.json" "$FORM/Qwen.json" Qwen --gguf build/orbit/ogci/qwen.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu tools/ogci/run.py "$FORM/inputs.json" "$FORM/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/aries/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu tools/ogci/run.py "$FORM/inputs.json" "$FORM/Qwen.json" Qwen --gguf build/aries/ogci/qwen.gguf --cpu build/aries/ogci/cpu-f32 --width 32 --threads 4
 ./build-kit run python3 -Bu LLM/bench/qa37_reason.py "$FORM"
 # Set TRIAL to the output directory from the preceding comparison.
 ./build-kit run python3 -Bu LLM/bench/qa37_score.py "$FORM" "$TRIAL"

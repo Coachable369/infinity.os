@@ -1,4 +1,5 @@
 """Compare Milestone 1 evidence across two independently recorded local QA14 series."""
+from archive_paths import run_file
 import argparse
 from pathlib import Path
 import numpy as np
@@ -24,7 +25,7 @@ def compare(before,after):
     require(pins==current)
     for item in read()['versions'].values():
         bank,model = paths(item)
-        require(digest(bank/'core.bin')==item['bank'] and digest(model/'orbit.bin')==item['model'])
+        require(digest(bank/'core.bin')==item['bank'] and digest(run_file(model))==item['model'])
     summary = dict(pins=len(current),registered=len(read()['versions']),forms={},checkpoints={})
     for k in ('reader','curve','experience','lexical'):
         require(before[k]['lock']==after[k]['lock'])

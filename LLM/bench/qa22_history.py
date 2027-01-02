@@ -1,4 +1,5 @@
 """R0022 regression. Retain every scored margin and reject individual losses."""
+from archive_paths import run_file
 from qa21_freeze import *
 from qa20_regression import questions,checkpoint,coverage,extra,evaluate,frozen
 from qa18_eval import evaluate as dialogue
@@ -113,7 +114,7 @@ def audit22():
     entries=read()['versions']
     for item in entries.values():
         bank,model=paths(item)
-        require(digest(bank/'core.bin')==item['bank'] and digest(model/'orbit.bin')==item['model'])
+        require(digest(bank/'core.bin')==item['bank'] and digest(run_file(model))==item['model'])
     pins=identities()
     require(len(entries)==11 and len(pins)==48)
     return dict(versions=len(entries),protected=pins,snapshot=snapshot())

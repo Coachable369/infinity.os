@@ -1,4 +1,5 @@
 """Replay published numeric decisions and exercise the native voxel path on independent inputs."""
+from archive_paths import run_file
 from copy import deepcopy
 import random
 import unittest
@@ -25,7 +26,7 @@ class Depth(unittest.TestCase):
         cls.report=read(path)
         cls.sheets=depth.locked_forms()
         cls.bank,cls.model=paths(cls.entry)
-        cls.command=[BIN/'assess',cls.model/'orbit.bin',cls.bank/'core.bin',cls.entry['bank']]
+        cls.command=[BIN/'assess',run_file(cls.model),cls.bank/'core.bin',cls.entry['bank']]
 
     # ------------------------=
     # FUNC: test_rejection

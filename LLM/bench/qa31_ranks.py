@@ -40,8 +40,8 @@ def sensitivity(out,history):
     require(digest(path)=='bbfd8f84ab493aa975032aaf460621da4bc1250e85cf8233e248d2ebbaa81751')
     archive=read(path)
     require(archive['sha256']==fingerprint([p for task in tasks for p in task.prompts]))
-    orbit=read(history/'CAG.json')['human']
-    require(score(tasks,norms,orbit['decisions'])==orbit['scores'])
+    aries=read(history/'CAG.json')['human']
+    require(score(tasks,norms,aries['decisions'])==aries['scores'])
     hermes=evaluate(tasks,norms,[a-b for a,b in archive['logits']])
     require(len(tasks)==61 and sum(t.section!='pairs' for t in tasks)==17)
     summary=dict(best_case_n=resolution(165),history=digest(history/'CAG.json'),hermes=digest(path))
@@ -54,14 +54,14 @@ def sensitivity(out,history):
             hard=form['hard']
             require(hard['fraction']<form['remainder']['fraction'])
             record=dict(seed=seed,items=sorted(hard['indices']),difficulty=hard['fraction'])
-            for label,model in [('orbit',orbit),('hermes',hermes)]:
+            for label,model in [('aries',aries),('hermes',hermes)]:
                 total=sum(contribution(group[j],model['decisions'][start+j]) for j in record['items'])
                 record[label]=empirical(hard['hist'],total,hard['maximum'])
             rows.append(record)
         item_sets=len({tuple(r['items']) for r in rows})
-        result=dict(distinct=item_sets,n=form['n'],wins=sum(r['orbit']['raw']>r['hermes']['raw'] for r in rows),
-                    ties=sum(r['orbit']['raw']==r['hermes']['raw'] for r in rows))
-        for label in ('orbit','hermes'):
+        result=dict(distinct=item_sets,n=form['n'],wins=sum(r['aries']['raw']>r['hermes']['raw'] for r in rows),
+                    ties=sum(r['aries']['raw']==r['hermes']['raw'] for r in rows))
+        for label in ('aries','hermes'):
             result[label]=np.quantile([r[label]['percentile'] for r in rows],[0,.05,.50,.95,1]).tolist()
         summary[name]=result
         save(out,name,rows)

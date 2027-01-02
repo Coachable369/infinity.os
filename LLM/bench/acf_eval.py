@@ -1,4 +1,5 @@
 """Compare independently frozen CPU decisions. No writes to any released checkpoint or user profile."""
+from archive_paths import run_file
 from collections import Counter
 from dataclasses import asdict
 import json
@@ -16,6 +17,8 @@ from acf.tasks import parse_task,decide_text
 from experimental12 import Research
 from human_hermes import fingerprint
 import numpy as np
+
+from release_compat import current_panel
 
 # ------------------------=
 # FUNC: basic
@@ -58,10 +61,10 @@ def run(ref,lockfile=LOCK,generate=panel,freeze=identity,router=None):
     out.mkdir()
     lock = read(lockfile)
     rows = generate(lock['seed'])
-    if lock!=freeze(lock['seed'],rows):
+    if current_panel(lock)!=freeze(lock['seed'],rows):
         raise ValueError('source drift')
     qs = [q for _,q,_ in rows]
-    h,p = read(ref/'hermes.json'),read(ref/'orbit.json')
+    h,p = read(ref/'hermes.json'),read(run_file(ref, 'json'))
     if not h['sha256']==p['sha256']==lock['prompts']==fingerprint(qs) or h['build']!=ref.name:
         raise ValueError('mismatched cohort')
     result = dict(build=out.name,reference=ref.name,lock=digest(lockfile),budget=asdict(Budget()),
@@ -135,7 +138,7 @@ def run(ref,lockfile=LOCK,generate=panel,freeze=identity,router=None):
                     regressions.append([control,name,metric,old[metric],new])
     result['regressions'] = regressions
     print('regressions',regressions,flush=True)
-    if freeze(lock['seed'],rows)!=lock:
+    if freeze(lock['seed'],rows)!=current_panel(lock):
         raise ValueError('source drift during evaluation')
     (out/'evaluation.json').write_text(json.dumps(result,allow_nan=False,indent=2)+'\n')
 

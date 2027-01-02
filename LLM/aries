@@ -4,10 +4,10 @@ set -eu
 start=$PWD
 cd "$(dirname "$0")/.."
 # ------------------------=
-# FUNC: orbit_kit_run
+# FUNC: aries_kit_run
 # DESC: Reuse the enclosing kit transaction, including its lock, environment and failure status.
 # ------------------=
-orbit_kit_run() {
+aries_kit_run() {
     if [ "${INFINITY_BUILD_KIT_ACTIVE:-0}" = 1 ] && [ -n "${INFINITY_BUILD_ID:-}" ] &&
        [ "${CARGO_TARGET_DIR:-}" = "$PWD/build/cargo" ] && [ "${INFINITY_BUILD_DOMAIN:-}" = iso ]; then
         "$@"
@@ -26,8 +26,8 @@ if [ "${1:-}" = --acf ] || [ "${1:-}" = --acf-actions ]; then
     profile=$1
     shift
     worker=build/cargo/release/acf-probe
-    if [ ! -x "$worker" ] || [ -n "$(find LLM/src LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$worker" -type f -print -quit)" ]; then
-        orbit_kit_run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin acf-probe --features acf-probe >&2
+    if [ ! -x "$worker" ]; then
+        aries_kit_run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin acf-probe --features acf-probe >&2
     fi
     cd LLM
     if [ "$profile" = --acf-actions ]; then
@@ -47,15 +47,15 @@ if [ "${1:-}" = --grounded ]; then
     shift
     worker=build/cargo/release/rank
     if [ ! -x "$worker" ] || [ -n "$(find LLM/src LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$worker" -type f -print -quit)" ]; then
-        orbit_kit_run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin rank >&2
+        aries_kit_run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin rank >&2
     fi
     script="$PWD/LLM/grounded.py"
     cd "$start"
     exec python3 -B "$script" "$@"
 fi
-bin=build/cargo/release/orbit
+bin=build/cargo/release/aries
 if [ ! -x "$bin" ] || [ -n "$(find LLM/src LLM/data LLM/artifacts LLM/build.rs LLM/Cargo.toml LLM/Cargo.lock -newer "$bin" -type f ! -name versions.json ! -name readers.json ! -path 'LLM/artifacts/readers/*' -print -quit)" ]; then
-    orbit_kit_run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin orbit >&2
+    aries_kit_run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin aries >&2
 fi
 case "${1:-}" in
     --recall) shift; exec python3 -B LLM/versions.py --promoted "$@" ;;
@@ -65,23 +65,25 @@ if [ "${1:-}" = bench ]; then
     shift
     if [ "${1:-}" = --standard ]; then
         shift
-        orbit_kit_run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin assess >&2
+        if [ ! -x build/cargo/release/assess ]; then
+            aries_kit_run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin assess >&2
+        fi
         if [ "${1:-}" = --hermes ]; then
             shift
-            orbit_kit_run cargo build --offline --release --manifest-path LLM/bench/Cargo.toml >&2
-            orbit_kit_run python3 -u LLM/bench/standard_hermes.py "$@"
+            aries_kit_run cargo build --offline --release --manifest-path LLM/bench/Cargo.toml >&2
+            aries_kit_run python3 -u LLM/bench/standard_hermes.py "$@"
             exit $?
         fi
-        orbit_kit_run python3 -u LLM/bench/standard.py "$@"
+        aries_kit_run python3 -u LLM/bench/standard.py "$@"
         exit $?
     fi
     for arg do
         if [ "$arg" = --hermes ]; then
-            orbit_kit_run cargo build --offline --release --manifest-path LLM/bench/Cargo.toml >&2
+            aries_kit_run cargo build --offline --release --manifest-path LLM/bench/Cargo.toml >&2
             break
         fi
     done
-    orbit_kit_run python3 -u LLM/bench/chat.py "$@"
+    aries_kit_run python3 -u LLM/bench/chat.py "$@"
     exit $?
 fi
 exec "$bin" "$@"

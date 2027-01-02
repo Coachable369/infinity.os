@@ -1,4 +1,5 @@
 """Fixed lexical and compositional probes. Never used to construct training tensors."""
+from archive_paths import run_file
 import json
 import os
 import random
@@ -174,7 +175,7 @@ def control(parent,candidate,suite=None):
     first=bytearray((parent/'core.bin').read_bytes())
     last=(candidate/'core.bin').read_bytes()
     if (digest(parent/'core.bin')!=after['parent_sha256'] or digest(candidate/'core.bin')!=after['sha256']
-        or (candidate/'orbit.bin').read_bytes()[offset:]!=(parent/'orbit.bin').read_bytes()):
+        or (run_file(candidate)).read_bytes()[offset:]!=(run_file(parent)).read_bytes()):
         raise ValueError('unmatched control')
     first[20:52]=last[20:52]
     changed=[j for j in range(EXPERTS) if first[OFFSET+j*STRIDE:OFFSET+(j+1)*STRIDE]!=last[OFFSET+j*STRIDE:OFFSET+(j+1)*STRIDE]]
@@ -196,7 +197,7 @@ def control(parent,candidate,suite=None):
         import hashlib
         if pin!=hashlib.sha256(first).hexdigest():
             raise ValueError('control changed')
-        values=probe([BIN/'assess',candidate/'orbit.bin',path,pin],'binary',[q for s in forms for _,q,_,_ in s],1)
+        values=probe([BIN/'assess',run_file(candidate),path,pin],'binary',[q for s in forms for _,q,_,_ in s],1)
     n=sum(suite.FORM.values())
     return dict(parent=before['sha256'],control=pin,changed=changed,margins=values,
                 scores=[summarize(s,values[i*n:(i+1)*n],suite.FORM) for i,s in enumerate(forms)])

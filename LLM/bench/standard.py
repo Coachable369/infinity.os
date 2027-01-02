@@ -1,4 +1,5 @@
 """Score blind trials and require both paths to preserve every locked domain before promotion."""
+from archive_paths import run_file
 import argparse
 import json
 import os
@@ -71,9 +72,9 @@ def probe(command,mode,lines,width):
 # ------------------=
 def assess(sheet,model,bank,operators=False,*,experimental=None):
     bankmeta = read(bank/'core.json')
-    if digest(model/'orbit.bin')!=bankmeta['backbone_sha256']:
+    if digest(run_file(model))!=bankmeta['backbone_sha256']:
         raise ValueError('unpaired model')
-    command = [BIN/'assess',model/'orbit.bin',bank/'core.bin',bankmeta['sha256']]
+    command = [BIN/'assess',run_file(model),bank/'core.bin',bankmeta['sha256']]
     trial = [q for _,q,_ in sheet['items']]
     tasks,norms = panel()
     old = [p for task in tasks for p in task.prompts]

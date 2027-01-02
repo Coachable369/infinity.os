@@ -1,5 +1,5 @@
 //! Bounded CPU rank worker. Tab-separated encoded candidates, one private group per line.
-use infinity_orbit::orbit::{Model, State};
+use infinity_aries::aries::{Model, State};
 use sha2::{Digest, Sha256};
 use std::io::{self, BufRead, Read, Write};
 use std::time::Instant;

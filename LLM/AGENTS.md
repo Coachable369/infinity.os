@@ -1,6 +1,6 @@
-# Orbit research records
+# Aries research records
 
-For each Orbit research cycle maintain a formal local notebook under
+For each Aries research cycle maintain a formal local notebook under
 `LLM/.research/`. Before writing, ensure /.git/info/exclude (via
 `git rev-parse --git-path info/exclude`) contains `/LLM/.research/`, verify
 the directory is untracked and ignored, and use owner-only permissions
@@ -17,7 +17,7 @@ exploratory results from promotion. Recheck exclusion and permissions on exit.
 
 ## Standing milestone review
 
-Evaluate every Orbit milestone against all six objectives below. Open with a
+Evaluate every Aries milestone against all six objectives below. Open with a
 frozen baseline and close with measured evidence for each objective. Mark each
 as improved, unchanged, regressed or untested. Explain omissions and distinguish
 an unchanged component from a verified outcome.

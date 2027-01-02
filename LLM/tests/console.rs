@@ -159,7 +159,7 @@ impl ConsoleRuntime {
     // ------------------=
     fn denied(&mut self) {
         self.output = Output::default();
-        assert!(self.orbit_command(b"ai orbit draw a purple circle"));
+        assert!(self.aries_command(b"ai aries draw a purple circle"));
         assert_eq!(self.output.failure, Some(Diagnostic::Denied));
         assert_eq!(self.output.lines, 0);
         assert!(SAVED.get().is_none());
@@ -179,9 +179,9 @@ fn authorization_and_delivery() {
         chat: true,
         write: false,
     };
-    assert!(!c.orbit_command(b"ai ask hello"));
-    assert!(!c.orbit_command(b"llm orbital"));
-    assert!(c.orbit_command(b"llm orbit hello"));
+    assert!(!c.aries_command(b"ai ask hello"));
+    assert!(!c.aries_command(b"llm ariescope"));
+    assert!(c.aries_command(b"llm aries hello"));
     assert!(c.output.lines > 0 && c.output.failure.is_none());
     c.denied();
     c.write = true;
@@ -207,7 +207,7 @@ fn authorization_and_delivery() {
     c.denied();
     CURRENT.set(orig);
     c.output = Output::default();
-    assert!(c.orbit_command(b"ai orbit draw a purple circle"));
+    assert!(c.aries_command(b"ai aries draw a purple circle"));
     assert!(c.output.failure.is_none());
     assert_eq!(
         SAVED.get().unwrap(),

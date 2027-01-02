@@ -1,4 +1,5 @@
 """Continue existing quantized weights on verified CPU replay, accepting each route on calibration only."""
+from bench.archive_paths import run_file
 import json
 import os
 import sys
@@ -27,14 +28,14 @@ def replay(preserve=()):
     parent=current()
     bank,model=paths(parent)
     meta=read(bank/'core.json')
-    if digest(bank/'core.bin')!=parent['bank'] or digest(model/'orbit.bin')!=parent['model']:
+    if digest(bank/'core.bin')!=parent['bank'] or digest(run_file(model))!=parent['model']:
         raise ValueError('parent changed')
     prior=memoryview((bank/'core.bin').read_bytes())
     _,vocab,_,corpus,_,cal=continuation()
     if expand(vocab,corpus,cal)!=meta['extra'] or fingerprint(corpus)!=meta['train_sha256']:
         raise ValueError('replay mismatch')
-    path=ROOT/'artifacts/recall/orbit.bin'
-    if (model/'orbit.bin').read_bytes()[40:40+path.stat().st_size]!=path.read_bytes():
+    path=ROOT/'artifacts/recall/aries.bin'
+    if (run_file(model)).read_bytes()[40:40+path.stat().st_size]!=path.read_bytes():
         raise ValueError('wrong backbone')
     net=backbone(vocab,path)
     rows=[r for g,group in corpus.items() if g!='image' for r in group]

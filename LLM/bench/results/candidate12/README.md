@@ -1,4 +1,4 @@
-# Orbit 0.12.0 research comparison
+# Aries 0.12.0 research comparison
 
 **Promotion withheld.** The paired development index rose from 124.00 to
 127.02 on a repeated volunteer panel. The required minimum is 134.00 and
@@ -54,16 +54,16 @@ panel archives and Python dependencies are required. Fetch the [SimVerb archive]
 adapted to binary contrasts), [COPA validation](https://huggingface.co/datasets/aps/super_glue/resolve/main/copa/validation-00000-of-00001.parquet),
 [COPA train](https://huggingface.co/datasets/aps/super_glue/resolve/main/copa/train-00000-of-00001.parquet)
 and [PIQA validation](https://huggingface.co/api/datasets/lighteval/piqa/parquet/plain_text/validation/0.parquet)
-into build/orbit as simverb.zip, copa.parquet, copa-train.parquet and piqa.parquet.
+into build/aries as simverb.zip, copa.parquet, copa-train.parquet and piqa.parquet.
 The runners check hashes. The latency comparison requires the pre-change
-assess executable at build/orbit/assess-011 from ce102273.
+assess executable at build/aries/assess-011 from ce102273.
 
 ```sh
-./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin orbit --bin assess
+./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin aries --bin assess
 ./build-kit run python3 -Bu LLM/bench/test_candidate12.py -v
 ./build-kit run python3 -Bu LLM/bench/index12.py
 ./build-kit run python3 -Bu LLM/bench/visual12.py
-./build-kit run LLM/orbit --experimental-similarity speak talk
+./build-kit run LLM/aries --experimental-similarity speak talk
 ```
 
 For a new full measurement, run simverb.py reference, then verbal_study.py

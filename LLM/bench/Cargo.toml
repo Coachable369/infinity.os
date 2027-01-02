@@ -1,15 +1,15 @@
 [package]
-name = "orbit-compare"
+name = "aries-compare"
 edition = "2021"
 version = "0.1.0"
 publish = false
 
 [[bin]]
-name = "orbit-compare"
+name = "aries-compare"
 path = "main.rs"
 
 [dependencies]
-infinity-orbit = { path = ".." }
+infinity-aries = { path = ".." }
 libm = "0.2"
 sha2 = "0.11"
 

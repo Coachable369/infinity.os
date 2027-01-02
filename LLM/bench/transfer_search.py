@@ -12,7 +12,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from retrieval import Index, ROOT, Worker, tokens, prompt, combine
 from grounded import SELECTION, MODEL
 
-CACHE = ROOT.parent/'build/orbit/scifact'
+CACHE = ROOT.parent/'build/aries/scifact'
 HF = 'https://huggingface.co/datasets/BeIR/scifact'
 FILES = {'train.tsv':'a53f2114831916c096b6c37d9e54da68cef4efdcdbd5ed46533601af972acf1d','corpus.parquet':'243324b35f03d82bd6d98a5f575966876e86cad7ce16e5333a35b1b793dc4f45',
          'queries.parquet':'1c37956c5dc8b810b60302323c24d1a9e79e26411ba8f5ad9d0888642e2a9034',
@@ -55,7 +55,7 @@ def run():
                 gold[r['query-id']].add(r['corpus-id'])
     if len(gold)!=300 or len(set(ids))!=5183 or not set.union(*gold.values())<=set(ids):
         raise ValueError('incomplete test set')
-    worker = Worker(MODEL/'orbit.bin',SELECTION['sha256'])
+    worker = Worker(MODEL/'aries.bin',SELECTION['sha256'])
     ranks = {}
     try:
         for k,targets in gold.items():

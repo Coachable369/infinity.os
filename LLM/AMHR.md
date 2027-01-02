@@ -1,13 +1,13 @@
-# Orbit • Adaptive Metacognition and Hypothesis Refinement
+# Aries • Adaptive Metacognition and Hypothesis Refinement
 
 The experimental local CPU reader is opt-in. The default reader, the registered
 model and the underlying tokenizer stay unchanged. The study runs on the host
 with the existing pinned workers and research assets.
 
 ```sh
-./build-kit run LLM/orbit --amhr --inspect 'Sand follows Clay. Clay follows Rain. What is the order?'
-./build-kit run LLM/orbit --amhr --json 'Sand follows Clay. Clay follows Rain. What is the order? A) Clay Sand Rain B) Rain Clay Sand Answer A or B.'
-./build-kit run LLM/orbit --amhr --conversation
+./build-kit run LLM/aries --amhr --inspect 'Sand follows Clay. Clay follows Rain. What is the order?'
+./build-kit run LLM/aries --amhr --json 'Sand follows Clay. Clay follows Rain. What is the order? A) Clay Sand Rain B) Rain Clay Sand Answer A or B.'
+./build-kit run LLM/aries --amhr --conversation
 ```
 
 Use `/topic name` to select a topic, `/reset` to clear the session and `/quit` to
@@ -18,7 +18,7 @@ inherited `--legacy` flag selects the older semantic reader.
 ## Experimental continuation
 
 ```sh
-./build-kit run LLM/orbit --amhr --json --inspect 'Pim is powered by Nel. Is it established that Nel feeds Pim? A) Yes B) No Answer A or B.'
+./build-kit run LLM/aries --amhr --json --inspect 'Pim is powered by Nel. Is it established that Nel feeds Pim? A) Yes B) No Answer A or B.'
 ```
 
 The continuation checks source spans for distinct unknowns before matching

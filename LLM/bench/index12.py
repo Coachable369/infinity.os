@@ -1,4 +1,5 @@
 """Apply the candidate to the unchanged volunteer panel. A diagnostic cannot promote a model."""
+from archive_paths import run_file
 import json
 import os
 from matched import panel, evaluate, lexical
@@ -25,7 +26,7 @@ def measure():
     head = ROOT/'bench/results/candidate12/candidate.json'
     if digest(head)!=read(head.with_name('transfer.json'))['head']:
         raise ValueError('readout drift')
-    lex = Lexicon(paths(PARENT)[1]/'orbit.bin',PARENT['model'])
+    lex = Lexicon(run_file(paths(PARENT)[1]),PARENT['model'])
     values = predict(lex,read(head),prompts)
     assisted = [s or v for s,v in zip(lexical(prompts),values,strict=True)]
     result = dict(build=out.name,model=PARENT['model'],head=digest(head),prompts=fingerprint(prompts),

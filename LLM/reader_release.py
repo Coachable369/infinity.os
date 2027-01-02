@@ -1,5 +1,6 @@
 """Versioned local inference layers. Never alter the native checkpoint registry."""
 import hashlib
+from release_compat import current_pins
 import json
 from pathlib import Path
 
@@ -72,7 +73,7 @@ def resolve(version=None):
     native = read()
     entry = native['versions'][release['base']]
     expected = security_pins(release['assets']) if version=='0.12.0' else release['assets']
-    if (release['version']!=version or expected!=assets()
+    if (release['version']!=version or current_pins(expected)!=assets()
             or release['pair']!=[entry['model'],entry['bank']]
             or release['base']!=native['promoted'] or not release['passed']):
         raise ValueError('incompatible reasoning layer')

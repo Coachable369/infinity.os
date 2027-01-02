@@ -1,4 +1,5 @@
 """One post-training replication. Commit the form and weights before sending any queries."""
+from archive_paths import run_file
 import json
 import os
 import secrets
@@ -29,7 +30,7 @@ if __name__=='__main__':
     frozen = read(OUT/'augmented.json')
     candidate = ROOT/'runs'/read(OUT/'core.json')['build']
     parent = ROOT/'runs'/read(PARENT/'core.json')['build']
-    files = [candidate/'core.bin',PARENT/'orbit.bin',ROOT/'artifacts/operators/operators.pt',
+    files = [candidate/'core.bin',run_file(PARENT),ROOT/'artifacts/operators/operators.pt',
              ROOT/'structured.py',ROOT/'facility.py',ROOT/'bench/form.py',ROOT/'artifacts/relations/words.bin']
     fingerprints = {p.name:digest(p) for p in files}
     if any(fingerprints[p.name]!=frozen[k] for p,k in zip(files[:3],['bank','weights','operators'])):
@@ -42,7 +43,7 @@ if __name__=='__main__':
     run['before'] = assess(sheet,PARENT,parent)
     run['after'] = assess(sheet,PARENT,candidate,True)
     run['gate'] = gate(run['before'],run['after'],sheet)
-    (folder/'orbit.json').write_text(json.dumps(run,indent=2)+'\n')
+    (folder/'aries.json').write_text(json.dumps(run,indent=2)+'\n')
     print(run['gate'],flush=True)
     from hermes_matrix import forward,NATIVE
     from memory_cpu import recall

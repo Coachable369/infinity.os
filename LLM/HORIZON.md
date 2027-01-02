@@ -1,4 +1,4 @@
-# Orbit Horizon · CPU conversation and reasoning
+# Aries Horizon · CPU conversation and reasoning
 
 Horizon is an opt-in macOS experiment under `LLM/`. It adds a trained language
 router, a learned decimal operation and bounded conversation state to the existing
@@ -12,10 +12,10 @@ Core needs the local [General expert bank](GENERAL.md). The launcher routes
 compilation and benchmarking through the build kit.
 
 ```sh
-./LLM/orbit --horizon --stats
-./LLM/orbit --horizon-core --stats
-./LLM/orbit bench --faculties --hermes
-./LLM/orbit bench --horizon --quality --hermes
+./LLM/aries --horizon --stats
+./LLM/aries --horizon-core --stats
+./LLM/aries bench --faculties --hermes
+./LLM/aries bench --horizon --quality --hermes
 ./build-kit run python3 -u LLM/bench/fresh.py --hermes
 ./build-kit run python3 LLM/bench/review.py LLM/bench/results/horizon/faculties
 ```
@@ -79,7 +79,7 @@ suite. It cannot measure IQ, prove novel reasoning or establish a population ran
 | Truncated | 0 | 0 | 19 |
 
 Hermes used the existing single-thread, greedy ChatML runner with a 40-token
-output cap. Orbit has a different tokenizer and decoder budget. This materially
+output cap. Aries has a different tokenizer and decoder budget. This materially
 limits the comparison. For instance, Hermes correctly continued a doubling
 sequence while giving a wrong explanation. Horizon answered a quarter of 348
 with 52. There is no image input or code execution in this suite.

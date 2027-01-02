@@ -1,4 +1,5 @@
-"""Orbit Core release registry. Only the CPU evaluator can advance the active checkpoint."""
+"""Aries Core release registry. Only the CPU evaluator can advance the active checkpoint."""
+from bench.archive_paths import run_file
 from pathlib import Path
 import hashlib
 import json
@@ -208,7 +209,7 @@ def publish(version,entry,report):
             raise ValueError('stale assessment')
         reserved['status']='promoted'
         bank,model = paths(entry)
-        for file,key in [(bank/'core.bin','bank'),(model/'orbit.bin','model'),(bank/'state.pt','optimizer')]:
+        for file,key in [(bank/'core.bin','bank'),(run_file(model),'model'),(bank/'state.pt','optimizer')]:
             if hashlib.sha256(file.read_bytes()).hexdigest()!=entry[key]:
                 raise ValueError('modified artifact')
         proof = ROOT/'bench/results/releases'/version
@@ -235,6 +236,6 @@ if __name__=='__main__':
             version,args = args[1],args[2:]
         record = data['versions'][version]
         bank,model = paths(record)
-        os.environ.update(ORBIT_RECALL_MODEL=str(model/'orbit.bin'),ORBIT_RECALL_BANK=str(bank/'core.bin'),
-                          ORBIT_RECALL_SHA256=record['bank'])
-        os.execv(ROOT.parent/'build/cargo/release/orbit',['orbit','--recall',*args])
+        os.environ.update(ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),
+                          ARIES_RECALL_SHA256=record['bank'])
+        os.execv(ROOT.parent/'build/cargo/release/aries',['aries','--recall',*args])

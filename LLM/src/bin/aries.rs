@@ -1,9 +1,9 @@
 //! Native development CLI for macOS. Models and session data stay in process RAM.
-use infinity_orbit::{
+use infinity_aries::{
     dialogue::{infer, Engine, Session, Source, WEIGHTS},
     general::{self, Conversation},
     horizon::Horizon,
-    orbit::{Model, State, MODEL},
+    aries::{Model, State, MODEL},
     specialist::{Core, SIZE},
 };
 use std::{
@@ -18,7 +18,7 @@ use std::{
 // ------------------=
 fn bank_path(general: bool) -> PathBuf {
     if general {
-        return std::env::var_os("ORBIT_GENERAL_BANK")
+        return std::env::var_os("ARIES_GENERAL_BANK")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -27,7 +27,7 @@ fn bank_path(general: bool) -> PathBuf {
                     .join("core.bin")
             });
     }
-    std::env::var_os("ORBIT_BANK")
+    std::env::var_os("ARIES_BANK")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -43,12 +43,12 @@ fn bank(general: bool, cognitive: bool, recall: bool) -> Result<Vec<u8>, String>
     let path = if cognitive || recall {
         let (variable, id) = if recall {
             (
-                "ORBIT_RECALL_BANK",
+                "ARIES_RECALL_BANK",
                 include_str!("../../artifacts/recall/bank.id"),
             )
         } else {
             (
-                "ORBIT_COGNITIVE_BANK",
+                "ARIES_COGNITIVE_BANK",
                 include_str!("../../artifacts/cognition/bank.id"),
             )
         };
@@ -97,7 +97,7 @@ fn main() -> Result<(), String> {
     while let Some(option) = args.peek() {
         match option.as_str() {
             "--help" | "-h" => {
-                println!("orbit [--recall | --recall-dense | --cognitive | --cognitive-dense | --relations | --relations-core | --horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\nAdd --conversation to --promoted for bounded in-memory follow-ups.\n--recall uses the latest sequence and vocabulary checkpoint. --cognitive uses the previous 500M model without tools or session memory. --cognitive-dense omits the bank.\n--relations adds local word relations, logic and integer tracing to Horizon. --horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: orbit [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/orbit bench [--hermes] [--rounds N] to measure performance and quality.");
+                println!("aries [--recall | --recall-dense | --cognitive | --cognitive-dense | --relations | --relations-core | --horizon | --horizon-core | --general | --general-core | --single | --single-core] [--stats] [QUESTION]\nAdd --conversation to --promoted for bounded in-memory follow-ups.\n--recall uses the latest sequence and vocabulary checkpoint. --cognitive uses the previous 500M model without tools or session memory. --cognitive-dense omits the bank.\n--relations adds local word relations, logic and integer tracing to Horizon. --horizon adds a CPU language router, recurrent digits and 16-turn context. --general keeps two user turns in RAM. --single sends an independent prompt. Add -core to use the new local specialist bank.\nPrevious models: aries [--core | --dense | --raw | --raw-core | --original] [--stats] [QUESTION]\nNo question starts a local chat. /reset clears context. /quit exits.\n--dense skips the expert bank. --raw, --raw-core and --original disable conversation tools.\nUse LLM/aries bench [--hermes] [--rounds N] to measure performance and quality.");
                 return Ok(());
             }
             "--relations" | "--relations-core" | "--horizon" | "--horizon-core" | "--general"
@@ -129,7 +129,7 @@ fn main() -> Result<(), String> {
         return Err("Use --promoted --conversation or --version VERSION --conversation".into());
     }
     if mode == "auto" {
-        mode = if std::env::var_os("ORBIT_BANK").is_none() && !bank_path(false).exists() {
+        mode = if std::env::var_os("ARIES_BANK").is_none() && !bank_path(false).exists() {
             eprintln!("Local Core bank absent. Using the compact dialogue model (--dense).");
             "dense".into()
         } else {
@@ -143,7 +143,7 @@ fn main() -> Result<(), String> {
             let stem = line
                 .strip_suffix(" A) Yes B) No. Answer A or B.")
                 .unwrap_or(&line);
-            let support = infinity_orbit::evidence::evidence(stem).unwrap_or(0);
+            let support = infinity_aries::evidence::evidence(stem).unwrap_or(0);
             output
                 .write_all(&support.to_le_bytes())
                 .map_err(|e| e.to_string())?;
@@ -188,14 +188,14 @@ fn main() -> Result<(), String> {
     );
     let external;
     let base: &[u8] =
-        if recall && mode == "single-core" && std::env::var_os("ORBIT_RECALL_MODEL").is_some() {
-            external = std::fs::read(std::env::var_os("ORBIT_RECALL_MODEL").unwrap())
+        if recall && mode == "single-core" && std::env::var_os("ARIES_RECALL_MODEL").is_some() {
+            external = std::fs::read(std::env::var_os("ARIES_RECALL_MODEL").unwrap())
                 .map_err(|e| e.to_string())?;
             &external
         } else if recall {
-            include_bytes!("../../artifacts/recall/orbit.bin")
+            include_bytes!("../../artifacts/recall/aries.bin")
         } else if cognitive {
-            include_bytes!("../../artifacts/cognition/orbit.bin")
+            include_bytes!("../../artifacts/cognition/aries.bin")
         } else if general {
             general::WEIGHTS
         } else {
@@ -217,7 +217,7 @@ fn main() -> Result<(), String> {
         "relations-core" | "horizon-core" | "general-core" | "single-core" | "core"
         | "raw-core" => {
             let hash = if recall {
-                std::env::var("ORBIT_RECALL_SHA256").unwrap_or_else(|_| {
+                std::env::var("ARIES_RECALL_SHA256").unwrap_or_else(|_| {
                     include_str!("../../artifacts/recall/core.sha256")
                         .trim()
                         .to_owned()
@@ -227,13 +227,13 @@ fn main() -> Result<(), String> {
                     .trim()
                     .to_owned()
             } else if general {
-                std::env::var("ORBIT_GENERAL_SHA256").unwrap_or_else(|_| {
+                std::env::var("ARIES_GENERAL_SHA256").unwrap_or_else(|_| {
                     include_str!("../../artifacts/general/core.sha256")
                         .trim()
                         .to_owned()
                 })
             } else {
-                std::env::var("ORBIT_BANK_SHA256").unwrap_or_else(|_| {
+                std::env::var("ARIES_BANK_SHA256").unwrap_or_else(|_| {
                     include_str!("../../artifacts/dialogue/core.sha256")
                         .trim()
                         .to_owned()
@@ -273,7 +273,7 @@ fn main() -> Result<(), String> {
         } else {
             &mode
         };
-        println!("Orbit · {name} · CPU only\n/reset clears this conversation   /quit exits");
+        println!("Aries · {name} · CPU only\n/reset clears this conversation   /quit exits");
     }
     let mut input = io::stdin().lock();
     loop {
@@ -298,8 +298,8 @@ fn main() -> Result<(), String> {
             let value = match engine.label_margin(&mut state, q.as_bytes(), [b"A", b"B"]) {
                 Ok(v) => v,
                 Err(
-                    infinity_orbit::orbit::Error::Unsupported
-                    | infinity_orbit::orbit::Error::TooLong,
+                    infinity_aries::aries::Error::Unsupported
+                    | infinity_aries::aries::Error::TooLong,
                 ) => 0.,
                 Err(_) => return Err("invalid binary trial".into()),
             };
@@ -335,7 +335,7 @@ fn main() -> Result<(), String> {
             let value = q.strip_suffix(" A) Yes B) No. Answer A or B.").unwrap_or(q);
             let support = match reply.as_ref().map(|r| (r.source, r.text.trim())) {
                 Some((Source::Relation, "A" | "B")) => {
-                    infinity_orbit::evidence::evidence(value).unwrap_or(0)
+                    infinity_aries::evidence::evidence(value).unwrap_or(0)
                 }
                 Some((_, "A" | "Yes" | "yes")) => 1,
                 Some((_, "B" | "No" | "no")) => -1,
@@ -384,7 +384,7 @@ fn main() -> Result<(), String> {
             }
         } else if let Some(r) = reply {
             if terminal {
-                print!("Orbit › ");
+                print!("Aries › ");
             }
             println!("{}", r.text);
             if stats {
@@ -398,7 +398,7 @@ fn main() -> Result<(), String> {
             }
         } else if !prompt.is_empty() {
             return Err(
-                "Orbit could not answer confidently. Try a shorter or more specific question."
+                "Aries could not answer confidently. Try a shorter or more specific question."
                     .into(),
             );
         } else {

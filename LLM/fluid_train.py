@@ -1,4 +1,5 @@
-"""Continue Orbit 0.8 on abstract relations and word contrasts with resident Q4 experts."""
+"""Continue Aries 0.8 on abstract relations and word contrasts with resident Q4 experts."""
+from bench.archive_paths import run_file
 import hashlib
 import json
 import os
@@ -143,11 +144,11 @@ def train():
     base,model=paths(entry)
     meta=read(base/'core.json')
     src=ROOT/'runs'/meta['language']['build']/'meaning.pt'
-    for file,pin in [(model/'orbit.bin',entry['model']),(base/'core.bin',entry['bank']),
+    for file,pin in [(run_file(model),entry['model']),(base/'core.bin',entry['bank']),
                      (base/'state.pt',entry['optimizer']),(src,meta['language']['optimizer_sha256'])]:
         if digest(file)!=pin:
             raise ValueError('parent drift')
-    parent=(model/'orbit.bin').read_bytes()
+    parent=(run_file(model)).read_bytes()
     if read()['promoted']!='0.8.0' or not parent.startswith(b'ORBR06\0\0'):
         raise ValueError('expected promoted 0.8.0')
     out=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
@@ -174,8 +175,8 @@ def train():
             print(route,log['train'],log['curve'][0],log['curve'][log['selected']//20],flush=True)
         state['fluid']=saved
         torch.save(state,out/'state.pt')
-        (out/'orbit.bin').write_bytes(struct.pack('<8s3I',b'ORBR07\0\0',*routes)+parent)
-        backbone=digest(out/'orbit.bin')
+        (out/'aries.bin').write_bytes(struct.pack('<8s3I',b'ORBR07\0\0',*routes)+parent)
+        backbone=digest(out/'aries.bin')
         f.seek(20)
         f.write(bytes.fromhex(backbone))
     meta.update(build=out.name,parent_sha256=entry['bank'],backbone_sha256=backbone,updated=len(routes),

@@ -1,4 +1,5 @@
-"""Experimental CPU readout over an immutable Orbit ORBR09 checkpoint."""
+"""Experimental CPU readout over an immutable Aries ORBR09 checkpoint."""
+from bench.archive_paths import run_file
 import hashlib
 import re
 import struct
@@ -201,7 +202,7 @@ def main():
     import argparse
     import json
     from versions import ROOT,paths,read
-    cli = argparse.ArgumentParser(description='Compare two English words with the experimental Orbit semantic head.')
+    cli = argparse.ArgumentParser(description='Compare two English words with the experimental Aries semantic head.')
     cli.add_argument('first')
     cli.add_argument('second')
     args = cli.parse_args()
@@ -211,7 +212,7 @@ def main():
         raise ValueError('unverified readout')
     head = json.loads(data)
     entry = read()['versions']['0.11.0']
-    lex = Lexicon(paths(entry)[1]/'orbit.bin',head['model'])
+    lex = Lexicon(run_file(paths(entry)[1]),head['model'])
     margin = predict(lex,head['weights'],f'Are {args.first} and {args.second} similar in meaning?')
     if margin is None or margin==0:
         cli.error('No reliable comparison available for these words.')

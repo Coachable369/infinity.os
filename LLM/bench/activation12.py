@@ -1,4 +1,5 @@
 """Measure each activation mechanism with paired, fixed-compute controls on the same alternatives."""
+from archive_paths import run_file
 import hashlib
 import json
 import os
@@ -71,7 +72,7 @@ def experiment():
         raise ValueError('changed event data')
     events = Events(story/'events.npz')
     net = load(context)
-    lex = Lexicon(paths(PARENT)[1]/'orbit.bin',PARENT['model'])
+    lex = Lexicon(run_file(paths(PARENT)[1]),PARENT['model'])
     blocked = set()
     for name in ('ecare-validation','snli-validation','piqa','rte','copa'):
         field = 'goal' if name=='piqa' else 'premise'
@@ -100,7 +101,7 @@ def experiment():
     result = dict(model=digest(out/'activation.json'),build=out.name,promoted=False,results={})
     old = ROOT/'runs'/'20261231T084747668686Z-13678'
     for folder,rows in [(ref,suite),(old,physical()),(rep,confirm)]:
-        h,p = read(folder/'hermes.json'),read(folder/'orbit.json')
+        h,p = read(folder/'hermes.json'),read(run_file(folder, 'json'))
         if (fingerprint([q for _,q,_ in rows])!=h['sha256'] or h['sha256']!=p['sha256']
                 or h['build']!=folder.name or len(h['logits'])!=len(rows) or len(p['margins'])!=len(rows)):
             raise ValueError('reference mismatch')

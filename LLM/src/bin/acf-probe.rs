@@ -1,5 +1,5 @@
 //! Resident binary research adapter. No text execution, writes to model files, or retained user state.
-use infinity_orbit::{orbit::State, specialist::Core};
+use infinity_aries::{aries::State, specialist::Core};
 use std::io::{self, Read, Write};
 
 // ------------------------=

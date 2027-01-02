@@ -138,7 +138,9 @@ class Context(unittest.TestCase):
         from verbal_study import summarize
         data = read(RESULT/'frozen.json')
         rows = new_rows()
-        self.assertEqual(freeze(rows),data['lock'])
+        from release_compat import current_pins
+        expected = current_pins({'bench/frozen12.py':data['lock']['code']})
+        self.assertEqual(freeze(rows),dict(data['lock'],code=expected['bench/frozen12.py']))
         self.assertEqual(set(data['results']),{name for name,_,_ in rows})
         for name,report in data['results'].items():
             qs,keys = zip(*[(q,y) for group,q,y in rows if group==name])

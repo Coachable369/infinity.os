@@ -1,4 +1,5 @@
 """Require bitwise matching decisions from the original and separately rebuilt native engines."""
+from archive_paths import run_file
 import json
 import os
 import math
@@ -17,10 +18,10 @@ def run():
     qs = [q for _,q,_ in sheet['items']]+[p for t in panel()[0] for p in t.prompts]
     qs += [q+SUFFIX for _,q,_ in [*contrasts(),*fresh()]]
     memory = ['\t'.join((a,b,q)) for a,b,tests,_ in sheet['memory'] for q in tests]
-    workers = [BIN/'assess',ROOT.parent/'build/orbit/acf-check/release/assess']
+    workers = [BIN/'assess',ROOT.parent/'build/aries/acf-check/release/assess']
     result = dict(build=out.name,binaries=list(map(digest,workers)),bank=PARENT['bank'],form=seal(sheet),tasks={})
     for mode,lines,width in [('binary',qs,1),('joint',qs,1),('memory',memory,10),('coding',[q for q,_ in sheet['speed']],9)]:
-        a,b = [probe([w,model/'orbit.bin',bank/'core.bin',PARENT['bank']],mode,lines,width) for w in workers]
+        a,b = [probe([w,run_file(model),bank/'core.bin',PARENT['bank']],mode,lines,width) for w in workers]
         if not a or not all(map(math.isfinite,a)) or a!=b or seal(a)!=seal(b):
             raise ValueError(mode)
         result['tasks'][mode] = dict(prompts=len(lines),values=len(a),output=seal(a))

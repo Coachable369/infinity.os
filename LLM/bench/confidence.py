@@ -73,7 +73,7 @@ def run():
     folder = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     folder.mkdir()
     seen = set()
-    worker = Worker(MODEL/'orbit.bin',SELECTION['sha256'])
+    worker = Worker(MODEL/'aries.bin',SELECTION['sha256'])
     try:
         _,x,y,_ = examples('train',folder,worker,seen)
         mu,scale = x.mean(axis=0),np.maximum(.1,x.std(axis=0))

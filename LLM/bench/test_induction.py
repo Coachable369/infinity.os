@@ -1,4 +1,5 @@
 """Recompute release evidence and exercise the CPU classifier with no prompt or choices."""
+from archive_paths import run_file
 import json
 import os
 import subprocess
@@ -27,7 +28,7 @@ def visual_check(bank):
     state=ROOT/'runs'/head['build']/'meaning.pt'
     if digest(state)!=head['optimizer_sha256']:
         raise ValueError('changed visual parameters')
-    command=[BIN/'assess',bank/'orbit.bin',bank/'core.bin',meta['sha256'],'pixels']
+    command=[BIN/'assess',run_file(bank),bank/'core.bin',meta['sha256'],'pixels']
     images,y=digits('t10k')
     x=images.reshape(-1,196)
     train={v.tobytes() for v in digits('train')[0]}
@@ -74,7 +75,7 @@ class Induction(unittest.TestCase):
         cls.report=read(path)
         cls.sheets=induction.locked_forms()
         cls.bank,cls.model=paths(cls.entry)
-        cls.cmd=[BIN/'assess',cls.model/'orbit.bin',cls.bank/'core.bin',cls.entry['bank']]
+        cls.cmd=[BIN/'assess',run_file(cls.model),cls.bank/'core.bin',cls.entry['bank']]
 
     # ------------------------=
     # FUNC: test_pixels

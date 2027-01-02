@@ -1,4 +1,5 @@
 """Post-selection replication on previously unscored premises. Never fit on this panel."""
+from archive_paths import run_file
 import json
 import os
 import random
@@ -13,6 +14,7 @@ from cross_domain import physical
 from transfer12 import causal
 from experimental12 import RESULT,Research,parse
 from verbal_study import summarize
+from release_compat import current_pins
 
 SEED = 7130441
 
@@ -60,7 +62,7 @@ def new_rows():
 # ------------------=
 def freeze(rows):
     replay = read(RESULT/'scores.json')
-    if replay['reader']!=digest(ROOT/'experimental12.py') or replay['binary']!=digest(BIN/'assess'):
+    if current_pins({'experimental12.py':replay['reader']})['experimental12.py']!=digest(ROOT/'experimental12.py') or replay['binary']!=digest(BIN/'assess'):
         raise ValueError('refuse changed reader')
     hashes = {name:digest(RESULT/(name+'.json')) for name in ('fit','activation','story','scores')}
     return dict(protocol(rows),seed=SEED,replay=replay['build'],artifacts=hashes,code=digest(ROOT/'bench/frozen12.py'))
@@ -78,7 +80,7 @@ def run():
     (out/'lock.json').write_text(json.dumps(lock,indent=2)+'\n')
     qs = [q for _,q,_ in rows]
     baseline(qs,out)
-    p,h = read(out/'orbit.json'),read(out/'hermes.json')
+    p,h = read(run_file(out, 'json')),read(out/'hermes.json')
     if lock!=freeze(rows) or h['sha256']!=lock['prompts'] or p['sha256']!=lock['prompts']:
         raise ValueError('changed evidence')
     engine = Research()

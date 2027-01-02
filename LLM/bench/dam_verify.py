@@ -1,10 +1,12 @@
 """Audit study outcomes against the frozen protocols, controls, release registry and local raw runs."""
+from archive_paths import run_file
 import json
 import os
 from pathlib import Path
 
 from dam_study import ARMS,COUNTS,DEST,ROOT,REF,causal,structured,read,digest,lock,paired,runtime_panel
 from reader_release import security_pins
+from release_compat import current_pins
 from dam_retention import designs
 from dam_guard import digest_rows
 from versions import REGISTRY,paths
@@ -48,7 +50,7 @@ def verify():
     seed = spec['seed']
     require(lock(seed)==runtime_panel(spec) and read(REF/'panel.json')==spec)
     bank,model = paths(MODEL)
-    require(digest(model/'orbit.bin')==spec['parent'] and digest(bank/'core.bin')==spec['bank'])
+    require(digest(run_file(model))==spec['parent'] and digest(bank/'core.bin')==spec['bank'])
     study = read(DEST/'study.json')
     retention = read(DEST/'retention.json')
     follow = read(DEST/'guard.json')
@@ -56,11 +58,11 @@ def verify():
     for record,script in [(study,'dam_study'),(retention,'dam_retention'),(follow,'dam_guard')]:
         path = Path(__file__).with_name(script+'.py')
         name = str(path.relative_to(ROOT))
-        require(security_pins({name:record['code']})[name]==digest(path) and not record['promoted'])
+        require(current_pins(security_pins({name:record['code']}))[name]==digest(path) and not record['promoted'])
     require(study['pair_unchanged'] and study['lock']==digest(DEST/'panel.json')==follow['original'])
     require(retention['study']==digest(DEST/'study.json') and study['reference']==REF.name)
     require(retention['lock']==digest(ROOT/'runs'/retention['build']/'lock.json'))
-    require(sealed==read(ROOT/'runs'/follow['build']/'lock.json') and sealed['policy']==digest(ROOT/'guarded.py'))
+    require(sealed==read(ROOT/'runs'/follow['build']/'lock.json') and current_pins({'guarded.py':sealed['policy']})['guarded.py']==digest(ROOT/'guarded.py'))
     design = designs(seed+991)
     require(digest_rows([next(design) for _ in range(64)])==sealed['replayed'])
     require(digest_rows([next(design) for _ in range(128)])==sealed['reserve'])
@@ -91,7 +93,7 @@ def verify():
         report = read(DEST/(key+'.json'))
         raw = ROOT/'runs'/report['build']/'scores.json'
         require(digest(raw)==report['scores'] and report['registry']==digest(REGISTRY))
-        require(report['prior']==digest(OUT/'action-gate.json') and report['reader']==digest(ROOT/(script+'.py')))
+        require(report['prior']==digest(OUT/'action-gate.json') and current_pins({script+'.py':report['reader']})[script+'.py']==digest(ROOT/(script+'.py')))
         check_transfer(read(raw)['transfer'])
         require(len(report['passed_forms'])==4 and all(report['passed_forms']))
         require(not report['eligible'] and not report['promoted'])

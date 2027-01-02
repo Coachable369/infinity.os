@@ -7,7 +7,7 @@ import torch
 from versions import ROOT, read
 from core_train import digest
 
-SOURCE=Path("build/orbit/moby3202.zip")
+SOURCE=Path("build/aries/moby3202.zip")
 SHA='3a54e61dd3b4153313e00c3113bda1e939af505d1336a350a0fd93a80538a6d8'
 
 # ------------------------=
@@ -37,17 +37,17 @@ def attach(candidate):
     meta=read(candidate/'core.json')
     info=meta['language']
     src=ROOT/'runs'/info['build']/'meaning.pt'
-    if (digest(src)!=info['optimizer_sha256'] or digest(candidate/'orbit.bin')!=meta['backbone_sha256']
+    if (digest(src)!=info['optimizer_sha256'] or digest(candidate/'aries.bin')!=meta['backbone_sha256']
         or digest(candidate/'core.bin')!=meta['sha256'] or meta['parent_sha256']!=current()['bank']
         or any(v['build']==candidate.name for k in ('versions','candidates','rejected') for v in read()[k].values())):
         raise ValueError('unverified or registered candidate')
     state=torch.load(src,map_location='cpu',weights_only=True)
     pairs=reciprocal(state['vocab'])
-    model=(candidate/'orbit.bin').read_bytes()
+    model=(candidate/'aries.bin').read_bytes()
     if model[20:28]!=b'ORBR05\0\0':
         raise ValueError('unexpected package')
-    (candidate/'orbit.bin').write_bytes(model[:20]+struct.pack('<I',len(pairs)//8)+pairs+model[20:])
-    backbone=digest(candidate/'orbit.bin')
+    (candidate/'aries.bin').write_bytes(model[:20]+struct.pack('<I',len(pairs)//8)+pairs+model[20:])
+    backbone=digest(candidate/'aries.bin')
     with (candidate/'core.bin').open('r+b') as f:
         f.seek(20)
         f.write(bytes.fromhex(backbone))

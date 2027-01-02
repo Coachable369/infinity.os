@@ -1,4 +1,5 @@
-"""CPU adapter for immutable Orbit states, lexical planes and individual quantized experts."""
+"""CPU adapter for immutable Aries states, lexical planes and individual quantized experts."""
+from bench.archive_paths import run_file
 import hashlib
 import os
 import re
@@ -49,9 +50,9 @@ class Native:
     # ------------------=
     def __init__(self):
         bank,model = paths(MODEL)
-        self.lex = Lexicon(model/'orbit.bin',MODEL['model'])
+        self.lex = Lexicon(run_file(model),MODEL['model'])
         self.centers = np.fromfile(bank/'core.bin',dtype='<f4',count=512*128,offset=52).reshape(512,128)
-        self.worker = subprocess.Popen([WORKER,model/'orbit.bin',bank/'core.bin',MODEL['bank']],
+        self.worker = subprocess.Popen([WORKER,run_file(model),bank/'core.bin',MODEL['bank']],
                                        stdin=subprocess.PIPE,stdout=subprocess.PIPE,bufsize=0)
         try:
             if self.receive(1,time.monotonic()+12)!=b'\1':

@@ -1,4 +1,5 @@
 """Measure resident request time for the slower inverse graphics path, including pipe round trip."""
+from archive_paths import run_file
 import json
 import os
 import statistics
@@ -25,11 +26,11 @@ def measure_views(version_id='0.10.0'):
     for version,source in [(parent,parent),(version_id,'candidate')]:
         entry=models[version]
         bank,model=paths(entry)
-        if digest(model/'orbit.bin')!=entry['model'] or ref[source]['build']!=entry['build']:
+        if digest(run_file(model))!=entry['model'] or ref[source]['build']!=entry['build']:
             raise ValueError('changed version')
         times=[]
         values=[]
-        with subprocess.Popen([BIN/'assess',model/'orbit.bin',bank/'core.bin',entry['bank'],'binary'],
+        with subprocess.Popen([BIN/'assess',run_file(model),bank/'core.bin',entry['bank'],'binary'],
                               stdin=subprocess.PIPE,stdout=subprocess.PIPE) as proc:
             for q in [prompts[0],*prompts]:
                 start=time.monotonic_ns()

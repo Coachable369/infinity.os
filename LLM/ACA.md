@@ -1,11 +1,11 @@
 # Adaptive cognitive arbitration
 
-This is an opt-in CPU research profile for the Orbit host reader. The promoted reader and its registry are unchanged. Run from the checkout with the pinned Orbit research assets available.
+This is an opt-in CPU research profile for the Aries host reader. The promoted reader and its registry are unchanged. Run from the checkout with the pinned Aries research assets available.
 
 ```sh
-./build-kit run LLM/orbit --aca --inspect "Ira is above Pam. Pam is above Sal. Is Sal above Ira?"
-./build-kit run LLM/orbit --aca --conversation --json
-./build-kit run LLM/orbit --aca --choice "Ira is above Pam. Is Pam above Ira? A) Yes B) No Answer A or B."
+./build-kit run LLM/aries --aca --inspect "Ira is above Pam. Pam is above Sal. Is Sal above Ira?"
+./build-kit run LLM/aries --aca --conversation --json
+./build-kit run LLM/aries --aca --choice "Ira is above Pam. Is Pam above Ira? A) Yes B) No Answer A or B."
 ```
 
 Inspection prints the ranking to stderr and emits a JSON decision on stdout. The marker identifies the selected graph. The probability estimates graph fidelity on development examples. Check proof, uncertainty, fallback, final margin and validation together. The estimate can be badly overconfident outside those examples. Keep traces private since they include entities and evidence. Use `/reset` between conversations. Use `--ali` in place of `--aca` for the previous reader. Use `--aca --legacy` for the NSG comparison. The typed procedure endpoint retains its existing example verifier.

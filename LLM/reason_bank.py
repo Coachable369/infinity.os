@@ -1,4 +1,5 @@
 """Specialize one resident expert for relative symbol positions and learn sparse sequence routing."""
+from bench.archive_paths import run_file
 import copy
 import os
 import sys
@@ -115,13 +116,13 @@ def assemble(src):
     prior = ROOT/'runs'/parent['build']/'core.bin'
     groups = curriculum()
     _,old,_,previous,_,cal = continuation()
-    if (digest(prior)!=parent['sha256'] or digest(model_dir/'orbit.bin')!=parent['backbone_sha256']
+    if (digest(prior)!=parent['sha256'] or digest(run_file(model_dir))!=parent['backbone_sha256']
         or signature(groups)!=meta['data'] or digest(src/'state.pt')!=meta['optimizer_sha256']
         or expand(old,previous,cal)!=replay['extra'] or fingerprint(previous)!=replay['train_sha256']):
         raise ValueError('parent mismatch')
     vocab = torch.load(src/'state.pt',weights_only=True,map_location='cpu')['vocab']
     ids = {w:i for i,w in enumerate(vocab)}
-    net = backbone(vocab,src/'orbit.bin')
+    net = backbone(vocab,run_file(src))
     dev = {k:[([2]+[ids[w] for w in words(q,True)]+[3],ids[y],a,b) for q,y,a,b in g[:256]] for k,g in groups.items()}
     validation = evaluate(net,dev)
     bank = bytearray(prior.read_bytes())
@@ -140,10 +141,10 @@ def assemble(src):
         bank[pos:pos+STRIDE] = expert
     else:
         state,details=prior_state['specialist'],dict(frozen=True,steps=0,tokens=0)
-    base,new = (SOURCE/'orbit.bin').read_bytes(),(src/'orbit.bin').read_bytes()
+    base,new = (run_file(SOURCE)).read_bytes(),(run_file(src)).read_bytes()
     visual={}
     if len(sys.argv)==3:
-        raw=(model_dir/'orbit.bin').read_bytes()
+        raw=(run_file(model_dir)).read_bytes()
         if raw.startswith(b'ORBR03\0\0'):
             n=struct.unpack_from('<I',raw,8)[0]
             raw=raw[16:16+n]
@@ -151,18 +152,18 @@ def assemble(src):
         visual=json.loads((view/'training.json').read_bytes())
         if (not raw.startswith(b'ORBR02\0\0') or visual['device']!='cpu' or visual['build']!=view.name
             or digest(view/'vision.bin')!=visual['sha256'] or digest(view/'state.pt')!=visual['optimizer_sha256']
-            or digest(src/'orbit.bin')!=meta['sha256']):
+            or digest(run_file(src))!=meta['sha256']):
             raise ValueError('invalid spatial continuation')
         bundle=struct.pack('<8sII',b'ORBR03\0\0',len(raw),len(new))+raw+new+(view/'vision.bin').read_bytes()
     else:
         if not active.get('legacy'):
-            raw=(model_dir/'orbit.bin').read_bytes()
+            raw=(run_file(model_dir)).read_bytes()
             if not raw.startswith(b'ORBR02\0\0'):
                 raise ValueError('spatial checkpoint required')
             base=raw[20:20+struct.unpack_from('<I',raw,8)[0]]
         bundle = struct.pack('<8sIII',b'ORBR02\0\0',len(base),len(new),route)+base+new+router.numpy().astype('<f4').tobytes()
-    (out/'orbit.bin').write_bytes(bundle)
-    sha = digest(out/'orbit.bin')
+    (out/'aries.bin').write_bytes(bundle)
+    sha = digest(out/'aries.bin')
     bank[20:52] = bytes.fromhex(sha)
     (out/'core.bin').write_bytes(bank)
     torch.save(dict(specialist=state,router=router,optimizer=opt,rng=torch.get_rng_state()),out/'state.pt')

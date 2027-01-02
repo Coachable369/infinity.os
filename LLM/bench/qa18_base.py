@@ -1,4 +1,5 @@
 """Pinned pre-fit controls. No training module imports this file."""
+from archive_paths import run_file
 import re
 import struct
 import sys
@@ -63,7 +64,7 @@ def controls(out):
     lines=[r['prompt'] for r in rows]
     spec=read()['versions']['0.11.0']
     bank,m=paths(spec)
-    raw=(m/'orbit.bin').read_bytes()
+    raw=(run_file(m)).read_bytes()
     hardlines=[q for _,q,_ in hard()]
     config={k:inspect_model(raw,texts) for k,texts in [('new',lines),('hard',hardlines)]}
     require(config['hard'] and all(r['config'][1:5]==[128,4,3,112] for r in config['hard']))
@@ -72,7 +73,7 @@ def controls(out):
     base=instance()
     try:
         start=metrics()
-        score(out,'native',rows,probe([BIN/'assess',m/'orbit.bin',bank/'core.bin',spec['bank']],'binary',lines,1),start)
+        score(out,'native',rows,probe([BIN/'assess',run_file(m),bank/'core.bin',spec['bank']],'binary',lines,1),start)
         for name,reader in [('M3',previous(base)),('literal',Discovery(base,literal)),('overlap',Discovery(base,nearest))]:
             start=metrics()
             v=reader.batch(lines) if name=='M3' else [reader.examine(q)[2] for q in lines]

@@ -1,4 +1,5 @@
 """Fit the action readout on different goals from the graph. Score both locked halves only after sealing."""
+from archive_paths import run_file
 import json
 import os
 from pathlib import Path
@@ -93,7 +94,7 @@ def run(ref):
             pred[name] = (randomized if name=='scrambled' else x)@w
     pred['static'] = x[:,11]
     pred['context12'] = np.array(base.batch(inputs))
-    h,o = read(ref/'hermes.json'),read(ref/'orbit.json')
+    h,o = read(ref/'hermes.json'),read(run_file(ref, 'json'))
     if h['build']!=ref.name or h['sha256']!=lock['prompts'] or o['sha256']!=lock['prompts']:
         raise ValueError('reference drift')
     pred['Hermes'] = np.array([a-b for a,b in h['logits']])

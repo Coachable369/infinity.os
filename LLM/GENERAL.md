@@ -1,7 +1,7 @@
-# Orbit general conversation experiment
+# Aries general conversation experiment
 
 From the repository root on macOS, start the compact checkpoint with
-`./LLM/orbit --general --stats`. Use `./LLM/orbit --general-core --stats`
+`./LLM/aries --general --stats`. Use `./LLM/aries --general-core --stats`
 for the paired 512-expert version on the training machine. Type one turn per
 line. Try asking about inertia, then asking for an example. Use `/reset` when
 changing topics and `/quit` to stop. To remove all history, use `--single`
@@ -21,7 +21,7 @@ still applied.
 
 ## Training and storage
 
-This is a continuation of the project's own randomly initialized Orbit line.
+This is a continuation of the project's own randomly initialized Aries line.
 No external model weights, private conversations or Hermes outputs are training
 data. The previous vocabulary is remapped by token spelling. The CPU trainer
 projects just the supervised positions into the vocabulary while preserving the
@@ -46,10 +46,10 @@ Each command stages an independent `LLM/runs/<build-id>/` directory.
 The contrast run uses the recorded first checkpoint. The last command rebuilds
 the bank against the distributed final compact model. To pair with a different
 training run, supply that run directory and install its corresponding
-`orbit.bin` and `training.json` under `artifacts/general/` before building
+`aries.bin` and `training.json` under `artifacts/general/` before building
 the CLI. The bank is kept locally. To use a regenerated bank, set
-`ORBIT_GENERAL_BANK` to its absolute `core.bin` path and
-`ORBIT_GENERAL_SHA256` to the trusted training manifest's `sha256` value.
+`ARIES_GENERAL_BANK` to its absolute `core.bin` path and
+`ARIES_GENERAL_SHA256` to the trusted training manifest's `sha256` value.
 The loader checks the bank size, digest and embedded backbone digest.
 Neither training nor inference requires an accelerator. This experiment
 does not change the installed OS model, speech or desktop defaults.
@@ -57,7 +57,7 @@ does not change the installed OS model, speech or desktop defaults.
 ## Measurements
 
 ```sh
-./LLM/orbit bench --transfer --hermes --quality
+./LLM/aries bench --transfer --hermes --quality
 ./build-kit run python3 LLM/bench/split_check.py
 ./build-kit run python3 LLM/bench/dialogue_probe.py
 ./build-kit run python3 LLM/bench/contrast_probe.py
@@ -68,20 +68,20 @@ The last three probes use local banks. For a checkout with just the compact
 model and the saved local Hermes reference, run
 
 ```sh
-./LLM/orbit bench --transfer --dense-only --reference LLM/bench/results/general/hermes-0.json --quality
+./LLM/aries bench --transfer --dense-only --reference LLM/bench/results/general/hermes-0.json --quality
 ```
 
 Reference replay verifies the scenario IDs, turn order, prompts and engine,
 then records the input hash. It preserves original timings. The comparison
 uses 13 synthetic conversations, 17 turns, serial greedy CPU inference and
 resets between conversations. Hermes 3 Llama 3.2 3B Q4_K_M receives ChatML
-history with 512 positions and a 40-new-token limit. Orbit emits shorter
+history with 512 positions and a 40-new-token limit. Aries emits shorter
 answers with its own tokenizer. Median returned latency excludes declines
 and loading. Peak RSS is for the process. Compare the replies and truncation
 flags alongside the numbers. Throughput, brevity and response counts alone
 do not measure general intelligence.
 
-The large sweep is Orbit-only. Numeric questions require a complete integer
+The large sweep is Aries-only. Numeric questions require a complete integer
 answer. Single-token classes are read from decoder state. The split audit
 checks for encoded input collisions and independently checks the expected
 labels against the development data. Familiar wording, entities and answers
@@ -98,7 +98,7 @@ For paired tests created after training the compact model and a rotating CPU
 benchmark, run
 
 ```sh
-./LLM/orbit bench --paired --hermes
+./LLM/aries bench --paired --hermes
 ./build-kit run python3 -u LLM/bench/efficiency.py
 ```
 
@@ -185,12 +185,12 @@ mix were correct across all three engines, too few to compare matched latency.
 
 On the [fresh 10-turn comparison](bench/results/general/paired/metrics.json),
 none of the prompts appeared in the training inputs.
-[Orbit](bench/results/general/paired/general-core-0.json) correctly chose Ben
+[Aries](bench/results/general/paired/general-core-0.json) correctly chose Ben
 as oldest and Gia as youngest. [Hermes](bench/results/general/paired/hermes-0.json)
 chose Ben twice. Hermes answered both larger counts correctly, 72 and 73,
-while Orbit gave 32 and 63. Orbit defined friction and momentum but declined
+while Aries gave 32 and 63. Aries defined friction and momentum but declined
 both “What would that look like in real life?” follow-ups and both turns
 about time pressure. Hermes responded on all ten turns, with six cut short
-by the benchmark limit. Orbit's narrow wins do not imply broad parity.
+by the benchmark limit. Aries's narrow wins do not imply broad parity.
 Keep this checkpoint opt-in. Priorities for the next experiment are reliable
 numerical extrapolation, unfamiliar wording, and context beyond two inputs.

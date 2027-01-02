@@ -1,4 +1,5 @@
 """CPU continuation of General. The optimizer has no access to the evaluation suites."""
+from bench.archive_paths import run_file
 from collections import defaultdict
 import hashlib
 import json
@@ -16,7 +17,7 @@ from corpus import words
 from core_train import backbone, digest
 from dialogue import expanded
 from general import CAPACITY
-from train import ROOT, Orbit, SPECIAL, WIDTH, LIMIT, batch, objective, export
+from train import ROOT, Aries, SPECIAL, WIDTH, LIMIT, batch, objective, export
 
 BASE = ROOT/'artifacts/general'
 SEED = 411731
@@ -225,13 +226,13 @@ def train_model(first=False,recall=False):
         original,vocab,mapping,train,replay,cal = corpus(not first)
         parent = BASE if first else FIRST
         initial = original if first else corpus(False)[1]
-    base = backbone(initial,parent/'orbit.bin')
+    base = backbone(initial,run_file(parent))
     if not first and not recall:
         mapping = [vocab.index(piece) for piece in initial]
     steps,rate = (3200,.00085) if first else (STEPS,.00046)
     if recall:
         steps,rate = 2800,.00055
-    net = Orbit(len(vocab)).cpu()
+    net = Aries(len(vocab)).cpu()
     with torch.no_grad():
         for p,q in zip(net.parameters(),base.parameters(),strict=True):
             if p.shape==q.shape:
@@ -284,15 +285,15 @@ def train_model(first=False,recall=False):
         losses.append(loss.item())
         if (i+1)%200==0:
             print(i+1,round(sum(losses[-200:])/200,5),round(time.monotonic()-start,1))
-    (out/'orbit.bin').write_bytes(export(net,vocab))
+    (out/'aries.bin').write_bytes(export(net,vocab))
     report = dict(build=out.name,device=str(net.token.weight.device),threads=torch.get_num_threads(),
                   torch=torch.__version__,seed=SEED,steps=steps,tokens=tokens,vocab=len(vocab),
                   counts=counts,calibration=len(cal),train_sha256=fingerprint(train),
-                  parameters=sum(p.numel() for p in net.parameters()),sha256=digest(out/'orbit.bin'),
-                  parent=digest(parent/'orbit.bin'),seconds=round(time.monotonic()-start,2),
+                  parameters=sum(p.numel() for p in net.parameters()),sha256=digest(out/'aries.bin'),
+                  parent=digest(run_file(parent)),seconds=round(time.monotonic()-start,2),
                   rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=='darwin' else 1024))
     (out/'training.json').write_text(json.dumps(report,indent=2)+'\n')
-    backbone(vocab,out/'orbit.bin')
+    backbone(vocab,out/'aries.bin')
     print(report)
 
 if __name__=='__main__':

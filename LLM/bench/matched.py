@@ -1,4 +1,5 @@
-"""Frozen shared human-reference panel for the two Orbit paths and local Hermes."""
+"""Frozen shared human-reference panel for the two Aries paths and local Hermes."""
+from archive_paths import run_file
 from collections import Counter
 import json
 import os
@@ -31,7 +32,7 @@ def panel():
 # DESC: Request signed evidence from the production Relations path before neural fallback.
 # ------------------=
 def lexical(prompts):
-    raw = subprocess.check_output([BIN/'orbit','--frames','relation-support'],
+    raw = subprocess.check_output([BIN/'aries','--frames','relation-support'],
                                   input=('\n'.join(prompts)+'\n').encode())
     return struct.unpack(f'<{len(prompts)}i',raw)
 
@@ -77,7 +78,7 @@ def benchmark(mode,live):
     assisted = [s or v for s,v in zip(support,neural,strict=True)]
     model = ROOT/'artifacts'/('cognition' if mode=='cognitive' else mode)
     report = dict(build=folder.name,prompts_sha256=ref['sha256'],hermes_build=ref['build'],
-                  checkpoint=digest(model/'orbit.bin'),bank=(model/'core.sha256').read_text().strip(),
+                  checkpoint=digest(run_file(model)),bank=(model/'core.sha256').read_text().strip(),
                   questions=len(tasks),trials=len(prompts),target=TARGET,human_iq=None,
                   ceiling=rank(norms['total'],max(norms['total']),sum(t.maximum for t in tasks if t.section!='pairs')),
                   tools=sum(bool(s) for s in support),support=support,neural=neural)

@@ -38,10 +38,10 @@ def grouped(samples,width):
         pos=end
 
 # ------------------------=
-# FUNC: orbit
+# FUNC: aries
 # DESC: Use the registered reader, then the actual AMHR runtime with a disposable profile.
 # ------------------=
-def orbit(samples,out,mode,stats):
+def aries(samples,out,mode,stats):
     sys.path.insert(0,str(ROOT/'LLM/bench'))
     from qa23_history import Reconsider,instance,reader,models,Store,RIGHTS
     with tempfile.TemporaryDirectory(dir=out) as work:
@@ -137,13 +137,13 @@ def run(args):
         raise ValueError('invalid messages')
     if not 1<=args.width<=32 or not 1<=args.threads<=16:
         raise ValueError('budget out of range')
-    stats=dict(runner=digest(Path(__file__)),mode=args.orbit or 'gguf',width=args.width if args.gguf else 16384)
+    stats=dict(runner=digest(Path(__file__)),mode=args.aries or 'gguf',width=args.width if args.gguf else 16384)
     if args.gguf:
         stats['sha256']=digest(args.gguf)
     answers=[]
     durations=[]
     cpu,t=clock()
-    stream=orbit(samples,folder,args.orbit,stats) if args.orbit else local(samples,args,stats)
+    stream=aries(samples,folder,args.aries,stats) if args.aries else local(samples,args,stats)
     for rows,wall,tokens,generated in stream:
         if any(type(x)==float and not math.isfinite(x) for x in rows):
             raise ValueError('invalid predictions')
@@ -169,8 +169,8 @@ if __name__=='__main__':
     p.add_argument('name')
     choice=p.add_mutually_exclusive_group(required=True)
     choice.add_argument('--gguf',type=Path)
-    choice.add_argument('--orbit',choices=['learned','fixed','overlap','literal','semantic','semantic-literal'])
+    choice.add_argument('--aries',choices=['learned','fixed','overlap','literal','semantic','semantic-literal'])
     p.add_argument('--threads',type=int,default=4)
     p.add_argument('--width',type=int,default=16)
-    p.add_argument('--cpu',type=Path,default=ROOT/'build/orbit/ogci/cpu')
+    p.add_argument('--cpu',type=Path,default=ROOT/'build/aries/ogci/cpu')
     run(p.parse_args())

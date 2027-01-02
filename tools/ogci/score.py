@@ -143,10 +143,10 @@ def report(directory,pin,paths,out):
             raise ValueError('unmatched inputs or duplicate model')
         scores[run['model']]=profile(keys,run)
     tests={}
-    if 'Orbit' in scores:
+    if 'Aries' in scores:
         for k,x in scores.items():
-            if k!='Orbit':
-                tests[k]=contrast(list(scores['Orbit']['families'].values()),list(x['families'].values()))
+            if k!='Aries':
+                tests[k]=contrast(list(scores['Aries']['families'].values()),list(x['families'].values()))
     high=0.
     for i,v in enumerate(sorted(tests.values(),key=lambda a:a['p'])):
         high=max(high,min(1.,(len(tests)-i)*v['p']))
@@ -160,7 +160,7 @@ def report(directory,pin,paths,out):
             for name,a in dict(Overall=v['ogci'],**v['faculty']).items():
                 w.writerow([k,name,*a])
     lines=['# OGCI 1.0 · internal assessment','',f'Commitment \x60{pin}\x60','',
-           '|Model|Correct / 2,400|OGCI|95% family interval|Both orders / 240|Adjusted p vs Orbit|',
+           '|Model|Correct / 2,400|OGCI|95% family interval|Both orders / 240|Adjusted p vs Aries|',
            '|---|---:|---:|---:|---:|---:|']
     for k,v in scores.items():
         m,l,h=v['ogci']

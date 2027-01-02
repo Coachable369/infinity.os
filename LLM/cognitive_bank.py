@@ -1,4 +1,5 @@
 """Continue the previous 512 signed-int4 residual experts one at a time on CPU."""
+from bench.archive_paths import run_file
 import json
 import os
 from pathlib import Path
@@ -86,13 +87,13 @@ def train_bank(folder,first=False,recall=False,consolidate=False):
     epochs = 2 if first else 1
     info = json.loads((source/'core.json').read_text())
     parent = ROOT/'runs'/info['build']/'core.bin'
-    parent = Path(os.environ.get('ORBIT_RECALL_BANK' if consolidate else 'ORBIT_COGNITIVE_BANK' if recall else 'ORBIT_GENERAL_BANK' if first else 'ORBIT_FIRST_BANK',parent))
+    parent = Path(os.environ.get('ARIES_RECALL_BANK' if consolidate else 'ARIES_COGNITIVE_BANK' if recall else 'ARIES_GENERAL_BANK' if first else 'ARIES_FIRST_BANK',parent))
     parent_hash = digest(parent)
     if parent_hash!=info['sha256']:
         raise ValueError('parent digest')
     prior = memoryview(parent.read_bytes())
     header = struct.pack('<8sIII',MAGIC,WIDTH,HIDDEN,EXPERTS)
-    if len(prior)!=OFFSET+EXPERTS*STRIDE+4 or prior[:52]!=header+bytes.fromhex(digest(source/'orbit.bin')):
+    if len(prior)!=OFFSET+EXPERTS*STRIDE+4 or prior[:52]!=header+bytes.fromhex(digest(run_file(source))):
         raise ValueError('unpaired bank')
     out = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     out.mkdir(parents=True)
@@ -102,14 +103,14 @@ def train_bank(folder,first=False,recall=False,consolidate=False):
     else:
         _,vocab,_,groups,_,cal = corpus(not first)
     meta = json.loads((folder/'training.json').read_text())
-    if fingerprint(groups)!=meta['train_sha256'] or meta['sha256' if consolidate else 'parent']!=digest(source/'orbit.bin'):
+    if fingerprint(groups)!=meta['train_sha256'] or meta['sha256' if consolidate else 'parent']!=digest(run_file(source)):
         raise ValueError('replay drift')
     extra = {}
     if consolidate:
         from transfer_curriculum import expand
         extra = expand(vocab,groups,cal)
         print('curriculum',extra,flush=True)
-    model = backbone(vocab,folder/'orbit.bin')
+    model = backbone(vocab,run_file(folder))
     rows = [r for g,group in groups.items() if g!='image' for r in group]
     x,y = features(model,rows)
     old = torch.from_numpy(np.frombuffer(prior,'<f4',EXPERTS*WIDTH,52).copy().reshape(EXPERTS,WIDTH))

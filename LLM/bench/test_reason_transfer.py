@@ -1,4 +1,5 @@
 """Replay the paired assessment, control, corpus exclusion and ordinary native responses."""
+from archive_paths import run_file
 import os
 import random
 import tempfile
@@ -29,7 +30,7 @@ class ReasonTransfer(unittest.TestCase):
         if digest(path)!=cls.entry['evidence_sha256']:
             raise ValueError('unverified evidence')
         cls.report=read(path)
-        cls.cmd=[BIN/'assess',model/'orbit.bin',cls.bank/'core.bin',cls.entry['bank']]
+        cls.cmd=[BIN/'assess',run_file(model),cls.bank/'core.bin',cls.entry['bank']]
         cls.sheets=suite.locked_forms()
 
     # ------------------------=
@@ -108,8 +109,8 @@ class ReasonTransfer(unittest.TestCase):
                     x,y=names[::size-1] if yes else names[::-size+1]
                     cases.append([['. '.join(facts+[question.format(x,y)])]])
                     expected.append(ids['yes' if yes else 'no'])
-        with patch.dict(os.environ,ORBIT_RECALL_MODEL=str(self.cmd[1]),ORBIT_RECALL_BANK=str(self.cmd[2]),
-                        ORBIT_RECALL_SHA256=self.entry['bank']):
+        with patch.dict(os.environ,ARIES_RECALL_MODEL=str(self.cmd[1]),ARIES_RECALL_BANK=str(self.cmd[2]),
+                        ARIES_RECALL_SHA256=self.entry['bank']):
             rows=run('recall',cases,quiet=True)['rows']
         self.assertEqual([r['class_id'] for r in rows if r['complete']],expected)
 

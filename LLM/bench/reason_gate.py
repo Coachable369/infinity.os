@@ -1,4 +1,5 @@
 """Paired CPU assessment. Freeze hashes before generating a third challenge and retain raw observations."""
+from archive_paths import run_file
 import os
 import sys
 import json
@@ -42,7 +43,7 @@ def run(candidate,base_bank,base_model):
     directory = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     directory.mkdir()
     seed = secrets.randbits(64)
-    files = [base_model/'orbit.bin',base_bank/'core.bin',candidate/'orbit.bin',candidate/'core.bin']
+    files = [run_file(base_model),base_bank/'core.bin',run_file(candidate),candidate/'core.bin']
     frozen = [digest(p) for p in files]
     for i,path in enumerate((base_bank,candidate)):
         m = read(path/'core.json')
@@ -121,7 +122,7 @@ def release(candidate,version):
         raise ValueError('expected continuation from current release')
     encoder = ROOT/'runs'/meta['encoder']
     training = read(encoder/'training.json')
-    if (digest(encoder/'orbit.bin')!=meta['encoder_sha256'] or digest(encoder/'state.pt')!=training['optimizer_sha256']
+    if (digest(run_file(encoder))!=meta['encoder_sha256'] or digest(encoder/'state.pt')!=training['optimizer_sha256']
         or digest(candidate/'state.pt')!=meta['optimizer_sha256'] or training['device']!='cpu'):
         raise ValueError('missing or stale optimizer state')
     name=reserve(version,candidate.name)

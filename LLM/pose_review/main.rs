@@ -1,8 +1,8 @@
 //! Isolated CPU host worker. No write access to model or account state.
 #![allow(dead_code)]
 extern crate alloc;
-#[path = "../src/orbit.rs"]
-mod orbit;
+#[path = "../src/aries.rs"]
+mod aries;
 #[path = "../src/perspective.rs"]
 mod perspective;
 #[path = "../src/spatial_transfer.rs"]

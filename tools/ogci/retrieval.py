@@ -1,4 +1,4 @@
-"""Reconstruct the locked Orbit vocabulary trial and a centralized exact-lexeme control."""
+"""Reconstruct the locked Aries vocabulary trial and a centralized exact-lexeme control."""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ from score import interval, contrast
 
 # ------------------------=
 # FUNC: seal
-# DESC: Match Orbit's canonical JSON protocol for teacher rows and queries.
+# DESC: Match Aries's canonical JSON protocol for teacher rows and queries.
 # ------------------=
 def seal(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
@@ -59,7 +59,7 @@ def prepare(trial,out):
 def evaluate(trial,out,files):
     arms={}
     for n in (0,10000):
-        arms['Orbit'+str(n)]=json.loads((trial/f'events{n}.json').read_text())['margins']
+        arms['Aries'+str(n)]=json.loads((trial/f'events{n}.json').read_text())['margins']
     for f in files:
         run=json.loads(f.read_text())
         if run['inputs']!=digest(out/'inputs.json') or len(run['predictions'])!=512:

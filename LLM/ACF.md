@@ -5,7 +5,7 @@
 Inspected at eb4625a3. The registry selects 0.11.0. The experimental reader
 from 0.12 is external and cannot publish. Neither is a new training target.
 
-* `src/orbit.rs` owns three transformer layers, width 128 and 112 positions.
+* `src/aries.rs` owns three transformer layers, width 128 and 112 positions.
   `Model::step_with` exposes a normalized answer state after prefill. Its
   tokenizer can reject unfamiliar inputs. A failed encoding must stay visible.
 * `src/specialist.rs` authenticates a paired bank and backbone. The selector
@@ -46,16 +46,16 @@ decoding. Enrollment into personal learning is a separate, authorized host API.
 
 ### Local operation
 
-Use the existing Orbit research environment, installed CPU Python dependencies
+Use the existing Aries research environment, installed CPU Python dependencies
 and local model files. Run from the project root. Compile the worker once
 before invoking tests or running the diagnostic under the build lock.
 
 ```sh
 ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin acf-probe --features acf-probe
-./LLM/orbit --acf 'momentum friction' --inspect
-./LLM/orbit --acf 'water' 'steam' 'sand' --kind effect
-./LLM/orbit --acf --task 'Links: a1>b1, b1>c1. Avoid: . From a1 which is reachable? A) c1 B) d1 Answer A or B.'
-./LLM/orbit --acf --reader 'It started raining. Which is the more likely effect? A) The ground got wet. B) The sky cleared. Answer A or B.'
+./LLM/aries --acf 'momentum friction' --inspect
+./LLM/aries --acf 'water' 'steam' 'sand' --kind effect
+./LLM/aries --acf --task 'Links: a1>b1, b1>c1. Avoid: . From a1 which is reachable? A) c1 B) d1 Answer A or B.'
+./LLM/aries --acf --reader 'It started raining. Which is the more likely effect? A) The ground got wet. B) The sky cleared. Answer A or B.'
 ```
 
 The inspector shows activation paths, selected expert IDs, source, decisions,
@@ -157,7 +157,7 @@ answered 310. Hermes answered all 312. The overall paired advantage over Hermes
 is inconclusive (75 wins, 62 losses, two-sided exact p = 0.305). On language
 alone the reader trailed 152 to 175 of 240. On causal and physical questions
 it trailed 111 to 140 of 192. This comparison includes explicit graph parsing
-on Orbit's side. Simple reachability solved the same 72 graph questions.
+on Aries's side. Simple reachability solved the same 72 graph questions.
 The two-sided comparisons are exploratory, with no multiple-test correction.
 
 | Other arm | Correct / 312 | Answered | Batch time in seconds |
@@ -256,10 +256,10 @@ training sense. This is a diagnostic only. Reproduce with
 This separate, opt-in reader uses a new signed graph for two proposed
 solutions. It can choose an alternative or abstain. It cannot execute actions,
 write profiles, or dispatch operating-system commands. An unresolved choice
-returns to the unchanged research reader. Ordinary Orbit stays unchanged.
+returns to the unchanged research reader. Ordinary Aries stays unchanged.
 
 ```sh
-./LLM/orbit --acf-actions 'Dry a wet floor. Which is the more likely solution? A) Wipe it with a towel. B) Pour water on it. Answer A or B.'
+./LLM/aries --acf-actions 'Dry a wet floor. Which is the more likely solution? A) Wipe it with a towel. B) Pour water on it. Answer A or B.'
 ./build-kit run python3 -Bu -m unittest discover -s LLM -p test_fabric_actions.py -v
 ./build-kit run python3 -Bu LLM/bench/acf_action_gate.py
 ```
@@ -268,7 +268,7 @@ The packaged graph is 155,294 bytes compressed, 3,544,021 bytes as JSON.
 Check both digests, the backbone, the expert bank and arc schema before use.
 This reader requires the same local CPU assets as the contextual reader.
 For a separate new trial, `./build-kit run python3 -Bu LLM/bench/acf_actions.py reference`
-creates an independent lock and runs Hermes and native Orbit.
+creates an independent lock and runs Hermes and native Aries.
 Pass its build ID to `./build-kit run python3 -Bu LLM/bench/acf_action_eval.py BUILD_ID`.
 Those commands write under runs without changing this head or the release.
 

@@ -1,4 +1,5 @@
 """Common anonymous questions for every local checkpoint, ACF, the reader and live Hermes."""
+from archive_paths import run_file
 import random
 import itertools
 from collections import defaultdict
@@ -18,7 +19,7 @@ SEED = 91852741907
 
 # ------------------------=
 # FUNC: hard
-# DESC: Balance position within each entirely new family and compute gold independently of Orbit.
+# DESC: Balance position within each entirely new family and compute gold independently of Aries.
 # ------------------=
 def hard():
     rng = random.Random(SEED)
@@ -170,8 +171,8 @@ def test(out,mode):
     if mode=='native':
         for name,entry in read()['versions'].items():
             bank,model = paths(entry)
-            require(digest(bank/'core.bin')==entry['bank'] and digest(model/'orbit.bin')==entry['model'])
-            cmd = [BIN/'assess',model/'orbit.bin',bank/'core.bin',entry['bank']]
+            require(digest(bank/'core.bin')==entry['bank'] and digest(run_file(model))==entry['model'])
+            cmd = [BIN/'assess',run_file(model),bank/'core.bin',entry['bank']]
             start = metrics()
             values = probe(cmd,'binary',unique,1)
             checkpoint(out,name,unique,battery,values,start)
@@ -189,8 +190,8 @@ def test(out,mode):
                 save(out,name+'-lookup',dict(queries=calls.call_count))
             checkpoint(out,name,unique,battery,values,start)
         bank,model = paths(read()['versions']['0.11.0'])
-        with patch.dict(os.environ,ORBIT_RECALL_MODEL=str(model/'orbit.bin'),
-                        ORBIT_RECALL_BANK=str(bank/'core.bin'),ORBIT_RECALL_SHA256=read()['versions']['0.11.0']['bank']):
+        with patch.dict(os.environ,ARIES_RECALL_MODEL=str(run_file(model)),
+                        ARIES_RECALL_BANK=str(bank/'core.bin'),ARIES_RECALL_SHA256=read()['versions']['0.11.0']['bank']):
             for mode in ('recall','recall-chat'):
                 save(out,'chat-'+mode,run(mode,[[[q] for q in turns] for turns in CASES],quiet=True))
     finally:

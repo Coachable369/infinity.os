@@ -30,9 +30,9 @@ os	use ai on lite|connect lite to hermes|use paired chat|use a paired model|set 
 os	stop ai sharing|disable remote chat|turn off paired chat|keep chat local|disable shared ai|turn off paired inference|disable paired ai|disable paired inference	Choose Local only in AI & Voice or deny AI access for the peer in Nodes & Mesh.
 os	start a new ai chat|clear terminal chat|reset the llm conversation|clear my ai conversation|reset ai history|reset terminal chat|clear command window history|reset command window chat	Run ai new when the terminal conversation is idle.
 os	cancel ai generation|stop an ai response|stop a terminal reply|cancel a typed request|interrupt an ai response|interrupt ai generation|cancel a reply|interrupt an ai reply	Run ai cancel to stop this session's active typed request.
-chat	hi|hello|hey|hello there|hey there|hi there|hello infinity|hi infinity|good morning|good afternoon|good evening|howdy|greetings orbit|greetings friend|hello orbit|good day|greetings	Hi! What would you like to work on?
+chat	hi|hello|hey|hello there|hey there|hi there|hello infinity|hi infinity|good morning|good afternoon|good evening|howdy|greetings aries|greetings friend|hello aries|good day|greetings	Hi! What would you like to work on?
 chat	how are you|how are you doing|how is it going|how are things|how do you feel|how's everything|how's life|how's it going	I'm ready to help. How are you doing?
-chat	who are you|what is your name|tell me about yourself|what are you|what's your name|introduce yourself please|tell me who you are|introduce yourself	I'm Orbit, a small offline language model for InfinityOS.
+chat	who are you|what is your name|tell me about yourself|what are you|what's your name|introduce yourself please|tell me who you are|introduce yourself	I'm Aries, a small offline language model for InfinityOS.
 chat	what can you do|how can you help|what are your capabilities|what can you help with|help me|what do you know|what do you offer|what do you do	I can explain InfinityOS, chat, write short code examples and draw simple shapes.
 chat	thanks|thank you|thanks a lot|thank you so much|thats helpful|that helps|thank you very much|i appreciate it|appreciate your help|many thanks|appreciate it	You're welcome!
 chat	bye|goodbye|see you later|good night|talk to you later|see you soon|bye now|goodbye for now|bye for now	Take care. See you next time!

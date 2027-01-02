@@ -1,4 +1,4 @@
-"""Private, revisioned CPU vector profiles shared across Orbit decision points."""
+"""Private, revisioned CPU vector profiles shared across Aries decision points."""
 from dataclasses import dataclass, replace
 import hashlib
 import hmac
@@ -154,7 +154,14 @@ class Store:
             raise PermissionError('private directory and authenticated grant required')
         self.user,self._key,self.rights = user,key,frozenset(rights)
         self.space = sign(key,'namespace',[FORMAT,user])
-        path = root/'orbit-memory.sqlite3'
+        # Keep existing authenticated journals and SQLite sidecars together.
+        # Never merge two stores or follow a dangling legacy symlink.
+        path = root/'aries-memory.sqlite3'
+        previous = root/'orbit-memory.sqlite3'
+        if os.path.lexists(previous):
+            if os.path.lexists(path):
+                raise ValueError('conflicting memory journals')
+            path = previous
         fd = os.open(path,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
         info = os.fstat(fd)
         os.close(fd)

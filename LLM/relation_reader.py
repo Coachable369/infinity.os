@@ -112,7 +112,7 @@ def route(parts):
 @lru_cache(maxsize=1)
 def exceptions():
     from reader_release import ROOT,digest
-    path=ROOT.parent/'build/orbit/wordnet.zip'
+    path=ROOT.parent/'build/aries/wordnet.zip'
     if digest(path)!='cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59':
         raise ValueError('taxonomy integrity')
     with ZipFile(path) as z:

@@ -1,6 +1,6 @@
-//! Run explicitly with ORBIT_CORE and ORBIT_SHA256 set to a trusted CPU training run.
-use infinity_orbit::{
-    orbit::{Error, Progress, State},
+//! Run explicitly with ARIES_CORE and ARIES_SHA256 set to a trusted CPU training run.
+use infinity_aries::{
+    aries::{Error, Progress, State},
     specialist::{Core, EXPERTS},
 };
 use sha2::{Digest, Sha256};
@@ -37,11 +37,11 @@ fn infer(model: &Core, state: &mut State, input: &[u8]) -> Vec<usize> {
 #[test]
 #[ignore = "requires a trained Core bank"]
 fn trained_bank() {
-    let mut b = std::fs::read(std::env::var("ORBIT_CORE").unwrap()).unwrap();
+    let mut b = std::fs::read(std::env::var("ARIES_CORE").unwrap()).unwrap();
     let hash: [u8; 32] = Sha256::digest(&b).into();
     assert_eq!(
         hash.iter().map(|v| format!("{v:02x}")).collect::<String>(),
-        std::env::var("ORBIT_SHA256").unwrap()
+        std::env::var("ARIES_SHA256").unwrap()
     );
     let model = Core::load(&b, &hash).unwrap();
     let mut state = State::new();

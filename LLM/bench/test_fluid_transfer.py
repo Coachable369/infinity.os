@@ -1,4 +1,5 @@
 """Replay the paired assessment, control, corpus exclusion and ordinary native responses."""
+from archive_paths import run_file
 import os
 import tempfile
 import unittest
@@ -31,7 +32,7 @@ class FluidTransfer(unittest.TestCase):
         if digest(path)!=cls.entry['evidence_sha256']:
             raise ValueError('unverified evidence')
         cls.report=read(path)
-        cls.cmd=[BIN/'assess',model/'orbit.bin',cls.bank/'core.bin',cls.entry['bank']]
+        cls.cmd=[BIN/'assess',run_file(model),cls.bank/'core.bin',cls.entry['bank']]
         cls.sheets=suite.locked_forms()
 
     # ------------------------=
@@ -144,8 +145,8 @@ class FluidTransfer(unittest.TestCase):
                'Series: 1, 2, 4, 8, 16. Is 33 next?',
                'Are hot and cold opposites?', 'Are cat and pencil opposites?']
         ids=vocabulary('recall')
-        with patch.dict(os.environ,ORBIT_RECALL_MODEL=str(self.cmd[1]),ORBIT_RECALL_BANK=str(self.cmd[2]),
-                        ORBIT_RECALL_SHA256=self.entry['bank']):
+        with patch.dict(os.environ,ARIES_RECALL_MODEL=str(self.cmd[1]),ARIES_RECALL_BANK=str(self.cmd[2]),
+                        ARIES_RECALL_SHA256=self.entry['bank']):
             rows=run('recall',[[[q]] for q in cases],quiet=True)['rows']
         self.assertEqual([r['class_id'] for r in rows if r['complete']],[ids['yes'],ids['no']]*3)
 

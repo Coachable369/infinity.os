@@ -1,4 +1,5 @@
 """Pair the promoted checkpoint with two independently trained CPU heads."""
+from bench.archive_paths import run_file
 import json
 import os
 import shutil
@@ -17,7 +18,7 @@ def assemble(vision,words):
     meta=read(base/'core.json')
     visual,language=[read(d/'training.json') for d in (vision,words)]
     encoder=ROOT/'runs'/active['encoder']
-    for path,expected in [(model/'orbit.bin',active['model']),(base/'core.bin',active['bank']),
+    for path,expected in [(run_file(model),active['model']),(base/'core.bin',active['bank']),
                           (base/'state.pt',active['optimizer']),(encoder/'state.pt',active['encoder_optimizer']),
                           (vision/'vision.bin',visual['sha256']),(vision/'state.pt',visual['optimizer_sha256']),
                           (words/'meaning.bin',language['sha256']),(words/'meaning.pt',language['optimizer_sha256'])]:
@@ -25,7 +26,7 @@ def assemble(vision,words):
             raise ValueError('changed artifact')
     if any(x['device']!='cpu' for x in (meta,visual,language)):
         raise ValueError('wrong parent or device')
-    raw=(model/'orbit.bin').read_bytes()
+    raw=(run_file(model)).read_bytes()
     magic,n,m=struct.unpack_from('<8sII',raw)
     if magic==b'ORBR04\0\0':
         start=20
@@ -41,8 +42,8 @@ def assemble(vision,words):
     out.mkdir()
     view=(vision/'vision.bin').read_bytes()
     bundle=struct.pack('<8sIII',b'ORBR04\0\0',n,m,len(view))+raw[start:start+n+m]+view+(words/'meaning.bin').read_bytes()
-    (out/'orbit.bin').write_bytes(bundle)
-    backbone=digest(out/'orbit.bin')
+    (out/'aries.bin').write_bytes(bundle)
+    backbone=digest(out/'aries.bin')
     if sys.platform=='darwin':
         import subprocess
         subprocess.run(['cp','-c',base/'core.bin',out/'core.bin'],check=True)

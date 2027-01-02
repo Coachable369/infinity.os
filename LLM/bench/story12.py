@@ -1,4 +1,5 @@
 """Fit transition weights without exposing any target validation scores."""
+from archive_paths import run_file
 import hashlib
 import json
 import os
@@ -26,7 +27,7 @@ def train(folder):
     out.mkdir()
     print(out,flush=True)
     net = load(folder)
-    lex = Lexicon(paths(PARENT)[1]/'orbit.bin',PARENT['model'])
+    lex = Lexicon(run_file(paths(PARENT)[1]),PARENT['model'])
     path = COPA.with_name('stories.parquet')
     if digest(path)!=STORIES:
         raise ValueError('story drift')

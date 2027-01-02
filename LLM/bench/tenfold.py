@@ -20,17 +20,17 @@ def report():
         result[group]=comparison(len(part),sum(r['key']==d for r,d in part),sum(r['key']==r['hermes'] for r,d in part))
     for file in ['novel','generalization']:
         rows=json.loads((OUT/(file+'.json')).read_bytes())['trials']
-        mode='orbit' if file=='generalization' else 'relations-core'
+        mode=('aries' if rows and 'aries' in rows[0] else 'orbit') if file=='generalization' else 'relations-core'
         if len(rows)!=120:
             raise ValueError('partial transfer set')
         result[file]=comparison(len(rows),sum(r['key']==r[mode] for r in rows),sum(r['key']==r['hermes'] for r in rows))
-    orbit=score(OUT)['relations-core']['overall']
+    aries=score(OUT)['relations-core']['overall']
     hermes=score(HERE/'results/horizon/faculties')['hermes']['overall']
-    if orbit['total']!=hermes['total']:
+    if aries['total']!=hermes['total']:
         raise ValueError('mismatched open sets')
-    result['open']=comparison(orbit['total'],orbit['correct'],hermes['correct'])
+    result['open']=comparison(aries['total'],aries['correct'],hermes['correct'])
     transfer=json.loads((OUT/'transfer.json').read_bytes())['scores']
-    result['contest']=comparison(25,*[transfer[e]['contest']['correct'] for e in ('orbit','hermes')])
+    result['contest']=comparison(25,*[transfer[e]['contest']['correct'] for e in ('aries' if 'aries' in transfer else 'orbit','hermes')])
     return dict(measurements=result,all_gates_met=all(v['tenfold'] for v in result.values()))
 
 

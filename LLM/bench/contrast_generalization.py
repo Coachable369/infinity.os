@@ -1,4 +1,5 @@
 """Independent word contrasts across opposition, related concepts, and unrelated words."""
+from archive_paths import run_file
 import json
 import os
 from standard import ROOT, SUFFIX, read, digest, probe, BIN, pick
@@ -101,7 +102,7 @@ def compare(parent,candidate,hermes):
     arms={'Hermes':[a-b for a,b in hermes['logits']]}
     for name,folder in [('before',parent),('after',candidate)]:
         meta=read(folder/'core.json')
-        arms[name]=probe([BIN/'assess',folder/'orbit.bin',folder/'core.bin',meta['sha256']],'binary',prompts,1)
+        arms[name]=probe([BIN/'assess',run_file(folder),folder/'core.bin',meta['sha256']],'binary',prompts,1)
     scores={}
     for k,m in arms.items():
         scores[k]={g:sum(pick([v,0.])==1-y for (kind,_,y),v in zip(items,m,strict=True) if g==kind) for g in CASES}
@@ -137,8 +138,8 @@ def acceptance(parent,candidate):
                'Series: 1, 2, 4, 8, 16. Is 33 next?',
                'Are hot and cold opposites?', 'Are cat and pencil opposites?']
     ids=vocabulary('recall')
-    with patch.dict(os.environ,ORBIT_RECALL_MODEL=str(candidate/'orbit.bin'),ORBIT_RECALL_BANK=str(candidate/'core.bin'),
-                    ORBIT_RECALL_SHA256=read(candidate/'core.json')['sha256']):
+    with patch.dict(os.environ,ARIES_RECALL_MODEL=str(run_file(candidate)),ARIES_RECALL_BANK=str(candidate/'core.bin'),
+                    ARIES_RECALL_SHA256=read(candidate/'core.json')['sha256']):
         rows=run('recall',[[[q]] for q in questions],quiet=True)['rows']
     result['native']=[r['class_id'] for r in rows if r['complete'] and r['source']=='neural']
     if result['native']!=[ids['yes'],ids['no']]*3:
