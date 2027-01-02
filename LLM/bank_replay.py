@@ -34,7 +34,7 @@ def replay(preserve=()):
     _,vocab,_,corpus,_,cal=continuation()
     if expand(vocab,corpus,cal)!=meta['extra'] or fingerprint(corpus)!=meta['train_sha256']:
         raise ValueError('replay mismatch')
-    path=ROOT/'artifacts/recall/aries.bin'
+    path=ROOT/'artifacts/recall/ariaes.bin'
     if (run_file(model)).read_bytes()[40:40+path.stat().st_size]!=path.read_bytes():
         raise ValueError('wrong backbone')
     net=backbone(vocab,path)

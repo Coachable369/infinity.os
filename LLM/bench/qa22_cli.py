@@ -7,7 +7,7 @@ from qa22_history import audit22,output,save,require,ROOT,flip
 # DESC: Read typed responses from isolated real CLI processes.
 # ------------------=
 def ask(mode,queries):
-    p=subprocess.run([ROOT/'aries','--amhr','--json',mode],input='\n'.join(queries)+'\n',
+    p=subprocess.run([ROOT/'ariaes','--amhr','--json',mode],input='\n'.join(queries)+'\n',
                      text=True,capture_output=True,check=True,timeout=90)
     responses=[json.loads(x) for x in p.stdout.splitlines()]
     require(len(responses)==len(queries))

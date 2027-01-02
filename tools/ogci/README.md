@@ -1,4 +1,4 @@
-# Aries General Cognitive Index v1
+# Ariaes General Cognitive Index v1
 
 OGCI measures performance under a fixed interface. It does not estimate IQ. This is an internally authored, reproducible holdout with a separate public diagnostic set. The baseline is the frozen Milestone 7 continuation. No registered model, tokenizer, prior score, solver or training code is edited. The public generator and keys make this a regression benchmark after disclosure. Reserve new families under independent custody for future claims.
 
@@ -27,19 +27,19 @@ Public items are length-filtered diagnostic samples. WinoGrande, ARC-Challenge, 
 
 ## Reproduce
 
-From the project root use a new output directory for every run. Python 3.13, NumPy 2.2.6 and PyArrow 23.0.1 were used. Outside InfinityOS, the independent bank, freezer, comparator, observer and scorer need no Aries runtime. The Aries arm requires the private checkpoint, bank and research dependencies in their original locations. Use the repository build kit for every project invocation. The fetch command only obtains public inputs. Use its offline flag for existing files.
+From the project root use a new output directory for every run. Python 3.13, NumPy 2.2.6 and PyArrow 23.0.1 were used. Outside InfinityOS, the independent bank, freezer, comparator, observer and scorer need no Ariaes runtime. The Ariaes arm requires the private checkpoint, bank and research dependencies in their original locations. Use the repository build kit for every project invocation. The fetch command only obtains public inputs. Use its offline flag for existing files.
 
 ```sh
 umask 077
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
-D=build/aries/replication
+D=build/ariaes/replication
 T=tools/ogci
 PIN=dc22aaa78abfe0ac501e09c6074abefc7e1b890c9166eaa1841e07b2851f36ab
 ./build-kit run python3 -B $T/sources.py $D/raw
 ./build-kit run python3 -B $T/freeze.py $D/form --public $D/raw
 cmp $D/form/lock.json $T/ogci-v1.lock.json
 ./build-kit run python3 -B $T/test_protocol.py
-./build-kit run python3 -B $T/observe.py $D/form/inputs.json $D/form/Aries.json Aries --aries learned
+./build-kit run python3 -B $T/observe.py $D/form/inputs.json $D/form/Ariaes.json Ariaes --ariaes learned
 ```
 
 For an isolated GGUF build, use the CPU-only static libraries and headers of PrismML-Eng/llama.cpp, revision ba8becbe83fc7026ead9775f9f9696b576f64417. The example uses the repository's existing macOS reference build and Accelerate. Use the equivalent CPU libraries without OGCI_BLAS and Apple flags on Linux. The adapter deliberately rejects absent chat templates, multi-token labels, or oversized batches. Reduce width if the context would overflow. Do not truncate.
@@ -49,18 +49,18 @@ R=builds/.studio-work/bonsai-fast/reference; U=$R/upstream; B=$R/build/upstream
 ./build-kit run /usr/bin/c++ -std=c++17 -O3 -I$U/include -I$U/ggml/include -I$U/ggml/src -DOGCI_BLAS -DGGML_BLAS_USE_ACCELERATE -DACCELERATE_NEW_LAPACK $U/ggml/src/ggml-blas/ggml-blas.cpp tools/ogci/cpu.cpp $B/src/libllama.a $B/ggml/src/libggml.a $B/ggml/src/libggml-cpu.a $B/ggml/src/libggml-base.a -framework Accelerate -o $D/cpu
 export VECLIB_MAXIMUM_THREADS=4
 ./build-kit run python3 -B $T/observe.py $D/form/inputs.json $D/form/Hermes.json Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu $D/cpu --threads 4 --width 32
-./build-kit run python3 -B $T/score.py $D/form $PIN $D/report $D/form/Aries.json $D/form/Hermes.json
+./build-kit run python3 -B $T/score.py $D/form $PIN $D/report $D/form/Ariaes.json $D/form/Hermes.json
 ```
 
-Repeat the observer with any CPU GGUF and unique output/model name. Pass all response files together for multiplicity correction. Only the model named Aries is the reference. For an independent adapter consume only inputs.json, an ordered list of [message, open-token-budget]. Return a JSON object with model, inputs (SHA-256 of raw inputs.json), predictions (ordered finite signed A-minus-B margins for budget zero, strings otherwise) and resources (optional numeric cpu in seconds, model hash, settings and measurement notes). The scorer checks alignment and commitments. It cannot attest an outside adapter's honesty. Keep keys and all labels off the inference host for independent submissions.
+Repeat the observer with any CPU GGUF and unique output/model name. Pass all response files together for multiplicity correction. Only the model named Ariaes is the reference. For an independent adapter consume only inputs.json, an ordered list of [message, open-token-budget]. Return a JSON object with model, inputs (SHA-256 of raw inputs.json), predictions (ordered finite signed A-minus-B margins for budget zero, strings otherwise) and resources (optional numeric cpu in seconds, model hash, settings and measurement notes). The scorer checks alignment and commitments. It cannot attest an outside adapter's honesty. Keep keys and all labels off the inference host for independent submissions.
 
-The CPU adapter compares first-token A and B logits after the native chat template. Open probes decode greedily to a line break, EOS or the declared cap. Aries uses its native signed binary reader and reset conversation for open responses. No answer repair. Groups contain independent sequence IDs and the cache clears between groups. Multiple prompts per batch amortize startup. CPU includes parent and reaped workers during model use, excludes pre-run GGUF hashing, post-run JSON export and the independent 5 ms tree observer. Observer elapsed time includes startup and hashing. RSS can double-count shared pages and miss brief peaks. Cross-runtime throughput is descriptive. No inference about joules, unique active parameters or unseen API costs.
+The CPU adapter compares first-token A and B logits after the native chat template. Open probes decode greedily to a line break, EOS or the declared cap. Ariaes uses its native signed binary reader and reset conversation for open responses. No answer repair. Groups contain independent sequence IDs and the cache clears between groups. Multiple prompts per batch amortize startup. CPU includes parent and reaped workers during model use, excludes pre-run GGUF hashing, post-run JSON export and the independent 5 ms tree observer. Observer elapsed time includes startup and hashing. RSS can double-count shared pages and miss brief peaks. Cross-runtime throughput is descriptive. No inference about joules, unique active parameters or unseen API costs.
 
 ## Statistical and learning diagnostics
 
-Report JSON, CSV and Markdown separately from the research notebook. Percentile intervals resample whole families 10,000 times. Paired tests flip signs of family differences 10,000 times with add-one correction and Holm over all Aries contrasts. Detectable difference in percentage points is the approximate two-sided 80%-power threshold 2.802 × SD(paired family differences) / √48 × 100 before multiplicity. Zero observed variance cannot establish equivalence. Family correlation, limited template diversity, shared seeds and four clusters per faculty limit external validity.
+Report JSON, CSV and Markdown separately from the research notebook. Percentile intervals resample whole families 10,000 times. Paired tests flip signs of family differences 10,000 times with add-one correction and Holm over all Ariaes contrasts. Detectable difference in percentage points is the approximate two-sided 80%-power threshold 2.802 × SD(paired family differences) / √48 × 100 before multiplicity. Zero observed variance cannot establish equivalence. Family correlation, limited template diversity, shared seeds and four clusters per faculty limit external validity.
 
 - `screen.py FORM REFERENCES.json` flags normalized exact and masked duplicates plus cosine ≥0.85 for IDF-weighted word and adjacent-word sets. Supply a dictionary of named prompt lists. This screen cannot exclude all semantic equivalence or third-party training exposure.
 - `subset.py FORM PIN OUT` creates a cheaper first-item-per-seed panel with both orders. Rerun with response files appended to score it. It is deliberately tier 1 only.
 - `learning.py OUT --sources CURVE LANGUAGE WORDS FUNCTIONAL` consumes fresh qa14_curve, qa14_experience, qa23_learning and qa14_functional artifacts. Reopen with `learning.py OUT --checkpoint 10 --item 24`. Pair within checkpoint across 32 procedure blocks. Holm correct 35 contrasts per checkpoint. Do not assume equal difficulty across checkpoints. Recorded junction-deletion interventions are capped at ten positive examples.
-- `retrieval.py WORDS OUT` reconstructs the locked 128 definitions and 256 questions, first bare then with a matching glossary entry. Run the same observer on OUT/inputs.json, then append the observer response paths to the preparation command. Both label orders must succeed. Glossary evidence is inserted in the user message while a verified Aries profile uses its own lookup machinery. Report these as separate access modes.
+- `retrieval.py WORDS OUT` reconstructs the locked 128 definitions and 256 questions, first bare then with a matching glossary entry. Run the same observer on OUT/inputs.json, then append the observer response paths to the preparation command. Both label orders must succeed. Glossary evidence is inserted in the user message while a verified Ariaes profile uses its own lookup machinery. Report these as separate access modes.

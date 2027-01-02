@@ -1,5 +1,5 @@
 //! Sequence-level routing for continued checkpoints. All inputs use the same tokenizer and weights.
-use crate::aries::{Error, Model, State};
+use crate::ariaes::{Error, Model, State};
 use crate::specialist::EXPERTS;
 
 pub(crate) struct Continuation<'a> {

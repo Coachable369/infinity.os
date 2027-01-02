@@ -78,8 +78,8 @@ def audit(out,run):
     require(digest(path)=='bbfd8f84ab493aa975032aaf460621da4bc1250e85cf8233e248d2ebbaa81751')
     ref=read(path)
     require(ref['sha256']==fingerprint([p for task in tasks for p in task.prompts]))
-    aries=read(run/'CAG.json')['human']
-    require(score(tasks,norms,aries['decisions'])==aries['scores'])
+    ariaes=read(run/'CAG.json')['human']
+    require(score(tasks,norms,ariaes['decisions'])==ariaes['scores'])
     hermes=evaluate(tasks,norms,[a-b for a,b in ref['logits']])
     report={}
     for name,form in forms.items():
@@ -89,7 +89,7 @@ def audit(out,run):
                     remainder=form['remainder']['fraction'],target_percentile=100*target,
                     best_lower=form['optimistic_lower_percentile'],
                     sufficient_resolution=form['optimistic_lower_percentile']>=100*target)
-        for arm,data in [('Aries',aries),('Hermes_archive',hermes)]:
+        for arm,data in [('Ariaes',ariaes),('Hermes_archive',hermes)]:
             v=0
             for j in hard['indices']:
                 t=tasks[j+offset]

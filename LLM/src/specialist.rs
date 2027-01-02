@@ -1,6 +1,6 @@
-//! Aries Core. Caller-owned resident Q4 weights. No dynamic allocation, thread, file or device I/O.
+//! Ariaes Core. Caller-owned resident Q4 weights. No dynamic allocation, thread, file or device I/O.
 use crate::continuation::Continuation;
-use crate::aries::{Error, Model, Progress, State, MODEL};
+use crate::ariaes::{Error, Model, Progress, State, MODEL};
 use sha2::{Digest, Sha256};
 
 const W: usize = 128;
@@ -481,7 +481,7 @@ impl<'a> Core<'a> {
                 } else {
                     (&c.model, [b"A", b"B"])
                 };
-                let mut scores = [f32::NEG_INFINITY; crate::aries::CAPACITY];
+                let mut scores = [f32::NEG_INFINITY; crate::ariaes::CAPACITY];
                 for (label, value) in labels.into_iter().zip([s.comparison, -s.comparison]) {
                     let i = output.vocab[6..output.count]
                         .binary_search_by(|&p| output.word(p).cmp(label))
@@ -492,7 +492,7 @@ impl<'a> Core<'a> {
                 return Ok((output.emit(s, &scores[..output.count])?, None));
             }
             if s.branch == 2 {
-                let mut scores = [0.; crate::aries::CAPACITY];
+                let mut scores = [0.; crate::ariaes::CAPACITY];
                 let scores = &mut scores[..c.model.count];
                 self.relational(c, &c.relative(s), scores);
                 s.at = s.prefix;
@@ -516,7 +516,7 @@ impl<'a> Core<'a> {
         }
         let mut h = *x;
         let route = self.refine(&mut h);
-        let mut refined = [0.; crate::aries::CAPACITY];
+        let mut refined = [0.; crate::ariaes::CAPACITY];
         let candidate = &mut refined[..scores.len()];
         self.model.project_text(&h, candidate);
         combine(scores, candidate);

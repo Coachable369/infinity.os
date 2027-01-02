@@ -92,8 +92,8 @@ class Candidate(unittest.TestCase):
              'Back to my project, make it Quartz.', 'What did I change my project to?'],
             ['What is my project?', 'Explain a queue.', 'Explain a stack.',
              'Return to the previous topic.', 'Give me an example.']]
-        with patch.dict(os.environ,ARIES_RECALL_MODEL=str(run_file(self.model)),
-                        ARIES_RECALL_BANK=str(self.bank/'core.bin'),ARIES_RECALL_SHA256=PARENT['bank']):
+        with patch.dict(os.environ,ARIAES_RECALL_MODEL=str(run_file(self.model)),
+                        ARIAES_RECALL_BANK=str(self.bank/'core.bin'),ARIAES_RECALL_SHA256=PARENT['bank']):
             records = run('recall-chat',[[[q] for q in row] for row in scenarios],quiet=True)['rows']
         (self.out/'chat.json').write_text(json.dumps(records,indent=2)+'\n')
         old = read(ROOT/'bench/results/releases/0.11.0/conversation.json')['recall-chat']

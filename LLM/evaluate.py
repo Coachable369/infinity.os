@@ -57,12 +57,12 @@ def main():
         'can you explain a loop to me', 'thanks for your help today',
         'i need an idea for a small project', 'what is the capital of france',
         'write a function in c that adds two numbers', 'write python to reverse a list'])
-    binary = ROOT.parent/'build/cargo/release/infinity-aries'
+    binary = ROOT.parent/'build/cargo/release/infinity-ariaes'
     data = ''.join(f'{group}\t{prompt}\n' for group,prompt,_ in rows).encode()
     run = subprocess.run([binary,'--batch'], input=data, stdout=subprocess.PIPE, check=True, timeout=120)
     stream = io.BytesIO(run.stdout)
     state_bytes, model_bytes = struct.unpack('<QQ',stream.read(16))
-    weights = (ROOT/'artifacts/aries.bin').read_bytes()
+    weights = (ROOT/'artifacts/ariaes.bin').read_bytes()
     assert stream.read(len(weights)) == weights
     assert state_bytes + model_bytes + len(weights) < 1_310_720
     times = defaultdict(list)

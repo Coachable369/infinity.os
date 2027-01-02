@@ -1,4 +1,4 @@
-# Aries dialogue on macOS
+# Ariaes dialogue on macOS
 
 Run from the InfinityOS repository root. The launcher builds the native Rust
 binary through the repository build kit when needed. It uses the local Rust
@@ -6,10 +6,10 @@ toolchain and offline Cargo cache. No Python, cloud service, GPU or model
 server is needed for chat. The model and session live in RAM after startup.
 
 ```sh
-./LLM/aries
-./LLM/aries --stats "What is a queue?"
-printf '%s\n' 'What is a queue?' 'Show me an example.' 'What about a stack?' 'Tell me more.' | ./LLM/aries
-./LLM/aries --dense "What is (18 + 6) * 7?"
+./LLM/ariaes
+./LLM/ariaes --stats "What is a queue?"
+printf '%s\n' 'What is a queue?' 'Show me an example.' 'What about a stack?' 'Tell me more.' | ./LLM/ariaes
+./LLM/ariaes --dense "What is (18 + 6) * 7?"
 ```
 
 One line is one turn. Use `/reset` between conversations and `/quit` to exit.
@@ -35,7 +35,7 @@ window, long-term personal memory, microphone, file access or action dispatch.
 | `--dense` | Expanded int8 backbone | Same assistance, with no specialist bank |
 | `--raw-core` | Expanded backbone and bank | Independent prompts, neural inference only |
 | `--raw` | Expanded backbone | Independent prompts, neural inference only |
-| `--original` | Original Aries | Independent prompts, original tokenizer rules |
+| `--original` | Original Ariaes | Independent prompts, original tokenizer rules |
 
 With no switch, the local bank is preferred. A checkout without the bank announces
 the compact fallback. An explicit bank, a corrupt bank or a digest mismatch fails
@@ -49,9 +49,9 @@ wording, multi-digit calculations and requests beyond its training domain.
 ## Measure quality and performance
 
 ```sh
-./LLM/aries bench --rounds 3 --quality
-./LLM/aries bench --hermes --quality
-./LLM/aries bench --dense-only
+./LLM/ariaes bench --rounds 3 --quality
+./LLM/ariaes bench --hermes --quality
+./LLM/ariaes bench --dense-only
 ./build-kit run python3 -u LLM/bench/retention.py
 ```
 
@@ -69,15 +69,15 @@ for startup, resident process peak, completed turns, median and p95 response
 time, generated-turn latency, arithmetic value and strict answer format.
 The per-engine JSON includes the actual prompts, replies, token counts and
 timing for each turn. The optional `quality.json` scores integer values and
-single-token class IDs on 1,030 Aries development prompts. A decline scores
+single-token class IDs on 1,030 Ariaes development prompts. A decline scores
 zero. The assisted numeric subset has 700 prompts. Use the paired chat set
-for Hermes. The large synthetic sweep is Aries-only.
+for Hermes. The large synthetic sweep is Ariaes-only.
 
 Benchmark conversations use the same 22 prompts in 13 cases. Reset occurs
 between cases. Engines run serially on one CPU thread each, and repeated rounds
-rotate order. Aries buffers outputs, so its first-token metric is unavailable.
+rotate order. Ariaes buffers outputs, so its first-token metric is unavailable.
 Hermes receives ChatML history with a fresh prefill per turn, 512 positions
-and at most 40 new tokens. Aries has 112 total positions and much shorter
+and at most 40 new tokens. Ariaes has 112 total positions and much shorter
 learned replies. Latency excludes loading and process startup. Generated-turn
 medians exclude helper-only answers and unanswered requests. Neither speed nor
 completion rate is an intelligence score. Check the transcripts before comparing
@@ -100,10 +100,10 @@ Use Python 3.11+ and [the development dependencies](requirements.txt).
 
 The first command stages a candidate under a new build ID. The second builds
 a compatible expert bank from the checked-in backbone. To experiment with a
-different candidate, pass its run directory instead, promote its aries.bin and
+different candidate, pass its run directory instead, promote its ariaes.bin and
 training.json together and rebuild the CLI before using its bank. A sparse bank
 must match the embedded backbone digest. For a local bank from a trusted run
-set `ARIES_BANK` to its absolute core.bin path and `ARIES_BANK_SHA256` to
+set `ARIAES_BANK` to its absolute core.bin path and `ARIAES_BANK_SHA256` to
 the sha256 recorded in that run's training.json. Keep the 246 MiB bank local.
 The default bank is located under the run ID in [core.json](artifacts/dialogue/core.json).
 The checked-in backbone is about 1 MiB and works by itself.
@@ -113,7 +113,7 @@ unchanged. No installed-guest performance or general Hermes parity is implied.
 
 ## First dialogue checkpoint
 
-[Backbone record](artifacts/dialogue/training.json) · [Expert record](artifacts/dialogue/core.json) · [Three-round Aries timings](bench/results/dialogue/aries-three-rounds.json)
+[Backbone record](artifacts/dialogue/training.json) · [Expert record](artifacts/dialogue/core.json) · [Three-round Ariaes timings](bench/results/dialogue/ariaes-three-rounds.json)
 
 The training corpus grew from 8,922 to 17,324 text examples. Vocabulary grew
 from 656 to 1,081 entries, counting control tokens. The backbone has 979,584
@@ -171,7 +171,7 @@ Assisted Core completed all 22 turns, including all eight numeric answers.
 The raw neural Core completed 15 and got zero of these eight numeric questions
 right. The earlier single-digit result does not generalize to these prompts.
 This comparison supports using bounded arithmetic tools. It does not establish
-that Aries can replace Hermes for general conversation.
+that Ariaes can replace Hermes for general conversation.
 
 Both assisted models passed 132 four-turn color corrections with reset isolation,
 64 four-turn arithmetic sequences, 18 reviewed function probes and 60 printing

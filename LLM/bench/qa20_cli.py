@@ -21,7 +21,7 @@ def client(options,queries,grant=None):
         fds=(fd,)
         options=[*options,'--profile',root,'speaker','--key-fd',str(fd)]
     try:
-        proc=subprocess.run([ROOT/'aries','--aca','--json',*options],input='\n'.join(queries)+'\n',
+        proc=subprocess.run([ROOT/'ariaes','--aca','--json',*options],input='\n'.join(queries)+'\n',
             capture_output=True,text=True,check=True,timeout=90,pass_fds=fds)
         items=[json.loads(x) for x in proc.stdout.splitlines()]
         require(len(items)==len(queries))

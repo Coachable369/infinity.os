@@ -19,7 +19,7 @@ SEED = 91852741907
 
 # ------------------------=
 # FUNC: hard
-# DESC: Balance position within each entirely new family and compute gold independently of Aries.
+# DESC: Balance position within each entirely new family and compute gold independently of Ariaes.
 # ------------------=
 def hard():
     rng = random.Random(SEED)
@@ -190,8 +190,8 @@ def test(out,mode):
                 save(out,name+'-lookup',dict(queries=calls.call_count))
             checkpoint(out,name,unique,battery,values,start)
         bank,model = paths(read()['versions']['0.11.0'])
-        with patch.dict(os.environ,ARIES_RECALL_MODEL=str(run_file(model)),
-                        ARIES_RECALL_BANK=str(bank/'core.bin'),ARIES_RECALL_SHA256=read()['versions']['0.11.0']['bank']):
+        with patch.dict(os.environ,ARIAES_RECALL_MODEL=str(run_file(model)),
+                        ARIAES_RECALL_BANK=str(bank/'core.bin'),ARIAES_RECALL_SHA256=read()['versions']['0.11.0']['bank']):
             for mode in ('recall','recall-chat'):
                 save(out,'chat-'+mode,run(mode,[[[q] for q in turns] for turns in CASES],quiet=True))
     finally:

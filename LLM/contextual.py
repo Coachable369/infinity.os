@@ -1,4 +1,4 @@
-"""CPU word alignment and directed relation learning over Aries's resident lexical tables."""
+"""CPU word alignment and directed relation learning over Ariaes's resident lexical tables."""
 import re
 from functools import lru_cache
 

@@ -1,13 +1,13 @@
-"""Exact source transition for replaying pre-Aries releases. Never translate measured hashes."""
+"""Exact source transition for replaying pre-Ariaes releases. Never translate measured hashes."""
 import hashlib
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MANIFEST = ROOT/'aries-source-transition.json'
-PIN = '98fb357c7721c80b49c2791358fc16b2aecf5d3a610adfb552bc73c1a36eb35a'
-RENAMED = {'src/orbit.rs':'src/aries.rs', 'src/bin/orbit.rs':'src/bin/aries.rs',
-           'bench/replay_orbit.py':'bench/replay_aries.py'}
+MANIFEST = ROOT/'ariaes-source-transition.json'
+PIN = '52f38e418f5e4cd00e75c6f4e07890f126b637b8fc03dcc87a70fc7a5b2341a1'
+RENAMED = {'src/orbit.rs':'src/ariaes.rs', 'src/bin/orbit.rs':'src/bin/ariaes.rs',
+           'bench/replay_orbit.py':'bench/replay_ariaes.py'}
 
 
 # ------------------------=
@@ -17,7 +17,7 @@ RENAMED = {'src/orbit.rs':'src/aries.rs', 'src/bin/orbit.rs':'src/bin/aries.rs',
 def read_transition():
     raw = MANIFEST.read_bytes()
     if hashlib.sha256(raw).hexdigest() != PIN:
-        raise ValueError('Aries source transition manifest mismatch')
+        raise ValueError('Ariaes source transition manifest mismatch')
     return json.loads(raw)
 
 

@@ -1,9 +1,9 @@
-# Aries Core 500M · matched CPU comparison
+# Ariaes Core 500M · matched CPU comparison
 
 This experiment compares two modes of the **same** neural checkpoint with
 Hermes 3 Llama 3.2 3B Q4_K_M. It leaves the OS assistant and the chat default
-unchanged. The opt-in CLI is `./LLM/aries --recall --stats`. Run
-`./LLM/aries --recall-dense` to omit the specialist bank.
+unchanged. The opt-in CLI is `./LLM/ariaes --recall --stats`. Run
+`./LLM/ariaes --recall-dense` to omit the specialist bank.
 
 ## Assessment
 
@@ -16,9 +16,9 @@ mode uses independent prompts and the same scoring rule. See the
 [original cohorts and scoring](HUMAN.md). The separate word-pair study
 does not contribute to the combined rank.
 
-* Unassisted Aries scores each candidate using the native model's A minus B
+* Unassisted Ariaes scores each candidate using the native model's A minus B
   logits. Unsupported prompts contribute zero support. None are dropped.
-* Assisted Aries uses signed support from the local Relations library when
+* Assisted Ariaes uses signed support from the local Relations library when
   available. Otherwise it uses that exact neural margin. The library answers
   76 of the 576 probes, including all 48 sequence probes. The relative scale
   of tool and model margins can affect which word pair wins.
@@ -48,8 +48,8 @@ The [sparse bank](artifacts/recall/core.json) updates both matrices in all
 512 experts and calibrates a single gain. These weights are sparse. At most
 one branch runs per generated token. The large banks stay local in
 `LLM/runs/<bank.id>/core.bin`. The repository stores their paired hashes,
-small shared weights and manifests. Set `ARIES_COGNITIVE_BANK` and
-`ARIES_RECALL_BANK` to the corresponding files if stored elsewhere.
+small shared weights and manifests. Set `ARIAES_COGNITIVE_BANK` and
+`ARIAES_RECALL_BANK` to the corresponding files if stored elsewhere.
 
 With the original parent bank and the local study archives available, run
 from the repository root. Substitute the printed backbone run ID in step two.
@@ -59,15 +59,15 @@ from the repository root. Substitute the printed backbone run ID in step two.
 ./build-kit run python3 -u LLM/cognitive_bank.py "$BACKBONE_ID" --recall
 ```
 
-For a new checkpoint, copy its aries.bin and training.json and the bank's
+For a new checkpoint, copy its ariaes.bin and training.json and the bank's
 bank.id, core.json and core.sha256 into LLM/artifacts/recall before rebuilding.
 To reproduce the comparison on the recorded checkpoints, use the commands below.
 Add `--live` to the baseline or transfer command to regenerate the corresponding
-Hermes reference with the local GGUF, GGUF reader and aries-compare binary.
+Hermes reference with the local GGUF, GGUF reader and ariaes-compare binary.
 Results go to a new directory under LLM/runs on each invocation.
 
 ```sh
-./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin aries
+./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin ariaes
 ./build-kit run python3 -u LLM/bench/matched.py cognitive
 ./build-kit run python3 -u LLM/bench/matched.py recall
 ./build-kit run python3 -u LLM/bench/recall_transfer.py
@@ -78,22 +78,22 @@ Results go to a new directory under LLM/runs on each invocation.
 
 | Mode | Verbal /21 | Rotation /26 | Visible sequence /26 | Total /73 | Scaled rank | Scaled without sequence | Word pairs /44 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Aries before, unassisted | −1 | 0 | 6 | 5 | 55.20 | 55.20 | −1.40 |
-| Aries after, unassisted | −2 | 0 | 25 | 23 | 72.56 | 54.06 | −0.05 |
-| Aries before, assisted | 9 | 0 | 26 | 35 | 87.69 | 76.65 | 11.60 |
-| Aries after, assisted | 7 | 0 | 26 | 33 | 85.35 | 72.07 | 12.95 |
+| Ariaes before, unassisted | −1 | 0 | 6 | 5 | 55.20 | 55.20 | −1.40 |
+| Ariaes after, unassisted | −2 | 0 | 25 | 23 | 72.56 | 54.06 | −0.05 |
+| Ariaes before, assisted | 9 | 0 | 26 | 35 | 87.69 | 76.65 | 11.60 |
+| Ariaes after, assisted | 7 | 0 | 26 | 33 | 85.35 | 72.07 | 12.95 |
 | Hermes 3B | 18 | 4 | 10 | 32 | 84.12 | 95.66 | 23.30 |
 
 These are net points. An incorrect selection costs a point on the main
 assessment. In the independent study a wrong pair costs 0.35. The unassisted
 checkpoint skipped 40 of the 44 pair questions, getting one right and three
-wrong. Assisted Aries skipped 27, getting 14 right and three wrong. Hermes
+wrong. Assisted Ariaes skipped 27, getting 14 right and three wrong. Hermes
 skipped 18, getting 24 right and two wrong.
 
 The improvement is concentrated in visible sequence membership. The assisted
 path already solved those items, so its verbal regression lowers its overall
 result. The one-point assisted lead over Hermes disappears when sequence
-items are removed. Neither model discriminates rotations. Aries abstains on
+items are removed. Neither model discriminates rotations. Ariaes abstains on
 all 48 raster probes and Hermes marks every candidate positive. The prior
 checkpoint is retained. This panel informed the choice of training tasks and
 is a development measure even though the prompts are excluded from training.
@@ -124,7 +124,7 @@ knowledge or establish independence of underlying concepts.
 | Both sides correct /126 | 6 | 80 | 66 | 82 | 18 |
 | **Previous total /304** | **176** | **205** | **176** | **205** | **193** |
 
-On the previous set, unassisted Aries improved on reverse synonyms (55 to 60),
+On the previous set, unassisted Ariaes improved on reverse synonyms (55 to 60),
 one-turn navigation (23 to 30) and longer sequences (33 to 55). Three-turn
 navigation stayed at 34/64. Locating unfamiliar names fell from 31 to 26/64.
 These are forced A/B decisions. When asked to actually finish generating an

@@ -1,4 +1,4 @@
-"""Frozen shared human-reference panel for the two Aries paths and local Hermes."""
+"""Frozen shared human-reference panel for the two Ariaes paths and local Hermes."""
 from archive_paths import run_file
 from collections import Counter
 import json
@@ -32,7 +32,7 @@ def panel():
 # DESC: Request signed evidence from the production Relations path before neural fallback.
 # ------------------=
 def lexical(prompts):
-    raw = subprocess.check_output([BIN/'aries','--frames','relation-support'],
+    raw = subprocess.check_output([BIN/'ariaes','--frames','relation-support'],
                                   input=('\n'.join(prompts)+'\n').encode())
     return struct.unpack(f'<{len(prompts)}i',raw)
 

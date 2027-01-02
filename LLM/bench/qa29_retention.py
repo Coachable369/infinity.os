@@ -28,7 +28,7 @@ def check(out,weights,pin):
     guard=audit26()
     rules=train(out)
     language=Entailment(weights,pin)
-    taxonomy=Taxonomy(ROOT.parent/'build/aries/wordnet.zip')
+    taxonomy=Taxonomy(ROOT.parent/'build/ariaes/wordnet.zip')
     _,release=resolve('0.13.0')
     summary={}
     for tag in ('ogci','transfer','external','paired'):

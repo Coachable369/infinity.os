@@ -1,4 +1,4 @@
-"""Read frozen experiments in place. New experiments always write Aries filenames."""
+"""Read frozen experiments in place. New experiments always write Ariaes filenames."""
 
 
 # ------------------------=
@@ -6,8 +6,11 @@
 # DESC: Resolve an existing model or response without changing any archived path or bytes.
 # ------------------=
 def run_file(folder, suffix='bin'):
-    current = folder / ('aries.' + suffix)
+    current = folder / ('ariaes.' + suffix)
     if current.exists() or current.is_symlink():
         return current
-    previous = folder / ('orbit.' + suffix)
-    return previous if previous.is_file() else current
+    for stem in ('aries', 'orbit'):
+        previous = folder / (stem + '.' + suffix)
+        if previous.is_file():
+            return previous
+    return current

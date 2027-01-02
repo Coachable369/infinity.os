@@ -80,7 +80,7 @@ def check(out,src,pin):
     arms={}
     try:
         args=(engine,load_rules(folder(84857)/'projections.json'),Entailment(folder(84835)/'language.bin',LANGUAGE),
-              Taxonomy(ROOT.parent/'build/aries/wordnet.zip'),Evidence(folder(85858)/'evidence.bin',EVIDENCE),
+              Taxonomy(ROOT.parent/'build/ariaes/wordnet.zip'),Evidence(folder(85858)/'evidence.bin',EVIDENCE),
               Quantities(folder(86532)/'quantity.bin',QUANTITIES))
         for name,cls in [('prior',Quantitative),('experimental',Exploratory),('verified',Verified)]:
             reader=cls(*args)

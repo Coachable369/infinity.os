@@ -14,7 +14,7 @@ def audit26():
     require(len(lock['files'])==424)
     files={f:digest(ROOT.parent/f) for f in current_pins(lock['files'],'LLM/')}
     if files!=lock['files']:
-        # Verify both the registered reader transition and the exact Aries source update.
+        # Verify both the registered reader transition and the exact Ariaes source update.
         # Keep the frozen source record and reject any other combination.
         from pose_audit import verify_transition
         verify_transition(lock['files'],files)

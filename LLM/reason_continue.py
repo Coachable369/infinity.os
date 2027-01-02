@@ -5,7 +5,7 @@ import time
 import json
 import torch
 from torch.nn import functional as F
-from reason_train import ROOT, SEED, Aries, digest, curriculum, signature, evaluate, states, export, words, WIDTH
+from reason_train import ROOT, SEED, Ariaes, digest, curriculum, signature, evaluate, states, export, words, WIDTH
 
 # ------------------------=
 # FUNC: bind
@@ -47,7 +47,7 @@ def resume(parent):
     check = torch.load(parent/'state.pt',map_location='cpu',weights_only=True)
     vocab = check['vocab']
     ids = {w:i for i,w in enumerate(vocab)}
-    model = Aries(len(vocab)).cpu()
+    model = Ariaes(len(vocab)).cpu()
     model.load_state_dict(check['model'])
     model.pixels.requires_grad_(False)
     optimizer = torch.optim.AdamW(model.parameters())
@@ -94,7 +94,7 @@ def resume(parent):
             print(r,round(time.monotonic()-start,2),flush=True)
     torch.save(dict(model=model.state_dict(),optimizer=optimizer.state_dict(),rng=rng.getstate(),
                     torch_rng=torch.get_rng_state(),step=steps+check['step'],vocab=vocab),folder/'state.pt')
-    path = folder/'aries.bin'
+    path = folder/'ariaes.bin'
     path.write_bytes(export(model,vocab))
     report.update(steps=steps,examples=48*steps,unique=len(seen),tokens=tokens,clipped=sum(v>3. for v in norms),
                   max_norm=max(norms),median_norm=sorted(norms)[steps//2],seconds=round(time.monotonic()-start,3),

@@ -72,7 +72,7 @@ def finish(ids):
     problem = dict(domain='math',cues=['scale','difference'],examples=[[[2,4],[3,7]],[[5,6],[9,11]]],query=[8,9])
     cli = {}
     for mode,option,payload in [('--promoted','--choice',question),('--adaptive','--problem',json.dumps(problem))]:
-        cli[mode] = json.loads(subprocess.check_output([ROOT/'aries',mode,option,payload],timeout=90))
+        cli[mode] = json.loads(subprocess.check_output([ROOT/'ariaes',mode,option,payload],timeout=90))
     pins = identities()
     checks = {}
     for version,entry in read()['versions'].items():

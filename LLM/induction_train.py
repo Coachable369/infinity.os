@@ -15,7 +15,7 @@ from meaning_train import graph
 from handwriting import FILES, digits
 
 SEED=719963
-GLOVE=Path('build/aries/glove200.txt')
+GLOVE=Path('build/ariaes/glove200.txt')
 GLOVE_SHA='18870b0a7516e4a72b44d3c226c242d2d846008967d8ce40b94c723a94d1a32b'
 
 # ------------------------=

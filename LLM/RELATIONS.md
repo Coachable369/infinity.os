@@ -1,6 +1,6 @@
-# Aries Relations · CPU reasoning benchmark
+# Ariaes Relations · CPU reasoning benchmark
 
-Aries gained two correct answers on the original 32 open questions. The clearest
+Ariaes gained two correct answers on the original 32 open questions. The clearest
 transfer was on longer chains and exclusion proofs. Changing the wording of
 verbal and abstract problems exposed large gaps. This is an opt-in host experiment.
 The 500M specialist bank, base decoder, installed OS and voice pipeline are unchanged.
@@ -9,7 +9,7 @@ The 500M specialist bank, base decoder, installed OS and voice pipeline are unch
 
 Each cell in the first three columns is a count out of four on the same
 [original prompts](bench/faculties.json). The last two counts use **200 new
-questions per row**. The index is 100 × Aries correct / Hermes correct on the new
+questions per row**. The index is 100 × Ariaes correct / Hermes correct on the new
 set. For example, 150 means 1.5 times as many correct choices. A zero denominator
 gives no index. This is a relative benchmark with no human norm sample, IQ
 calibration, or claim that two faculties have equal difficulty.
@@ -29,7 +29,7 @@ calibration, or claim that two faculties have equal difficulty.
 The open set uses the [prior review](bench/results/horizon/faculties/review.json)
 and a [new review](bench/results/relations/review.json) under the same rubric.
 One reviewer knew the model names. Hermes hit the 40-token limit on 19 replies,
-including 10 credited answers. Aries declined 24, returned one wrong value and
+including 10 credited answers. Ariaes declined 24, returned one wrong value and
 solved seven. The two new answers were an affine transformation and a Python trace.
 
 The [expanded set](bench/battery.py) uses independent sessions, 1,600 distinct
@@ -40,9 +40,9 @@ other continuations. Keys encode the intended continuation. This is a developmen
 benchmark, with no basis for a human IQ estimate or a general model ranking.
 
 The engines receive the same text. Hermes must choose its highest scoring A–D
-token. Random choice averages 25%. Aries returns a candidate value or label.
+token. Random choice averages 25%. Ariaes returns a candidate value or label.
 The scorer requires an unambiguous exact match after case and space normalization.
-Of 611 unscorable Aries responses, 544 were explicit declines. All count as misses.
+Of 611 unscorable Ariaes responses, 544 were explicit declines. All count as misses.
 Horizon lacks the four-choice interface and scored zero when given the envelope.
 On the question stems alone it solved 250. That control can only work on
 self-contained stems. Comparing those figures directly would exaggerate progress.
@@ -53,7 +53,7 @@ After freezing the model, [120 more probes](bench/novel.py) changed the wording,
 semantic categories and proof structure. Each group has 40 questions. These
 results stay outside the development score. No fitting followed this check.
 
-| Changed task | Aries | Hermes | Aries misses |
+| Changed task | Ariaes | Hermes | Ariaes misses |
 |---|---:|---:|---|
 | Verbal | 11/40 | 33/40 | Declined 29, including every “contrary in meaning” question |
 | Abstract | 15/40 | 21/40 | Declined all outlier and matching-pair paraphrases |
@@ -64,7 +64,7 @@ The main deduction/induction result includes 150/150 order and exclusion
 questions but only 1/50 tentative classifications. The transfer group checks
 deduction alone. It does not establish inductive reasoning. The spatial group
 uses written descriptions of rotations, reflections, displacement and painted
-blocks. Aries did not select any spatial answer.
+blocks. Ariaes did not select any spatial answer.
 
 ## Implementation and evidence
 
@@ -77,7 +77,7 @@ blocks. Aries did not select any spatial answer.
   integral affine rules, permutations and bounded integer expressions. It never
   executes user code. Of 973 correct answers, 723 used the adapter and 250 the
   existing decimal route. None came from free-form transformer generation.
-- Aries Core used 252.7 MiB peak RSS and 0.021 ms median in-process time per
+- Ariaes Core used 252.7 MiB peak RSS and 0.021 ms median in-process time per
   trial, including declines. Hermes ran in CPU batches of up to 32 independent
   prompts using four Torch threads and the local Q4_K_M weights expanded one
   layer at a time. It took 352 seconds including launch for 67,500 input tokens.
@@ -95,14 +95,14 @@ blocks. Aries did not select any spatial answer.
 ## Reproduction
 
 From the repository root, the compact mode uses checked-in assets. Core benchmarks
-require the [General bank](GENERAL.md) or its matching ARIES_GENERAL_BANK path.
-The default expanded command recomputes Aries and reuses recorded Hermes logits.
+require the [General bank](GENERAL.md) or its matching ARIAES_GENERAL_BANK path.
+The default expanded command recomputes Ariaes and reuses recorded Hermes logits.
 Use the last command to compare the generated trial IDs and scores with this revision.
 
 ```sh
-./LLM/aries --relations --stats
-./LLM/aries --relations-core --stats
-./LLM/aries bench --expanded
+./LLM/ariaes --relations --stats
+./LLM/ariaes --relations-core --stats
+./LLM/ariaes bench --expanded
 ./build-kit run python3 LLM/bench/verify_relations.py LLM/runs/<replay-build-id>
 ```
 
@@ -113,14 +113,14 @@ ba8becbe83fc7026ead9775f9f9696b576f64417. The standalone control consumes
 the two cache files produced by battery.py and hermes_matrix.py.
 
 ```sh
-./LLM/aries bench --expanded --hermes
+./LLM/ariaes bench --expanded --hermes
 ./build-kit run python3 -u LLM/bench/novel.py
 ./build-kit run python3 LLM/bench/battery.py
-./build-kit run python3 -u LLM/bench/hermes_matrix.py build/aries/questions.txt build/aries/hermes.json
+./build-kit run python3 -u LLM/bench/hermes_matrix.py build/ariaes/questions.txt build/ariaes/hermes.json
 ./build-kit run python3 LLM/bench/check_relations.py
 ```
 
 To regenerate the adapter, save [the WordNet archive](https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip)
-at build/aries/wordnet.zip and run `./build-kit run python3 LLM/relations.py`.
+at build/ariaes/wordnet.zip and run `./build-kit run python3 LLM/relations.py`.
 The trainer checks the archive SHA-256 and emits new artifacts under LLM/runs.
 It never reads the benchmark or overwrites the active checkpoint.

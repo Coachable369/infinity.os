@@ -1,4 +1,4 @@
-"""Seeded, standalone four-choice probes. No dependency on Aries training data or solver."""
+"""Seeded, standalone four-choice probes. No dependency on Ariaes training data or solver."""
 from itertools import permutations
 from pathlib import Path
 import random
@@ -169,7 +169,7 @@ def prompt(row):
 
 if __name__=='__main__':
     items = generate()
-    Path('build/aries').mkdir(parents=True,exist_ok=True)
+    Path('build/ariaes').mkdir(parents=True,exist_ok=True)
     assert len({prompt(r) for r in items}) == 1600
     assert all(len(set(r['choices']))==4 for r in items)
-    Path('build/aries/questions.txt').write_text(''.join(prompt(r)+'\n' for r in items))
+    Path('build/ariaes/questions.txt').write_text(''.join(prompt(r)+'\n' for r in items))

@@ -40,7 +40,7 @@ def run(out,form,weights,pin,mode):
                 else:
                     full=name=='full'
                     model=Reading(reader,rules,Entailment(weights,pin) if full else None,
-                                  Taxonomy(ROOT.parent/'build/aries/wordnet.zip') if full else None)
+                                  Taxonomy(ROOT.parent/'build/ariaes/wordnet.zip') if full else None)
                 if mode=='history':
                     replay(out,model)
                     require(read(out/'CAG.json')['margins']==read(folder(79153)/'CAG.json')['margins'])

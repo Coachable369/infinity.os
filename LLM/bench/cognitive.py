@@ -110,7 +110,7 @@ def generate(mode,items):
 # DESC: Read A minus B logits from the native model before free-generation rejection. Unsupported inputs abstain.
 # ------------------=
 def margins(mode,prompts):
-    raw = subprocess.check_output([BIN/'aries','--frames',mode+'-ab'],input=('\n'.join(prompts)+'\n').encode())
+    raw = subprocess.check_output([BIN/'ariaes','--frames',mode+'-ab'],input=('\n'.join(prompts)+'\n').encode())
     if len(raw)!=4*len(prompts):
         raise ValueError('trial count')
     return list(struct.unpack(f'<{len(prompts)}f',raw))
@@ -230,10 +230,10 @@ def benchmark(live,extra=False):
         ref = json.loads((OUT/('fresh' if extra else 'first')/'hermes.json').read_bytes())
     if ref['sha256']!=fingerprint(prompts):
         raise ValueError('changed trial order')
-    if os.environ.get('ARIES_GENERAL_SHA256'):
+    if os.environ.get('ARIAES_GENERAL_SHA256'):
         raise ValueError('benchmark requires the pinned baseline')
     report = dict(build=folder.name,hermes_build=ref['build'],n=len(prompts),sha256=ref['sha256'],
-                  backbone=digest(ROOT/'artifacts/cognition/aries.bin'),
+                  backbone=digest(ROOT/'artifacts/cognition/ariaes.bin'),
                   bank=(ROOT/'artifacts/cognition/core.sha256').read_text().strip(),
                   binary={},generation={},margins={})
     items = [(g,q,'A' if key else 'B') for g,q,key in trials]

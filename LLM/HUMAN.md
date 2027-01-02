@@ -1,4 +1,4 @@
-# Aries · Human reference benchmark
+# Ariaes · Human reference benchmark
 
 **The target of 145 remains open.** These are empirical comparisons with
 volunteers who took experimental tests. They do not establish either model's
@@ -7,7 +7,7 @@ IQ. The previous [eight-faculty development index](RELATIONS.md) used Hermes as
 
 ## Recorded CPU results
 
-| Adapted task | Aries points | Hermes points | Aries score | Hermes score |
+| Adapted task | Ariaes points | Hermes points | Ariaes score | Hermes score |
 |---|---:|---:|---:|---:|
 | Vocabulary | 17/29 | 22/29 | 96.59 | 116.47 |
 | Mental rotation | 0/26 | 4/26 | 69.81 | 82.30 |
@@ -18,9 +18,9 @@ IQ. The previous [eight-faculty development index](RELATIONS.md) used Hermes as
 
 The combined scores rank at percentiles 26.10 and 13.46 of 3,194 respondents.
 Excluding the sequence task reverses the ranking. Neither model demonstrated
-rotation discrimination. Aries selected no candidates and Hermes selected all
+rotation discrimination. Ariaes selected no candidates and Hermes selected all
 48, gaining four net points. The independent 12,173-person vocabulary study
-produced 10 correct and 35 skips for Aries, versus 25 correct, two wrong and
+produced 10 correct and 35 skips for Ariaes, versus 25 correct, two wrong and
 18 skips for Hermes. The data support a vocabulary gap and a need for a better
 visual representation. They do not show a general intelligence advantage.
 
@@ -57,7 +57,7 @@ and never executes downloaded JavaScript.
   deterministic. The two paths have different computational costs.
 - Rotation images become lossy 12 by 12 character grids. Randomized symbols
   replace icons and the entire sequence remains visible. Human respondents saw
-  transient images. Aries's exact list lookup therefore provides no evidence
+  transient images. Ariaes's exact list lookup therefore provides no evidence
   of unaided recall. The tests are public, exposure in pretraining is unknown,
   and the online samples are self-selected. The comparison is experimental.
 
@@ -92,9 +92,9 @@ before reusing the saved Hermes decisions. Add --hermes for new CPU inference
 with the local requirements in [Relations](RELATIONS.md).
 
 ```sh
-./LLM/aries bench --human --fetch
-./LLM/aries bench --human
-./LLM/aries bench --human --hermes
+./LLM/ariaes bench --human --fetch
+./LLM/ariaes bench --human
+./LLM/ariaes bench --human --hermes
 ./build-kit run python3 LLM/bench/test_human.py
 ./build-kit run python3 LLM/bench/human_native.py
 ```
@@ -103,5 +103,5 @@ with the local requirements in [Relations](RELATIONS.md).
 response counts, ranks, uncertainty bands, thresholds and all model decisions.
 [Hermes evidence](bench/results/human/hermes.json) came from a new local
 run 20261230T233059201501Z-77512. The scoring run reused those logits and
-recomputed Aries. Changing only the keys in a test left both systems' choices
+recomputed Ariaes. Changing only the keys in a test left both systems' choices
 unchanged. This is a host-side experiment with no installer or voice changes.

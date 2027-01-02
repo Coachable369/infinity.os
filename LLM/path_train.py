@@ -72,8 +72,8 @@ def train():
         torch.save(state,out/'state.pt')
         from branches import pack
         header,branches=pack(route)
-        (out/'aries.bin').write_bytes(header+parent)
-        backbone=digest(out/'aries.bin')
+        (out/'ariaes.bin').write_bytes(header+parent)
+        backbone=digest(out/'ariaes.bin')
         f.seek(20)
         f.write(bytes.fromhex(backbone))
     meta.update(build=out.name,parent_sha256=entry['bank'],backbone_sha256=backbone,updated=1,

@@ -1,4 +1,4 @@
-"""Continue Aries 0.8 on abstract relations and word contrasts with resident Q4 experts."""
+"""Continue Ariaes 0.8 on abstract relations and word contrasts with resident Q4 experts."""
 from bench.archive_paths import run_file
 import hashlib
 import json
@@ -175,8 +175,8 @@ def train():
             print(route,log['train'],log['curve'][0],log['curve'][log['selected']//20],flush=True)
         state['fluid']=saved
         torch.save(state,out/'state.pt')
-        (out/'aries.bin').write_bytes(struct.pack('<8s3I',b'ORBR07\0\0',*routes)+parent)
-        backbone=digest(out/'aries.bin')
+        (out/'ariaes.bin').write_bytes(struct.pack('<8s3I',b'ORBR07\0\0',*routes)+parent)
+        backbone=digest(out/'ariaes.bin')
         f.seek(20)
         f.write(bytes.fromhex(backbone))
     meta.update(build=out.name,parent_sha256=entry['bank'],backbone_sha256=backbone,updated=len(routes),

@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 // ------------------=
 #[test]
 fn framed_session() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_aries"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_ariaes"))
         .args(["--frames", "dense"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -54,8 +54,8 @@ fn framed_session() {
 // ------------------=
 #[test]
 fn refuse_invalid_bank() {
-    let output = Command::new(env!("CARGO_BIN_EXE_aries"))
-        .env("ARIES_BANK", env!("CARGO_BIN_EXE_aries"))
+    let output = Command::new(env!("CARGO_BIN_EXE_ariaes"))
+        .env("ARIAES_BANK", env!("CARGO_BIN_EXE_ariaes"))
         .args(["--core", "hello"])
         .output()
         .unwrap();
@@ -69,7 +69,7 @@ fn refuse_invalid_bank() {
 // ------------------=
 #[test]
 fn independent_neural_histories() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_aries"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_ariaes"))
         .args(["--frames", "general"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -113,8 +113,8 @@ fn independent_neural_histories() {
 // ------------------=
 #[test]
 fn incompatible_general_bank() {
-    let output = Command::new(env!("CARGO_BIN_EXE_aries"))
-        .env("ARIES_GENERAL_BANK", env!("CARGO_BIN_EXE_aries"))
+    let output = Command::new(env!("CARGO_BIN_EXE_ariaes"))
+        .env("ARIAES_GENERAL_BANK", env!("CARGO_BIN_EXE_ariaes"))
         .args(["--general-core", "hello"])
         .output()
         .unwrap();
@@ -128,12 +128,12 @@ fn incompatible_general_bank() {
 // ------------------=
 #[test]
 fn isolated_label_decisions() {
-    use infinity_aries::{
+    use infinity_ariaes::{
         dialogue::Engine,
-        aries::{Error, Model, State},
+        ariaes::{Error, Model, State},
     };
     let engine =
-        Engine::Dense(Model::load(include_bytes!("../artifacts/cognition/aries.bin")).unwrap());
+        Engine::Dense(Model::load(include_bytes!("../artifacts/cognition/ariaes.bin")).unwrap());
     let mut state = State::new();
     let q = b"Is red first in red blue green? A) Yes B) No. Answer A or B.";
     let labels: [&[u8]; 2] = [b"A", b"B"];
@@ -163,8 +163,8 @@ fn isolated_label_decisions() {
 // ------------------=
 #[test]
 fn reject_unpaired_cognition() {
-    let output = Command::new(env!("CARGO_BIN_EXE_aries"))
-        .env("ARIES_COGNITIVE_BANK", env!("CARGO_BIN_EXE_aries"))
+    let output = Command::new(env!("CARGO_BIN_EXE_ariaes"))
+        .env("ARIAES_COGNITIVE_BANK", env!("CARGO_BIN_EXE_ariaes"))
         .args(["--cognitive", "hello"])
         .output()
         .unwrap();

@@ -1,57 +1,57 @@
-# Aries • local CPU model for InfinityOS
+# Ariaes • local CPU model for InfinityOS
 
-Start a local conversation with `./LLM/aries --promoted --conversation`. In the InfinityOS Command Window, use `ai aries help`. The host CLI, crate, benchmark executable and environment variables now use `aries`, `infinity-aries`, `aries-compare` and `ARIES_*`.
+Start a local conversation with `./LLM/ariaes --promoted --conversation`. In the InfinityOS Command Window, use `ai ariaes help`. The host CLI, crate, benchmark executable and environment variables now use `ariaes`, `infinity-ariaes`, `ariaes-compare` and `ARIAES_*`.
 
-Existing private memory journals reopen in place. Keep the journal and its SQLite sidecars together. If both names exist, the reader refuses to merge them. Frozen checkpoint tokens, protocol identifiers and archived evidence retain their original encoding. The [source transition](aries-source-transition.json) binds historical source checks to the reviewed Aries files. New checkpoints use `aries.bin`.
+Existing private memory journals reopen in place. Keep the journal and its SQLite sidecars together. If journals exist under multiple names, the reader refuses to merge them. Frozen checkpoint tokens, protocol identifiers and archived evidence retain their original encoding. The [source transition](ariaes-source-transition.json) binds historical source checks to the reviewed Ariaes files. New checkpoints use `ariaes.bin`.
 
-For an existing local research checkout, use a relative `build/aries` link to the original build cache if the new location is absent. Within the pose and roll review release directories, link the corresponding `aries-*-review` name to its original pinned executable. Never replace a registered worker with a new build.
+For an existing local research checkout, use a relative `build/ariaes` link to the original build cache if the new location is absent. Within the pose and roll review release directories, link the corresponding `ariaes-*-review` name to its original pinned executable. Never replace a registered worker with a new build.
 
-See [Aries Core releases](RELEASES.md) for the current CPU checkpoint, version history and promotion policy.
+See [Ariaes Core releases](RELEASES.md) for the current CPU checkpoint, version history and promotion policy.
 
 The [promoted 0.13.0 reader](RELEASES.md) handles local choice questions through `--promoted` on native Core 0.11.0. It adds semantic interpretation and [CPU pose review](POSE_REVIEW.md). See [distributed associative memory and pathway pretraining](DAM.md) for the CPU learning study.
 
-Inspect the opt-in [Adaptive Cognitive Fabric and CPU ablations](ACF.md) with `./LLM/aries --acf "friction force" --inspect`. The research reader does not replace the promoted checkpoint.
+Inspect the opt-in [Adaptive Cognitive Fabric and CPU ablations](ACF.md) with `./LLM/ariaes --acf "friction force" --inspect`. The research reader does not replace the promoted checkpoint.
 
-Try [local evidence selection and CPU experiments](GROUNDING.md) with `./LLM/aries --grounded notes.txt "question"`. Research only.
+Try [local evidence selection and CPU experiments](GROUNDING.md) with `./LLM/ariaes --grounded notes.txt "question"`. Research only.
 
 See the [two-form CPU assessment, training results and no-regression gate](STANDARD.md).
 
 Read [instructions, examples and permissions](INSTRUCTIONS.md) and the [assisted CPU reasoning comparison](TENFOLD.md).
 
 See the [matched assisted, unassisted and Hermes comparison](MATCHED.md).
-Try the latest sequence checkpoint with `./LLM/aries --recall --stats`.
+Try the latest sequence checkpoint with `./LLM/ariaes --recall --stats`.
 
-Try the [previous 500M model](COGNITION.md) with `./LLM/aries --cognitive --stats`.
+Try the [previous 500M model](COGNITION.md) with `./LLM/ariaes --cognitive --stats`.
 Use `--cognitive-dense` for the compact checkpoint without its specialist bank.
 
-Run the [human reference benchmark](HUMAN.md) with `./LLM/aries bench --human --fetch`.
-After the initial download, `./LLM/aries bench --human` works offline.
+Run the [human reference benchmark](HUMAN.md) with `./LLM/ariaes bench --human --fetch`.
+After the initial download, `./LLM/ariaes bench --human` works offline.
 Use `--hermes` for fresh reference inference. These experimental rankings use
 a 100/15 scale and cannot certify human IQ.
 
-Try **Aries Relations** with `./LLM/aries --relations --stats`.
-Run `./LLM/aries bench --expanded` to compare the local Core bank against recorded
+Try **Ariaes Relations** with `./LLM/ariaes --relations --stats`.
+Run `./LLM/ariaes bench --expanded` to compare the local Core bank against recorded
 Hermes decisions, or add `--hermes` for live CPU inference.
 See the [eight-faculty benchmark and transfer results](RELATIONS.md).
 
-Try the **CPU-only Horizon experiment** with `./LLM/aries --horizon --stats`.
-Run `./LLM/aries bench --faculties --hermes` for the eight reasoning categories.
+Try the **CPU-only Horizon experiment** with `./LLM/ariaes --horizon --stats`.
+Run `./LLM/ariaes bench --faculties --hermes` for the eight reasoning categories.
 See [results, review rubric and limits](HORIZON.md).
 
-For the latest **unassisted CPU conversation experiment**, run `./LLM/aries --general`.
+For the latest **unassisted CPU conversation experiment**, run `./LLM/ariaes --general`.
 See [training, comparisons and limits](GENERAL.md).
 
 For the **macOS interactive CLI**, multi-turn model and comparisons with Hermes,
-see [Aries dialogue](DIALOGUE.md). Run `./LLM/aries` for chat or
-`./LLM/aries bench --quality` for a local benchmark.
+see [Ariaes dialogue](DIALOGUE.md). Run `./LLM/ariaes` for chat or
+`./LLM/ariaes bench --quality` for a local benchmark.
 
-The original Aries is an experimental, single-turn transformer trained from random weights on original
+The original Ariaes is an experimental, single-turn transformer trained from random weights on original
 English examples and synthetic graphics. The same decoder runs in the development
 driver and the kernel. It consumes a prompt and returns text or a small RGB raster.
 It has no access to accounts, files, microphone, shell execution or the network.
 The command adapter checks permissions and saves requested images separately.
 
-For the experimental sparse model and matched CPU measurements, see [Aries Core 500M](CORE.md).
+For the experimental sparse model and matched CPU measurements, see [Ariaes Core 500M](CORE.md).
 
 ## Try it
 
@@ -59,24 +59,24 @@ From the repository root, using the checked-in compressed weights and the cached
 Rust math dependency:
 
     ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml
-    ./build-kit run build/cargo/release/infinity-aries "How do I open the terminal?"
-    ./build-kit run build/cargo/release/infinity-aries "write a python function to multiply two numbers"
-    ./build-kit run build/cargo/release/infinity-aries --draw build/tmp/aries-preview.png "a purple circle"
+    ./build-kit run build/cargo/release/infinity-ariaes "How do I open the terminal?"
+    ./build-kit run build/cargo/release/infinity-ariaes "write a python function to multiply two numbers"
+    ./build-kit run build/cargo/release/infinity-ariaes --draw build/tmp/ariaes-preview.png "a purple circle"
 
 The preview file must be new and its parent must exist. Inside a build that includes
-Aries, use the local Command Window:
+Ariaes, use the local Command Window:
 
-    ai aries help
-    ai aries how do I open the terminal?
-    ai aries explain a function
-    ai aries write a c function to add two numbers
-    ai aries draw a purple circle
+    ai ariaes help
+    ai ariaes how do I open the terminal?
+    ai ariaes explain a function
+    ai ariaes write a c function to add two numbers
+    ai ariaes draw a purple circle
 
-The alias is `llm aries`. Access requires an authorized local session with AI chat
+The alias is `llm ariaes`. Access requires an authorized local session with AI chat
 enabled. Images also require Personal Space write permission and are saved as new
 PNG objects under Documents. Generated source is displayed, never run. Normal
 command history rules apply. Desktop chat, voice and default model selection are
-unchanged. No other model is loaded or queried by Aries.
+unchanged. No other model is loaded or queried by Ariaes.
 
 ## Architecture and limits
 
@@ -110,12 +110,12 @@ pretrained checkpoint, user history or network connection.
 
     ./build-kit run python3 -u LLM/train.py --threads 4 --steps 6000
 
-The build ID names a new directory under LLM/runs with float32.pt, aries.bin
+The build ID names a new directory under LLM/runs with float32.pt, ariaes.bin
 and training.json. The latter records the seed, host package versions, source
 hashes, device, counts, peak process RSS, loss and weight digest. Float weights
 are development-only. To stage a candidate set RUN to that directory and run:
 
-    cp "$RUN/aries.bin" "$RUN/training.json" LLM/artifacts/
+    cp "$RUN/ariaes.bin" "$RUN/training.json" LLM/artifacts/
     ./build-kit run cargo test --release --offline --manifest-path LLM/Cargo.toml
     ./build-kit run cargo build --release --offline --manifest-path LLM/Cargo.toml
     ./build-kit run python3 LLM/evaluate.py
@@ -162,7 +162,7 @@ Mean mask intersection over union was 99.59% on 90 image prompts covering nine
 withheld color/shape pairs. See artifacts/sample.png for a generated example.
 
 Manual development review of 52 guide paraphrases yielded 46 appropriate answers,
-four declines and two errors. Aries confused starting image generation with
+four declines and two errors. Ariaes confused starting image generation with
 cancelling it, and mistook a question about where it runs for a Python question.
 The development examples guided a second training pass and abstention tuning.
 On ten extra exploratory prompts it answered five appropriately and declined

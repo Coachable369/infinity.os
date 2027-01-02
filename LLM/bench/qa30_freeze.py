@@ -6,7 +6,7 @@ import random
 
 from qa14_base import ROOT,output,read,save,digest,require
 
-DATA=ROOT.parent/'build/aries/r30'
+DATA=ROOT.parent/'build/ariaes/r30'
 PINS={'train-v1.1.json':'3527663986b8295af4f7fcdff1ba1ff3f72d07d61a20f487cb238a6ef92fd955',
       'dev-v1.1.json':'95aa6a52d5d6a735563366753ca50492a658031da74f301ac5238b03966972c9',
       'gsm-train.jsonl':'17f347dc51477c50d4efb83959dbb7c56297aba886e5544ee2aaed3024813465',

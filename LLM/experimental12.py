@@ -1,4 +1,4 @@
-"""Explicit, local Aries 0.12 research configuration. No registration or promotion."""
+"""Explicit, local Ariaes 0.12 research configuration. No registration or promotion."""
 from bench.archive_paths import run_file
 from release_compat import current_pins
 import hashlib
@@ -47,7 +47,7 @@ def lexical_margin(lex,weights,q,prior):
 class Research:
     # ------------------------=
     # FUNC: __init__
-    # DESC: Bind the CPU-only specialists to the recorded Aries checkpoint and matching manifests.
+    # DESC: Bind the CPU-only specialists to the recorded Ariaes checkpoint and matching manifests.
     # ------------------=
     def __init__(self):
         torch.set_num_threads(1)
@@ -110,7 +110,7 @@ class Research:
 
 if __name__=='__main__':
     import argparse
-    parser = argparse.ArgumentParser(description='Aries experimental sentence comparison (CPU only)')
+    parser = argparse.ArgumentParser(description='Ariaes experimental sentence comparison (CPU only)')
     parser.add_argument('relation',choices=['cause','effect','solution','entails'])
     parser.add_argument('premise')
     parser.add_argument('first')

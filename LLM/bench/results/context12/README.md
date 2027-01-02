@@ -1,4 +1,4 @@
-# Aries 0.12.0 experimental reader
+# Ariaes 0.12.0 experimental reader
 
 **Keep 0.11.0 promoted.** The research reader passed the ten-point development
 threshold and four historical quality checks. It uses external CPU specialists
@@ -34,7 +34,7 @@ assessments measure restricted decisions rather than open-ended generation.
 
 ## Sentence understanding and transfer
 
-Two 120,545-parameter heads share input features from Aries lexical vectors,
+Two 120,545-parameter heads share input features from Ariaes lexical vectors,
 including unmatched words, direction, word order, quantities and negation.
 [Training](fit.json) used 50,642 entailment and 12,291 event examples. The
 minimum source development losses were 0.3713 at epoch 6 and 0.6248 at epoch
@@ -115,7 +115,7 @@ The default build remains serial.
 
 Start with [previous requirements](../candidate12/README.md), Python 3.11+,
 NumPy, PyArrow, CPU PyTorch, the pinned run artifacts under LLM/runs and local
-Hermes tools. Additional Parquet inputs go under build/aries. Use train and
+Hermes tools. Additional Parquet inputs go under build/ariaes. Use train and
 validation for [SNLI](https://huggingface.co/datasets/stanfordnlp/snli) and
 [e-CARE](https://huggingface.co/datasets/12ml/e-CARE) as snli-{split}.parquet
 and ecare-{split}.parquet, [RTE](https://huggingface.co/datasets/aps/super_glue)
@@ -130,7 +130,7 @@ Weights, raw datasets and the GGUF remain local.
 ./build-kit run python3 -Bu LLM/bench/influence12.py
 ./build-kit run python3 -Bu LLM/bench/joint12.py
 ./build-kit run python3 -Bu LLM/bench/frozen12.py
-./build-kit run LLM/aries --experimental-context effect 'It started raining.' 'She opened an umbrella.' 'She baked bread.'
+./build-kit run LLM/ariaes --experimental-context effect 'It started raining.' 'She opened an umbrella.' 'She baked bread.'
 ```
 
 For a separate training experiment run language12.py reference, fit_language12.py,

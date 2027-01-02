@@ -22,7 +22,7 @@ def audit(out):
         require(all(old[k][field]==current[k][field] for field in ('hits','empty','other')))
     clean(out)
     require(read(out/'clean.json')==read(folder(52681)/'clean.json'))
-    p=[ROOT/'aries','--experimental-nsg','Rain is above Sand.','Sand is above Water.','Is Rain above Water?']
+    p=[ROOT/'ariaes','--experimental-nsg','Rain is above Sand.','Sand is above Water.','Is Rain above Water?']
     decoder=json.JSONDecoder()
     parsed=[]
     for _ in range(2):

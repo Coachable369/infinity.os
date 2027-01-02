@@ -109,8 +109,8 @@ class ReasonTransfer(unittest.TestCase):
                     x,y=names[::size-1] if yes else names[::-size+1]
                     cases.append([['. '.join(facts+[question.format(x,y)])]])
                     expected.append(ids['yes' if yes else 'no'])
-        with patch.dict(os.environ,ARIES_RECALL_MODEL=str(self.cmd[1]),ARIES_RECALL_BANK=str(self.cmd[2]),
-                        ARIES_RECALL_SHA256=self.entry['bank']):
+        with patch.dict(os.environ,ARIAES_RECALL_MODEL=str(self.cmd[1]),ARIAES_RECALL_BANK=str(self.cmd[2]),
+                        ARIAES_RECALL_SHA256=self.entry['bank']):
             rows=run('recall',cases,quiet=True)['rows']
         self.assertEqual([r['class_id'] for r in rows if r['complete']],expected)
 

@@ -100,22 +100,22 @@ def score(tasks, norms, decisions):
 
 # ------------------------=
 # FUNC: evaluate
-# DESC: Reset the Aries CLI per probe and verify the content identity of all Hermes decisions.
+# DESC: Reset the Ariaes CLI per probe and verify the content identity of all Hermes decisions.
 # ------------------=
 def evaluate(tasks, norms, prompts, reference):
     if fingerprint(prompts)!=reference['sha256'] or len(prompts)!=len(reference['logits']):
         raise ValueError('Hermes prompts changed, run live inference')
     started = time.monotonic()
-    binary = ROOT.parent/'build/cargo/release/aries'
+    binary = ROOT.parent/'build/cargo/release/ariaes'
     data = subprocess.check_output([binary,'--frames','evidence'],input=('\n'.join(prompts)+'\n').encode())
     elapsed = time.monotonic()-started
-    aries = list(struct.unpack(f'<{len(prompts)}i',data))
+    ariaes = list(struct.unpack(f'<{len(prompts)}i',data))
     hermes = [a-b for a,b in reference['logits']]
     report = dict(target=TARGET,required_percentile=100*THRESHOLD,seed=SEED,archives=DIGESTS,
                   prompts_sha256=reference['sha256'],hermes_build=reference['build'],
-                  seconds=dict(aries=elapsed,hermes=reference['seconds']),aries_support=aries,
+                  seconds=dict(ariaes=elapsed,hermes=reference['seconds']),ariaes_support=ariaes,
                   human_clinical_iq=None,decisions={},scores={})
-    for engine,values in [('aries',aries),('hermes',hermes)]:
+    for engine,values in [('ariaes',ariaes),('hermes',hermes)]:
         offset = 0
         decisions = []
         for task in tasks:
@@ -155,9 +155,9 @@ def benchmark(fetch=False,live=False):
     report.update(build=folder.name,live_hermes=live)
     (folder/'human.json').write_text(json.dumps(report,indent=2)+'\n')
     print('Experimental cohort scores (100 / SD 15). Adapted inputs. Target',TARGET)
-    print('Section               Aries   Hermes')
+    print('Section               Ariaes   Hermes')
     for key,name in [('V','Vocabulary'),('R','Rotation'),('M','Visible sequence'),('total','Combined'),('without_memory','Excluding memory'),('pairs','Separate word pairs')]:
-        values = [report['scores'][e][key]['norm_score'] for e in ['aries','hermes']]
+        values = [report['scores'][e][key]['norm_score'] for e in ['ariaes','hermes']]
         print(f'{name:20}',*(f'{v:8.2f}' if v is not None else ' outside' for v in values))
     for model,values in report['scores'].items():
         constant = [k for k in 'VRM' if values[k]['constant_response']]

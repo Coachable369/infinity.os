@@ -44,7 +44,7 @@ if __name__=='__main__':
     folder.mkdir()
     print(folder,flush=True)
     results = dict(prompts=prior['prompts'],build=folder.name,trials={})
-    for name,version,binary in [('0.10.0','0.10.0',BIN/'assess'),('0.11.0','0.11.0',ROOT.parent/'build/aries/assess-011'),
+    for name,version,binary in [('0.10.0','0.10.0',BIN/'assess'),('0.11.0','0.11.0',ROOT.parent/'build/ariaes/assess-011'),
                                 ('optimized','0.11.0',BIN/'assess')]:
         row = resident(binary,entries[version],prompts)
         results['trials'][name]=row

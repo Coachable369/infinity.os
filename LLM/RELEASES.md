@@ -1,8 +1,8 @@
-# Aries Core releases
+# Ariaes Core releases
 
 The local cognitive model is selected by [the registry](artifacts/versions.json).
-Use `./LLM/aries --promoted --stats` or `./LLM/aries --recall` to run it,
-`./LLM/aries versions` for history, and `./LLM/aries --version 0.1.0` to
+Use `./LLM/ariaes --promoted --stats` or `./LLM/ariaes --recall` to run it,
+`./LLM/ariaes versions` for history, and `./LLM/ariaes --version 0.1.0` to
 inspect the previous version without switching the default. Plain chat,
 Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
@@ -12,7 +12,7 @@ digests and evaluations. A checkout alone cannot load these weights.
 
 The [registered reader](artifacts/readers/0.13.0/release.json) adds semantic
 interpretation and [bounded rotation review](POSE_REVIEW.md) to local choice
-requests. Run `./LLM/aries --promoted --choice` with a complete question.
+requests. Run `./LLM/ariaes --promoted --choice` with a complete question.
 Use `--version 0.13.0` to pin this release or `--version 0.12.0` to reproduce
 the previous guarded reader. Typed programs retain the guarded solver. The
 native checkpoint, chat path and installed OS are unchanged.
@@ -36,9 +36,9 @@ contains 487 aggregate routing records from two training-only streams of
 does not enable persistent learning for CLI users.
 
 ```sh
-./LLM/aries versions
-./LLM/aries --promoted --problem '{"domain":"math","cues":["scale","difference"],"examples":[[[4,5,2],[7,9,3]],[[9,2,5],[17,3,9]]],"query":[10,9,8],"depth":2}'
-./LLM/aries --version 0.12.0 --choice 'Links: a42>b42, b42>c42. Avoid: z42. From a42 which is reachable? A) d42 B) c42 Answer A or B.'
+./LLM/ariaes versions
+./LLM/ariaes --promoted --problem '{"domain":"math","cues":["scale","difference"],"examples":[[[4,5,2],[7,9,3]],[[9,2,5],[17,3,9]]],"query":[10,9,8],"depth":2}'
+./LLM/ariaes --version 0.12.0 --choice 'Links: a42>b42, b42>c42. Avoid: z42. From a42 which is reachable? A) d42 B) c42 Answer A or B.'
 ```
 
 The first decision returns [19, 17, 15] after a bounded second search.
@@ -96,7 +96,7 @@ from 103.41 to 114.02. The 145 target remains open.
 | Quantitative, proposed sequence continuation /128 | 128 | 128 | 68 |
 | Generalization, previously unseen directed walks /192 | 101 | 192 | 92 |
 
-Each row measures one task family. Native Aries includes purpose-built parsers,
+Each row measures one task family. Native Ariaes includes purpose-built parsers,
 feature extraction, inverse rendering and learned classifiers. Additional Relations
 and augmented modes matched these six native totals. Memory compares the two
 forms with recorded Hermes outcomes. Other faculty rows use four matched forms.
@@ -145,8 +145,8 @@ the promoted score. Supply JSON lines with request, edges, start and reference t
 `LLM/circuit.py LLM/bench/results/releases/0.11.0/policy.json`.
 
 [Dialogue observations](bench/results/releases/0.11.0/conversation.json) record
-real outputs. Try `./LLM/aries --promoted --conversation` for session-local facts
-and corrections. Raw Aries completed 7/16 turns and the assisted session 13/16.
+real outputs. Try `./LLM/ariaes --promoted --conversation` for session-local facts
+and corrections. Raw Ariaes completed 7/16 turns and the assisted session 13/16.
 The session handled corrections, forgetting and arithmetic. It declined both
 empathy turns and returned an unrelated single word on a simplification request.
 Hermes completed 10/16 within its different 40-token cap. Completions cannot
@@ -168,7 +168,7 @@ consciousness.
 ./build-kit run python3 -Bu LLM/bench/faculty_report.py
 ./build-kit run python3 -Bu LLM/bench/test_path_transfer.py -v
 ./build-kit run python3 -Bu LLM/bench/structure_latency.py 0.11.0
-ARIES_BLIND_VERSION=0.11.0 ./build-kit run python3 -Bu LLM/bench/structure_blind.py
+ARIAES_BLIND_VERSION=0.11.0 ./build-kit run python3 -Bu LLM/bench/structure_blind.py
 ./build-kit run python3 -Bu LLM/bench/circuit_transfer.py
 ./build-kit run python3 -Bu LLM/bench/conversation_review.py
 ```
@@ -225,7 +225,7 @@ but failed an ordinary question about hot and cold. Its provisional local
 promotion was rolled back. The second candidate uses the same weights and
 gives conflict-free antonym evidence priority. The release gate now checks
 six plain questions through the CLI before publishing. The added contrast
-panel includes 24 examples per group. Aries identified 24 opposites and
+panel includes 24 examples per group. Ariaes identified 24 opposites and
 correctly rejected 20 related and 23 unrelated pairs. Hermes scored 12,
 23 and 23. The 72 prompts include development examples, so they are a
 regression check. Delayed recall held at 642/672. Across three interleaved
@@ -360,14 +360,14 @@ and `20261231T064345997939Z-3022`.
 ## 0.6.0 — promoted from 0.5.0
 
 The [paired CPU assessment](bench/results/releases/0.6.0/assessment.json)
-promoted rc.2. Aries gained one net rotation item on the same adapted
+promoted rc.2. Ariaes gained one net rotation item on the same adapted
 volunteer assessment. The total rose from 41 to 42 out of 73, or **94.40
-to 95.60** on the experimental index. That places Aries at the 38.46th
+to 95.60** on the experimental index. That places Ariaes at the 38.46th
 percentile among 3,194 volunteers. Repeating these questions across modes
 and forms gives one estimate. It does not establish human IQ or meet 145.
 None of the new 312 trials contribute to this index.
 
-| Matched assessment | Aries 0.5.0 | Aries 0.6.0 | Hermes 3 3B Q4 |
+| Matched assessment | Ariaes 0.5.0 | Ariaes 0.6.0 | Hermes 3 3B Q4 |
 |---|---:|---:|---:|
 | Volunteer-reference index | 94.40 | 95.60 | 84.12 |
 | Index excluding visible recognition | 86.30 | 87.91 | 95.66 |
@@ -386,8 +386,8 @@ None of the new 312 trials contribute to this index.
 The [protocol](bench/results/geometry-v1.json) was committed in
 `bc54f0b5` before training. [New Hermes decisions](bench/results/geometry-hermes.json)
 used the same isolated prompts. The [separate comparison](bench/results/releases/0.6.0/comparison.json)
-replayed pinned CPU Hermes decisions against both local Aries releases.
-Abstentions earn zero. Aries attempted 14 then 22 paraphrases. The new
+replayed pinned CPU Hermes decisions against both local Ariaes releases.
+Abstentions earn zero. Ariaes attempted 14 then 22 paraphrases. The new
 geometry inputs are binary grids in text. Hermes has no visual encoder.
 Net layouts can repeat at different positions. The task families were
 known during development and the fixed panels were reused after rejection.
@@ -429,7 +429,7 @@ It cannot establish a human IQ, and the 145 target remains unmet.
 The new tasks carry zero weight in this index. The repeated reference
 questions yield one estimate across the four forms.
 
-| Matched trials | Aries 0.4.0 | Aries 0.5.0 | Hermes 3 3B Q4 |
+| Matched trials | Ariaes 0.4.0 | Ariaes 0.5.0 | Hermes 3 3B Q4 |
 |---|---:|---:|---:|
 | New word meanings /96 | 54 | 59 | 74 |
 | Repetition under renaming /128 | 62 | 128 | 61 |
@@ -450,7 +450,7 @@ received the same isolated prompts, including hexadecimal image rows. It
 is a text model without a pixel encoder. The handwriting comparison measures
 the two systems on this encoding, not competing general vision models.
 The [earlier comparison](bench/results/releases/0.5.0/comparison.json)
-uses the pinned CPU Hermes decisions and new measurements for both Aries
+uses the pinned CPU Hermes decisions and new measurements for both Ariaes
 versions. Ties and abstentions earn zero on binary items.
 
 ### What changed
@@ -499,7 +499,7 @@ promoted rc.4. [Protocol v1](bench/results/depth-v1.json) was committed in
 coverage, transfer, recall and timing check. The four-answer gain required
 on each form can now come from either new domain as well. Even excluding
 the geometry solver, verbal gains alone were +26, +19, +20 and +16.
-No tested domain or coverage count declined in any of the three Aries
+No tested domain or coverage count declined in any of the three Ariaes
 modes. The new items do not contribute to the volunteer-reference index.
 
 | Matched CPU assessments | 0.3.0 | 0.4.0 | Hermes 3 3B Q4 |
@@ -520,9 +520,9 @@ modes. The new items do not contribute to the volunteer-reference index.
 The first five rows use a [new Hermes CPU run](bench/results/depth-hermes.json)
 with the same 320 isolated prompts and counterbalanced answer positions.
 Ties and abstentions earn zero. The [older comparison](bench/results/releases/0.4.0/comparison.json)
-replays the pinned 768-prompt Hermes run and freshly scores both Aries
+replays the pinned 768-prompt Hermes run and freshly scores both Ariaes
 versions. The recognition task leaves the list visible. Without it Hermes
-leads. Assisted Aries moved from 85.35 to 93.28. The 3,194-person volunteer
+leads. Assisted Ariaes moved from 85.35 to 93.28. The 3,194-person volunteer
 reference uses the same adapted items and exclusions throughout, repeated
 on each form. These are not four independent IQ estimates. The result is
 not a clinical IQ and the target of 145 remains unmet.
@@ -558,7 +558,7 @@ not a clinical IQ and the target of 145 remains unmet.
 ### Replay
 
 With the pinned local model artifacts, restore the SimLex TSV to
-`build/aries/simlex.tsv` and GloVe text to `build/aries/glove50.txt` from the
+`build/ariaes/simlex.tsv` and GloVe text to `build/ariaes/glove50.txt` from the
 links above. The evaluator and trainer verify digests. Use the repository
 root and the same native toolchain.
 
@@ -598,7 +598,7 @@ and [rc.3 comparison](bench/results/candidates/0.4.0-rc.3/comparison.json)
 use the same 768 prompts and one fresh CPU Hermes run. Figures are serialized
 grids, projections can be ambiguous and the two-question gain is small.
 Hermes leads on the combined verbal and rotation measures, 22 to 13. The
-visible-list task accounts for Aries's overall lead. The adapted index uses
+visible-list task accounts for Ariaes's overall lead. The adapted index uses
 3,194 volunteers. It is not a clinical IQ or evidence of reaching 145.
 
 The [spatial training record](bench/results/candidates/0.4.0-rc.2/core.json)
@@ -750,7 +750,7 @@ The first spatial build was trained by `./build-kit run python3 -u LLM/spatial.p
 ```sh
 ./build-kit run python3 -u LLM/retention.py
 ./build-kit run python3 -u LLM/reason_bank.py ENCODER_BUILD SPATIAL_BUILD
-./build-kit run cargo build --release --offline --manifest-path LLM/Cargo.toml --bin assess --bin aries
+./build-kit run cargo build --release --offline --manifest-path LLM/Cargo.toml --bin assess --bin ariaes
 ./build-kit run python3 -u LLM/bench/reason_gate.py BANK_BUILD NEXT_VERSION
 ```
 
@@ -763,7 +763,7 @@ does not establish statistical significance. Rejected versions cannot be
 selected from the release history. The serialized release action verifies the
 current parent before atomically replacing the pointer. Never reuse a version.
 
-## Aries 0.10.0
+## Ariaes 0.10.0
 
 The [local CPU checkpoint](artifacts/versions.json) advanced from 0.9.0 after
 all four [paired forms](bench/results/releases/0.10.0/assessment.json) passed.
@@ -798,7 +798,7 @@ and 120 seconds per form. Recall uses a distractor and hidden sequence, with
 no calibrated wall-clock delay. Extra delayed probes stayed at 642/672.
 The benchmark does not establish broad knowledge, expression, arithmetic,
 or reasoning outside these task families. On 22 ordinary prompts, 15 completed
-for each Aries version. Free-form quality remains ungraded.
+for each Ariaes version. Free-form quality remains ungraded.
 
 ### Attribution and limits
 

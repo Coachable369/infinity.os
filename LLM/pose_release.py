@@ -4,7 +4,7 @@ from reader_release import ROOT, digest, resolve
 
 VERSION = '0.13.0'
 PARENT = '0.12.0'
-BINARY = ROOT.parent/'build/aries/pose-review/release/aries-pose-review'
+BINARY = ROOT.parent/'build/ariaes/pose-review/release/ariaes-pose-review'
 
 
 # ------------------------=
@@ -17,7 +17,7 @@ def sources():
     for prefix in ('semantic_', 'aca_', 'ali_', 'ard_', 'cag_', 'amhr_', 'nsg_'):
         paths.extend(ROOT.glob(prefix+'*.py'))
     paths.extend(p for p in (ROOT/'pose_review').iterdir() if p.suffix in ('.rs','.toml','.lock'))
-    paths.extend(ROOT/'src'/name for name in ('structure.rs','perspective.rs','vision.rs','walk.rs','spatial_transfer.rs','aries.rs'))
+    paths.extend(ROOT/'src'/name for name in ('structure.rs','perspective.rs','vision.rs','walk.rs','spatial_transfer.rs','ariaes.rs'))
     return {str(p.relative_to(ROOT)):digest(p) for p in sorted(set(paths))}
 
 

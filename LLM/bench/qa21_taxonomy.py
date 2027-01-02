@@ -1,4 +1,4 @@
-"""Private failure ledger. Post-score only, isolated from every Aries execution path."""
+"""Private failure ledger. Post-score only, isolated from every Ariaes execution path."""
 from archive_paths import run_file
 from collections import Counter
 from qa21_freeze import folder,read,save,output,require,seal,identities,digest,ROOT

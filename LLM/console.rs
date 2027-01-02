@@ -1,4 +1,4 @@
-//! Local, explicit Aries commands. A request finishes inside one bounded command,
+//! Local, explicit Ariaes commands. A request finishes inside one bounded command,
 //! without enrolling in desktop chat, recording personal memory or starting workers.
 use super::ConsoleRuntime;
 use crate::runtime::{
@@ -7,18 +7,18 @@ use crate::runtime::{
     identity::{SessionOrigin, MAX_SESSIONS, SESSION_AI_USE},
 };
 use core::sync::atomic::{AtomicBool, Ordering};
-#[path = "src/aries.rs"]
-mod aries;
+#[path = "src/ariaes.rs"]
+mod ariaes;
 
 static BUSY: AtomicBool = AtomicBool::new(false);
-static mut WORKSPACE: aries::State = aries::State::new();
+static mut WORKSPACE: ariaes::State = ariaes::State::new();
 
 impl ConsoleRuntime {
     // ------------------------=
-    // FUNC: aries_authorized
+    // FUNC: ariaes_authorized
     // DESC: Require the active local operator, their AI grant and appropriate personal-space rights.
     // ------------------=
-    fn aries_authorized(&self, draw: bool) -> bool {
+    fn ariaes_authorized(&self, draw: bool) -> bool {
         self.command_terminal_visible()
             && !self.ssh_terminal.active
             && self.workplace_authorized(draw)
@@ -39,14 +39,14 @@ impl ConsoleRuntime {
     }
 
     // ------------------------=
-    // FUNC: aries_command
-    // DESC: Reserve the fixed CPU scratch area only for opt-in local Aries requests.
+    // FUNC: ariaes_command
+    // DESC: Reserve the fixed CPU scratch area only for opt-in local Ariaes requests.
     // ------------------=
-    pub(super) fn aries_command(&mut self, input: &[u8]) -> bool {
+    pub(super) fn ariaes_command(&mut self, input: &[u8]) -> bool {
         let input = input.trim_ascii();
         let Some(tail) = input
-            .strip_prefix(b"ai aries")
-            .or_else(|| input.strip_prefix(b"llm aries"))
+            .strip_prefix(b"ai ariaes")
+            .or_else(|| input.strip_prefix(b"llm ariaes"))
         else {
             return false;
         };
@@ -57,14 +57,14 @@ impl ConsoleRuntime {
         let drawing = tail.strip_prefix(b"draw ");
         if tail.is_empty() || tail == b"help" || tail == b"draw" {
             self.output.write_line(
-                b"Aries is an experimental CPU model for short examples. Check its answers.",
+                b"Ariaes is an experimental CPU model for short examples. Check its answers.",
             );
             self.output.write_line(
-                b"ai aries how do I open the terminal? | ai aries draw a purple circle",
+                b"ai ariaes how do I open the terminal? | ai ariaes draw a purple circle",
             );
             return true;
         }
-        if !self.aries_authorized(drawing.is_some()) {
+        if !self.ariaes_authorized(drawing.is_some()) {
             self.output.fail(Diagnostic::Denied);
             return true;
         }
@@ -78,10 +78,10 @@ impl ConsoleRuntime {
         // SAFETY: Only the successful BUSY claimant can access WORKSPACE.
         // No reference or generated data escapes the critical section.
         let state = unsafe { &mut *(&raw mut WORKSPACE) };
-        if let Err(error) = self.run_aries(state, drawing.unwrap_or(tail), drawing.is_some()) {
+        if let Err(error) = self.run_ariaes(state, drawing.unwrap_or(tail), drawing.is_some()) {
             self.output.fail(error);
             self.output
-                .write_line(b"Aries could not complete this request. Try a short English example.");
+                .write_line(b"Ariaes could not complete this request. Try a short English example.");
         }
         state.reset();
         BUSY.store(false, Ordering::Release);
@@ -89,38 +89,38 @@ impl ConsoleRuntime {
     }
 
     // ------------------------=
-    // FUNC: run_aries
+    // FUNC: run_ariaes
     // DESC: Bound work to one context, display complete text as data or save a generated PNG through native storage.
     // ------------------=
-    fn run_aries(
+    fn run_ariaes(
         &mut self,
-        state: &mut aries::State,
+        state: &mut ariaes::State,
         input: &[u8],
         draw: bool,
     ) -> Result<(), Diagnostic> {
-        let model = aries::Model::load(aries::MODEL).map_err(|_| Diagnostic::Unavailable)?;
+        let model = ariaes::Model::load(ariaes::MODEL).map_err(|_| Diagnostic::Unavailable)?;
         model
             .start(state, input, draw)
             .map_err(|_| Diagnostic::Syntax)?;
         loop {
             match model.step(state).map_err(|_| Diagnostic::Unavailable)? {
-                aries::Progress::Working => continue,
-                aries::Progress::Text => {
+                ariaes::Progress::Working => continue,
+                ariaes::Progress::Text => {
                     for line in state.text().split(|&c| c == b'\n') {
                         self.output.write_line(line);
                     }
                 }
-                aries::Progress::Image => {
+                ariaes::Progress::Image => {
                     let actor = service::Actor {
                         owner: self.current_user.0,
                         session: self.current_session.0,
                     };
                     let image = service::Image {
-                        width: aries::SIDE as u32,
-                        height: aries::SIDE as u32,
+                        width: ariaes::SIDE as u32,
+                        height: ariaes::SIDE as u32,
                         bytes: state.pixels(),
                     };
-                    let mut png = [0; 63 + aries::SIDE * (3 * aries::SIDE + 6)];
+                    let mut png = [0; 63 + ariaes::SIDE * (3 * ariaes::SIDE + 6)];
                     let saved = service::save_rgb(actor, 0, service::Format::Png, image, &mut png)
                         .map_err(|e| {
                             if e == service::Error::Denied {

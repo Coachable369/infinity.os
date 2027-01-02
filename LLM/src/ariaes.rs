@@ -1,7 +1,7 @@
 //! The same decoder is used in the kernel and by the validation binary.
 pub const SIDE: usize = 48;
 pub const RGB: usize = SIDE * SIDE * 3;
-pub const MODEL: &[u8] = include_bytes!("../artifacts/aries.bin");
+pub const MODEL: &[u8] = include_bytes!("../artifacts/ariaes.bin");
 pub(crate) const CAPACITY: usize = 2304;
 const W: usize = 128;
 const HEADS: usize = 4;
@@ -285,13 +285,12 @@ impl<'a> Model<'a> {
             word.make_ascii_lowercase();
             // Keep the original token IDs on frozen checkpoints. Prefer the
             // native token when a newly trained vocabulary already has it.
-            if word == b"aries" && self.vocab[FIRST..self.count]
-                .binary_search_by(|&offset| self.word(offset).cmp(word)).is_err()
-            {
-                word.copy_from_slice(b"orbit");
-            }
-            s.tokens[len] = match self.vocab[FIRST..self.count]
-                .binary_search_by(|&offset| self.word(offset).cmp(word))
+            let vocab = &self.vocab[FIRST..self.count];
+            let lookup = |token: &[u8]| vocab.binary_search_by(|&offset| self.word(offset).cmp(token));
+            let id = lookup(word).or_else(|miss| {
+                if word == b"ariaes" { lookup(b"orbit") } else { Err(miss) }
+            });
+            s.tokens[len] = match id
             {
                 Ok(i) => {
                     known += 1;
@@ -734,7 +733,7 @@ impl<'a> Model<'a> {
         let piece = self.word(self.vocab[best]);
         // Only the proper-name token changes. Preserve astronomical terms,
         // generated IDs, and literal values recalled from a user's memory.
-        let piece = if piece == b"Orbit" { b"Aries" } else { piece };
+        let piece = if piece == b"Orbit" { b"Ariaes" } else { piece };
         if s.at >= N || s.used + piece.len() > s.out.len() {
             return Err(Error::Incomplete);
         }
@@ -848,6 +847,21 @@ mod assessment_tests {
     use super::*;
 
     // ------------------------=
+    // FUNC: identity_token
+    // DESC: Verify that a longer mixed-case name still addresses the frozen identity token.
+    // ------------------=
+    #[test]
+    fn identity_token() {
+        let model = Model::load(MODEL).unwrap();
+        let mut state = State::new();
+        model.start(&mut state, b"orbit hello", false).unwrap();
+        let expected = state.tokens[..state.prefix].to_vec();
+        assert!(expected[1] >= FIRST);
+        model.start(&mut state, b"Ariaes hello", false).unwrap();
+        assert_eq!(&state.tokens[..state.prefix], expected.as_slice());
+    }
+
+    // ------------------------=
     // FUNC: prefix_matches_full_attention
     // DESC: Check every cached key and value and the full answer state after optimized prefill.
     // ------------------=
@@ -911,7 +925,7 @@ mod assessment_tests {
     // ------------------=
     #[test]
     fn rank_isolation() {
-        let model = Model::load(include_bytes!("../artifacts/grounding/aries.bin")).unwrap();
+        let model = Model::load(include_bytes!("../artifacts/grounding/ariaes.bin")).unwrap();
         let mut state = State::new();
         let inputs: [&[u8]; 5] = [
             b"question what is blue text blue",
@@ -951,7 +965,7 @@ mod assessment_tests {
     // ------------------=
     #[test]
     fn study_erasure() {
-        let model = Model::load(include_bytes!("../artifacts/recall/aries.bin")).unwrap();
+        let model = Model::load(include_bytes!("../artifacts/recall/ariaes.bin")).unwrap();
         let mut state = State::new();
         let mut out = [0.; 10];
         model

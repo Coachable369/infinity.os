@@ -20,7 +20,7 @@ PANELS={
 
 # ------------------------=
 # FUNC: compare
-# DESC: Freeze both Aries decisions before disclosing scored outcomes or opening Hermes observations.
+# DESC: Freeze both Ariaes decisions before disclosing scored outcomes or opening Hermes observations.
 # ------------------=
 def compare(out,prior,reader):
     failed=[]
@@ -85,7 +85,7 @@ def run(out,pin,mode):
     engine=open_verified(resolve('0.13.0')[1])
     try:
         cfg=(load_rules(folder(84857)/'projections.json'),Entailment(folder(84835)/'language.bin',LANGUAGE),
-             Taxonomy(ROOT.parent/'build/aries/wordnet.zip'),Evidence(folder(85858)/'evidence.bin',EVIDENCE),
+             Taxonomy(ROOT.parent/'build/ariaes/wordnet.zip'),Evidence(folder(85858)/'evidence.bin',EVIDENCE),
              Quantities(folder(86532)/'quantity.bin',QUANTITIES))
         r=Verified(RollReader(engine,pin),*cfg)
         if mode=='compare':

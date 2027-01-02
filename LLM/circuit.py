@@ -1,4 +1,4 @@
-"""Experimental CPU routing over the installed local Aries checkpoint. No checkpoint writes."""
+"""Experimental CPU routing over the installed local Ariaes checkpoint. No checkpoint writes."""
 from bench.archive_paths import run_file
 import json
 import math

@@ -34,7 +34,7 @@ def review():
         raise ValueError('model drift')
     cases=[[[q] for q in turns] for turns in CASES]
     arms={}
-    with patch.dict(os.environ,ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),ARIES_RECALL_SHA256=entry['bank']):
+    with patch.dict(os.environ,ARIAES_RECALL_MODEL=str(run_file(model)),ARIAES_RECALL_BANK=str(bank/'core.bin'),ARIAES_RECALL_SHA256=entry['bank']):
         for mode in ['recall','recall-chat','hermes']:
             arms[mode]=run(mode,cases,quiet=True)['rows']
             print(mode,sum(r['complete'] for r in arms[mode]),len(arms[mode]),flush=True)

@@ -180,7 +180,7 @@ def run(out,args):
     weights=Quantities(args.quantities,QUANTITIES)
     rules=load_rules(folder(84857)/'projections.json')
     language=Entailment(folder(84835)/'language.bin',LANGUAGE)
-    taxonomy=Taxonomy(ROOT.parent/'build/aries/wordnet.zip')
+    taxonomy=Taxonomy(ROOT.parent/'build/ariaes/wordnet.zip')
     _,release=resolve('0.13.0')
     engine=open_verified(release)
     try:

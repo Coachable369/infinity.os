@@ -99,7 +99,7 @@ def main():
     parser.add_argument('question',nargs='?')
     args = parser.parse_intermixed_args()
     library = Library(args.file)
-    worker = Worker(MODEL/'aries.bin',SELECTION['sha256'])
+    worker = Worker(MODEL/'ariaes.bin',SELECTION['sha256'])
     try:
         for q in ([args.question] if args.question is not None else sys.stdin):
             q = q.strip()

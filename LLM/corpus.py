@@ -40,7 +40,7 @@ def questions():
             if i == len(forms)-1:
                 yield 'val', group, phrase, answer
                 continue
-            prefixes = ['','please ','infinity ','aries ','hey '] if group == 'chat' else [
+            prefixes = ['','please ','infinity ','ariaes ','hey '] if group == 'chat' else [
                 '', 'how do i ', 'please ', 'how can i ', 'how to ', 'can you help me ', 'where do i ',
                 'i want to ', 'show me how to ', 'what is the shortcut to ', 'in infinityos how do i ']
             for prefix in prefixes:
@@ -105,8 +105,8 @@ def examples():
 def words(text, prompt=False):
     # The published token table is sorted. Preserve its IDs when replaying
     # training or continuing a checkpoint with the renamed identity.
-    text = re.sub(r'\bAries\b', 'Orbit', text)
-    text = re.sub(r'\baries\b', 'orbit', text)
+    text = re.sub(r'\bAriaes\b', 'Orbit', text)
+    text = re.sub(r'\bariaes\b', 'orbit', text)
     if prompt:
         return re.findall(r'[a-z]+|[0-9]|[^a-z0-9\s?!. ,]',text.lower())
     return re.findall(r'[A-Za-z]+|[0-9]| +|[^A-Za-z0-9 ]',text)

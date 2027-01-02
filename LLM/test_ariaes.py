@@ -1,4 +1,4 @@
-"""Behavioral compatibility checks for the Aries identity transition."""
+"""Behavioral compatibility checks for the Ariaes identity transition."""
 from pathlib import Path
 import secrets
 import tempfile
@@ -10,7 +10,7 @@ from dam_learning import Learner, attest, observation
 from release_compat import current_pins, TRANSITION
 
 
-class AriesCompatibility(unittest.TestCase):
+class AriaesCompatibility(unittest.TestCase):
     # ------------------------=
     # FUNC: setUp
     # DESC: Isolate each test from real profiles and checkpoints.
@@ -20,7 +20,7 @@ class AriesCompatibility(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         self.key = secrets.token_bytes(32)
-        self.current = self.root/'aries-memory.sqlite3'
+        self.current = self.root/'ariaes-memory.sqlite3'
         self.previous = self.root/'orbit-memory.sqlite3'
 
     # ------------------------=
@@ -38,7 +38,13 @@ class AriesCompatibility(unittest.TestCase):
             self.assertEqual(expected[0], 1)
         finally:
             journal.close()
-        self.current.rename(self.previous)
+        self.current.rename(self.root/'aries-memory.sqlite3')
+        reopened = Store(self.root, 'owner', self.key)
+        try:
+            self.assertEqual(reopened.snapshot(), expected)
+        finally:
+            reopened.close()
+        (self.root/'aries-memory.sqlite3').rename(self.previous)
         for user in ('owner', 'another'):
             store = Store(self.root, user, self.key)
             try:
@@ -67,13 +73,15 @@ class AriesCompatibility(unittest.TestCase):
 
     # ------------------------=
     # FUNC: test_archives
-    # DESC: Resolve original records only in the absence of an Aries record.
+    # DESC: Resolve original records only in the absence of an Ariaes record.
     # ------------------=
     def test_archives(self):
         for ext in ('bin','json'):
             (self.root/('orbit.'+ext)).write_bytes(bytes([1]))
             self.assertEqual(run_file(self.root,ext).read_bytes(), bytes([1]))
-            (self.root/('aries.'+ext)).write_bytes(bytes([2]))
+            (self.root/('aries.'+ext)).write_bytes(bytes([3]))
+            self.assertEqual(run_file(self.root,ext).read_bytes(), bytes([3]))
+            (self.root/('ariaes.'+ext)).write_bytes(bytes([2]))
             self.assertEqual(run_file(self.root,ext).read_bytes(), bytes([2]))
 
     # ------------------------=
@@ -83,7 +91,7 @@ class AriesCompatibility(unittest.TestCase):
     def test_source_pins(self):
         before,after = TRANSITION['src/orbit.rs']
         pins = {'src/orbit.rs':before,'weights.bin':before}
-        self.assertEqual(current_pins(pins), {'src/aries.rs':after,'weights.bin':before})
-        self.assertNotEqual(current_pins({'src/orbit.rs':'0'*64})['src/aries.rs'],after)
+        self.assertEqual(current_pins(pins), {'src/ariaes.rs':after,'weights.bin':before})
+        self.assertNotEqual(current_pins({'src/orbit.rs':'0'*64})['src/ariaes.rs'],after)
         with self.assertRaises(ValueError):
-            current_pins(dict(pins, **{'src/aries.rs':after}))
+            current_pins(dict(pins, **{'src/ariaes.rs':after}))

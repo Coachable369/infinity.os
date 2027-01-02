@@ -42,8 +42,8 @@ def assemble(vision,words):
     out.mkdir()
     view=(vision/'vision.bin').read_bytes()
     bundle=struct.pack('<8sIII',b'ORBR04\0\0',n,m,len(view))+raw[start:start+n+m]+view+(words/'meaning.bin').read_bytes()
-    (out/'aries.bin').write_bytes(bundle)
-    backbone=digest(out/'aries.bin')
+    (out/'ariaes.bin').write_bytes(bundle)
+    backbone=digest(out/'ariaes.bin')
     if sys.platform=='darwin':
         import subprocess
         subprocess.run(['cp','-c',base/'core.bin',out/'core.bin'],check=True)

@@ -1,4 +1,4 @@
-"""Aries Core release registry. Only the CPU evaluator can advance the active checkpoint."""
+"""Ariaes Core release registry. Only the CPU evaluator can advance the active checkpoint."""
 from bench.archive_paths import run_file
 from pathlib import Path
 import hashlib
@@ -236,6 +236,6 @@ if __name__=='__main__':
             version,args = args[1],args[2:]
         record = data['versions'][version]
         bank,model = paths(record)
-        os.environ.update(ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),
-                          ARIES_RECALL_SHA256=record['bank'])
-        os.execv(ROOT.parent/'build/cargo/release/aries',['aries','--recall',*args])
+        os.environ.update(ARIAES_RECALL_MODEL=str(run_file(model)),ARIAES_RECALL_BANK=str(bank/'core.bin'),
+                          ARIAES_RECALL_SHA256=record['bank'])
+        os.execv(ROOT.parent/'build/cargo/release/ariaes',['ariaes','--recall',*args])

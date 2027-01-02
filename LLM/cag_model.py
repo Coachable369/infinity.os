@@ -14,7 +14,7 @@ from versions import ROOT
 from dam import PAIR
 from retrieval import LEX,entry,senses
 
-SOURCE = ROOT.parent/'build/aries/wordnet.zip'
+SOURCE = ROOT.parent/'build/ariaes/wordnet.zip'
 WORDNET = 'cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59'
 MODEL_FORMAT = 'orbit.cag/0.1'
 

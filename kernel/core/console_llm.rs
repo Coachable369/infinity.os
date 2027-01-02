@@ -2,7 +2,7 @@
 use super::*;
 #[cfg(target_os="none")]
 #[path = "../../LLM/console.rs"]
-mod aries_console;
+mod ariaes_console;
 use crate::runtime::ai::{self, text_request::{self, AdviceError, AdviceMode, Command, Facts, PendingReply, ReplyState}};
 
 impl ConsoleRuntime {
@@ -219,7 +219,7 @@ impl ConsoleRuntime {
     // ------------------=
     pub(super) fn llm_command(&mut self, input: &[u8]) -> bool {
         #[cfg(target_os="none")]
-        if self.aries_command(input) { return true; }
+        if self.ariaes_command(input) { return true; }
         let memory=input.strip_prefix(b"infinity memory ").or_else(||input.strip_prefix(b"ai memory "));
         if let Some(input)=memory {
             if !self.workplace_authorized(false) {self.output.fail(crate::runtime::console_execution::Diagnostic::Denied);self.output.write_line(b"Memory access denied.");return true;}
@@ -241,7 +241,7 @@ impl ConsoleRuntime {
         let Some(command) = text_request::parse_command(input) else { return false; };
         if command==Command::Help {
             #[cfg(target_os="none")]
-            self.output.write_line(b"ai aries help                 Try the experimental, local CPU model.");
+            self.output.write_line(b"ai ariaes help                 Try the experimental, local CPU model.");
             self.output.write_line(b"ai ask PROMPT | llm PROMPT     Ask the selected local language model.");
             self.output.write_line(b"ai decide QUESTION            Compare supplied facts and priorities.");
             self.output.write_line(b"Example: ai decide weights=80,20 scores=9,4/4,9");

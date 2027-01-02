@@ -26,15 +26,15 @@ PROMPTS=[
 # DESC: Pass a trusted checkpoint path and its expected digest to the native loader.
 # ------------------=
 def configure(folder):
-    os.environ['ARIES_CORE']=str(folder/'core.bin')
-    os.environ['ARIES_SHA256']=json.loads((folder/'training.json').read_text())['sha256']
+    os.environ['ARIAES_CORE']=str(folder/'core.bin')
+    os.environ['ARIAES_SHA256']=json.loads((folder/'training.json').read_text())['sha256']
 
 # ------------------------=
 # FUNC: run
 # DESC: Capture framed native measurements and per-child peak RSS for one pass.
 # ------------------=
 def run(engine, prompts, folder, index):
-    binary=ROOT.parent/'build/cargo/release/aries-compare'
+    binary=ROOT.parent/'build/cargo/release/ariaes-compare'
     start=time.monotonic()
     proc=subprocess.Popen([binary,engine],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
     rows=[]
@@ -96,7 +96,7 @@ def main():
             peak_rss=max(r['rss_bytes'] for r in runs),tokens=sum(r['tokens'] for r in rows))
     summary['build']=folder.name
     if not args.baseline:
-        summary['core_sha256']=os.environ['ARIES_SHA256']
+        summary['core_sha256']=os.environ['ARIAES_SHA256']
     print(folder,summary)
     (folder/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
 

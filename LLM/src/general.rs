@@ -1,12 +1,12 @@
 //! Neural conversation with raw user-turn history. No facts, answers, guide or tool dispatch.
 use crate::dialogue::{begin, decode, Engine, Reply};
-use crate::aries::{Error, State};
+use crate::ariaes::{Error, State};
 use alloc::{
     string::{String, ToString},
     vec::Vec,
 };
 
-pub const WEIGHTS: &[u8] = include_bytes!("../artifacts/general/aries.bin");
+pub const WEIGHTS: &[u8] = include_bytes!("../artifacts/general/ariaes.bin");
 
 #[derive(Default)]
 pub struct Conversation {
@@ -69,7 +69,7 @@ impl Conversation {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::aries::Model;
+    use crate::ariaes::Model;
     // ------------------------=
     // FUNC: dialogue_boundary
     // DESC: Verify neural correction, class identity, bounded retention and reset without a session helper.

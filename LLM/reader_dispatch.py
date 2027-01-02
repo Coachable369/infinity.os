@@ -85,7 +85,7 @@ def run(args,version=None,structured=False):
         elif answer['choice'] is not None:
             print(('A','B')[answer['choice']])
         else:
-            raise SystemExit('Aries could not resolve this choice confidently.')
+            raise SystemExit('Ariaes could not resolve this choice confidently.')
     finally:
         engine.close()
 

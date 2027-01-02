@@ -1,6 +1,6 @@
 //! Bounded process-local conversation. No disk, network, command execution or user profile access.
 use crate::{
-    aries::{Error, Model, Progress, State},
+    ariaes::{Error, Model, Progress, State},
     specialist::Core,
 };
 use alloc::{
@@ -8,7 +8,7 @@ use alloc::{
     string::{String, ToString},
     vec::Vec,
 };
-pub const WEIGHTS: &[u8] = include_bytes!("../artifacts/dialogue/aries.bin");
+pub const WEIGHTS: &[u8] = include_bytes!("../artifacts/dialogue/ariaes.bin");
 const SUBJECTS: &str = include_str!(concat!(env!("OUT_DIR"), "/subjects.txt"));
 pub enum Engine<'a> {
     Original(Model<'a>),
@@ -347,7 +347,7 @@ impl Session {
         ) {
             result = Some(answer(
                 Source::Context,
-                "I'm Aries, a local AI model.".into(),
+                "I'm Ariaes, a local AI model.".into(),
             ));
         } else if let Some(key) = q.strip_prefix("forget my ") {
             let before = self.facts.len();

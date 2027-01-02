@@ -6,7 +6,7 @@ import sys
 import time
 import torch
 from torch.nn import functional as F
-from reason_train import ROOT, Aries, curriculum, signature, digest, states, evaluate, words, export, BINARY
+from reason_train import ROOT, Ariaes, curriculum, signature, digest, states, evaluate, words, export, BINARY
 
 # ------------------------=
 # FUNC: align
@@ -28,7 +28,7 @@ def align(parent,release=None):
         raise ValueError('inconsistent optimizer step')
     vocab = state['vocab']
     ids = {w:i for i,w in enumerate(vocab)}
-    net = Aries(len(vocab)).cpu()
+    net = Ariaes(len(vocab)).cpu()
     net.load_state_dict(state['model'])
     net.pixels.requires_grad_(False)
     opt = torch.optim.AdamW(net.parameters())
@@ -79,11 +79,11 @@ def align(parent,release=None):
             report['curve'].append(dict(step=state['step']+i+1,loss=sum(losses[-200:])/200,dev=evaluate(net,dev)))
     torch.save(dict(model=net.state_dict(),optimizer=opt.state_dict(),rng=rng.getstate(),torch_rng=torch.get_rng_state(),
                     step=steps+state['step'],vocab=vocab),out/'state.pt')
-    (out/'aries.bin').write_bytes(export(net,vocab))
+    (out/'ariaes.bin').write_bytes(export(net,vocab))
     history=set(map(tuple,json.loads((parent/'inputs.json').read_bytes()))) if release else set()
     (out/'inputs.json').write_text(json.dumps(sorted(history|unique),separators=(',',':')))
     report.update(tokens=tokens,unique=len(unique),replacements=changed,max_norm=max(norms),clipped=sum(n>3 for n in norms),
-                  median_norm=sorted(norms)[steps//2],sha256=digest(out/'aries.bin'),optimizer_sha256=digest(out/'state.pt'),
+                  median_norm=sorted(norms)[steps//2],sha256=digest(out/'ariaes.bin'),optimizer_sha256=digest(out/'state.pt'),
                   inputs_sha256=digest(out/'inputs.json'),seconds=round(time.monotonic()-start,3))
     (out/'training.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     print(out,report['curve'][-1],flush=True)

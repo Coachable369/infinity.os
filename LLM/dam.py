@@ -1,4 +1,4 @@
-"""Private, revisioned CPU vector profiles shared across Aries decision points."""
+"""Private, revisioned CPU vector profiles shared across Ariaes decision points."""
 from dataclasses import dataclass, replace
 import hashlib
 import hmac
@@ -156,12 +156,12 @@ class Store:
         self.space = sign(key,'namespace',[FORMAT,user])
         # Keep existing authenticated journals and SQLite sidecars together.
         # Never merge two stores or follow a dangling legacy symlink.
-        path = root/'aries-memory.sqlite3'
-        previous = root/'orbit-memory.sqlite3'
-        if os.path.lexists(previous):
-            if os.path.lexists(path):
-                raise ValueError('conflicting memory journals')
-            path = previous
+        journals = [root/name for name in ('ariaes-memory.sqlite3', 'aries-memory.sqlite3',
+                                            'orbit-memory.sqlite3')]
+        existing = [p for p in journals if os.path.lexists(p)]
+        if len(existing) > 1:
+            raise ValueError('conflicting memory journals')
+        path = existing[0] if existing else journals[0]
         fd = os.open(path,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
         info = os.fstat(fd)
         os.close(fd)

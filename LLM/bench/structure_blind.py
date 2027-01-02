@@ -44,7 +44,7 @@ def compare():
     out=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     out.mkdir()
     models=read(ROOT/'artifacts/versions.json')['versions']
-    version=os.environ.get('ARIES_BLIND_VERSION','0.10.0')
+    version=os.environ.get('ARIAES_BLIND_VERSION','0.10.0')
     frozen={k:models[k]['bank'] for k in (models[version]['parent'],version)}
     seed=int(sys.argv[1]) if len(sys.argv)>1 else secrets.randbits(64)
     result=dict(build=out.name,seed=seed,banks=frozen,panels={})

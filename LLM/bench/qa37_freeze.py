@@ -49,7 +49,7 @@ def freeze(out):
     files={}
     for study,base,names in [('new','r37',FAMILIES),('replication','r35',list(PINS))]:
         for name in names:
-            path=ROOT.parent/'build/aries'/base/(name+'.json')
+            path=ROOT.parent/'build/ariaes'/base/(name+'.json')
             files[name]=digest(path)
             require(name not in PINS or PINS[name]==files[name])
             cases=list(source(path))

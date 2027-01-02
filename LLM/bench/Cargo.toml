@@ -1,15 +1,15 @@
 [package]
-name = "aries-compare"
+name = "ariaes-compare"
 edition = "2021"
 version = "0.1.0"
 publish = false
 
 [[bin]]
-name = "aries-compare"
+name = "ariaes-compare"
 path = "main.rs"
 
 [dependencies]
-infinity-aries = { path = ".." }
+infinity-ariaes = { path = ".." }
 libm = "0.2"
 sha2 = "0.11"
 

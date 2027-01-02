@@ -70,7 +70,7 @@ class ActionReader(Reader):
         return answers
 
 if __name__=='__main__':
-    parser = argparse.ArgumentParser(description='Opt-in Aries two-choice reasoning')
+    parser = argparse.ArgumentParser(description='Opt-in Ariaes two-choice reasoning')
     parser.add_argument('prompt')
     args = parser.parse_args()
     reader = ActionReader()

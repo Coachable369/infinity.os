@@ -16,7 +16,7 @@ class Release(unittest.TestCase):
     # DESC: Confirm that the active reader has independent evidence and never replaced the core.
     # ------------------=
     def test_registry(self):
-        info = json.loads(subprocess.check_output([ROOT/'aries','versions']))
+        info = json.loads(subprocess.check_output([ROOT/'ariaes','versions']))
         folder,entry = resolve()
         self.assertEqual(info['readers']['promoted'],entry['version'])
         self.assertEqual(info['promoted'],entry['base'])
@@ -38,14 +38,14 @@ class Release(unittest.TestCase):
     def test_decisions(self):
         task = dict(domain='math',cues=['scale','difference'],examples=[[[4,5,2],[7,9,3]],
                     [[9,2,5],[17,3,9]]],query=[10,9,8],depth=2)
-        result = json.loads(subprocess.check_output([ROOT/'aries','--promoted','--problem',json.dumps(task)]))
+        result = json.loads(subprocess.check_output([ROOT/'ariaes','--promoted','--problem',json.dumps(task)]))
         self.assertTrue(result['retry'])
         self.assertEqual(result['value'],[19,17,15])
         query = 'Links: a42>b42, b42>c42. Avoid: z42. From a42 which is reachable? A) d42 B) c42 Answer A or B.'
         self.assertTrue(request([query]))
-        answer = json.loads(subprocess.check_output([ROOT/'aries','--version','0.12.0','--choice',query]))
+        answer = json.loads(subprocess.check_output([ROOT/'ariaes','--version','0.12.0','--choice',query]))
         self.assertEqual(answer['choice'],1)
         self.assertFalse(request(['--conversation',query]))
         self.assertFalse(request(['--stats','Hello']))
         for selector in (['--promoted'],['--version','0.11.0'],['--version','0.12.0']):
-            subprocess.run([ROOT/'aries',*selector,'--conversation'],input=b'/quit\n',check=True,stdout=subprocess.PIPE)
+            subprocess.run([ROOT/'ariaes',*selector,'--conversation'],input=b'/quit\n',check=True,stdout=subprocess.PIPE)

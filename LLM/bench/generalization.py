@@ -17,11 +17,11 @@ SEED = 435582
 # FUNC: comparison
 # DESC: Count every skipped answer as an error and distinguish ties at the ceiling.
 # ------------------=
-def comparison(n,aries,hermes):
-    if n<1 or not 0<=aries<=n or not 0<=hermes<=n:
+def comparison(n,ariaes,hermes):
+    if n<1 or not 0<=ariaes<=n or not 0<=hermes<=n:
         raise ValueError('invalid counts')
-    a,b = n-aries,n-hermes
-    return dict(n=n,aries=aries,hermes=hermes,aries_errors=a,hermes_errors=b,
+    a,b = n-ariaes,n-hermes
+    return dict(n=n,ariaes=ariaes,hermes=hermes,ariaes_errors=a,hermes_errors=b,
                 ratio=round(b/a,3) if a else None,required=n-b//10,
                 tenfold=b>0 and a*10<=b)
 
@@ -75,7 +75,7 @@ def cases():
 
 # ------------------------=
 # FUNC: measure
-# DESC: Measure blind choice accuracy with an Aries-only no-options diagnostic.
+# DESC: Measure blind choice accuracy with an Ariaes-only no-options diagnostic.
 # ------------------=
 def measure(live):
     folder=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
@@ -97,20 +97,20 @@ def measure(live):
         if len(logits)!=4 or not all(map(math.isfinite,logits)):
             raise ValueError('invalid choice scores')
         r['hermes']=max(range(4),key=logits.__getitem__)
-    for mode,field in [('aries','prompt'),('open','stem')]:
+    for mode,field in [('ariaes','prompt'),('open','stem')]:
         results=run('relations-core',[[[r[field]]] for r in rows],quiet=True)
         for r,out in zip(rows,results['rows'],strict=True):
             text=out['reply'].strip() if out['complete'] else ''
             r[mode]=None
-            if mode=='aries' and text in list('ABCD'):
+            if mode=='ariaes' and text in list('ABCD'):
                 r[mode]='ABCD'.index(text)
             elif text.lstrip('-').isdigit() and int(text) in r['choices']:
                 r[mode]=r['choices'].index(int(text))
     groups={}
     for group in sorted({r['group'] for r in rows}|{'overall'}):
         part=[r for r in rows if group=='overall' or group==r['group']]
-        hits=[sum(r[k]==r['key'] for r in part) for k in ('aries','hermes','open')]
-        groups[group]=dict(**comparison(len(part),*hits[:2]),open_aries=hits[2])
+        hits=[sum(r[k]==r['key'] for r in part) for k in ('ariaes','hermes','open')]
+        groups[group]=dict(**comparison(len(part),*hits[:2]),open_ariaes=hits[2])
     report=dict(build=folder.name,sha256=digest,hermes_build=ref['build'],groups=groups,trials=rows)
     (folder/'generalization.json').write_text(json.dumps(report,indent=1)+'\n')
     print(folder,groups)

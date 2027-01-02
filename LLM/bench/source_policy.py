@@ -16,7 +16,7 @@ def run():
     folder.mkdir()
     path = folder/'passages.txt'
     orders = {'bm25':{},'routed':{}}
-    worker = Worker(MODEL/'aries.bin',SELECTION['sha256'])
+    worker = Worker(MODEL/'ariaes.bin',SELECTION['sha256'])
     groups = load('test')
     rejected = []
     del groups['Q2940']

@@ -1,4 +1,4 @@
-"""Train Aries from random initialization on CPU. No network, accelerator or base model."""
+"""Train Ariaes from random initialization on CPU. No network, accelerator or base model."""
 import argparse
 import hashlib
 import json
@@ -74,7 +74,7 @@ class Block(nn.Module):
         x = x + self.out(attended.transpose(1,2).reshape(batch,length,width))
         return x + self.down(F.relu(self.up(F.rms_norm(x,(width,),eps=1e-5))))
 
-class Aries(nn.Module):
+class Ariaes(nn.Module):
     # ------------------------=
     # FUNC: __init__
     # DESC: Allocate independent randomly initialized language and pixel predictors.
@@ -192,7 +192,7 @@ def main():
     torch.manual_seed(args.seed)
     rng = random.Random(args.seed)
     vocab,data = dataset()
-    net = Aries(len(vocab))
+    net = Ariaes(len(vocab))
     assert all(p.device.type=='cpu' for p in net.parameters())
     optimizer = torch.optim.AdamW(net.parameters(),lr=.002,betas=(.9,.96),weight_decay=.03)
     run = ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
@@ -231,7 +231,7 @@ def main():
     report.update(final=evaluate(net,data),seconds=round(time.monotonic()-start,2),tokens=tokens,
         peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=='darwin' else 1024),
         sha256=hashlib.sha256(buf).hexdigest(),bytes=len(buf))
-    (run/'aries.bin').write_bytes(buf)
+    (run/'ariaes.bin').write_bytes(buf)
     (run/'training.json').write_text(json.dumps(report,indent=2)+'\n')
     torch.save(net.state_dict(),run/'float32.pt')
     print(run,report,flush=True)

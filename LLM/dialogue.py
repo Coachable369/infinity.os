@@ -12,7 +12,7 @@ import sys
 import argparse
 
 import torch
-from train import Aries, ROOT, SPECIAL, words, examples, objective, export, WIDTH, LIMIT
+from train import Ariaes, ROOT, SPECIAL, words, examples, objective, export, WIDTH, LIMIT
 from core_train import backbone, digest, dataset
 
 # ------------------------=
@@ -50,7 +50,7 @@ def additions():
         ('tell me more|what do you mean|give me an example|what about it|can you explain that|what was that about',
          'Which topic do you mean?')]:
         for prompt in forms.split('|'):
-            for prefix in ('','hey ','please ','aries ','well ','actually '):
+            for prefix in ('','hey ','please ','ariaes ','well ','actually '):
                 yield 'train','social',prefix+prompt,answer
     people='ada ben cleo dan eve finn gia hugo iris jay kai leah max nora omar pia'.split()
     triples=list(permutations(people,3))
@@ -128,14 +128,14 @@ def main():
     vocab,data=expanded(args.general, args.contrast)
     if args.contrast:
         original,_=expanded(True)
-        base=backbone(original, ROOT/'bench/results/general/first/aries.bin')
+        base=backbone(original, ROOT/'bench/results/general/first/ariaes.bin')
     elif args.general:
         original,_=expanded()
-        base=backbone(original, ROOT/'artifacts/dialogue/aries.bin')
+        base=backbone(original, ROOT/'artifacts/dialogue/ariaes.bin')
     else:
         original,_=dataset()
         base=backbone(original)
-    net=Aries(len(vocab)).cpu()
+    net=Ariaes(len(vocab)).cpu()
     lookup={w:i for i,w in enumerate(vocab)}
     with torch.no_grad():
         for p,q in zip(net.parameters(),base.parameters()):
@@ -178,13 +178,13 @@ def main():
         if (i+1)%200==0:
             print(i+1,g,round(loss.item(),5),round(time.monotonic()-start,1))
     blob=export(net,vocab)
-    (folder/'aries.bin').write_bytes(blob)
-    files=['dialogue.py','data/dialogue.tsv','train.py','core_train.py','corpus.py','data/guide.tsv','artifacts/aries.bin']
+    (folder/'ariaes.bin').write_bytes(blob)
+    files=['dialogue.py','data/dialogue.tsv','train.py','core_train.py','corpus.py','data/guide.tsv','artifacts/ariaes.bin']
     if args.general:
         from general import FILES
-        files+=FILES+['general.py','artifacts/dialogue/aries.bin','bench/transfer.json','bench/scenarios.json']
+        files+=FILES+['general.py','artifacts/dialogue/ariaes.bin','bench/transfer.json','bench/scenarios.json']
     if args.contrast:
-        files.append('bench/results/general/first/aries.bin')
+        files.append('bench/results/general/first/ariaes.bin')
     report=dict(contrast=args.contrast,general=args.general,build=folder.name,seed=3217,torch=torch.__version__,device=str(net.token.weight.device),
                 threads=args.threads,steps=args.steps,vocab=len(vocab),counts=counts,tokens=tokens,
                 parameters=sum(p.numel() for p in net.parameters()),bytes=len(blob),sha256=hashlib.sha256(blob).hexdigest(),

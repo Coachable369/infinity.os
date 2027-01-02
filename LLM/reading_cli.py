@@ -67,7 +67,7 @@ def run(weights,projections,requests,evidence=None,quantities=None,verify=False,
     _,release=resolve('0.13.0')
     rules=load_rules(projections)
     language=Entailment(weights,LANGUAGE)
-    taxonomy=Taxonomy(ROOT.parent/'build/aries/wordnet.zip')
+    taxonomy=Taxonomy(ROOT.parent/'build/ariaes/wordnet.zip')
     engine=open_verified(release)
     try:
         if evidence is None:

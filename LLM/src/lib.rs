@@ -1,7 +1,7 @@
-//! Aries CPU inference. No allocator, host services, GPU, or external model runtime.
+//! Ariaes CPU inference. No allocator, host services, GPU, or external model runtime.
 #![no_std]
 pub mod anchors;
-pub mod aries;
+pub mod ariaes;
 mod continuation;
 mod vision;
 mod meaning;

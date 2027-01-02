@@ -1,11 +1,11 @@
-# Aries semantic reader · CPU research profile
+# Ariaes semantic reader · CPU research profile
 
 Use the opt-in host reader from the repository root.
 
 ```sh
-./build-kit run LLM/aries --semantic --json 'Tara was preceded by Alys. Alys followed Yen. Did Yen precede Tara?'
-./build-kit run LLM/aries --semantic --inspect 'Wood has 4 flasks. Each flask holds 12 drops. How many drops are there? A) 48 B) 12 Answer A or B.'
-./build-kit run LLM/aries --semantic --conversation
+./build-kit run LLM/ariaes --semantic --json 'Tara was preceded by Alys. Alys followed Yen. Did Yen precede Tara?'
+./build-kit run LLM/ariaes --semantic --inspect 'Wood has 4 flasks. Each flask holds 12 drops. How many drops are there? A) 48 B) 12 Answer A or B.'
+./build-kit run LLM/ariaes --semantic --conversation
 ```
 
 Enter one statement or question per line in conversation mode. Use `/topic name` to isolate observations, `/reset` to clear them and `/quit` to exit. Use `--amhr` instead of `--semantic` to run the previous host profile. The promoted model, tokenizer and registered reader are unchanged.
@@ -30,8 +30,8 @@ Training emits an isolated data file under the build ID. It never installs resul
 For a frozen [OGCI](../tools/ogci/README.md) directory, supply the same inputs to both modes with fresh output filenames. Run its original scorer with the original commitment and all matched model response files.
 
 ```sh
-./build-kit run python3 -Bu tools/ogci/observe.py "$FORM/inputs.json" "$FORM/Candidate.json" Candidate --aries semantic
-./build-kit run python3 -Bu tools/ogci/observe.py "$FORM/inputs.json" "$FORM/Literal.json" Literal --aries semantic-literal
+./build-kit run python3 -Bu tools/ogci/observe.py "$FORM/inputs.json" "$FORM/Candidate.json" Candidate --ariaes semantic
+./build-kit run python3 -Bu tools/ogci/observe.py "$FORM/inputs.json" "$FORM/Literal.json" Literal --ariaes semantic-literal
 ```
 
 The literal comparison disables the two new learned projections and retains the original reader and symbolic operations. The decision counters cover binary inputs across the supplied file, including any validation and reversal rows. Use the scorer for final-only accuracy and report abstentions. Counts of operations using learned features do not measure causal improvements.

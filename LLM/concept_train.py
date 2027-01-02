@@ -179,8 +179,8 @@ def train():
         print(route,log['curve'][0],log['curve'][log['selected']//20],flush=True)
     state['concepts']=saved
     torch.save(state,out/'state.pt')
-    (out/'aries.bin').write_bytes(struct.pack('<8s3I',b'ORBR06\0\0',*routes)+parent)
-    backbone=digest(out/'aries.bin')
+    (out/'ariaes.bin').write_bytes(struct.pack('<8s3I',b'ORBR06\0\0',*routes)+parent)
+    backbone=digest(out/'ariaes.bin')
     raw[20:52]=bytes.fromhex(backbone)
     (out/'core.bin').write_bytes(raw)
     meta.update(build=out.name,parent_sha256=entry['bank'],backbone_sha256=backbone,updated=len(routes),

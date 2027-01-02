@@ -1,4 +1,4 @@
-"""Post-lock diagnostic only. Reconstruct intended graphs using generator metadata, never called by Aries."""
+"""Post-lock diagnostic only. Reconstruct intended graphs using generator metadata, never called by Ariaes."""
 import random,re
 from qa19_learn import *
 from ard import Scene,Edge

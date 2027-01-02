@@ -1,4 +1,4 @@
-"""Generate answer-separated, balanced rotation controls without running Aries."""
+"""Generate answer-separated, balanced rotation controls without running Ariaes."""
 import sys
 import numpy as np
 from qa14_base import output, save, digest

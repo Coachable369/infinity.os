@@ -162,8 +162,8 @@ def assemble(src):
                 raise ValueError('spatial checkpoint required')
             base=raw[20:20+struct.unpack_from('<I',raw,8)[0]]
         bundle = struct.pack('<8sIII',b'ORBR02\0\0',len(base),len(new),route)+base+new+router.numpy().astype('<f4').tobytes()
-    (out/'aries.bin').write_bytes(bundle)
-    sha = digest(out/'aries.bin')
+    (out/'ariaes.bin').write_bytes(bundle)
+    sha = digest(out/'ariaes.bin')
     bank[20:52] = bytes.fromhex(sha)
     (out/'core.bin').write_bytes(bank)
     torch.save(dict(specialist=state,router=router,optimizer=opt,rng=torch.get_rng_state()),out/'state.pt')

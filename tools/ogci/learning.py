@@ -1,4 +1,4 @@
-"""Build a file-backed provenance dashboard from Aries's separate learning experiments."""
+"""Build a file-backed provenance dashboard from Ariaes's separate learning experiments."""
 import argparse
 import csv
 import json

@@ -166,8 +166,8 @@ def main(out,mode):
         bank,model = paths(entry)
         cmd = [BIN/'assess',run_file(model),bank/'core.bin',entry['bank']]
         evaluate(out,name,rows,probe(cmd,'binary',binary,1))
-        cfg = dict(ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),
-                   ARIES_RECALL_SHA256=entry['bank'])
+        cfg = dict(ARIAES_RECALL_MODEL=str(run_file(model)),ARIAES_RECALL_BANK=str(bank/'core.bin'),
+                   ARIAES_RECALL_SHA256=entry['bank'])
         with patch.dict(os.environ,**cfg):
             for group,tests in suite.items():
                 raw = run('recall-chat',tests,quiet=True)

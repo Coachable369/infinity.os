@@ -19,7 +19,7 @@ def digits(split):
     n={'train':60000,'t10k':10000}[split]
     for kind,header in [('images-idx3-ubyte',16),('labels-idx1-ubyte',8)]:
         name=split+'-'+kind
-        raw=(Path('build/aries/digits')/(name+'.gz')).read_bytes()
+        raw=(Path('build/ariaes/digits')/(name+'.gz')).read_bytes()
         if hashlib.sha256(raw).hexdigest()!=FILES[name]:
             raise ValueError('changed handwriting data')
         values.append(np.frombuffer(gzip.decompress(raw),np.uint8,offset=header))

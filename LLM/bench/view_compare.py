@@ -98,7 +98,7 @@ vivid brilliant
 
 # ------------------------=
 # FUNC: run
-# DESC: Freeze identical anonymous inputs for the local Hermes runner and both native Aries versions.
+# DESC: Freeze identical anonymous inputs for the local Hermes runner and both native Ariaes versions.
 # ------------------=
 def run():
     folder=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']

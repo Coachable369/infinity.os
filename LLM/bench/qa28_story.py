@@ -36,7 +36,7 @@ def training(path):
 # ------------------=
 def train(out):
     start=time.process_time()
-    rules=fit(training(ROOT.parent/'build/aries/r26/corpus.tar.gz'))
+    rules=fit(training(ROOT.parent/'build/ariaes/r26/corpus.tar.gz'))
     require(0<len(rules)<=512)
     save(out,'projections',dict(version=1,source=SOURCE,rules=[asdict(r) for r in rules]))
     path=out/'projections.json'

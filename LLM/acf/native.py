@@ -1,4 +1,4 @@
-"""CPU adapter for immutable Aries states, lexical planes and individual quantized experts."""
+"""CPU adapter for immutable Ariaes states, lexical planes and individual quantized experts."""
 from bench.archive_paths import run_file
 import hashlib
 import os

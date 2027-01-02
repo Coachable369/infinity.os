@@ -21,7 +21,7 @@ class Grounding(unittest.TestCase):
         self.folder.mkdir(exist_ok=True)
         self.path = self.folder/(self._testMethodName+'.txt')
         self.path.write_text('North inventory: 3.75 kg\n\nSouth inventory: 1.5 kg\nEast inventory: 6 L\n')
-        self.worker = Worker(MODEL/'aries.bin',SELECTION['sha256'])
+        self.worker = Worker(MODEL/'ariaes.bin',SELECTION['sha256'])
         self.addCleanup(self.worker.close)
 
     # ------------------------=
@@ -29,7 +29,7 @@ class Grounding(unittest.TestCase):
     # DESC: Exercise the public shell launcher from another directory and revalidate the source identity.
     # ------------------=
     def test_cli(self):
-        proc = subprocess.run([ROOT/'aries','--grounded',self.path.name,'--json'],cwd=self.folder,
+        proc = subprocess.run([ROOT/'ariaes','--grounded',self.path.name,'--json'],cwd=self.folder,
                               input=b'North inventory\nsum: North inventory | South inventory\n/quit\n',
                               capture_output=True,check=True)
         first,total = map(json.loads,proc.stdout.splitlines())
@@ -73,7 +73,7 @@ class Grounding(unittest.TestCase):
             self.assertEqual(a[:2],b[:2])
             self.assertLessEqual(a[2],b[2])
         with self.assertRaises(ValueError):
-            Worker(MODEL/'aries.bin','0'*64)
+            Worker(MODEL/'ariaes.bin','0'*64)
         with self.assertRaises(ValueError):
             self.worker.score(['a\tb'])
 

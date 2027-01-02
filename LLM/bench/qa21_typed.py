@@ -1,4 +1,4 @@
-"""Diagnostic upper bounds only. No oracle state or translation code is linked into Aries."""
+"""Diagnostic upper bounds only. No oracle state or translation code is linked into Ariaes."""
 from qa21_text import frozen_rows
 from qa21_freeze import *
 from qa21_tasks import parse,arcs,order,check

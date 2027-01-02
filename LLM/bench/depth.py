@@ -11,7 +11,7 @@ from pathlib import Path
 from standard import ROOT, BIN, SUFFIX, digest, read, seal, probe, pick, lexical, panel
 from human_hermes import fingerprint, measure
 
-SOURCE = Path('build/aries/simlex.tsv')
+SOURCE = Path('build/ariaes/simlex.tsv')
 SHA = '065b7f0406494d7daece5b51b38d67f34801fb3e130c319e533fea7661875b73'
 LOCK = ROOT/'bench/results/depth-v1.json'
 SEED = 840273616359

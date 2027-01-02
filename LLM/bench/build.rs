@@ -12,5 +12,5 @@ fn main() {
     build
         .opt_level(3)
         .flag_if_supported("-ffp-contract=off")
-        .compile("aries_bench_math");
+        .compile("ariaes_bench_math");
 }

@@ -1,4 +1,4 @@
-"""Check new pathway decisions against historical Aries panels without replacing the earlier reader."""
+"""Check new pathway decisions against historical Ariaes panels without replacing the earlier reader."""
 import json
 import os
 from acf_replica import ROOT,OUT,read,digest,panel,identity

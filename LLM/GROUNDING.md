@@ -1,4 +1,4 @@
-# Aries research • Local evidence selection
+# Ariaes research • Local evidence selection
 
 **Decision.** Keep sentence retrieval opt-in for research. Keep BM25 for longer documents. Reject automatic answer generation from these results. The experiment runs locally on the development CPU. No installer, account, chat default, audio or deployed model changed.
 
@@ -9,8 +9,8 @@ Use one UTF-8 source file with one passage per line. For example, save these two
     North inventory: 3.75 kg
     South inventory: 1.5 kg
 
-    ./LLM/aries --grounded inventory.txt "North inventory"
-    ./LLM/aries --grounded inventory.txt --json "sum: North inventory | South inventory"
+    ./LLM/ariaes --grounded inventory.txt "North inventory"
+    ./LLM/ariaes --grounded inventory.txt --json "sum: North inventory | South inventory"
 
 Without a question, submit one query per line and use `/quit` to end. The local Python 3.10+ wrapper uses the standard library and a native Rust int8 worker. Each invocation indexes a single chosen file in RAM. The wrapper does not follow links mentioned in documents, execute content or send queries to a service. JSON includes one-based line numbers, original quotations and the SHA-256 of the snapshot. A match is a search result and leaves `answer` null. Addition requires two to eight distinct, uniquely labeled decimal values with one matching unit and returns a decimal string. It cannot infer units or convert them.
 
@@ -24,7 +24,7 @@ Limits are 2 MiB, 8,192 nonempty lines, 4,096 characters and fewer than 256 toke
 | [LoRA](https://huggingface.co/docs/peft/en/developer_guides/lora), [hard negatives](https://huggingface.co/blog/train-reranker), [DPO](https://huggingface.co/docs/trl/en/dpo_trainer) | Fit query and evidence together. Compare binary supervision, adding a reference-relative pair preference loss, and adding Hermes soft targets on top. | Select supervised fusion. The pairwise loss is a binary adaptation, not a full generative DPO or RLHF run. |
 | [GEPA](https://huggingface.co/papers/2507.19457) | Does prompt and score selection transfer? Use a finite search, with identical prompts per arm and validation-only selection. | Three templates and 240 model/weight combinations. No self-modifying prompts or benchmark answers at inference. |
 | [RankEvolve](https://arxiv.org/html/2602.16932v1), a human-led study of AI-evolved rank functions | Adapt its weighted coverage factor to BM25. Test our own 32-term co-occurrence extension separately on unseen target papers. | Both lost on the paper-disjoint holdout. Retain as experiments. We did not replicate their full algorithm. |
-| [AI Scientist-v2](https://sakana.ai/ai-scientist-first-publication/) and [PaperBench](https://arxiv.org/abs/2504.01848) | AI-generated hypotheses and paper reviews can produce useful leads. Independent reproduction, baselines and negative outcomes matter. | Record decisions and failures. Workshop review alone cannot establish a benefit to Aries. |
+| [AI Scientist-v2](https://sakana.ai/ai-scientist-first-publication/) and [PaperBench](https://arxiv.org/abs/2504.01848) | AI-generated hypotheses and paper reviews can produce useful leads. Independent reproduction, baselines and negative outcomes matter. | Record decisions and failures. Workshop review alone cannot establish a benefit to Ariaes. |
 | [KV cache](https://huggingface.co/docs/transformers/en/kv_cache) | Reuse only exact shared token prefixes within a private candidate group. Bound the neural contribution to skip provably losing rows. | Native single-call early exit passed. Small external batches regressed. |
 
 ## Evidence and controls
@@ -35,7 +35,7 @@ The [locked selection](artifacts/grounding/selection.json) scored 72/126 on vali
 
 | Ranker | First correct / 242 | MRR | Same 40 questions |
 |---|---:|---:|---:|
-| Original compact Aries | 51 | .408 | 9 |
+| Original compact Ariaes | 51 | .408 | 9 |
 | Supervised adapter | 94 | .574 | 21 |
 | With preference loss | 92 | .570 | 18 |
 | Plus teacher distillation | 94 | .568 | 21 |
@@ -44,7 +44,7 @@ The [locked selection](artifacts/grounding/selection.json) scored 72/126 on vali
 | Selected fusion | 114 | .646 | 22 |
 | Hermes 3 Llama 3.2 3B Q4_K_M | — | — | 29 |
 
-The random matched sample requires 2–12 candidates with both labels. Hermes used CPU prefill with full question and candidate text, Aries used compressed features. Neither received a gold label. Fusion gained 33 and lost 23 relative to BM25. The paired question bootstrap 95% interval for the difference is −2.07 to +10.33 percentage points. The estimate is promising but inconclusive.
+The random matched sample requires 2–12 candidates with both labels. Hermes used CPU prefill with full question and candidate text, Ariaes used compressed features. Neither received a gold label. Fusion gained 33 and lost 23 relative to BM25. The paired question bootstrap 95% interval for the difference is −2.07 to +10.33 percentage points. The estimate is promising but inconclusive.
 
 [Actual source policy](bench/results/grounding/policy.json) includes all 390 questions without an answer. It returned 282 quotations, 72 labeled correct and 140 on unsupported questions. Two input files with unsupported controls counted as no result. BM25 with the same filtering returned 284 with 70 correct. A separate [logistic verifier](bench/results/grounding/confidence.json) fit 1,018 training results. No validation cutoff met the predeclared 80% precision on at least 20 matches. The exploratory 0.5 cutoff kept 19 correct of 46 test matches. Keep it out of the runtime. These later diagnostics reuse the test split and need independent replication.
 
@@ -62,7 +62,7 @@ Sort candidates by their non-neural score. With coefficient w, the contribution 
 
 Use the development dependencies in `requirements.txt`. Review the [WikiQA research terms](https://huggingface.co/datasets/microsoft/wiki_qa#licensing-information) before fetching. Research and technology development only for this experiment. The included checkpoint and score tables are results of adaptation on December 30, 2026. They do not contain the original dataset. Do not package these research artifacts for production. Re-train on a cleared corpus before considering product use.
 
-    ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin rank --bin assess --bin aries
+    ./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin rank --bin assess --bin ariaes
     ./build-kit run python3 LLM/wikiqa.py fetch
     ./build-kit run python3 LLM/rank_train.py
     ./build-kit run python3 LLM/bench/grounding.py TRAINING_BUILD_ID
@@ -72,7 +72,7 @@ Use the development dependencies in `requirements.txt`. Review the [WikiQA resea
     ./build-kit run python3 LLM/bench/confidence.py
     ./build-kit run python3 LLM/bench/transfer_search.py
     ./build-kit run python3 LLM/bench/document_search.py
-    ./build-kit run python3 LLM/bench/replay_aries.py
+    ./build-kit run python3 LLM/bench/replay_ariaes.py
 
 Use the ID printed by training. Later probes use the committed selection. SciFact downloads pinned files on first use. The cognitive replay also needs the local paired bank from [the original assessment](STANDARD.md). To regenerate teacher scores, build `LLM/bench/Cargo.toml` through the kit, supply the local GGUF and gguf-py as in `bench/hermes_matrix.py`, and run `./build-kit run python3 LLM/wikiqa.py train 40` and the corresponding `test 40`. New runs go to `LLM/runs`. The trainer and comparator use the retained teacher tables for repeatability.
 

@@ -43,7 +43,7 @@ if __name__=='__main__':
     run['before'] = assess(sheet,PARENT,parent)
     run['after'] = assess(sheet,PARENT,candidate,True)
     run['gate'] = gate(run['before'],run['after'],sheet)
-    (folder/'aries.json').write_text(json.dumps(run,indent=2)+'\n')
+    (folder/'ariaes.json').write_text(json.dumps(run,indent=2)+'\n')
     print(run['gate'],flush=True)
     from hermes_matrix import forward,NATIVE
     from memory_cpu import recall

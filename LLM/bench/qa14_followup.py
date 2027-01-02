@@ -47,7 +47,7 @@ def latency(folder,e):
             bank,model = paths(entry)
             cmd = [BIN/'assess',run_file(model),bank/'core.bin',entry['bank'],'binary']
         elif name=='Hermes':
-            cmd = [BIN/'aries-compare','choices']
+            cmd = [BIN/'ariaes-compare','choices']
         if name in ('0.11.0','Hermes'):
             proc = subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
         times,guesses = [],[]
@@ -210,8 +210,8 @@ def earlier(folder):
             pos += 1
             ids[data[pos:pos+n].decode('ascii')] = i
             pos += n
-        cfg = dict(ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),
-                   ARIES_RECALL_SHA256=entry['bank'])
+        cfg = dict(ARIAES_RECALL_MODEL=str(run_file(model)),ARIAES_RECALL_BANK=str(bank/'core.bin'),
+                   ARIAES_RECALL_SHA256=entry['bank'])
         with patch.dict(os.environ,**cfg):
             rows = iter(run('recall-chat',cases,quiet=True)['rows'])
             values = {}
@@ -243,7 +243,7 @@ def run_cli(folder):
     observations = {}
     for option,payload in [('--problem',problem),('--choice',question)]:
         t = time.monotonic()
-        result = json.loads(subprocess.check_output([ROOT/'aries','--adaptive',option,payload]))
+        result = json.loads(subprocess.check_output([ROOT/'ariaes','--adaptive',option,payload]))
         observations[option] = dict(result=result,seconds=time.monotonic()-t)
     save(folder,'cli',observations)
 

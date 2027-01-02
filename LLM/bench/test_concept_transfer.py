@@ -109,8 +109,8 @@ class ConceptTransfer(unittest.TestCase):
             'Is joyful more similar to engine than to happy?',
         ]
         ids=vocabulary('recall')
-        with patch.dict(os.environ,ARIES_RECALL_MODEL=str(self.cmd[1]),ARIES_RECALL_BANK=str(self.cmd[2]),
-                        ARIES_RECALL_SHA256=self.entry['bank']):
+        with patch.dict(os.environ,ARIAES_RECALL_MODEL=str(self.cmd[1]),ARIAES_RECALL_BANK=str(self.cmd[2]),
+                        ARIAES_RECALL_SHA256=self.entry['bank']):
             rows=run('recall',[[[q]] for q in cases],quiet=True)['rows']
         self.assertEqual([r['class_id'] for r in rows if r['complete']],[ids['yes'],ids['no']]*2)
 

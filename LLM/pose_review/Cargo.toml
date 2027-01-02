@@ -1,5 +1,5 @@
 [package]
-name = "aries-pose-review"
+name = "ariaes-pose-review"
 edition = "2021"
 version = "0.1.0"
 publish = false
@@ -12,5 +12,5 @@ parallel-views = []
 libm = { version = "=0.2.16", default-features = false }
 
 [[bin]]
-name = "aries-pose-review"
+name = "ariaes-pose-review"
 path = "main.rs"

@@ -1,10 +1,10 @@
-# Aries Core cognitive continuation
+# Ariaes Core cognitive continuation
 
 Run an independent prompt locally with the new CPU checkpoint.
 
 ```sh
-./LLM/aries --cognitive --stats 'Facing north turn left which way do I face?'
-./LLM/aries --cognitive-dense --stats 'Another word for swift'
+./LLM/ariaes --cognitive --stats 'Facing north turn left which way do I face?'
+./LLM/ariaes --cognitive-dense --stats 'Another word for swift'
 ```
 
 Both modes use neural generation alone. Each prompt starts with an empty cache.
@@ -53,10 +53,10 @@ and training use RAM without a GPU, cloud service or offloaded inference.
 ```sh
 ./build-kit run python3 -u LLM/cognition.py --first
 ./build-kit run python3 -u LLM/cognitive_bank.py "$FIRST_BACKBONE_ID" --first
-export ARIES_FIRST_BANK="$PWD/LLM/runs/${FIRST_BANK_ID}/core.bin"
+export ARIAES_FIRST_BANK="$PWD/LLM/runs/${FIRST_BANK_ID}/core.bin"
 ./build-kit run python3 -u LLM/cognition.py
 ./build-kit run python3 -u LLM/cognitive_bank.py "$BACKBONE_ID"
-./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin aries
+./build-kit run cargo build --offline --release --manifest-path LLM/Cargo.toml --bin ariaes
 ./build-kit run cargo build --offline --release --manifest-path LLM/bench/Cargo.toml
 ./build-kit run python3 -u LLM/bench/cognitive.py
 ./build-kit run python3 -u LLM/bench/cognitive.py --fresh --live
@@ -64,18 +64,18 @@ export ARIES_FIRST_BANK="$PWD/LLM/runs/${FIRST_BANK_ID}/core.bin"
 ```
 
 Each training command stages a separate run. Reproduce the intermediate bank
-first or set `ARIES_FIRST_BANK` to a verified existing copy. The CLI uses the
+first or set `ARIAES_FIRST_BANK` to a verified existing copy. The CLI uses the
 pinned backbone in
 `artifacts/cognition` and looks under `LLM/runs/<bank.id>/core.bin` for the
-large local bank. Set `ARIES_COGNITIVE_BANK` to point at a reproduced bank with
-the same digest. For a new checkpoint, publish its new aries.bin, training.json,
+large local bank. Set `ARIAES_COGNITIVE_BANK` to point at a reproduced bank with
+the same digest. For a new checkpoint, publish its new ariaes.bin, training.json,
 core.sha256, core.json and bank.id together before compiling. The General bank
-is selected by `artifacts/general/core.json` or `ARIES_GENERAL_BANK`. To rebuild
+is selected by `artifacts/general/core.json` or `ARIAES_GENERAL_BANK`. To rebuild
 that prerequisite see [General](GENERAL.md). Large banks are excluded from Git.
 
 The live benchmark requires the pinned Hermes GGUF, local GGUF reader and the
 two [public study archives](HUMAN.md). Without `--live` the same comparison uses
-the archived Hermes logits. Both options run Aries locally, verify the challenge
+the archived Hermes logits. Both options run Ariaes locally, verify the challenge
 prompt digest and independently replay the existing human comparison.
 
 ## Results
@@ -86,10 +86,10 @@ The second pass scored 231/336. Both stages used exactly the same stored Hermes
 decisions for this comparison. The [fresh comparison](bench/results/cognition/fresh/metrics.json)
 uses [new local Hermes 3B Q4_K_M predictions](bench/results/cognition/fresh/hermes.json)
 on identical questions with no system prompts or conversation history.
-Both sets of native Aries margins reproduced exactly when the fresh comparison
+Both sets of native Ariaes margins reproduced exactly when the fresh comparison
 was replayed with the archived Hermes reference.
 
-| Fresh binary questions | Aries 500M | Hermes 3B |
+| Fresh binary questions | Ariaes 500M | Hermes 3B |
 |---|---:|---:|
 | Related words in reverse order | 55/80 | 64/80 |
 | One turn in new wording | 23/32 | 21/32 |
@@ -126,7 +126,7 @@ question. Scores for both models and each participant use the retained items.
 The full-study histogram was independently reproduced before using the subset.
 The Hermes study logits were replayed from the original checksum-matched run.
 
-| Retained tasks | Aries 500M | Hermes 3B |
+| Retained tasks | Ariaes 500M | Hermes 3B |
 |---|---:|---:|
 | Vocabulary, net points | −1/21 | 18/21 |
 | Rotation, net points | 0/26 | 4/26 |
@@ -135,7 +135,7 @@ The Hermes study logits were replayed from the original checksum-matched run.
 | Experimental normal score | 55.20 | 84.12 |
 | Separate word-pair study | −1.40/44 | 23.30/44 |
 
-Aries produced evidence for 16/40 vocabulary, 0/48 raster rotation and 48/48
+Ariaes produced evidence for 16/40 vocabulary, 0/48 raster rotation and 48/48
 sequence candidates. Vocabulary gaps and the short input format severely limit
 coverage. There is no evidence of successful raster rotation. These are adapted
 comparisons with 3,194 volunteers. The separate word-pair study has 12,173

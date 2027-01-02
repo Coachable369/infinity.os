@@ -36,7 +36,7 @@ def grade(result, expected):
 # ------------------=
 def run(mode,cases,quiet=False):
     hermes=mode=='hermes'
-    command=[BIN/'aries-compare','hermes-chat'] if hermes else [BIN/'aries','--frames',mode]
+    command=[BIN/'ariaes-compare','hermes-chat'] if hermes else [BIN/'ariaes','--frames',mode]
     start=time.monotonic_ns()
     child=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
     records=[]
@@ -101,7 +101,7 @@ def main():
     p.add_argument('--paired',action='store_true',help='use the separate post-training paired questions')
     p.add_argument('--reference',help='reuse one saved Hermes transfer JSON with matching turn inputs')
     p.add_argument('--hermes',action='store_true',help='include local Hermes 3B GGUF')
-    p.add_argument('--quality', action='store_true',help='also measure the Aries development splits, including additional challenges with --transfer')
+    p.add_argument('--quality', action='store_true',help='also measure the Ariaes development splits, including additional challenges with --transfer')
     p.add_argument('--dense-only', action='store_true',help='skip the optional expert bank')
     p.add_argument('--rounds',type=int,default=1)
     args=p.parse_args()
@@ -152,9 +152,9 @@ def main():
         return transfer(args)
     modes=['original','raw','dense']
     bank_info=json.loads((ROOT/'artifacts/dialogue/core.json').read_text())
-    bank=Path(os.environ.get('ARIES_BANK',ROOT/'runs'/bank_info['build']/'core.bin'))
+    bank=Path(os.environ.get('ARIAES_BANK',ROOT/'runs'/bank_info['build']/'core.bin'))
     if not args.dense_only:
-        if bank.exists() or 'ARIES_BANK' in os.environ:
+        if bank.exists() or 'ARIAES_BANK' in os.environ:
             modes+=['raw-core','core']
         else:
             print('No local specialist bank. Measuring the compact engines only.',file=sys.stderr)
@@ -164,8 +164,8 @@ def main():
     folder=ROOT/'runs'/os.environ['INFINITY_BUILD_ID']
     folder.mkdir(parents=True)
     summary=dict(build=folder.name,scenarios=hashlib.sha256(CASES.read_bytes()).hexdigest(),engines={})
-    summary.update(rounds=args.rounds,backbone=hashlib.sha256((ROOT/'artifacts/dialogue/aries.bin').read_bytes()).hexdigest(),
-                   bank=os.environ.get('ARIES_BANK_SHA256',bank_info['sha256']) if 'core' in modes else None)
+    summary.update(rounds=args.rounds,backbone=hashlib.sha256((ROOT/'artifacts/dialogue/ariaes.bin').read_bytes()).hexdigest(),
+                   bank=os.environ.get('ARIAES_BANK_SHA256',bank_info['sha256']) if 'core' in modes else None)
     for i in range(args.rounds):
         for mode in modes[i%len(modes):]+modes[:i%len(modes)]:
             result=run(mode,cases)

@@ -23,7 +23,7 @@ name in a familiar sentence does not demonstrate a new reasoning ability.
 ## Reproduction
 
 Run at repository root with the original private research artifacts available.
-The pinned training archive lives at `build/aries/r26/corpus.tar.gz`. The prior
+The pinned training archive lives at `build/ariaes/r26/corpus.tar.gz`. The prior
 external inputs are required only to remove earlier test stems. Use the new
 directory printed by the form preparation command as FORM. The scorer checks
 the frozen input hash, answer order, Hermes model and CPU worker identities.
@@ -36,7 +36,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ./build-kit run python3 -Bu -m unittest discover -s LLM/bench -p test_qa28.py
 ./build-kit run python3 -Bu LLM/bench/qa28_compare.py LLM/runs/*-76537/external/inputs.json
 # Set FORM to the directory printed above before running the following commands.
-./build-kit run python3 -Bu tools/ogci/run.py "${FORM:?}/inputs.json" "$FORM/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/aries/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu tools/ogci/run.py "${FORM:?}/inputs.json" "$FORM/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/ariaes/ogci/cpu-f32 --width 32 --threads 4
 ./build-kit run python3 -Bu LLM/bench/qa28_compare.py "$FORM" --hermes "$FORM/Hermes.json"
 ```
 
@@ -48,5 +48,5 @@ coverage, single-support ablation, paired differences by task, bootstrap
 intervals and Holm-adjusted sign-flip tests. These are adapted research probes.
 Similar templates occur across splits, and the two readers have different
 abstention policies. Whole-process peak RSS counters are cumulative within the
-Aries run. Use isolated measurements for resource claims. The legacy
+Ariaes run. Use isolated measurements for resource claims. The legacy
 human-reference index and its scoring rules are independent of these outcomes.

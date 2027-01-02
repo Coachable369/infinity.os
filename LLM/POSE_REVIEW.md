@@ -1,14 +1,14 @@
-# Aries CPU pose review
+# Ariaes CPU pose review
 
 Reader 0.13.0 extends the semantic reader for binary comparisons of shaded
-12 by 12 views. Use `./LLM/aries --promoted --choice` for registered inference.
-It needs the existing local Aries research artifacts and pinned CPU workers.
+12 by 12 views. Use `./LLM/ariaes --promoted --choice` for registered inference.
+It needs the existing local Ariaes research artifacts and pinned CPU workers.
 The development commands below build and run the research adapter directly.
 Rebuilding can replace the local worker. The promoted selector will reject
 an unverified binary digest.
 
 ```sh
-./build-kit run cargo rustc --locked --offline --release --manifest-path LLM/pose_review/Cargo.toml --target-dir build/aries/pose-review -- -C target-cpu=native -C codegen-units=1
+./build-kit run cargo rustc --locked --offline --release --manifest-path LLM/pose_review/Cargo.toml --target-dir build/ariaes/pose-review -- -C target-cpu=native -C codegen-units=1
 ./build-kit run python3 -B LLM/pose_reader.py --inspect --json
 ```
 

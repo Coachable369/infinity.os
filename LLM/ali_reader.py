@@ -154,8 +154,8 @@ class Runtime(SemanticReader):
         if self.worker is None:
             rec=read()['versions']['0.11.0']
             bank,model=paths(rec)
-            env=dict(os.environ,ARIES_RECALL_MODEL=str(run_file(model)),ARIES_RECALL_BANK=str(bank/'core.bin'),ARIES_RECALL_SHA256=rec['bank'])
-            self.worker=subprocess.Popen([ROOT.parent/'build/cargo/release/aries','--frames','recall-chat'],env=env,
+            env=dict(os.environ,ARIAES_RECALL_MODEL=str(run_file(model)),ARIAES_RECALL_BANK=str(bank/'core.bin'),ARIAES_RECALL_SHA256=rec['bank'])
+            self.worker=subprocess.Popen([ROOT.parent/'build/cargo/release/ariaes','--frames','recall-chat'],env=env,
                                          stdin=subprocess.PIPE,stdout=subprocess.PIPE)
         p=self.worker
         p.stdin.write((text+'\n').encode())

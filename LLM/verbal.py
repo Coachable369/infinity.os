@@ -1,4 +1,4 @@
-"""Experimental CPU readout over an immutable Aries ORBR09 checkpoint."""
+"""Experimental CPU readout over an immutable Ariaes ORBR09 checkpoint."""
 from bench.archive_paths import run_file
 import hashlib
 import re
@@ -202,7 +202,7 @@ def main():
     import argparse
     import json
     from versions import ROOT,paths,read
-    cli = argparse.ArgumentParser(description='Compare two English words with the experimental Aries semantic head.')
+    cli = argparse.ArgumentParser(description='Compare two English words with the experimental Ariaes semantic head.')
     cli.add_argument('first')
     cli.add_argument('second')
     args = cli.parse_args()

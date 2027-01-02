@@ -13,13 +13,13 @@ ROOT = Path(__file__).resolve().parent
 # ------------------=
 def verify(paths):
     record = json.loads((ROOT/'artifacts/training.json').read_text())
-    weights = (ROOT/'artifacts/aries.bin').read_bytes()
+    weights = (ROOT/'artifacts/ariaes.bin').read_bytes()
     if len(weights) != record['bytes'] or hashlib.sha256(weights).hexdigest() != record['sha256']:
-        raise ValueError('Aries weights do not match their training record')
+        raise ValueError('Ariaes weights do not match their training record')
     for path in paths:
         with path.open('rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as kernel:
             if kernel.find(weights) < 0:
-                raise ValueError(f'Aries payload mismatch in {path}')
+                raise ValueError(f'Ariaes payload mismatch in {path}')
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:

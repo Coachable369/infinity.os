@@ -138,8 +138,8 @@ def acceptance(parent,candidate):
                'Series: 1, 2, 4, 8, 16. Is 33 next?',
                'Are hot and cold opposites?', 'Are cat and pencil opposites?']
     ids=vocabulary('recall')
-    with patch.dict(os.environ,ARIES_RECALL_MODEL=str(run_file(candidate)),ARIES_RECALL_BANK=str(candidate/'core.bin'),
-                    ARIES_RECALL_SHA256=read(candidate/'core.json')['sha256']):
+    with patch.dict(os.environ,ARIAES_RECALL_MODEL=str(run_file(candidate)),ARIAES_RECALL_BANK=str(candidate/'core.bin'),
+                    ARIAES_RECALL_SHA256=read(candidate/'core.json')['sha256']):
         rows=run('recall',[[[q]] for q in questions],quiet=True)['rows']
     result['native']=[r['class_id'] for r in rows if r['complete'] and r['source']=='neural']
     if result['native']!=[ids['yes'],ids['no']]*3:

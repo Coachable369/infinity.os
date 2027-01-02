@@ -84,7 +84,7 @@ def run(out,mode):
     engine=open_verified(resolve('0.13.0')[1])
     try:
         config=(load_rules(folder(84857)/'projections.json'),Entailment(folder(84835)/'language.bin',LANGUAGE),
-                Taxonomy(ROOT.parent/'build/aries/wordnet.zip'),Evidence(folder(85858)/'evidence.bin',EVIDENCE),
+                Taxonomy(ROOT.parent/'build/ariaes/wordnet.zip'),Evidence(folder(85858)/'evidence.bin',EVIDENCE),
                 Quantities(folder(86532)/'quantity.bin',QUANTITIES))
         parent=RollReader(engine,lock['binary'])
         reader=Reasoned(parent,*config)

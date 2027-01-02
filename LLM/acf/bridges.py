@@ -28,7 +28,7 @@ def examples(native,kind):
         seen = set()
         files = read(ROOT/'bench/results/context12/fit.json')['files']
         for name in ('ecare-validation','snli-validation','rte','piqa','copa','ecare-train'):
-            path = ROOT.parent/'build/aries'/(name+'.parquet')
+            path = ROOT.parent/'build/ariaes'/(name+'.parquet')
             if digest(path)!=files[name]:
                 raise ValueError('dataset drift')
             for r in pq.read_table(path).to_pylist():

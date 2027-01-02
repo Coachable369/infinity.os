@@ -22,7 +22,7 @@ def verify():
     actual = {}
     rows = [(k,g[0][0],Index([a for _,a,_ in g])) for k,g in load('test').items() if k not in report['excluded']]
     stats = {}
-    worker = Worker(packaged/'aries.bin',selection['sha256'])
+    worker = Worker(packaged/'ariaes.bin',selection['sha256'])
     try:
         for prune in (False,True,True,False):
             elapsed = count = saved = 0

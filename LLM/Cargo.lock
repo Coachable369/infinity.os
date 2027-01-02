@@ -55,7 +55,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "infinity-aries"
+name = "infinity-ariaes"
 version = "0.1.0"
 dependencies = [
  "libm",

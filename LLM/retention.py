@@ -6,7 +6,7 @@ import random
 import time
 import torch
 from torch.nn import functional as F
-from reason_train import ROOT, Aries, curriculum, signature, digest, states, evaluate, words, export
+from reason_train import ROOT, Ariaes, curriculum, signature, digest, states, evaluate, words, export
 from versions import current,paths
 
 # ------------------------=
@@ -47,7 +47,7 @@ def train():
     state=torch.load(src/'state.pt',map_location='cpu',weights_only=True)
     vocab=state['vocab']
     ids={w:i for i,w in enumerate(vocab)}
-    net=Aries(len(vocab)).cpu()
+    net=Ariaes(len(vocab)).cpu()
     net.load_state_dict(state['model'])
     net.pixels.requires_grad_(False)
     opt=torch.optim.AdamW(net.parameters())
@@ -101,13 +101,13 @@ def train():
                 report['selected']=point['step']
                 torch.save(dict(model=net.state_dict(),optimizer=opt.state_dict(),rng=rng.getstate(),
                                 torch_rng=torch.get_rng_state(),step=point['step'],vocab=vocab),folder/'state.pt')
-                (folder/'aries.bin').write_bytes(export(net,vocab))
+                (folder/'ariaes.bin').write_bytes(export(net,vocab))
     seen.update(held)
     history=set(map(tuple,json.loads((src/'inputs.json').read_bytes())))
     (folder/'inputs.json').write_text(json.dumps(sorted(history|seen),separators=(',',':')))
     report.update(steps=steps,examples=steps*48,tokens=tokens,unique=len(seen-held),max_norm=max(norms),
                   median_norm=sorted(norms)[steps//2],clipped=sum(v>3 for v in norms),seconds=round(time.monotonic()-t,3),
-                  sha256=digest(folder/'aries.bin'),optimizer_sha256=digest(folder/'state.pt'),inputs_sha256=digest(folder/'inputs.json'))
+                  sha256=digest(folder/'ariaes.bin'),optimizer_sha256=digest(folder/'state.pt'),inputs_sha256=digest(folder/'inputs.json'))
     (folder/'training.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
 
 if __name__=='__main__':

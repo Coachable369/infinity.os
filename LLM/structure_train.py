@@ -149,8 +149,8 @@ def train():
         table=atlas(models)
         from structure_pack import package
         header=package(models,table,route)
-        (out/'aries.bin').write_bytes(header+parent)
-        backbone=digest(out/'aries.bin')
+        (out/'ariaes.bin').write_bytes(header+parent)
+        backbone=digest(out/'ariaes.bin')
         f.seek(20)
         f.write(bytes.fromhex(backbone))
     meta.update(build=out.name,parent_sha256=entry['bank'],backbone_sha256=backbone,updated=1,

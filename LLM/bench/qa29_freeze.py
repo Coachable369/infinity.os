@@ -13,7 +13,7 @@ from qa28_story import SOURCE
 from language12 import normalized,table
 import pyarrow.parquet as pq
 
-DATA=ROOT.parent/'build/aries'
+DATA=ROOT.parent/'build/ariaes'
 MGKT='bcf5b135ed1116c08da7470875f7f30d5d37118785a66c271c89198e12ceef24'
 SNLI='4696deda851c4d2385f26b58f2e13f9ed9f08ea7b42a3f4c2b97a9d08448878c'
 

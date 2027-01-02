@@ -1,7 +1,7 @@
 //! Host probe transport. Only the evaluator sees labels, scoring rules or reference populations.
-use infinity_aries::{
+use infinity_ariaes::{
     dialogue::Engine,
-    aries::{Error, State},
+    ariaes::{Error, State},
     specialist::Core,
 };
 use std::io::{self, BufRead, Write};

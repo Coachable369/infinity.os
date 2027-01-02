@@ -18,7 +18,7 @@ def run():
     qs = [q for _,q,_ in sheet['items']]+[p for t in panel()[0] for p in t.prompts]
     qs += [q+SUFFIX for _,q,_ in [*contrasts(),*fresh()]]
     memory = ['\t'.join((a,b,q)) for a,b,tests,_ in sheet['memory'] for q in tests]
-    workers = [BIN/'assess',ROOT.parent/'build/aries/acf-check/release/assess']
+    workers = [BIN/'assess',ROOT.parent/'build/ariaes/acf-check/release/assess']
     result = dict(build=out.name,binaries=list(map(digest,workers)),bank=PARENT['bank'],form=seal(sheet),tasks={})
     for mode,lines,width in [('binary',qs,1),('joint',qs,1),('memory',memory,10),('coding',[q for q,_ in sheet['speed']],9)]:
         a,b = [probe([w,run_file(model),bank/'core.bin',PARENT['bank']],mode,lines,width) for w in workers]

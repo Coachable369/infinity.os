@@ -1,5 +1,5 @@
 //! Bounded raster and visible-symbol encoders. Neither head retains information across queries.
-use crate::aries::Error;
+use crate::ariaes::Error;
 
 pub(crate) struct Perception<'a>(&'a [u8], bool);
 

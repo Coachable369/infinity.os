@@ -82,7 +82,7 @@ def baseline(prompts,folder):
     start = time.monotonic()
     margins = probe([BIN/'assess',run_file(model),bank/'core.bin',PARENT['bank']],'binary',prompts,1)
     data = dict(sha256=fingerprint(prompts),seconds=time.monotonic()-start,margins=margins)
-    (folder/'aries.json').write_text(json.dumps(data,allow_nan=False)+'\n')
+    (folder/'ariaes.json').write_text(json.dumps(data,allow_nan=False)+'\n')
     measure(prompts,folder)
 
 if __name__=='__main__':

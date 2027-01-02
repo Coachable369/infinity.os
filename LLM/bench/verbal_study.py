@@ -1,4 +1,4 @@
-"""Train first, then evaluate a frozen readout against matched Aries and Hermes observations."""
+"""Train first, then evaluate a frozen readout against matched Ariaes and Hermes observations."""
 from archive_paths import run_file
 import json
 import math

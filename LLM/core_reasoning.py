@@ -166,8 +166,8 @@ def train(replay):
         raise ValueError('unexpected parent')
     routes=history['reserved']
     # Exactly four u32 route indices before the unmodified nested ORBR04 payload.
-    (out/'aries.bin').write_bytes(struct.pack('<8s4I',b'ORBR05\0\0',*routes)+bundle)
-    backbone=digest(out/'aries.bin')
+    (out/'ariaes.bin').write_bytes(struct.pack('<8s4I',b'ORBR05\0\0',*routes)+bundle)
+    backbone=digest(out/'ariaes.bin')
     raw[20:52]=bytes.fromhex(backbone)
     logs=[]
     for kind,j in enumerate(routes):

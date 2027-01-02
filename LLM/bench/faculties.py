@@ -51,7 +51,7 @@ def evaluate(folder, modes):
 
 # ------------------------=
 # FUNC: main
-# DESC: Record CPU responses for the prior Core and Hermes, or the new Aries checkpoint.
+# DESC: Record CPU responses for the prior Core and Hermes, or the new Ariaes checkpoint.
 # ------------------=
 def main():
     p = argparse.ArgumentParser()

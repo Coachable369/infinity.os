@@ -20,8 +20,8 @@ def compare_generation(sheet,baseline,model,candidate):
     trials = [[],[]]
     for i in [0,1,1,0,0,1]:
         path = (baseline,candidate)[i]
-        env = dict(ARIES_RECALL_MODEL=str(run_file((model,candidate)[i])),ARIES_RECALL_BANK=str(path/'core.bin'),
-                   ARIES_RECALL_SHA256=read(path/'core.json')['sha256'])
+        env = dict(ARIAES_RECALL_MODEL=str(run_file((model,candidate)[i])),ARIAES_RECALL_BANK=str(path/'core.bin'),
+                   ARIAES_RECALL_SHA256=read(path/'core.json')['sha256'])
         with patch.dict(os.environ,env):
             data = native('recall',cases,quiet=True)
         scores = {}

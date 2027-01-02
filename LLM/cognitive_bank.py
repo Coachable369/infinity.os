@@ -87,7 +87,7 @@ def train_bank(folder,first=False,recall=False,consolidate=False):
     epochs = 2 if first else 1
     info = json.loads((source/'core.json').read_text())
     parent = ROOT/'runs'/info['build']/'core.bin'
-    parent = Path(os.environ.get('ARIES_RECALL_BANK' if consolidate else 'ARIES_COGNITIVE_BANK' if recall else 'ARIES_GENERAL_BANK' if first else 'ARIES_FIRST_BANK',parent))
+    parent = Path(os.environ.get('ARIAES_RECALL_BANK' if consolidate else 'ARIAES_COGNITIVE_BANK' if recall else 'ARIAES_GENERAL_BANK' if first else 'ARIAES_FIRST_BANK',parent))
     parent_hash = digest(parent)
     if parent_hash!=info['sha256']:
         raise ValueError('parent digest')
