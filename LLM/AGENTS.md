@@ -31,7 +31,16 @@ an unchanged component from a verified outcome.
 | Continuous experiential learning | Show transfer to held-out problems after verified experiences, check retention and rollback, and verify unchanged foundational weights. |
 | Scientific validation | Freeze independent assessments, record inputs, versions, seeds and commands, run matched ablations and comprehensive regressions, and retain negative results. |
 
-Target **145** on the existing experimental human-reference index. Report raw
-points, cohort, uncertainty, change from baseline and the current pass gate
-separately. Keep scoring fixed. Report independent generalization and regression
-results alongside the index. A score increase alone never authorizes promotion.
+Target **165** on an experimental human-reference scale and exceed Hermes 3B
+in every assessed capability, with CPU and RAM only. Preserve the legacy
+index, its original 145 threshold and all no-regression gates. Its 3,194-person
+cohort cannot resolve 165. Report out-of-range scores as such. Require independent
+upper-tail norms before claiming 165. Never convert benchmark percentages to IQ.
+
+Report raw points, cohort, uncertainty, change from baseline and the current
+pass gate separately. Compare each faculty, generalization, conversation, memory,
+safety, latency, CPU cost, peak RAM and storage on matched inputs. Record
+abstentions, response policies, answer-order sensitivity, uncertainty, reference
+versions and whether each run is fresh or archived. A tie, an unmeasured area
+or a higher aggregate cannot establish across-the-board superiority. A score
+increase alone never authorizes promotion.
