@@ -2,7 +2,7 @@
 
 See [Orbit Core releases](RELEASES.md) for the current CPU checkpoint, version history and promotion policy.
 
-The [guarded 0.12.0 reader](RELEASES.md) handles structured decisions through `--promoted` on native Core 0.11.0. See [distributed associative memory and pathway pretraining](DAM.md) for the CPU learning study.
+The [promoted 0.13.0 reader](RELEASES.md) handles local choice questions through `--promoted` on native Core 0.11.0. It adds semantic interpretation and [CPU pose review](POSE_REVIEW.md). See [distributed associative memory and pathway pretraining](DAM.md) for the CPU learning study.
 
 Inspect the opt-in [Adaptive Cognitive Fabric and CPU ablations](ACF.md) with `./LLM/orbit --acf "friction force" --inspect`. The research reader does not replace the promoted checkpoint.
 

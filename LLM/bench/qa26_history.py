@@ -10,7 +10,13 @@ def audit26():
     lock=read(folder(71684)/'frozen.json')
     pins=audit22()
     require(pins==lock['pins'] and lock['specialists']==512)
-    require(len(lock['files'])==424 and all(digest(ROOT.parent/f)==h for f,h in lock['files'].items()))
+    require(len(lock['files'])==424)
+    files={f:digest(ROOT.parent/f) for f in lock['files']}
+    if files!=lock['files']:
+        # Only the exact, atomic 0.12 -> 0.13 release transition is admissible.
+        # Keep the frozen source record and reject any other combination.
+        from pose_audit import verify_transition
+        verify_transition(lock['files'],files)
     return pins
 
 # ------------------------=

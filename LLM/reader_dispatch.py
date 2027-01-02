@@ -52,15 +52,32 @@ def run(args,version=None,structured=False):
     start = time.perf_counter()
     folder,release = resolve(version)
     check_workers()
-    engine = load(folder/'training.json',release['profile'])
+    use_pose = release['version']=='0.13.0' and not options.problem
+    if use_pose:
+        from pose_release import open_verified
+        engine = open_verified(release)
+    else:
+        engine = load(folder/'training.json',release['profile'])
     try:
         from adaptive_cli import analyze,inspect
         try:
-            answer = analyze(engine,' '.join(options.input),options.problem)
+            payload = ' '.join(options.input)
+            if use_pose:
+                value = engine.batch([payload])[0]
+                trace = engine.traces[0]
+                answer = dict(choice=int(value<0) if value else None,
+                              reconsidered=bool(trace['amhr'].get('reconsidered')
+                                                or trace.get('pose',{}).get('views',0)>1),
+                              reader=release['version'],margin=value)
+                if 'pose' in trace:
+                    answer['pose'] = trace['pose']
+            else:
+                answer = analyze(engine,payload,options.problem)
         except (KeyError,ValueError,TypeError,RecursionError) as error:
             parser.error(str(error))
         if options.inspect:
-            print(inspect(engine.last) or 'ACF retained the original decision.',file=sys.stderr)
+            print(engine.inspection(trace) if use_pose else
+                  inspect(engine.last) or 'ACF retained the original decision.',file=sys.stderr)
         if options.stats:
             print(f"Guarded {release['version']} · Core {release['base']} · {(time.perf_counter()-start)*1000:.2f} ms",file=sys.stderr)
         if structured or options.problem or options.choice:

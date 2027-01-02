@@ -51,10 +51,10 @@ def require(value):
 
 # ------------------------=
 # FUNC: instance
-# DESC: Load the actual promoted profile, without any experimental training overlay.
+# DESC: Replay the original signed guarded profile independently of subsequent reader releases.
 # ------------------=
 def instance():
-    folder,release = resolve()
+    folder,release = resolve('0.12.0')
     return load(folder/'training.json',release['profile'])
 
 
@@ -65,7 +65,7 @@ def instance():
 def identities():
     base = read()
     bank,model = paths(MODEL)
-    folder,release = resolve()
+    folder,release = resolve('0.12.0')
     require(base['promoted']=='0.11.0' and release['version']=='0.12.0')
     pins = {bank/'core.bin':PAIR[1],model/'orbit.bin':PAIR[0],bank/'state.pt':MODEL['optimizer'],
             folder/'training.json':release['profile'],REGISTRY:release['native_registry'],

@@ -8,7 +8,25 @@ Hermes and the installed OS remain separate. Model files and optimizer state
 live locally under `LLM/runs/<build>`. Git contains the implementations,
 digests and evaluations. A checkout alone cannot load these weights.
 
-## Guarded reader 0.12.0 • promoted on Core 0.11.0
+## Reader 0.13.0 • promoted on Core 0.11.0
+
+The [registered reader](artifacts/readers/0.13.0/release.json) adds semantic
+interpretation and [bounded rotation review](POSE_REVIEW.md) to local choice
+requests. Run `./LLM/orbit --promoted --choice` with a complete question.
+Use `--version 0.13.0` to pin this release or `--version 0.12.0` to reproduce
+the previous guarded reader. Typed programs retain the guarded solver. The
+native checkpoint, chat path and installed OS are unchanged.
+
+The adapted reference score increased from 135.63 to 145.34, a gain of 9.71
+against a five-point gate. Three corrected choices on one rotation item raised
+the score from 65 to 68 of 73. All four forms reuse that panel. Its lower
+rank bound remains below the 145 threshold. The point estimate is experimental
+and does not establish clinical IQ or a general reasoning improvement.
+An independent 64-pair geometry check tied at 37 correct in each version.
+The 0.13.0 worker is pinned to the tested local build. A different build
+requires its own validation before use.
+
+## Guarded reader 0.12.0 • previous release
 
 The [reader registry](artifacts/readers.json) selects the CPU reasoning layer.
 The [release evidence](artifacts/readers/0.12.0/release.json) pins its base,
