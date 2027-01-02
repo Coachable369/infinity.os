@@ -277,3 +277,54 @@ experiments. The historical job records results before enforcing the
 unchanged score, retention, CPU throughput and latency gates. Its numeric
 run suffix supplies HISTORY_ID even when a gate fails. The CLI audit
 checks the three interventions for this study in both choice orders.
+
+## Relational proof reader
+
+Use `--verify --relations` with the same four reader artifacts. The camera
+worker is optional for ordinary text. The research harness includes it
+to match the previous candidate. Leaving out `--relations` keeps the
+previous interpretation path. All new evidence is scoped to one request.
+
+```sh
+printf '%s\n' 'Sol is a ferryman. Every ferryman is a sailor. Only swimmers are sailors. Must Sol be a swimmer?' | ./build-kit run python3 -Bu LLM/reading_cli.py "$FIT/language.bin" "$COMPARE/projections.json" --evidence "$FIT30/evidence.bin" --quantities "$FIT31/quantity.bin" --verify --relations
+./build-kit run python3 -Bu -m unittest discover -s LLM/bench -p test_relation_reader.py
+./build-kit run python3 -Bu LLM/bench/qa34_cli.py
+./build-kit run python3 -Bu LLM/bench/qa34_freeze.py
+./build-kit run python3 -Bu LLM/bench/qa34_freeze.py --replicate
+```
+
+Set FORM34 and REPL34 to the two fresh output directories. The second
+draw excludes the archived first draw. The archive holds the source
+hashes, prior decisions, protected identities and registered worker pin.
+Run these commands from the repository root with the original local
+inputs. The comparator uses anonymous prompts with both answer orders.
+
+```sh
+for form in "$FORM34" "$REPL34"
+do
+  ./build-kit run python3 -Bu tools/ogci/run.py "$form/inputs.json" "$form/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4 || exit 1
+  ./build-kit run python3 -Bu LLM/bench/qa34_eval.py fresh "$form" || exit 1
+done
+for mode in wide closed history rotation
+do
+  ./build-kit run python3 -Bu LLM/bench/qa34_eval.py "$mode" || exit 1
+done
+```
+
+The reader handles a bounded subset of English. It builds signed class
+implications, checks their direction and tests a possible counterexample
+for necessity questions. It also composes strict orders and follows
+directions in a map with a unique path. A direction sequence is ordered,
+unlike an inventory. Existing signed decisions stay fixed. A missing
+proof alone cannot refute a factual statement. The new reader does not
+train, write permanent facts or provide general conversational reasoning.
+
+Score the public stories and generated probes separately. Each question
+must be right in both orders for paired credit. Also inspect individual
+accuracy and abstentions. The first draw is a development control following
+a morphology correction. Replication changes examples within the same
+families. Report family-level uncertainty alongside item-level comparisons.
+The history job reuses the rotation study's original reference and also
+checks exact equality to its final margins. Do not count an earlier index
+gain again. The wider job rejects any changed nonzero commitment or new
+wrong answer and retains the previous exact replay scripts unmodified.

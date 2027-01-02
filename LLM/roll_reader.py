@@ -55,6 +55,13 @@ class RollReader:
         self.traces=[]
 
     # ------------------------=
+    # FUNC: interpret
+    # DESC: Preserve standalone semantic checks when the optional image reviewer wraps the engine.
+    # ------------------=
+    def interpret(self,stem):
+        return self.reader.interpret(stem)
+
+    # ------------------------=
     # FUNC: batch
     # DESC: Preserve legacy decisions outside geometry and defer unsupported images to the original fallback.
     # ------------------=

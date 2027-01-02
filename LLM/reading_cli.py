@@ -50,7 +50,9 @@ def answer(reader,text):
 # FUNC: run
 # DESC: Open the existing CPU reader once and close its worker even on invalid input.
 # ------------------=
-def run(weights,projections,requests,evidence=None,quantities=None,verify=False,roll_sha256=None):
+def run(weights,projections,requests,evidence=None,quantities=None,verify=False,roll_sha256=None,relations=False):
+    if relations and not verify:
+        raise ValueError('relational proofs require verification mode')
     if roll_sha256 is not None and not verify:
         raise ValueError('rotation review requires verification mode')
     if verify and quantities is None:
@@ -75,6 +77,9 @@ def run(weights,projections,requests,evidence=None,quantities=None,verify=False,
                 from quantity_reader import Quantitative,Quantities
                 from verified_reader import Verified
                 cls=Verified if verify else Quantitative
+                if relations:
+                    from relation_reader import Relational
+                    cls=Relational
                 reader=engine
                 if roll_sha256 is not None:
                     from roll_reader import RollReader
@@ -93,7 +98,8 @@ if __name__=='__main__':
     p.add_argument('--evidence',type=Path,help='Enable the experimental passage and word problem rankers')
     p.add_argument('--quantities',type=Path,help='Add experimental question-only calculation selection')
     p.add_argument('--verify',action='store_true',help='Verify quantity roles and passage context')
+    p.add_argument('--relations',action='store_true',help='Enable request-local proofs for types, orders and routes')
     p.add_argument('--roll-sha256',help='Opt into experimental rotation review using a trusted local build digest')
     args=p.parse_args()
-    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify,args.roll_sha256):
+    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify,args.roll_sha256,args.relations):
         print(json.dumps(item,allow_nan=False),flush=True)
