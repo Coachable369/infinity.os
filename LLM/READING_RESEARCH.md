@@ -495,3 +495,52 @@ The original OGCI lock includes the scorer source from before the model
 rename. The separate OGCI command reads those three pinned files from local
 Git history into an isolated temporary directory, authenticates them before
 import and runs the original lock checks. It requires revision `6caf0c1c`.
+
+## Experimental event binding
+
+Append `--events` to the workspace command above. Omit that flag to reproduce
+the previous workspace. The event reader can distinguish a previous holder
+from a recipient and track several objects through a sequence of handoffs.
+It also resolves positions and properties in explicitly oriented lists.
+For instance, enter these lines in chat mode.
+
+```text
+Niko holds a brass token.
+The brass token was handed to Zed by Niko.
+Zed passed it to Aro.
+Who held the brass token immediately before Aro?
+Who received the brass token?
+After the first transfer, who holds the brass token?
+/reset
+```
+
+The first and third questions identify Zed. The middle question requires
+clarification because two transfers match. The reader uses the existing
+authenticated training projections to admit transfer verbs, with explicit
+rules for sentence structure, event replay and positional reasoning. Queries
+are bounded to 1,536 ASCII characters and at most 25 event premises. This is
+a limited English parser. It cannot infer arbitrary pronouns, dropped facts,
+or unstated spatial directions. It adds no persistent learned state.
+
+Run from the repository root with the same environment and private archive
+as the preceding study. The two freeze commands reproduce the study input
+hashes in new directories. Evaluation uses the original pinned runs 10419
+and 10211 with CPU Hermes outputs. It does not automatically substitute a
+regenerated form or another reference model.
+
+```sh
+./build-kit run python3 -Bu LLM/bench/qa41_freeze.py
+./build-kit run python3 -Bu LLM/bench/qa41_freeze.py --stories
+./build-kit run python3 -Bu LLM/bench/qa41_cli.py
+./build-kit run python3 -Bu LLM/bench/qa40_ogci.py --events
+for mode in integration development wide stories external fresh history protected closed rotation diagnose repeat
+do
+  ./build-kit run python3 -Bu LLM/bench/qa41_events.py "$mode" || exit 1
+done
+```
+
+The development scenarios measure coverage of the implemented grammar.
+The external and story comparisons require correct answers in both orders.
+The no-alias control removes the transfer verb projections. The diagnostic
+classifies changes against both archived forms. It cannot waive the exact
+repeat requirement. Any mismatch on that check blocks promotion.

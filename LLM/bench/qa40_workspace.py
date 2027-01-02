@@ -83,9 +83,9 @@ def evaluate(out):
 # FUNC: run
 # DESC: Check the release, worker and frozen controls before opening and after closing the real reader.
 # ------------------=
-def run(out,mode):
+def run(out,mode,candidate=Integrated):
     if mode in ('history','closed','rotation'):
-        return replay(out,mode,candidate=Integrated,pass_reference=read(folder(96145)/'CAG.json'))
+        return replay(out,mode,candidate=candidate,pass_reference=read(folder(96145)/'CAG.json'))
     path=folder(92232)/'baseline.json'
     require(digest(path)==BASE)
     lock=read(path)
@@ -99,8 +99,9 @@ def run(out,mode):
                 Taxonomy(ROOT.parent/'build/ariaes/wordnet.zip'),Evidence(folder(85858)/'evidence.bin',EVIDENCE),
                 Quantities(folder(86532)/'quantity.bin',QUANTITIES))
         parent=RollReader(engine,lock['binary'])
-        reader=Integrated(parent,*config)
+        reader=candidate(parent,*config)
         if mode=='external':
+            require(candidate is Integrated)
             comparison(out,parent,config)
         elif mode=='integration':
             exercise(out,reader)

@@ -30,7 +30,12 @@ def main():
         import score
         if Path(score.__file__).resolve()!=Path(tmp)/'score.py':
             raise RuntimeError('unexpected scoring module')
-        from qa40_workspace import output,run
+        if sys.argv[1:]==['--events']:
+            from qa41_events import output,run
+        elif not sys.argv[1:]:
+            from qa40_workspace import output,run
+        else:
+            raise ValueError('unsupported reader')
         run(output(),'ogci')
 
 

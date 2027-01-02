@@ -368,12 +368,12 @@ class Integrated(Reasoned):
             prefix = '' if standalone or not runtime.memory else runtime.contexts.get(key,'')
             if prefix is not None:
                 proof,audit = self.ground((prefix+' '+text).strip())
-                if proof or audit.get('issue')=='contradiction':
+                if proof or audit.get('issue')=='contradiction' or audit.get('clarification'):
                     if standalone:
                         runtime.contexts.pop(key,None)
                     if not proof:
-                        return dict(route='clarify',reason='contradiction',workspace=audit,
-                                    reply='Which of the conflicting relationships should I use?')
+                        return dict(route='clarify',reason=audit['issue'],workspace=audit,
+                                    reply=audit.get('clarification','Which of the conflicting relationships should I use?'))
                     return dict(route='answer',value=proof.value,reason=proof.operation,
                                 workspace=audit,reply=proof.value+'.')
         return runtime.respond(text)
