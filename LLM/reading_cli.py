@@ -14,6 +14,7 @@ from story_induction import Projection
 
 LANGUAGE='2f0f0f7d4485b73a5ccb9c3ddb260a3473c68d694ba515bd375693143064e605'
 RULES='9f97dc0bf33f2fa992e846e5e3fb6af460c9d70eded4b196ff3e5012ff2ca6c8'
+EVIDENCE='66df8d3facba6a2f4625254691800db5db283bf9e5eae8d78b4d47292a5c5b8d'
 
 
 # ------------------------=
@@ -46,7 +47,7 @@ def answer(reader,text):
 # FUNC: run
 # DESC: Open the existing CPU reader once and close its worker even on invalid input.
 # ------------------=
-def run(weights,projections,requests):
+def run(weights,projections,requests,evidence=None):
     check_workers()
     _,release=resolve('0.13.0')
     rules=load_rules(projections)
@@ -54,7 +55,11 @@ def run(weights,projections,requests):
     taxonomy=Taxonomy(ROOT.parent/'build/orbit/wordnet.zip')
     engine=open_verified(release)
     try:
-        model=Reading(engine,rules,language,taxonomy)
+        if evidence is None:
+            model=Reading(engine,rules,language,taxonomy)
+        else:
+            from evidence_reader import Grounded,Evidence
+            model=Grounded(engine,rules,language,taxonomy,Evidence(evidence,EVIDENCE))
         for request in requests:
             yield answer(model,request.strip())
     finally:
@@ -65,6 +70,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('weights',type=Path)
     p.add_argument('projections',type=Path)
+    p.add_argument('--evidence',type=Path,help='Enable the experimental passage and word problem rankers')
     args=p.parse_args()
-    for item in run(args.weights,args.projections,sys.stdin):
+    for item in run(args.weights,args.projections,sys.stdin,args.evidence):
         print(json.dumps(item,allow_nan=False),flush=True)

@@ -86,3 +86,54 @@ increment separately against 0.13.0. The wider retention replay rejects
 changes to prior answers, newly wrong choices and unscored changes. Keep the
 experimental reader separate until gains transfer to broader problems and
 all promotion criteria pass.
+
+## Optional evidence reader
+
+The next experiment adds two sparse rankers behind the existing abstention
+and identity checks. The command-line switch is optional. With no switch,
+the original reader is unchanged. Only two-choice requests use the rankers.
+The model can compare two quoted spans of a supplied passage. It has no
+external factual lookup. The arithmetic path ranks one or two operations on
+two to five positive integers, then checks for a unique matching answer.
+It does not handle general algebra, fractions, or implicit units. A ranking
+margin measures preference, not proof. No request updates persistent memory.
+
+Store these public source files in `build/orbit/r30/` with their original
+names, except for the last file. The scripts check their SHA-256 values.
+
+- [SQuAD v1.1 train](https://rajpurkar.github.io/SQuAD-explorer/dataset/train-v1.1.json)
+  and [development](https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json)
+- [SVAMP.json](https://raw.githubusercontent.com/arkilpatel/SVAMP/main/SVAMP.json)
+- [GSM8K train](https://raw.githubusercontent.com/openai/grade-school-math/master/grade_school_math/data/train.jsonl)
+  stored as `gsm-train.jsonl`
+
+The passage development partition holds out training articles. Quantitative
+training accepts checked, uniquely grounded GSM8K steps and generated
+contrasts. The evaluation uses disjoint SQuAD articles and SVAMP questions.
+Two spans drawn from different questions can occasionally both be plausible.
+The arithmetic alternatives and the integer restriction affect difficulty.
+Use only the frozen two-choice protocol for comparisons. Score both orders
+and individual decisions. Group uncertainty by article or normalized body.
+No result from this experiment enters the human-reference score.
+
+Use the same environment and pinned historical runs as above. Set FORM30
+and FIT30 to the paths printed by the freeze and train scripts. FIT and
+COMPARE below still refer to the previous language and projection runs.
+
+```sh
+./build-kit run python3 -Bu LLM/bench/qa30_freeze.py
+./build-kit run python3 -Bu tools/ogci/run.py "$FORM30/inputs.json" "$FORM30/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu LLM/bench/qa30_train.py
+PIN30=66df8d3facba6a2f4625254691800db5db283bf9e5eae8d78b4d47292a5c5b8d
+./build-kit run python3 -Bu -m unittest discover -s LLM/bench -p test_evidence_reader.py
+for mode in compare history retain
+do
+  ./build-kit run python3 -Bu LLM/bench/qa30_eval.py "$mode" "$FORM30" "$FIT30/evidence.bin" "$PIN30" || exit 1
+done
+printf '%s\n' 'Passage: Nia played chess. Leo cooked rice. Question: Who played chess? A) Nia B) Leo Answer A or B.' | ./build-kit run python3 -Bu LLM/reading_cli.py "$FIT/language.bin" "$COMPARE/projections.json" --evidence "$FIT30/evidence.bin"
+```
+
+The history check measures the inherited release gain against 0.12.0 and
+requires exact alignment to the preceding reader. The retention check
+requires every previous response to be unchanged. Neither check qualifies
+a new promotion by itself.
