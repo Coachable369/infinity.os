@@ -1,0 +1,16 @@
+[package]
+name = "orbit-roll-review"
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[features]
+default = ["parallel-views"]
+parallel-views = []
+
+[dependencies]
+libm = { version = "=0.2.16", default-features = false }
+
+[[bin]]
+name = "orbit-roll-review"
+path = "../pose_review/main.rs"

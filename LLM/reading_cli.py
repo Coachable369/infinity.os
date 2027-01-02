@@ -50,7 +50,9 @@ def answer(reader,text):
 # FUNC: run
 # DESC: Open the existing CPU reader once and close its worker even on invalid input.
 # ------------------=
-def run(weights,projections,requests,evidence=None,quantities=None,verify=False):
+def run(weights,projections,requests,evidence=None,quantities=None,verify=False,roll_sha256=None):
+    if roll_sha256 is not None and not verify:
+        raise ValueError('rotation review requires verification mode')
     if verify and quantities is None:
         raise ValueError('verification requires the quantity adapter')
     if quantities is not None and evidence is None:
@@ -73,7 +75,11 @@ def run(weights,projections,requests,evidence=None,quantities=None,verify=False)
                 from quantity_reader import Quantitative,Quantities
                 from verified_reader import Verified
                 cls=Verified if verify else Quantitative
-                model=cls(engine,rules,language,taxonomy,base,Quantities(quantities,QUANTITIES))
+                reader=engine
+                if roll_sha256 is not None:
+                    from roll_reader import RollReader
+                    reader=RollReader(engine,roll_sha256)
+                model=cls(reader,rules,language,taxonomy,base,Quantities(quantities,QUANTITIES))
         for request in requests:
             yield answer(model,request.strip())
     finally:
@@ -87,6 +93,7 @@ if __name__=='__main__':
     p.add_argument('--evidence',type=Path,help='Enable the experimental passage and word problem rankers')
     p.add_argument('--quantities',type=Path,help='Add experimental question-only calculation selection')
     p.add_argument('--verify',action='store_true',help='Verify quantity roles and passage context')
+    p.add_argument('--roll-sha256',help='Opt into experimental rotation review using a trusted local build digest')
     args=p.parse_args()
-    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify):
+    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify,args.roll_sha256):
         print(json.dumps(item,allow_nan=False),flush=True)

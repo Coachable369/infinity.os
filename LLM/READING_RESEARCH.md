@@ -243,3 +243,37 @@ exact agreement with the preceding experimental reader and separately
 reports differences from its predecessor. The original exact-equality
 test remains available unchanged. The human-reference index is independent
 of all three new forms. Successful retention alone cannot justify promotion.
+
+## Opt-in rotation review
+
+The verified CPU reader accepts an additional trusted local worker digest.
+It compares four proper camera rolls only when one view fits and the other
+lacks support. It requires repeated evidence before reversing a match.
+The worker shares the sealed pose decoder. The build generates a local
+copy of the seed search with bounded loss evaluation. It writes no model
+state. Review the source and record the digest of the isolated executable
+before running with that pin. A new toolchain or CPU may produce a different
+digest. Omitting the flag preserves the existing reader.
+
+```sh
+./build-kit run cargo rustc --locked --offline --release --manifest-path LLM/roll_review/Cargo.toml --target-dir build/orbit/roll-review -- -C target-cpu=native -C codegen-units=1
+shasum -a 256 build/orbit/roll-review/release/orbit-roll-review
+./build-kit run python3 -Bu LLM/reading_cli.py "$FIT/language.bin" "$COMPARE/projections.json" --evidence "$FIT30/evidence.bin" --quantities "$FIT31/quantity.bin" --verify --roll-sha256 "$PIN"
+./build-kit run python3 -Bu LLM/bench/qa33_freeze.py
+./build-kit run python3 -Bu LLM/bench/qa33_geometry.py 330287
+./build-kit run python3 -Bu -m unittest discover -s LLM/bench -p test_roll_reader.py
+for mode in compare closed wide history
+do
+  ./build-kit run python3 -Bu LLM/bench/qa33_eval.py "$PIN" "$mode" || exit 1
+done
+./build-kit run python3 -Bu LLM/bench/qa33_cli.py "$PIN" "$HISTORY_ID"
+```
+
+The replay requires the existing local run archive. It validates original
+form hashes, model identities and predictions from matched CPU Hermes runs.
+The two earlier synthetic draws are development checks. Seed 330287
+is the reserved draw from the same renderer. Use fresh seeds for further
+experiments. The historical job records results before enforcing the
+unchanged score, retention, CPU throughput and latency gates. Its numeric
+run suffix supplies HISTORY_ID even when a gate fails. The CLI audit
+checks the three interventions for this study in both choice orders.
