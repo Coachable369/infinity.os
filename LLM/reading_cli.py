@@ -50,7 +50,11 @@ def answer(reader,text):
 # FUNC: run
 # DESC: Open the existing CPU reader once and close its worker even on invalid input.
 # ------------------=
-def run(weights,projections,requests,evidence=None,quantities=None,verify=False,roll_sha256=None,relations=False,compose=False,reason=False):
+def run(weights,projections,requests,evidence=None,quantities=None,verify=False,roll_sha256=None,relations=False,compose=False,reason=False,workspace=False,chat=False):
+    if chat and not workspace:
+        raise ValueError("integrated chat requires the workspace")
+    if workspace and not reason:
+        raise ValueError("workspace requires state verification")
     if reason and not compose:
         raise ValueError('state verification requires composition')
     if compose and not relations:
@@ -90,13 +94,20 @@ def run(weights,projections,requests,evidence=None,quantities=None,verify=False,
                 if reason:
                     from verified_state import Reasoned
                     cls=Reasoned
+                if workspace:
+                    from understanding import Integrated
+                    cls=Integrated
                 reader=engine
                 if roll_sha256 is not None:
                     from roll_reader import RollReader
                     reader=RollReader(engine,roll_sha256)
                 model=cls(reader,rules,language,taxonomy,base,Quantities(quantities,QUANTITIES))
         for request in requests:
-            yield answer(model,request.strip())
+            text=request.strip()
+            if chat and not (' A) ' in text and ' B) ' in text):
+                yield model.respond(text)
+            else:
+                yield answer(model,text)
     finally:
         engine.close()
 
@@ -111,7 +122,9 @@ if __name__=='__main__':
     p.add_argument('--relations',action='store_true',help='Enable request-local proofs for types, orders and routes')
     p.add_argument('--compose',action='store_true',help='Compose exact transformations and linked observations for unanswered questions')
     p.add_argument('--reason',action='store_true',help='Check signed statements, ownership changes and closed calculations before accepting guesses')
+    p.add_argument('--workspace',action='store_true',help='Enable shared role binding and state inference')
+    p.add_argument('--chat',action='store_true',help='Use the workspace in a topic-aware dialogue session')
     p.add_argument('--roll-sha256',help='Opt into experimental rotation review using a trusted local build digest')
     args=p.parse_args()
-    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify,args.roll_sha256,args.relations,args.compose,args.reason):
+    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify,args.roll_sha256,args.relations,args.compose,args.reason,args.workspace,args.chat):
         print(json.dumps(item,allow_nan=False),flush=True)

@@ -449,3 +449,49 @@ generative benchmark score. The dialogue script creates a private shuffled
 review packet and separate key. It cannot establish a human preference by
 itself. Keep the seeded development OGCI, experimental human-reference
 scale and independently judged evidence separate.
+
+## Experimental shared understanding workspace
+
+The opt-in reader shares a bounded interpretation of observations, roles
+and constraints between free response, dialogue and binary questions. In
+batch mode it can fill eligible abstentions only. It computes a value from
+the question before checking for one matching alternative. A batch-local
+cache shares that proof between reordered choices. Specialist review can
+order the search, but the proof must stand independently. The state and
+table operations are deterministic. This experiment adds no trainable
+weights or persistent writes to the specialist bank.
+
+On a research host with the authenticated artifacts described above, run
+from the repository root. Supply one observation or question per line.
+Use `/reset` to clear the current dialogue. Omit `--chat` for independent
+requests, or omit both new flags for the preceding reader.
+
+```sh
+printf '%s\n' 'Kito outpaces Sol. Sol outpaces Pip.' 'Who is fastest?' '/reset' |
+  ./build-kit run python3 -Bu LLM/reading_cli.py "$LANGUAGE_BIN" "$PROJECTIONS_JSON" \
+    --evidence "$EVIDENCE_BIN" --quantities "$QUANTITY_BIN" \
+    --verify --relations --compose --reason --workspace --chat
+```
+
+The regression runner requires the original private run archive, pinned
+workers and release. It does not download data or regenerate missing keys.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+./build-kit run python3 -Bu LLM/bench/qa40_ogci.py || exit 1
+for mode in integration external wide history protected repeat closed rotation
+do
+  ./build-kit run python3 -Bu LLM/bench/qa40_workspace.py "$mode" || exit 1
+done
+```
+
+Compare full, literal and review-disabled predictions separately. A gain
+that survives both interventions cannot establish a learned routing gain.
+The reader supports a limited range of English constructions. Unresolved
+requests fall back to the existing reader or remain unanswered. This
+experiment leaves the registered release and its default entry point intact.
+
+The original OGCI lock includes the scorer source from before the model
+rename. The separate OGCI command reads those three pinned files from local
+Git history into an isolated temporary directory, authenticates them before
+import and runs the original lock checks. It requires revision `6caf0c1c`.
