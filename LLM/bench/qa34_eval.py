@@ -134,7 +134,7 @@ def retained(out,r,engine,lock):
 # FUNC: run
 # DESC: Retain the immutable release, optional rotation worker and all protected identities.
 # ------------------=
-def run(out,mode,form=None):
+def run(out,mode,form=None,candidate=Relational,pass_reference=None):
     path=folder(92232)/'baseline.json'
     require(digest(path)==BASE)
     lock=read(path)
@@ -149,7 +149,7 @@ def run(out,mode,form=None):
              Taxonomy(ROOT.parent/'build/orbit/wordnet.zip'),Evidence(folder(85858)/'evidence.bin',EVIDENCE),
              Quantities(folder(86532)/'quantity.bin',QUANTITIES))
         parent=RollReader(engine,lock['binary'])
-        r=Relational(parent,*cfg)
+        r=candidate(parent,*cfg)
         if mode=='fresh':
             fresh(out,form,Verified(parent,*cfg),r)
         elif mode=='wide':
@@ -172,7 +172,7 @@ def run(out,mode,form=None):
                 require(read(out/name)['predictions']==read(folder(91121)/name)['predictions'])
         elif mode=='history':
             try:
-                history(out,r)
+                history(out,r,pass_reference)
             finally:
                 if (out/'CAG.json').exists():
                     require(read(out/'CAG.json')['margins']==read(folder(91029)/'CAG.json')['margins'])

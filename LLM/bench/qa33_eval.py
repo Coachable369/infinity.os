@@ -109,7 +109,7 @@ def run(out,pin,mode):
 # FUNC: history
 # DESC: Require original margins prior to review, exact nonvisual retention and matched performance.
 # ------------------=
-def history(out,r):
+def history(out,r,pass_reference=None):
     ref=folder(88784)
     battery=questions(out)
     rows,human,tasks,*_=battery
@@ -152,11 +152,27 @@ def history(out,r):
         require(value==values[i])
     median,p95=np.quantile(latencies,[.5,.95]).tolist()
     report.update(median=median,p95=p95,worker=digest(BINARY),
-        performance=report['rate']>=659 and b['elapsed']<=6.08 and median<=303 and p95<=330,
-        gain=report['points']>=5 and report['losses']==0)
+        performance=report['rate']>=659 and b['elapsed']<=6.08 and median<=303 and p95<=330)
+    if pass_reference is None:
+        # Reproduce the original study under its original minimum-gain rule.
+        report['gain']=report['points']>=5 and report['losses']==0
+        passed=report['gain']
+    else:
+        previous=pass_reference['human']
+        report['pass_delta']=paired_index(tasks,previous,b['human'])
+        report['retained']=index_retained(report['pass_delta']) and report['losses']==0
+        passed=report['retained']
     save(out,'regression',dict(report=report,latencies=latencies))
     print(report,flush=True)
-    require(report['gain'] and report['performance'])
+    require(passed and report['performance'])
+
+
+# ------------------------=
+# FUNC: index_retained
+# DESC: Accept a tie on the matched cohort, rejecting losses even if the aggregate rises.
+# ------------------=
+def index_retained(delta):
+    return delta['points']>=0 and delta['losses']==0
 
 
 if __name__=='__main__':

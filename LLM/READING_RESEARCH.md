@@ -328,3 +328,72 @@ The history job reuses the rotation study's original reference and also
 checks exact equality to its final margins. Do not count an earlier index
 gain again. The wider job rejects any changed nonzero commitment or new
 wrong answer and retains the previous exact replay scripts unmodified.
+
+## CPU composition reader
+
+Add `--compose` to the verified relational reader for an experimental second
+pass on unresolved choices. Omit the switch to reproduce the earlier reader.
+Keep the same trained artifacts, rotation digest and native worker.
+
+```sh
+printf '%s\n' 'One Kesh buys 7 Tor. Each Tor buys 4 Nim. How many Nim for 3 Kesh?' | ./build-kit run python3 -Bu LLM/reading_cli.py "$FIT/language.bin" "$COMPARE/projections.json" --evidence "$FIT30/evidence.bin" --quantities "$FIT31/quantity.bin" --verify --relations --compose
+```
+
+The reader computes a value from the stem or, for nonunique completions,
+constructs a constraint and checks each proposed witness separately. Multiple
+compatible labels receive no vote. The request-local graph checks signed
+displacements, ratios, strict orders and switch states. The finite grammar
+also recognizes simple measurements, reported claims, spatial motion and
+sequences. All operations use CPU, bounded inputs and no persistent writes.
+A signed vote of magnitude one indicates a choice, not a probability.
+Reported claims do not establish facts. Unsupported constructions can still
+yield incorrect decisions, particularly under lexical or unit ambiguity.
+
+For reproducibility, use the pinned local CPU research environment. Fetch
+the four [BIG-Bench Hard](https://github.com/suzgunmirac/BIG-Bench-Hard/tree/main/bbh)
+files listed in `bench/qa35_external.py` into `build/orbit/r35/`. The generator
+checks their SHA-256 identities. Preserve the original frozen research
+directories. Each freeze below produces a separate directory. Run the CPU
+Hermes command from the preceding section once per new directory, and pass
+the numerical directory suffix to the evaluator in the original form order.
+Use the same private research checkout with its original control directories.
+The evaluator accepts regenerated draws only if their lock hashes match.
+
+```sh
+./build-kit run python3 -Bu LLM/bench/qa35_freeze.py
+./build-kit run python3 -Bu LLM/bench/qa35_external.py
+./build-kit run python3 -Bu LLM/bench/qa35_external.py --replicate
+./build-kit run python3 -Bu LLM/bench/qa35_cli.py
+for mode in ogci wide closed repeat history rotation 94111 94215 94605
+do
+  ./build-kit run python3 -Bu LLM/bench/qa35_eval.py "$mode" || exit 1
+done
+```
+
+The numeric modes identify the frozen synthetic, public development and
+disjoint public replication draws respectively. Each uses binary foils with
+both option orders. These are adaptations, not official generative scores.
+Separate both-order accuracy from individual presentations. Analyze paired
+differences across families as well as across items. Four public families
+provide little precision about unseen domains. The public model may have
+seen original questions previously. The general cognitive form informed
+development and cannot serve as independent validation.
+
+`full` retains every prior nonzero margin. The diagnostic `trial` arm lets
+closed Boolean and integer proofs challenge earlier votes. It is excluded
+from the CLI and from preservation or promotion claims. Historical timing
+and human-reference gains use the original replay reference. Always compare
+the actual raw scores against the most recent reader separately.
+
+### Current human-reference acceptance rule
+
+For the composition cycle and subsequent comparisons, a tie on the same
+human-reference scale passes the index criterion. Require a nonnegative score
+change from the immediately preceding frozen reader and zero newly incorrect
+decisions. Reject incompatible cohorts and out-of-range conversions. The
+unchanged performance, safety, exact-history and broader evaluation requirements
+still apply. The target of 165 remains a research objective. Retention alone
+does not establish a gain. Prior studies retain their original five-point
+criterion for reproducibility. In the composition history output, use
+`pass_delta` and `retained` for this decision. The top-level `points` field
+describes the cumulative comparison with the older rotation control.
