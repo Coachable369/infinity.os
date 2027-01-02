@@ -190,3 +190,56 @@ respondents and computes empirical ranks using the remainder. Each of 64
 splits reuses the same population and item bank. The resulting distribution
 measures dependence on item selection. It cannot supply independent new
 norms or extend the range of the original experimental index.
+
+## Verification and general language experiments
+
+The opt-in host reader accepts `--verify` together with `--quantities`
+and `--evidence`. It preserves the frozen evidence ranker. For subsequent
+calculations it checks who owns each count, which dimension supplies a
+rate denominator, and which event removes stock. Formulas are chosen before
+examining the answer choices. A conflicting direction or fractional result
+in a bound calculation leads to abstention. Coverage is limited to the
+supported grammar and integer arithmetic. Other inputs can still reach the
+previous ranker. Its learned guesses can be wrong.
+
+For passages, the extra route addresses capitalization of function words
+at sentence boundaries. Conflicting spellings of other words stay blocked.
+Both answer spans must have a unique location and the trained ranking must
+agree with stronger local evidence for the selected span. Additional
+premise and claim phrasings reuse the earlier sentence classifier. The
+restricted reader requires positive support with an aligned clause or a
+conservative confidence cutoff and shared terms. The broader exploratory
+classifier is retained for benchmark reproduction only. Check abstention
+counts alongside accuracy and keep its errors in the run record.
+
+Use the existing local inputs and pinned checkpoints from the earlier
+experiments. Set FORM32, LANG32 and REPL32 to the directories printed by
+the three form generators. Keep the input files and response files separate
+from the scoring keys. Set CLOSED32 to the directory of the closed replay.
+
+```sh
+./build-kit run python3 -Bu LLM/bench/qa32_freeze.py
+./build-kit run python3 -Bu LLM/bench/qa32_language.py
+./build-kit run python3 -Bu LLM/bench/qa32_calibrate.py
+./build-kit run python3 -Bu LLM/bench/qa32_replication.py
+for form in "$FORM32" "$LANG32" "$REPL32"
+do
+  ./build-kit run python3 -Bu tools/ogci/run.py "$form/inputs.json" "$form/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4 || exit 1
+done
+./build-kit run python3 -Bu -m unittest discover -s LLM/bench -p test_verified_reader.py
+for mode in closed history wide compare
+do
+  ./build-kit run python3 -Bu LLM/bench/qa32_eval.py "$mode" "$FORM32" "$LANG32" "$FIT30/evidence.bin" "$FIT31/quantity.bin" || exit 1
+done
+./build-kit run python3 -Bu LLM/bench/qa32_cli.py "$CLOSED32"
+./build-kit run python3 -Bu LLM/bench/qa32_replication.py --form "$REPL32" --pin 8c115594c7869985ad7b06ec256c970e731510176e52f8fb41e09851a917f80c
+printf '%s\n' 'A printer made 63 pages in total in 7 hours. How many pages per hour?' | ./build-kit run python3 -Bu LLM/reading_cli.py "$FIT/language.bin" "$COMPARE/projections.json" --evidence "$FIT30/evidence.bin" --quantities "$FIT31/quantity.bin" --verify
+```
+
+The `exploratory` mode of qa32_eval.py reproduces the broader classifier.
+It saves measurements before enforcing the same no-new-errors gate. A
+nonzero exit is expected for that rejected variant. The wider gate requires
+exact agreement with the preceding experimental reader and separately
+reports differences from its predecessor. The original exact-equality
+test remains available unchanged. The human-reference index is independent
+of all three new forms. Successful retention alone cannot justify promotion.

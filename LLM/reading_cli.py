@@ -50,7 +50,9 @@ def answer(reader,text):
 # FUNC: run
 # DESC: Open the existing CPU reader once and close its worker even on invalid input.
 # ------------------=
-def run(weights,projections,requests,evidence=None,quantities=None):
+def run(weights,projections,requests,evidence=None,quantities=None,verify=False):
+    if verify and quantities is None:
+        raise ValueError('verification requires the quantity adapter')
     if quantities is not None and evidence is None:
         raise ValueError('quantity selection requires the evidence layer')
     check_workers()
@@ -69,7 +71,9 @@ def run(weights,projections,requests,evidence=None,quantities=None):
                 model=Grounded(engine,rules,language,taxonomy,base)
             else:
                 from quantity_reader import Quantitative,Quantities
-                model=Quantitative(engine,rules,language,taxonomy,base,Quantities(quantities,QUANTITIES))
+                from verified_reader import Verified
+                cls=Verified if verify else Quantitative
+                model=cls(engine,rules,language,taxonomy,base,Quantities(quantities,QUANTITIES))
         for request in requests:
             yield answer(model,request.strip())
     finally:
@@ -81,7 +85,8 @@ if __name__=='__main__':
     p.add_argument('weights',type=Path)
     p.add_argument('projections',type=Path)
     p.add_argument('--evidence',type=Path,help='Enable the experimental passage and word problem rankers')
-    args=p.parse_args()
     p.add_argument('--quantities',type=Path,help='Add experimental question-only calculation selection')
-    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities):
+    p.add_argument('--verify',action='store_true',help='Verify quantity roles and passage context')
+    args=p.parse_args()
+    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify):
         print(json.dumps(item,allow_nan=False),flush=True)

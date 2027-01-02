@@ -36,10 +36,11 @@ def consensus(qa):
 # FUNC: passages
 # DESC: Draw independent questions with a competing fact of the same article in view.
 # ------------------=
-def passages(rng):
+def passages(rng,excluded_bodies=(),excluded_questions=(),max_length=535):
     train=read(DATA/'train-v1.1.json')['data']
     titles={t['title'] for t in train}
     seen={normalized(q['question']) for t in train for p in t['paragraphs'] for q in p['qas']}
+    seen.update(excluded_questions)
     used=set()
     counts=Counter()
     paragraphs=[(t['title'],p) for t in read(DATA/'dev-v1.1.json')['data'] if t['title'] not in titles
@@ -47,7 +48,8 @@ def passages(rng):
     rng.shuffle(paragraphs)
     for title,p in paragraphs:
         body=' '.join(p['context'].split())
-        if len(body)>535 or not body.isascii() or body in used or counts[title]>=4:
+        if (len(body)>max_length or not body.isascii() or body in used or counts[title]>=4
+                or normalized(body) in excluded_bodies):
             continue
         choices=[]
         for q in p['qas']:
