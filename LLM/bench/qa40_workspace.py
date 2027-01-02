@@ -1,11 +1,29 @@
 """CPU-only workspace comparisons using the original input locks and unchanged scoring functions."""
 import sys
+import math
 from collections import Counter
 from qa37_reason import (output, folder, require, digest, read, save, audit26, check_workers, resolve,
     open_verified, load_rules, Entailment, LANGUAGE, Taxonomy, ROOT, Evidence, EVIDENCE, Quantities,
     QUANTITIES, RollReader, BINARY, BASE, Verified, predict, replay, Reasoned, LOCK, protected, retained)
 from qa37_score import score, panel, paired
 from understanding import Integrated
+from qa34_eval import FORM, REPLICATION
+
+
+# ------------------------=
+# FUNC: recoveries
+# DESC: Preserve all commitments and admit only independently correct responses to omitted questions.
+# ------------------=
+def recoveries(prior,actual,keys):
+    require(len(prior)==len(actual)==len(keys)>0)
+    gains=0
+    for a,b,k in zip(prior,actual,keys,strict=True):
+        require(type(a) in (int,float) and type(b) in (int,float) and math.isfinite(a) and math.isfinite(b))
+        require(type(k[-1]) is int and k[-1] in (0,1))
+        if a!=b:
+            require(a==0 and b*(1-2*k[-1])>0)
+            gains+=1
+    return gains
 
 
 # ------------------------=
@@ -120,10 +138,23 @@ def run(out,mode,candidate=Integrated):
                 new=read(out/name)['predictions']
                 require(all(not a or a==b for a,b in zip(old,new,strict=True)))
         elif mode=='repeat':
-            for i,j in ((92274,93262),(92967,93278)):
-                require(digest(folder(i)/'inputs.json')==read(folder(i)/'lock.json')['inputs'])
-                votes=predict(out,str(i),reader,[q for q,n in read(folder(i)/'inputs.json') if not n])
-                require(votes==read(folder(j)/'full.json')['predictions'])
+            summary={}
+            for i,j,pin in ((92274,93262,FORM),(92967,93278,REPLICATION)):
+                require(digest(folder(i)/'lock.json')==pin)
+                frozen=read(folder(i)/'lock.json')
+                require(digest(folder(i)/'inputs.json')==frozen['inputs'])
+                lines=[q for q,n in read(folder(i)/'inputs.json') if not n]
+                require(len(lines)==432)
+                base=predict(out,str(i)+'_baseline',Integrated(parent,*config),lines)
+                require(base==read(folder(j)/'full.json')['predictions'])
+                votes=predict(out,str(i),reader,lines)
+                require(votes==predict(out,str(i)+'_replay',candidate(parent,*config),lines))
+                require(digest(folder(i)/'keys.json')==frozen['keys'])
+                keys=read(folder(i)/'keys.json')
+                total=recoveries(base,votes,keys)
+                summary[str(i)]=dict(recovered=total,n=len(votes))
+            save(out,'replay',summary)
+            print(summary,flush=True)
         else:
             raise ValueError('unsupported mode')
     finally:

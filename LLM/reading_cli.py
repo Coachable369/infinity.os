@@ -50,7 +50,9 @@ def answer(reader,text):
 # FUNC: run
 # DESC: Open the existing CPU reader once and close its worker even on invalid input.
 # ------------------=
-def run(weights,projections,requests,evidence=None,quantities=None,verify=False,roll_sha256=None,relations=False,compose=False,reason=False,workspace=False,chat=False,events=False):
+def run(weights,projections,requests,evidence=None,quantities=None,verify=False,roll_sha256=None,relations=False,compose=False,reason=False,workspace=False,chat=False,events=False,prose=False):
+    if prose and not events:
+        raise ValueError("prose grounding requires event binding")
     if events and not workspace:
         raise ValueError("event binding requires the workspace")
     if chat and not workspace:
@@ -102,6 +104,9 @@ def run(weights,projections,requests,evidence=None,quantities=None,verify=False,
                 if events:
                     from event_binding import EventReader
                     cls=EventReader
+                if prose:
+                    from prose_reader import ProseReader
+                    cls=ProseReader
                 reader=engine
                 if roll_sha256 is not None:
                     from roll_reader import RollReader
@@ -130,7 +135,8 @@ if __name__=='__main__':
     p.add_argument('--workspace',action='store_true',help='Enable shared role binding and state inference')
     p.add_argument('--chat',action='store_true',help='Use the workspace in a topic-aware dialogue session')
     p.add_argument('--events',action='store_true',help='Track participant roles and prior states across exchanges')
+    p.add_argument('--prose',action='store_true',help='Ground descriptions, ranks and time windows in the event reader')
     p.add_argument('--roll-sha256',help='Opt into experimental rotation review using a trusted local build digest')
     args=p.parse_args()
-    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify,args.roll_sha256,args.relations,args.compose,args.reason,args.workspace,args.chat,args.events):
+    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify,args.roll_sha256,args.relations,args.compose,args.reason,args.workspace,args.chat,args.events,args.prose):
         print(json.dumps(item,allow_nan=False),flush=True)

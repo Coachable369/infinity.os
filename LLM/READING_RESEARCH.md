@@ -542,5 +542,60 @@ done
 The development scenarios measure coverage of the implemented grammar.
 The external and story comparisons require correct answers in both orders.
 The no-alias control removes the transfer verb projections. The diagnostic
-classifies changes against both archived forms. It cannot waive the exact
-repeat requirement. Any mismatch on that check blocks promotion.
+classifies changes against both archived forms. The repeat check first
+reproduces the original workspace predictions exactly, then requires two
+identical runs of the candidate. It counts a previously omitted response as
+a gain only when the frozen key confirms it. A wrong addition, a changed
+prior commitment or a missing prediction fails the check. The separate
+historical and supplemental margin checks still require exact replay.
+
+## Experimental prose comprehension
+
+Append `--prose` to the event reader to try bounded English descriptions
+of rankings, activity windows, calendar changes, object properties and
+exchanges. Omit it for the previous reader. For example, using the same
+local assets as above, run
+
+```sh
+printf '%s\n' 'Three racers: Nix, Sal and Jun.' 'Nix finished above Sal.' \
+  'Jun finished last.' 'Who finished second?' '/reset' |
+  ./build-kit run python3 -Bu LLM/reading_cli.py "$LANGUAGE_BIN" "$PROJECTIONS_JSON" \
+    --evidence "$EVIDENCE_BIN" --quantities "$QUANTITY_BIN" \
+    --verify --relations --compose --reason --workspace --events --prose --chat
+```
+
+The premises put Sal second. The ordering solver tracks feasible prefixes
+for at most ten participants (1,024 subsets). A partial order can establish
+a rank even when other positions remain uncertain. The reader checks the
+assertion against the feasible orders. It leaves unsupported or ambiguous
+cases unanswered. Time windows assume one day and treat observed activities
+as unavailable intervals. Rows without a stated orientation use reading
+order. These are explicit parsing and constraint rules. No weights, training
+data or persistent memories change.
+
+The new draw holds out instances from the same twelve public families.
+Run the freeze step first. Set `d` to the **new** output directory to
+reproduce the local CPU reference without replacing archived predictions.
+
+```sh
+./build-kit run python3 -Bu LLM/bench/qa42_freeze.py
+./build-kit run python3 -Bu tools/ogci/run.py "${d:?}/inputs.json" "$d/Hermes.json" Hermes \
+  --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf \
+  --cpu build/ariaes/ogci/cpu-f32 --width 32 --threads 4
+```
+
+As in the prior study, the evaluation uses the pinned archive (run 16119
+for the new draw). Check regenerated inputs and reference predictions against
+that archive separately. The primary result requires both answer orders
+correct. Report individual correct responses and attempts alongside it,
+since abstaining and choosing incorrectly both miss the primary endpoint.
+Use paired family comparisons with correction for both reference systems.
+
+```sh
+for mode in integration confirm external fresh repeat wide history stories protected closed rotation
+do
+  ./build-kit run python3 -Bu LLM/bench/qa42_prose.py "$mode" || exit 1
+done
+./build-kit run python3 -Bu LLM/bench/qa40_ogci.py --prose
+./build-kit run python3 -Bu LLM/bench/qa41_cli.py --prose
+```

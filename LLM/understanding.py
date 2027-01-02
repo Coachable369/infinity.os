@@ -379,6 +379,20 @@ class Integrated(Reasoned):
         return runtime.respond(text)
 
     # ------------------------=
+    # FUNC: ground_choices
+    # DESC: Bind evidence without seeing labels and preserve the legacy comparison policy.
+    # ------------------=
+    def ground_choices(self,stem):
+        return self.ground(stem)
+
+    # ------------------------=
+    # FUNC: compare_choices
+    # DESC: Keep the original exact choice matcher unless the experimental reader opts in.
+    # ------------------=
+    def compare_choices(self,proof,options):
+        return unique_choice(proof,options)
+
+    # ------------------------=
     # FUNC: batch
     # DESC: Leave prior decisions untouched and bind only uniquely supported values after inference.
     # ------------------=
@@ -398,9 +412,9 @@ class Integrated(Reasoned):
             if not reused:
                 if len(cache)>=256:
                     cache.clear()
-                cache[stem] = self.ground(stem)
+                cache[stem] = self.ground_choices(stem)
             proof,audit = cache[stem]
-            vote = unique_choice(proof,options)
+            vote = self.compare_choices(proof,options)
             t['workspace'] = dict(audit,reused=reused,matched=vote is not None)
             if vote is None:
                 continue
