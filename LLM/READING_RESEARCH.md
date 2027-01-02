@@ -397,3 +397,55 @@ does not establish a gain. Prior studies retain their original five-point
 criterion for reproducibility. In the composition history output, use
 `pass_delta` and `retained` for this decision. The top-level `points` field
 describes the cumulative comparison with the older rotation control.
+
+### Experimental state verification
+
+Add `--reason` to the existing `--verify --relations --compose` research CLI
+to enable request-local verification. Without this flag the existing reader
+keeps its original decision policy. The promoted reader and ordinary dialogue
+runtime are unchanged.
+
+A bounded verifier can supersede a signed guess only when it derives a result
+from the stem and exactly one supplied label agrees. It supports closed typed
+expressions, signed consistency graphs under binary truth-teller assumptions,
+explicit exchanges of single possessions and anchored calendar offsets.
+It checks all components of a signed graph for contradictions and does not
+assign a polarity to an unanchored component. The calendar verifier rejects
+invalid civil dates and ambiguous numeric dates without a format. These are
+limited symbolic operations. The implementation adds no trained parameters.
+Unsupported statements return to the existing reader, which may still guess.
+The inspection trace retains the parent margin and proof supporting a change.
+
+On the original research host, use the existing locked data directories.
+The public source revision for the twelve new JSON files in
+`build/orbit/r37/` is
+[BIG-Bench Hard 9ee07bd](https://github.com/suzgunmirac/BIG-Bench-Hard/tree/9ee07bd481feebf959a6b59d61ea57bdcf30964d/bbh).
+Use the filenames in `qa37_freeze.FAMILIES` and retain the preceding four
+files in `build/orbit/r35/`. The freeze command checks a precommitted digest
+for the normalized form, original corpus hashes and release identity.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+./build-kit run python3 -Bu LLM/bench/qa37_freeze.py
+# Set FORM to the output directory from the previous command.
+./build-kit run python3 -Bu tools/ogci/run.py "$FORM/inputs.json" "$FORM/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu tools/ogci/run.py "$FORM/inputs.json" "$FORM/Qwen.json" Qwen --gguf build/orbit/ogci/qwen.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu LLM/bench/qa37_reason.py "$FORM"
+# Set TRIAL to the output directory from the preceding comparison.
+./build-kit run python3 -Bu LLM/bench/qa37_score.py "$FORM" "$TRIAL"
+./build-kit run python3 -Bu LLM/bench/qa37_cli.py
+for mode in protected history ogci wide closed repeat rotation
+do
+  ./build-kit run python3 -Bu LLM/bench/qa37_reason.py "$mode" || exit 1
+done
+./build-kit run python3 -Bu LLM/bench/qa37_dialogue.py
+```
+
+The task adaptations compare both orders with the same binary alternatives.
+Report original and reversed presentations jointly as one item. Score
+omissions as failures and disclose coverage. Separate unseen families from
+new instances of previously studied operations. Neither is an official
+generative benchmark score. The dialogue script creates a private shuffled
+review packet and separate key. It cannot establish a human preference by
+itself. Keep the seeded development OGCI, experimental human-reference
+scale and independently judged evidence separate.

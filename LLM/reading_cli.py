@@ -50,7 +50,9 @@ def answer(reader,text):
 # FUNC: run
 # DESC: Open the existing CPU reader once and close its worker even on invalid input.
 # ------------------=
-def run(weights,projections,requests,evidence=None,quantities=None,verify=False,roll_sha256=None,relations=False,compose=False):
+def run(weights,projections,requests,evidence=None,quantities=None,verify=False,roll_sha256=None,relations=False,compose=False,reason=False):
+    if reason and not compose:
+        raise ValueError('state verification requires composition')
     if compose and not relations:
         raise ValueError('composition requires relational proofs')
     if relations and not verify:
@@ -85,6 +87,9 @@ def run(weights,projections,requests,evidence=None,quantities=None,verify=False,
                 if compose:
                     from composition_reader import Composed
                     cls=Composed
+                if reason:
+                    from verified_state import Reasoned
+                    cls=Reasoned
                 reader=engine
                 if roll_sha256 is not None:
                     from roll_reader import RollReader
@@ -105,7 +110,8 @@ if __name__=='__main__':
     p.add_argument('--verify',action='store_true',help='Verify quantity roles and passage context')
     p.add_argument('--relations',action='store_true',help='Enable request-local proofs for types, orders and routes')
     p.add_argument('--compose',action='store_true',help='Compose exact transformations and linked observations for unanswered questions')
+    p.add_argument('--reason',action='store_true',help='Check signed statements, ownership changes and closed calculations before accepting guesses')
     p.add_argument('--roll-sha256',help='Opt into experimental rotation review using a trusted local build digest')
     args=p.parse_args()
-    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify,args.roll_sha256,args.relations,args.compose):
+    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities,args.verify,args.roll_sha256,args.relations,args.compose,args.reason):
         print(json.dumps(item,allow_nan=False),flush=True)
