@@ -137,3 +137,56 @@ The history check measures the inherited release gain against 0.12.0 and
 requires exact alignment to the preceding reader. The retention check
 requires every previous response to be unchanged. Neither check qualifies
 a new promotion by itself.
+
+## Experimental quantity selection
+
+The optional quantity adapter fits a distribution over one- and two-step
+integer programs. Each program binds distinct source positions. Local word
+order, shared units and overlap with the question help select operands.
+Subtraction uses the absolute difference and division requires an exact
+larger-to-smaller ratio. This limits the supported problem types. The
+highest scoring program for each value competes with the runner-up value.
+A logit gap of at least log(2) admits a prediction. This gap is a ranking
+heuristic and carries no guarantee of correctness.
+
+The earlier reader has precedence. An earlier numerical prediction outside
+both choices cannot trigger a search for a more convenient alternative.
+The adapter has no persistent memory writes. It uses the existing 0.13.0
+CPU reader, a separate 256 KiB weight file and no new tokenizer or worker.
+The command-line flag is for research only. Without choices, a supported
+question can return an experimental value, zero-based operand positions
+and a calculation trace. Unsupported requests may abstain.
+
+Use the same pinned datasets and earlier artifacts as above. The historical
+research runs are local prerequisites. Set FORM31 and FIT31 to the new
+freeze and training directories, then set HIST31 to the new history run.
+The new assessment excludes normalized story bodies from the previous
+arithmetic form. It remains a within-corpus transfer test. Training reads
+only the GSM8K training source and generated examples. Keep each gate's exit
+status separately. A failed gate bars promotion.
+
+```sh
+./build-kit run python3 -Bu LLM/bench/qa31_freeze.py
+./build-kit run python3 -Bu tools/ogci/run.py "$FORM31/inputs.json" "$FORM31/Hermes.json" Hermes --gguf model-cache/Hermes-3-Llama-3.2-3B.Q4_K_M.gguf --cpu build/orbit/ogci/cpu-f32 --width 32 --threads 4
+./build-kit run python3 -Bu LLM/bench/qa31_train.py
+./build-kit run python3 -Bu -m unittest discover -s LLM/bench -p test_quantity_reader.py
+failed=0
+for mode in history retain compare previous
+do
+  ./build-kit run python3 -Bu LLM/bench/qa31_eval.py "$mode" "$FORM31" "$FIT30/evidence.bin" "$FIT31/quantity.bin" || failed=1
+done
+test "$failed" = 0
+```
+
+Run the following diagnostics independently of eligibility for promotion.
+
+```sh
+./build-kit run python3 -Bu LLM/bench/qa31_ranks.py "$HIST31"
+printf '%s\n' 'Ari has 31 gems and loses 7. How many gems remain?' | ./build-kit run python3 -Bu LLM/reading_cli.py "$FIT/language.bin" "$COMPARE/projections.json" --evidence "$FIT30/evidence.bin" --quantities "$FIT31/quantity.bin"
+```
+
+The sensitivity analysis selects harder items using a quarter of human
+respondents and computes empirical ranks using the remainder. Each of 64
+splits reuses the same population and item bank. The resulting distribution
+measures dependence on item selection. It cannot supply independent new
+norms or extend the range of the original experimental index.

@@ -15,6 +15,7 @@ from story_induction import Projection
 LANGUAGE='2f0f0f7d4485b73a5ccb9c3ddb260a3473c68d694ba515bd375693143064e605'
 RULES='9f97dc0bf33f2fa992e846e5e3fb6af460c9d70eded4b196ff3e5012ff2ca6c8'
 EVIDENCE='66df8d3facba6a2f4625254691800db5db283bf9e5eae8d78b4d47292a5c5b8d'
+QUANTITIES='226bef865c90f0e652e9ed8c4c52b8a75599745f407dab09ed743ceb841051d0'
 
 
 # ------------------------=
@@ -40,6 +41,8 @@ def answer(reader,text):
         value=reader.batch([text])[0]
         return dict(choice=int(value<0) if value else None,margin=value,operations=dict(reader.counts))
     finding=reader.infer(text)
+    if not finding and hasattr(reader,'standalone') and (result:=reader.standalone(text)):
+        return dict(value=result[0],proof=result[1],experimental=True)
     return vars(finding) if finding else dict(value=None)
 
 
@@ -47,7 +50,9 @@ def answer(reader,text):
 # FUNC: run
 # DESC: Open the existing CPU reader once and close its worker even on invalid input.
 # ------------------=
-def run(weights,projections,requests,evidence=None):
+def run(weights,projections,requests,evidence=None,quantities=None):
+    if quantities is not None and evidence is None:
+        raise ValueError('quantity selection requires the evidence layer')
     check_workers()
     _,release=resolve('0.13.0')
     rules=load_rules(projections)
@@ -59,7 +64,12 @@ def run(weights,projections,requests,evidence=None):
             model=Reading(engine,rules,language,taxonomy)
         else:
             from evidence_reader import Grounded,Evidence
-            model=Grounded(engine,rules,language,taxonomy,Evidence(evidence,EVIDENCE))
+            base=Evidence(evidence,EVIDENCE)
+            if quantities is None:
+                model=Grounded(engine,rules,language,taxonomy,base)
+            else:
+                from quantity_reader import Quantitative,Quantities
+                model=Quantitative(engine,rules,language,taxonomy,base,Quantities(quantities,QUANTITIES))
         for request in requests:
             yield answer(model,request.strip())
     finally:
@@ -72,5 +82,6 @@ if __name__=='__main__':
     p.add_argument('projections',type=Path)
     p.add_argument('--evidence',type=Path,help='Enable the experimental passage and word problem rankers')
     args=p.parse_args()
-    for item in run(args.weights,args.projections,sys.stdin,args.evidence):
+    p.add_argument('--quantities',type=Path,help='Add experimental question-only calculation selection')
+    for item in run(args.weights,args.projections,sys.stdin,args.evidence,args.quantities):
         print(json.dumps(item,allow_nan=False),flush=True)
